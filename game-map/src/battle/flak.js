@@ -2,10 +2,11 @@
 // 20mm 대공포의 검은 폭발. 크기와 방향이 다른 덩이 셋이 겹쳐 터지자마자 부풀고 천천히 흩어진다. 한 발에 조금 작은 폭발이 하나 더 따라 터진다.
 // 버퍼는 로딩 때 만든다. 다섯 자리에 모두 달고 쉬지 않고 쏴도 먼저 나온 폭발이 끝까지 남는 칸 수다.
 import * as T from 'three';
-import { field } from '../../../game-mode/src/field/hook.js';
 import { OWN_LIMIT, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
-import { ringBuffer } from './dust.js';
-import { rimGlsl, rimShape, seeRim } from './puff-rim.js';
+import { glowGlsl } from '../render/glow.js';
+import { effectRows } from '../render/effect-rows.js';
+import { stageGlsl, stages } from '../render/effect-view.js';
+import { rimGlsl, rimShape, seeRim } from '../render/puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 
 /** 길이는 m, 시간은 초. `size` 는 덩이 한 장의 끝 크기, `apart` 는 덩이가 가운데서 벌어지는 거리다. */
@@ -16,18 +17,26 @@ export const crowd = { reach: 7, fresh: 1.1, enough: 4, brief: .36, kept: 96 };
 export const perShot = flak.lumps * 2 + flak.sparks;
 export const most = OWN_LIMIT * perShot * Math.ceil((flak.life * 1.1 + flak.second.late) / WEAPON_CATALOG.flak20.fireIntervalS);
 
-export function makeFlak({ clock, day, sun, cloud, rim }) {
+/** 덩이나 파편 하나가 사라질 때까지 닿는 네모. */
+export function flakReach(row, i, box) {
+  const life = row[i + 7], size = row[i + 8], spark = row[i + 15] > .5, run = spark ? 1 - Math.exp(-5 * life) : 1, r = size * (spark ? 4 : .7072) + .02;
+  for (let k = 0; k < 3; k++) { const go = row[i + 4 + k] * run; box[k] = row[i + k] + Math.min(0, go) - r; box[k + 3] = row[i + k] + Math.max(0, go) + r; }
+  if (spark) box[1] -= 5 * life * life; else box[4] += .35 * life;
+}
+
+export function makeFlak({ clock, day, sun, cloud, rim }, { installFlak }) {
   const quad = rimShape(new T.InstancedBufferGeometry());
-  const rows = ringBuffer(quad, ['from', 'go', 'look', 'tint'], most);
   const mesh = new T.Mesh(quad, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { clock, day, sun, cloud, ...rim },
+    uniforms: { clock, day, sun, cloud, stageEdges: stages.blast.edges, ...rim },
     // from: 터진 자리·시각, go: 덩이가 벌어지는 쪽과 거리·수명, look: 끝 크기·회전·농도·불빛, tint: 색·종류(1 은 파편)
-    vertexShader: `uniform float clock; uniform vec3 sun; attribute vec4 from, go, look, tint; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float worn, heat;
+    vertexShader: `uniform float clock; uniform vec3 sun; attribute vec4 from, go, look, tint; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float worn, heat, plain, glow;
       ${rimGlsl}
+      ${stageGlsl}
+      ${glowGlsl}
       void main() {
         float t = clock - from.w, u = go.w > 0. ? t / go.w : 2.;
-        color = vec4(0.); worn = u; heat = -1.; ray = vec3(0.); at = vec2(0.);
+        color = vec4(0.); worn = u; heat = -1.; ray = vec3(0.); at = vec2(0.); plain = 2.; glow = 1.;
         vec2 box = .5411961 * vec2(cos((corner + .5) * .7853982), sin((corner + .5) * .7853982)); spot = box * 2.; // 파편은 고른 여덟모다
         if (u < 0. || u >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
         // 0.15초에 끝 크기의 4분의 3 남짓까지 터져 나오고, 나머지는 수명 내내 천천히 퍼진다.
@@ -48,9 +57,11 @@ export function makeFlak({ clock, day, sun, cloud, rim }) {
         vec2 edge = puffRim(cell, u * .55 + .62 * sqrt(.00266 / shown), size, -eye.z, 0.);
         spot = edge * 2.;
         at = (edge + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
+        plain = stageAt(look.x, eye.xyz).y;
         eye.xy += spin * edge * size;
         vec3 toSun = normalize((viewMatrix * vec4(sun, 0.)).xyz);
         ray = vec3(toSun.xy * spin, toSun.z);
+        glow = glowAt(edge, ray, -.4);
         heat = -1. - look.w * exp(-42. * t);
         color = vec4(tint.rgb, shown);
         gl_Position = projectionMatrix * eye;
@@ -58,14 +69,14 @@ export function makeFlak({ clock, day, sun, cloud, rim }) {
         vec4 ahead = projectionMatrix * eye;
         gl_Position.z = ahead.z / ahead.w * gl_Position.w;
       }`,
-    fragmentShader: `uniform sampler2D cloud; uniform float day; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float worn, heat;
+    fragmentShader: `uniform sampler2D cloud; uniform float day; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float worn, heat, plain, glow;
       void main() {
         if (heat > -.5) { float glow = smoothstep(1., .1, abs(spot.x)) * smoothstep(1., .0, abs(spot.y)) * heat; if (glow < .01) discard; gl_FragColor = vec4(vec3(3.4, 1.7, .5) * glow, 0.); return; }
         vec4 texel = texture2D(cloud, at);
         float a = smoothstep(worn * .55, worn * .55 + .62, texel.a) * color.a;
         if (a < .008) discard;
-        vec3 face = vec3(texel.rg * 2. - 1., 0.); face.z = sqrt(max(.05, 1. - dot(face.xy, face.xy)));
-        float lit = smoothstep(-.4, .95, dot(normalize(face), ray)), flash = -1. - heat;
+        float lit = glow, flash = -1. - heat;
+        if (plain > 0.) { vec3 face = vec3(texel.rg * 2. - 1., 0.); face.z = sqrt(max(.05, 1. - dot(face.xy, face.xy))); lit = mix(glow, smoothstep(-.4, .95, dot(normalize(face), ray)), min(1., plain)); }
         vec3 shade = mix(vec3(.4, .41, .45), vec3(1.7, 1.55, 1.35), lit) * mix(.4, 1.1, texel.b) * day;
         // 터진 순간의 불빛은 연기 안에서 비친다. 주름을 따라 밝기가 달라 둥근 공이나 고리로 보이지 않는다.
         float core = flash * smoothstep(.62, .0, length(spot) + (.6 - texel.b) * .7);
@@ -73,7 +84,8 @@ export function makeFlak({ clock, day, sun, cloud, rim }) {
       }`,
   }));
   if (rim) seeRim(mesh, () => rim.tall);
-  mesh.name = 'Battle flak'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false; mesh.layers.set(unitLayer);
+  mesh.name = 'Battle flak'; mesh.renderOrder = 2; mesh.visible = false; mesh.layers.set(unitLayer);
+  const rows = effectRows(mesh, most, flakReach, stages.blast.end);
 
   const r = Math.random;
   // 끝까지 남는 폭발의 자리와 시각. 돌려 쓰는 표다.
@@ -102,7 +114,7 @@ export function makeFlak({ clock, day, sun, cloud, rim }) {
     }
   }
   /** 대공포탄 하나가 터진다. */
-  field.flak = ({ x, y, z }) => {
+  installFlak(({ x, y, z }) => {
     const now = clock.value, { scale, soon, late, near, far } = flak.second;
     burst(x, y, z, 1, now);
     for (let i = 0; i < flak.sparks; i++) {
@@ -111,6 +123,6 @@ export function makeFlak({ clock, day, sun, cloud, rim }) {
     }
     const a = r() * 6.283, up = r() * 1.2 - .6, flat = Math.sqrt(1 - up * up), off = near + r() * (far - near);
     burst(x + Math.cos(a) * flat * off, y + up * off, z + Math.sin(a) * flat * off, scale, now + soon + r() * (late - soon));
-  };
-  return { mesh, update(now) { rows.send(); mesh.visible = rows.alive(now); } };
+  });
+  return { mesh, rows, look() { rows.look(clock.value); }, rehearse: rows.rehearse };
 }

@@ -1,13 +1,21 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
-import { course } from './argos-course.js';
+import { course, isCourse } from './argos-course.js';
 import { sillim } from './argos-order.js';
 import { withFinal } from './argos-plans.js';
 import { bound, hongdae } from '../../../src/shared/argos-course/order.mjs';
-import { argosLine } from './copy/argos.js';
-import { placeName } from '../shared/copy/index.js';
+import { openCourses } from '../../../src/shared/argos-course/own.mjs';
+import { epsg5186 } from '../mapped/tile-index.js';
+
+/** 도로망의 좌표로 옮기는 틀. 원점은 조각 격자의 북서쪽 모서리다. */
+export function operationFrame(index) {
+  const { west, north } = index.grid;
+  return { point(lon, lat) {
+    const [east, y] = epsg5186(lon, lat);
+    return [east - west, north - y];
+  } };
+}
 
 const key = 'lq:argos-operation';
-const planIds = new Set(['short', 'middle', 'long', 'custom']);
 const point = value => Array.isArray(value) && value.length === 2 && value.every(n => Number.isFinite(n) && Math.abs(n) < 100000);
 const name = value => typeof value === 'string' && value.length > 0 && value.length <= 100;
 const pin = value => point(value?.at) && name(value.name) && (value.id === undefined || typeof value.id === 'string');
@@ -15,10 +23,16 @@ const pin = value => point(value?.at) && name(value.name) && (value.id === undef
 export function readOperation(storage) {
   try {
     const value = JSON.parse(storage?.getItem(key));
-    if (value?.version === 1 && pin(value.origin) && planIds.has(value.plan) &&
+    if (value?.version === 1 && pin(value.origin) && name(value.plan) &&
         Array.isArray(value.stops) &&
-        value.stops.every(stop => typeof stop === 'string' || pin(stop)) && value.stops.at(-1) === sillim) return value;
+        value.stops.every(stop => typeof stop === 'string' || pin(stop)) && value.stops.at(-1) === sillim) return value.plan === 'custom' || isCourse(value.plan) ? value : onDefault(value);
   } catch {}
+}
+
+/** 운영 화면에서 지운 코스로 저장한 작전. 출발지는 그대로 두고 자동 투입의 코스로 잇는다. */
+function onDefault(value) {
+  const { stops } = openCourses(course).find(({ id }) => id === course.autoPlan);
+  return { ...value, plan: course.autoPlan, stops: stops.filter(id => id !== value.origin.id) };
 }
 
 export function saveOperation(storage, value) {
@@ -87,13 +101,4 @@ export function holdWhileHidden(clock, page, signal, now = () => performance.now
   const follow = () => { if (page.hidden) clock.hold(); else clock.restart(now()); };
   page.addEventListener('visibilitychange', follow, { signal });
   if (page.hidden) clock.hold();
-}
-
-export function operationLog({ automatic, origin, names, metres }) {
-  if (automatic) return [argosLine('automatic')];
-  const STOPS = [origin.name, ...names].map(placeName).join(' → ');
-  return [
-    argosLine('origin', { NAME: placeName(origin.name) }),
-    Number.isFinite(metres) ? argosLine('route', { STOPS, KM: (metres / 1000).toFixed(1) }) : argosLine('routeOnly', { STOPS }),
-  ];
 }

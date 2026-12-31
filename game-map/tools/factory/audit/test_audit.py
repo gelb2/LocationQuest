@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """작은 합성 구역으로 검사를 시험한다: 바른 결과는 통과하고, 함정은 모두 잡힌다. python -m unittest test_audit (이 폴더에서)"""
 import csv
 import gzip

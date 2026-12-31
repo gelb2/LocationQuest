@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """구역 하나(청량리)에 대한 landmarks의 읽기 기록을 Tracker 줄로 남긴다(설계 21절 2).
 
 파일마다 읽은 수, 구역 안 수, 채택 수와 채택한 값이 들어간 결과(list.json, references.json, dossier)의 항목을 적는다.

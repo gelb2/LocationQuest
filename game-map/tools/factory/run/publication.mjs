@@ -1,4 +1,4 @@
-// 정본: [서울 건물 자동 제작기](../README.md)
+// 안내: [서울 건물 자동 제작기](../README.md)
 // 한 구역을 일부만 다시 만들어도 이전에 발행한 다른 조각의 판정과 모형은 남긴다.
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -76,7 +76,7 @@ export function checkedLayer(root, id, layer, [hash, size, binary]) {
 // 이전 목록은 실행 기록 옆에 내용 해시별로 보존한다. 이 목록으로 되돌릴 수 있게 기존 원본은 지우지 않는다.
 export function transaction(folder, pointers) {
   const before = new Map(pointers.map(path => [path, load(path)]));
-  const assets = new Map(), updates = new Map();
+  const assets = new Map(), updates = new Map(), retired = new Set();
   const prefix = '.' + process.pid + '-' + randomUUID() + '.part';
   function put(path, bytes, replace) {
     const part = path + prefix;
@@ -88,6 +88,7 @@ export function transaction(folder, pointers) {
     } finally { rmSync(part, { force: true }); }
   }
   function stage(path, bytes) {
+    if (retired.has(path)) throw Error('이미 옮기기로 한 공개 파일 ' + path);
     const body = Buffer.from(bytes);
     if (before.has(path)) updates.set(path, body);
     else {
@@ -95,6 +96,12 @@ export function transaction(folder, pointers) {
       if (held && !same(held, body)) throw Error('같은 경로에 두 원본 ' + path);
       assets.set(path, body);
     }
+  }
+  /** 목록을 바꾼 뒤에만 이전 생성 파일을 옮긴다. 복구에 쓸 내용은 보존한다. */
+  function retire(path, bytes) {
+    if (before.has(path) || assets.has(path)) throw Error('이미 준비한 공개 파일 ' + path);
+    before.set(path, Buffer.from(bytes));
+    retired.add(path);
   }
   function commit() {
     const lock = join(folder, 'publish.lock');
@@ -105,7 +112,7 @@ export function transaction(folder, pointers) {
       writeFileSync(join(lock, 'pid'), String(process.pid));
       for (const [path, bytes] of before) {
         if (!same(load(path), bytes)) throw Error('검사 도중 공개 목록이 바뀜 ' + path);
-        if (bytes && updates.has(path) && !same(bytes, updates.get(path))) {
+        if (bytes && (retired.has(path) || updates.has(path) && !same(bytes, updates.get(path)))) {
           const backup = join(folder, 'published-history', digest(bytes) + '-' + basename(path));
           if (!existsSync(backup)) put(backup, bytes, false);
           if (!same(load(backup), bytes)) throw Error('이전 공개 목록 보존 실패 ' + path);
@@ -127,9 +134,14 @@ export function transaction(folder, pointers) {
         put(path, bytes, true);
         replaced.push(path);
       }
+      for (const path of retired) {
+        if (!same(load(path), before.get(path))) throw Error('반영 도중 이전 파일이 바뀜 ' + path);
+        rmSync(path);
+        replaced.push(path);
+      }
     } catch (error) {
       for (const path of replaced.reverse()) {
-        if (!same(load(path), updates.get(path))) throw Error('복구 도중 공개 목록이 바뀜 ' + path, { cause: error });
+        if (!same(load(path), retired.has(path) ? null : updates.get(path))) throw Error('복구 도중 공개 목록이 바뀜 ' + path, { cause: error });
         if (before.get(path)) put(path, before.get(path), true);
         else rmSync(path);
       }
@@ -137,5 +149,5 @@ export function transaction(folder, pointers) {
       throw error;
     } finally { rmSync(lock, { recursive: true, force: true }); }
   }
-  return { stage, commit, original: path => before.get(path) };
+  return { stage, retire, commit, original: path => before.get(path) };
 }

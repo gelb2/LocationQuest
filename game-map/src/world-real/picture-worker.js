@@ -1,5 +1,5 @@
 // 정본: [기기별 그림 크기](../../../design/RENDERING-STRATEGY-CANON.md#기기별-그림-크기)
-import { astcPicture } from '../../../game-mode/src/enemies/factory/astc.js';
+import { astcPicture } from '../shared/astc.js';
 
 /** 받은 그림 파일을 풀어 ASTC 4×4 의 모든 단계로 돌려준다. */
 self.onmessage = async ({ data: { bytes } }) => {

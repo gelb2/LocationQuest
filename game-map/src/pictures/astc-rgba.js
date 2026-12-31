@@ -1,7 +1,7 @@
 // 정본: [기기별 그림 크기](../../../design/RENDERING-STRATEGY-CANON.md#기기별-그림-크기)
 // 알파나 서로 다른 값 네 칸을 담은 그림을 ASTC 4×4(텍셀 1바이트)로 담는다. 블록마다 두 형식 가운데 오차가 작은 것을 쓴다. 끝 색은 RGBA 두 개(CEM 12)다.
 // 하나: 가중치 한 벌, 네 단계, 끝 색 8비트. 둘: 가중치 두 벌, 네 단계, 끝 색 48단계이고 한 칸(`apart`)이 따로 움직인다. 형식: Khronos Data Format, ASTC.
-import { astcBlocks, opaqueBlock } from '../../../game-mode/src/enemies/factory/astc.js';
+import { astcBlocks, opaqueBlock } from '../shared/astc.js';
 
 const steps = [0, 21, 43, 64];
 
@@ -191,10 +191,53 @@ export function halfPicture(rgba, width, height, srgb) {
   return out;
 }
 
-/** Every level down to one texel. An opaque picture takes the finer eight-step blocks. `separate` lists the channels that may move on their own. */
-export function astcLevels(rgba, width, height, { srgb = false, alpha = false, separate } = {}) {
+const drawn = 115; // 알파가 이보다 옅은 텍셀은 임포스터가 그리지 않는다(cards/paint.js 의 0.45).
+/** Fills in lines thinner than one texel (gun barrels, rotor blades) so that they stay drawn when the picture shrinks. A line keeps its length and becomes one texel wide. The edges of solid shapes stay as they are. */
+export function keepThin(rgba, width, height) {
+  const alpha = new Uint8Array((width + 2) * (height + 2)), wide = width + 2;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) alpha[(y + 1) * wide + x + 1] = rgba[(y * width + x) * 4 + 3];
+  /** `along` 은 줄이 뻗는 쪽, `over` 는 줄을 가로지르는 쪽의 걸음이다. */
+  function line(at, along, over) {
+    const own = alpha[at], left = alpha[at - over], right = alpha[at + over], back = alpha[at - along], ahead = alpha[at + along];
+    if (left >= drawn || right >= drawn || own <= left || own < right || !(back || ahead)) return false;
+    if (back && ahead) return true;
+    // 줄의 끝. 반 넘게 찬 텍셀까지만 줄로 본다. 두꺼운 것의 가장자리에 붙은 텍셀은 줄이 아니다.
+    const near = back ? at - along : at + along, most = Math.max(alpha[near], alpha[near - over], alpha[near + over]);
+    return alpha[near - over] < drawn && alpha[near + over] < drawn && own * 2 >= most;
+  }
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const at = (y + 1) * wide + x + 1, own = alpha[at];
+    if (own && own < 255 && (line(at, 1, wide) || line(at, wide, 1))) rgba[(y * width + x) * 4 + 3] = 255;
+  }
+  return rgba;
+}
+
+const facings = new Float64Array(12);
+/** `halfPicture` for a picture whose first two channels hold x and y of a normal. Four normals become the mean of those that face the same way as the middle one: their dot product is above `same`. */
+export function halfFacing(rgba, width, height, same) {
+  const w = Math.max(1, width >> 1), h = Math.max(1, height >> 1), out = halfPicture(rgba, width, height);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let mx = 0, my = 0, mz = 0, best = -Infinity, chosen = 0, sx = 0, sy = 0, sz = 0;
+    for (let i = 0; i < 4; i++) {
+      const at = (Math.min(height - 1, y * 2 + (i >> 1)) * width + Math.min(width - 1, x * 2 + (i & 1))) * 4, nx = rgba[at] / 127.5 - 1, ny = rgba[at + 1] / 127.5 - 1, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      facings[i * 3] = nx; facings[i * 3 + 1] = ny; facings[i * 3 + 2] = nz;
+      mx += nx; my += ny; mz += nz;
+    }
+    const near = i => facings[i * 3] * mx + facings[i * 3 + 1] * my + facings[i * 3 + 2] * mz;
+    for (let i = 0; i < 4; i++) { const close = near(i); if (close > best) { best = close; chosen = i; } }
+    mx = facings[chosen * 3]; my = facings[chosen * 3 + 1]; mz = facings[chosen * 3 + 2];
+    for (let i = 0; i < 4; i++) if (i === chosen || near(i) > same) { sx += facings[i * 3]; sy += facings[i * 3 + 1]; sz += facings[i * 3 + 2]; }
+    const long = Math.hypot(sx, sy, sz) || 1, to = (y * w + x) * 4;
+    out[to] = Math.round((sx / long + 1) * 127.5); out[to + 1] = Math.round((sy / long + 1) * 127.5);
+  }
+  return out;
+}
+
+/** Every level down to one texel. An opaque picture takes the finer eight-step blocks. `separate` lists the channels that may move on their own, `thin` keeps thin lines (`keepThin`) on every smaller level, `facing` halves normals (`halfFacing`). */
+export function astcLevels(rgba, width, height, { srgb = false, alpha = false, separate, thin = false, facing } = {}) {
   const mipmaps = [];
-  for (let picture = rgba, w = width, h = height; ; picture = halfPicture(picture, w, h, srgb), w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
+  for (let picture = rgba, w = width, h = height; ; picture = facing ? halfFacing(picture, w, h, facing) : halfPicture(picture, w, h, srgb), w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
+    if (thin) keepThin(picture, w, h);
     mipmaps.push({ data: alpha || separate ? astcRgbaBlocks(picture, w, h, separate || undefined) : astcBlocks(picture, w, h), width: w, height: h });
     if (w === 1 && h === 1) return { width, height, mipmaps };
   }

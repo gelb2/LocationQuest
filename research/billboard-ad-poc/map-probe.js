@@ -1,4 +1,4 @@
-// 정본: [광고판 연동 기록](../../records/BILLBOARD-ADS-INTEGRATION-20261212.md#실제-지도-측정)
+// 기록: [광고판 연동 기록](../../records/BILLBOARD-ADS-INTEGRATION-20261212.md#실제-지도-측정)
 // 실제 LocationQuest 지도(?measure=1)에 주입하는 시험 코드. 운영 코드는 고치지 않는다.
 // 지도 번들의 장면 객체 생성자로 광고판을 만들고, 이 파일과 같은 곳에서 받은 three는 계산(레이캐스트·투영)에만 쓴다.
 import * as M from './three.module.js';

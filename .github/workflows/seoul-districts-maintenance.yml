@@ -1,0 +1,98 @@
+# 정본: [자치구 소식 받기](../../SOURCE-PIPELINE-CANON.md#자치구-소식-받기)
+# 월요일 00:17 KST(일요일 15:17 UTC) 검색 점검과 일요일 09:17 KST(00:17 UTC) R2 주간 백업을 실행한다.
+name: 자치구 소식 주간 점검·백업
+on:
+  schedule:
+    - cron: '17 15 * * 0'
+    - cron: '17 0 * * 0'
+  workflow_dispatch:
+    inputs:
+      task:
+        description: '실행할 주간 작업'
+        type: choice
+        options:
+          - search
+          - backup
+        default: search
+permissions: {}
+concurrency:
+  group: seoul-districts-pipeline
+  cancel-in-progress: false
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LQ_SERVER_MODE: '1'
+      LQ_DATA_DIR: /tmp/lq-districts
+      LQ_LOCK_OWNER: gha-maint-${{ github.run_id }}-${{ github.run_attempt }}
+      LQ_R2_ACCOUNT_ID: ${{ secrets.LQ_R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      LQ_R2_STATE_BUCKET: ${{ vars.LQ_R2_STATE_BUCKET || 'locationquest-districts-state' }}
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v5
+
+      - name: Node 22 준비
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: 실행 작업 판별
+        id: pick
+        env:
+          INPUT_TASK: ${{ inputs.task }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ -n "$INPUT_TASK" ]; then
+            task="$INPUT_TASK"
+          elif [ "$EVENT_SCHEDULE" = "17 0 * * 0" ]; then
+            task="backup"
+          else
+            task="search"
+          fi
+          echo "task=$task" >> "$GITHUB_OUTPUT"
+
+      - name: R2 분산 잠금 획득
+        id: lock
+        run: |
+          mkdir -p "$LQ_DATA_DIR"
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs lock "$LQ_DATA_DIR" --owner "$LQ_LOCK_OWNER"
+
+      - name: R2 상태 내려받기
+        run: |
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs pull "$LQ_DATA_DIR" --no-address-book
+          if [ "${{ steps.pick.outputs.task }}" = "search" ]; then
+            node --no-warnings src/features/manage-sources/districts/state-sync.mjs pull-feeds "$LQ_DATA_DIR"
+          fi
+
+      - name: 주간 검색 점검 실행
+        if: ${{ steps.pick.outputs.task == 'search' }}
+        run: node --no-warnings src/features/manage-sources/districts/daily.mjs search "$LQ_DATA_DIR"
+
+      - name: 주간 백업 실행 및 R2 보관
+        if: ${{ steps.pick.outputs.task == 'backup' }}
+        run: |
+          node --no-warnings src/features/manage-sources/districts/daily.mjs backup "$LQ_DATA_DIR"
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs backup "$LQ_DATA_DIR"
+
+      - name: 상태 커밋
+        run: node --no-warnings src/features/manage-sources/districts/state-sync.mjs commit "$LQ_DATA_DIR"
+
+      - name: 실패 시 운영 알림 전송
+        if: ${{ failure() }}
+        env:
+          LQ_OPS_ALERT_WEBHOOK_URL: ${{ secrets.LQ_OPS_ALERT_WEBHOOK_URL }}
+          LQ_OPS_ALERT_WEBHOOK_KIND: ${{ vars.LQ_OPS_ALERT_WEBHOOK_KIND || 'generic' }}
+          LQ_OPS_ALERT_WEBHOOK_TOKEN: ${{ secrets.LQ_OPS_ALERT_WEBHOOK_TOKEN }}
+        run: |
+          node --no-warnings src/features/manage-sources/districts/alert.mjs \
+            "LocationQuest 자치구 소식 주간 작업(${{ steps.pick.outputs.task }}) 실패" \
+            "워크플로: ${GITHUB_WORKFLOW} · 실행: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            "error" \
+            "gha-maint-${GITHUB_RUN_ID}"
+
+      - name: R2 분산 잠금 해제
+        if: ${{ always() && steps.lock.outcome == 'success' }}
+        run: node --no-warnings src/features/manage-sources/districts/state-sync.mjs unlock "$LQ_DATA_DIR" --owner "$LQ_LOCK_OWNER"

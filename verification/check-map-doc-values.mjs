@@ -4,9 +4,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { argosPlans } from '../game-map/src/battle/argos-plans.js';
 import { operationClock } from '../game-map/src/battle/operation-plan.js';
 import { drawLimit } from '../game-map/src/world-real/draw-ratio.js';
-import { kinds, liveLimit, waveLevel } from '../game-map/src/battle/waves.js';
+import { kinds, liveLimit, waveLevel } from '../game-map/src/battle/course-waves.js';
 import { flightClock } from '../game-map/src/mapped/flight-clock.js';
-import { openingScene } from '../game-map/src/world-real/flyover.js';
+import { tileFrame } from '../game-map/src/mapped/tile-index.js';
+import { makeFlyover, openingStops } from '../game-map/src/world-real/flyover.js';
+import { pace } from '../game-map/src/world-real/scene-tour.js';
 import { MAX_EFFECT_SOURCES } from '../game-mode/src/audio/polyphony.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -22,8 +24,11 @@ const ui = read('../design/UI-CANON.md');
 const rendering = read('../design/RENDERING-STRATEGY-CANON.md');
 const [day, hour, minute] = value(lighting, /기본값인 연중 (\d+)일째 (\d+):(\d+)/u, '지도 시작 시각').map(Number);
 assert.deepEqual({ day, minute: hour * 60 + minute }, flightClock, '지도 시작 시각');
-const [sweep] = value(ui, /서울시청 앞을 비스듬히 내려다보며 (\d+)초에 한 번 오가며/u, '첫 화면이 오가는 시간').map(Number);
-assert.equal(sweep, openingScene.period, '첫 화면이 오가는 시간');
+const [stops, share, minutes, seconds] = value(ui, /끊기지 않고 천천히 이어 난다\([^)]*\): ([^.]+)\..*?1초에 보는 거리의 ([\d.]+)%.*?(\d+)분 (\d+)초에 한 바퀴/u, '첫 화면의 비행');
+assert.deepEqual(stops.split(', '), openingStops.map(({ name }) => name), '첫 화면이 지나는 자리');
+assert.equal(Number(share), Number((pace * 100).toFixed(2)), '첫 화면이 나아가는 빠르기');
+const round = makeFlyover(tileFrame(JSON.parse(read('../game-map/public/cities/seoul/tiles/index.json')), 'yongsan')).path.length / pace;
+assert.ok(Math.abs(round - minutes * 60 - seconds) < 5, `첫 화면의 한 바퀴 ${Math.round(round)}초`);
 
 const waves = value(battle, /^## 웨이브\n([\s\S]*?)(?=^## )/mu, '웨이브')[0];
 const [limit] = value(waves, /합쳐 (\d+)기가 넘으면/u, '동시 생존 수 상한').map(Number);
@@ -75,8 +80,8 @@ assert.equal(Number(value(battle, /짧은 효과음은 동시에 (\d+)개/u, '�
 assert.equal(Number(value(battle, /교체된 소리는 최대 (\d+)개/u, '감쇠 상한')[0]), MAX_EFFECT_SOURCES);
 assert.equal(Number(value(battle, /조절 노드를 각각 (\d+)개/u, '재사용 노드 상한')[0]), idle);
 
-const othersPercent = source => Number(value(source, /압축기 뒤에서 (\d+)%로 낸다/u, '다른 효과음의 크기')[0]);
-const percent = othersPercent(battle);
-assert.equal(othersPercent(read('../game-mode/README.md')), percent, '게임 모드 안내의 효과음 크기');
+const percents = [battle, read('../game-mode/README.md')].flatMap(source => [...source.matchAll(/압축기 뒤에서 (\d+)%로 낸다/gu)].map(match => Number(match[1])));
+assert.equal(new Set(percents).size, 1, '효과음 크기를 적은 문장이 없거나 서로 다릅니다.');
+const [percent] = percents;
 assert.equal(percent / 100, Number(value(read('../game-mode/src/audio/index.js'), /^const OTHERS = ([\d.]+);$/mu, '코드의 효과음 크기')[0]), '효과음 크기');
-console.log('시각·첫 화면이 오가는 시간·웨이브·배율·정류장·출발 시각·모형과 효과음 수·재생 상한·효과음 크기을 대조했습니다.');
+console.log('시각·첫 화면이 지나는 자리와 빠르기·웨이브·배율·정류장·출발 시각·모형과 효과음 수·재생 상한·효과음 크기를 대조했습니다.');

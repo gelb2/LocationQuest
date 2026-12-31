@@ -1,12 +1,12 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 무너진 건물 가운데 어느 것에 잔해를 놓을지 고른다. 조각의 자리는 늘리지 않고, 모자라면 전차에서 먼 잔해를 거둬 가까운 건물에 준다.
 // 자리를 못 받은 건물은 적어 두었다가 전차가 다가가면 놓는다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { releaseCuts, roomFor } from './cut.js';
 
-/** 건물 한 채의 잔해가 쓰는 가장 많은 조각. 잔해 자리는 이 수의 128배다(ruin-rubble.js). */
-export const siteMost = 150;
+/** 건물 한 채의 잔해가 쓰는 가장 많은 조각. 잔해 자리는 이 수의 `siteLimit` 배다(ruin-rubble.js). */
+export const siteMost = 150, siteLimit = 96;
 /** 달리는 동안에는 이만큼(m) 더 가까울 때만 자리를 바꾼다. 같은 거리의 두 채가 번갈아 놓이지 않는다. */
 const nearerBy = 30;
 /** 막 무너진 건물은 이 시간(초) 동안 거두지 않는다. 떼어 낸 층을 아직 치우는 중이다. */
@@ -17,19 +17,20 @@ export function ruinLayer(rubble, regrow) {
   const { bank } = rubble;
   const fresh = [];   // 조각은 섰고 잔해는 아직 놓지 않은 건물
   const short = [];   // 잔해(`rubbleMesh`)나 벽(`unwalled`)의 자리를 못 받은 건물
+  let stamp = 0;
   const away = (b, x, z) => (b.x - x) * (b.x - x) + (b.z - z) * (b.z - z);
   const nearer = (b, other, x, z, margin) => Math.sqrt(away(b, x, z)) + margin < Math.sqrt(away(other, x, z));
   function wait(b) { if (!short.includes(b)) short.push(b); }
 
-  /** 잔해가 놓인 건물 가운데 가장 먼 것. `size` 를 주면 그만한 벽 칸을 쥔 것만 본다. */
+  /** 잔해가 놓인 건물 가운데 가장 먼 것(거리가 같으면 오래된 것). `size` 를 주면 그만한 벽 칸을 쥔 것만 본다. */
   function farthest(x, z, size = 0) {
-    let found, most = -1;
+    let found, most = -1, oldest = Infinity;
     for (const tile of field.tiles.values()) for (const b of tile.houses ?? []) {
       if (b.state !== 'ruined' || !b.rubbleMesh || field.clock - b.fellAt < settling) continue;
       const { scraps, cuts } = b.rubbleMesh.userData;
       if (size ? !cuts.some(mesh => mesh.geometry.userData.room >= size) : !scraps.length) continue;
-      const d = away(b, x, z);
-      if (d > most) { most = d; found = b; }
+      const d = away(b, x, z), age = b.laidSeq ?? 0;
+      if (d > most || d === most && age < oldest) { most = d; oldest = age; found = b; }
     }
     return found;
   }
@@ -62,6 +63,7 @@ export function ruinLayer(rubble, regrow) {
   function lay(b, x, z, margin) {
     if (!seat(x, z, b, margin)) return false;
     b.unwalled = !seatWalls(x, z, b, margin);
+    b.laidSeq = ++stamp;
     regrow(b, !b.unwalled);
     if (b.unwalled) wait(b);
     return true;
@@ -75,7 +77,7 @@ export function ruinLayer(rubble, regrow) {
         let free = bank.spare();
         for (const b of fresh) if ((free -= bank.slotsFor(rubble.wallSize(b))) < 0) { easy = false; break; }
       } else if (easy) easy = roomFor('wall', 1, true) >= fresh.length;
-      if (easy) for (const b of fresh) { b.unwalled = false; regrow(b, true); }
+      if (easy) for (const b of fresh) { b.unwalled = false; b.laidSeq = ++stamp; regrow(b, true); }
       else {
         fresh.sort((a, b) => away(a, x, z) - away(b, x, z));
         let full = false;
@@ -88,6 +90,7 @@ export function ruinLayer(rubble, regrow) {
       const { x, z } = tankRoot.position;
       seat(x, z);
       b.unwalled = Boolean(bank) && !seatWalls(x, z, b, 0, true);
+      b.laidSeq = ++stamp;
       if (b.unwalled) wait(b);
       return rubble.build(b, !b.unwalled);
     },
@@ -105,6 +108,7 @@ export function ruinLayer(rubble, regrow) {
       rubble.clear(plain);
       plain.rubbleMesh = null;
       plain.unwalled = false;
+      plain.laidSeq = ++stamp;
       regrow(plain, true);
     },
     forget() { fresh.length = short.length = 0; },

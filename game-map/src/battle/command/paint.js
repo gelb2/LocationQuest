@@ -1,7 +1,7 @@
 // 정본: [명령 메뉴](../../../../design/BATTLE-CANON.md#명령-메뉴)
 // 메뉴의 단계를 화면에 적는다.
 import { useHint } from '../hints.js';
-import { optionIcon } from '../../shared/icons.js';
+import { iconRef, optionIcon } from '../../shared/icons.js';
 import { placeName, say } from '../../shared/copy/index.js';
 import { directions, weaponStage } from './model.js';
 
@@ -34,7 +34,10 @@ export function commandPainter({ hud, page: { menu, center, sound, fps, bay, foo
       cell.hidden = !option || Boolean(option.available && !option.available());
       if (cell.hidden) continue;
       cell.classList.toggle('active', stage === 3 ? selected === direction : stage === 2 && current === option.value);
-      cell.querySelector('use').setAttribute('href', optionIcon(option.label));
+      // 만든 코스의 이름은 길 수 있어 칸 안에서 줄을 바꾼다. 그림은 저장소의 길과 같다.
+      if (option.own) cell.dataset.own = ''; else if (cell.dataset.own !== undefined) delete cell.dataset.own;
+      cell.toggleAttribute('data-records', Boolean(option.records));
+      cell.querySelector('use').setAttribute('href', option.own && stage !== 1 ? iconRef('route') : optionIcon(option.label));
       cell.querySelector('b').textContent = placeName(option.label);
       cell.querySelector('small').textContent = placeName(stage === 1 ? option.value() : option.detail ?? '');
     }

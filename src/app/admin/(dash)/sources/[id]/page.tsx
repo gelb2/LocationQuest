@@ -63,13 +63,13 @@ export default async function AdminSource({ params, searchParams }: { params: Pr
         {snapshot.previousId && <>
           <h2>직전 판본과 비교</h2>
           <p>{`${snapshot.previousLabel} 판본과 원본 번호로 비교했습니다. 추가 ${counted('added')} · 없어짐 ${counted('removed')} · 바뀜 ${counted('changed')}`}</p>
-          {gone.length > 0 && <p role="status" className="state failed">{`공개한 장소 ${gone.length}곳이 이 판본에 없습니다. 자동으로 내리지 않습니다. 현장에서 확인한 뒤 장소 화면에서 고치거나 새 발급을 멈추세요.`}</p>}
+          {gone.length > 0 && <p role="status" className="state failed">{`공개한 장소 ${gone.length}곳이 이 판본에 없습니다. 자동으로 내리지 않습니다. 장소 관리자가 현장에서 확인한 뒤 장소를 고치거나 새 발급을 멈춥니다.`}</p>}
           {changed.length ? <ul className="operator-list">{shownChanges.map(change => <li key={change.change + change.record}>
             <strong>{changeLabel[change.change]}</strong> <Link href={'/admin/sources/candidates/' + change.candidateId}>{change.name}</Link>
             {change.oldName && change.oldName !== change.name && ` · 이전 이름 ${change.oldName}`}
             {change.renumbered && ` · 같은 자리의 새 원본 번호 ${change.renumbered}`}
             {change.fields.length > 0 && ` · ${change.fields.join(', ')}`}
-            {change.placeId && <> · <a href={'/admin/places/' + change.placeId}>공개 장소</a></>}
+            {canRecheck && change.placeId && <> · <a href={'/admin/places/' + change.placeId}>공개 장소</a></>}
           </li>)}</ul> : <p>달라진 후보가 없습니다.</p>}
           {changed.length > page && <p className="back">
             {`${from + 1}–${from + shownChanges.length}번째 · `}

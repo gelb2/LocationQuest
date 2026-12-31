@@ -3,26 +3,35 @@
 import { fitMap } from '../navigation-map-places.js';
 import { cityBackground, ground } from './strokes.js';
 
+/** 낮은 화면에서 갈 곳의 왼쪽과 오른쪽, 위, 아래에 남기는 자리(px). 위에는 번호와 이름이 들어간다. */
+const tight = [26, 44, 16];
+
 /** `x`, `z` 는 화면 왼쪽 위의 세계 좌표(m), `scale` 은 1m의 화면 px이다. */
 export function mapView(canvas, nav, p) {
-  const backdrop = new OffscreenCanvas(1, 1), under = backdrop.getContext('2d');
-  let raster = nav.map, roads, scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1;
-  let backgroundX, backgroundZ, backgroundScale;
+  canvas.width = canvas.height = 0;
+  const backdrop = new OffscreenCanvas(0, 0), under = backdrop.getContext('2d');
+  let raster, roads, scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1;
+  let backgroundX, backgroundZ, backgroundScale, compact = false;
   return {
     get x() { return x; }, get z() { return z; }, get scale() { return scale; }, get width() { return width; }, get height() { return height; },
     get zoom() { return scale / fit; },
     get ready() { return Boolean(raster); },
+    /** 휴대폰처럼 낮아 단추를 지도 옆에 둔 화면. */
+    get compact() { return compact; },
     city(map) { raster = map; backgroundScale = undefined; },
     roads(paths) { roads = paths; backgroundScale = undefined; },
-    resize() {
+    resize(beside) {
+      compact = beside;
       width = canvas.clientWidth; height = canvas.clientHeight; ratio = Math.min(2, devicePixelRatio);
-      backdrop.width = canvas.width = width * ratio; backdrop.height = canvas.height = height * ratio;
+      const pixels = Math.floor(width * ratio), lines = Math.floor(height * ratio);
+      if (pixels === canvas.width && lines === canvas.height && pixels === backdrop.width && lines === backdrop.height) return;
+      backdrop.width = canvas.width = pixels; backdrop.height = canvas.height = lines;
       backgroundScale = undefined;
     },
     /** 전차와 갈 곳이 모두 들어오게 맞춘다. */
     centre(goal, stops) {
       let a, b;
-      [fit, scale, a, b] = fitMap(raster.bounds, nav.grid, width, height, p, goal, stops);
+      [fit, scale, a, b] = fitMap(raster.bounds, nav.grid, width, height, p, goal, stops, compact ? tight : undefined);
       x = a - width / (2 * scale); z = b - height / (2 * scale);
     },
     /** 화면의 (a, b)를 붙잡은 채 키우거나 줄인다. */
@@ -46,6 +55,11 @@ export function mapView(canvas, nav, p) {
         }
       }
       ctx.drawImage(backdrop, 0, 0, width, height);
+    },
+    release() {
+      raster = backgroundScale = undefined;
+      backdrop.width = backdrop.height = 0;
+      canvas.width = canvas.height = 0;
     },
   };
 }

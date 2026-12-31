@@ -2,10 +2,13 @@ import { dot, stain } from './grain.js';
 import { deckInk } from './ground.js';
 import { ink } from './inks.js';
 import { fill, trace } from './raster.js';
+import { drawStop, roadDir } from './stop-picture.js';
 import { land } from './world.js';
 
+export { roadDir };
+
 const paints = ['#e7e5dd', '#cfd1ce', '#3c4148', '#7b8187', '#efece2', '#3d5f92', '#b03c32', '#b4b8b6', '#d8a63a'].map(color => ink(color));
-const pane = ink('#2b3d4a'), tire = ink('#23262b'), steel = ink('#66706f'), bulb = ink('#ffe9b4', true), post = ink('#8d8f88'), wood = ink('#80664c'), red = ink('#e2503f', true), green = ink('#46cf7c', true), shelter = ink('#3f86a8'), plate = ink('#2f6fb5'), yellow = ink('#f0b93a'), hydrant = ink('#c2402f'), box = ink('#7d8f86');
+const pane = ink('#2b3d4a'), tire = ink('#23262b'), steel = ink('#66706f'), bulb = ink('#ffe9b4', true), post = ink('#8d8f88'), wood = ink('#80664c'), red = ink('#e2503f', true), green = ink('#46cf7c', true), plate = ink('#2f6fb5'), yellow = ink('#f0b93a'), hydrant = ink('#c2402f'), box = ink('#7d8f86');
 const stone = ink('#b3a587'), crest = ink('#ded2b2'), joint = ink('#7c725c'), brick = ink('#a98468'), rail = ink('#d4d3c8'), pier = ink('#8d897c'), foam = ink('#d4ece4');
 
 /** A parked car seen from above, turned the way it stands. Cars are dressing. */
@@ -22,38 +25,47 @@ export function drawCar(sheet, { point: [x, z], axis: [ax, az], seed }) {
   }
 }
 
-function pole(sheet, x, z, height, color, tone = 7) {
-  const y = sheet.ground(x, z), [px, py] = sheet.project(x, z, y), tall = Math.round(height * sheet.lift), sx = Math.floor(px), sy = Math.floor(py);
-  for (let up = 0; up < tall; up++) sheet.put(sx, sy - up, y + up / sheet.lift + .3, color, tone);
-  for (let step = 1; step < tall; step++) sheet.darken(sx + step, sy + step, y, 1.4);
-  return { x: sx, y: sy - tall, top: y + height };
+function pole(sheet, x, z, height, color, tone = 7, baseY = sheet.ground(x, z)) {
+  const [px, py] = sheet.project(x, z, baseY), tall = Math.round(height * sheet.lift), sx = Math.floor(px), sy = Math.floor(py);
+  for (let up = 0; up < tall; up++) sheet.put(sx, sy - up, baseY + up / sheet.lift + .3, color, tone);
+  for (let step = 1; step < tall; step++) sheet.darken(sx + step, sy + step, baseY, 1.4);
+  return { x: sx, y: sy - tall, base: baseY, top: baseY + height };
 }
 
-export function drawPost(sheet, { kind, point: [x, z], toRoad = [0, 1], heightM = 7, id }) {
-  const { metres, dusk } = sheet, side = toRoad[0] < 0 ? -1 : 1;
+export function drawPost(sheet, item) {
+  const { kind, point: [x, z], toRoad, heightM = 7, id, y } = item, { metres, dusk } = sheet;
   if (metres > (kind === 'lamp' || kind === 'signal' ? 1 : .7)) return;
+  if (kind === 'stop') {
+    drawStop(sheet, item);
+    return;
+  }
+  const [dx, dz] = roadDir(toRoad), baseY = y ?? sheet.ground(x, z);
   if (kind === 'lamp') {
-    const head = pole(sheet, x, z, heightM, steel), arm = Math.max(1, Math.round(1.6 / metres));
-    for (let step = 0; step <= arm; step++) sheet.put(head.x + side * step, head.y, head.top + 1, step === arm ? bulb : steel, step === arm ? dusk ? 12 : 8 : 8);
-    if (dusk) sheet.put(head.x + side * arm, head.y + 1, head.top + 1, bulb, 10);
+    const head = pole(sheet, x, z, heightM, steel, 7, baseY), topY = baseY + heightM;
+    const [hx, hy] = sheet.project(x + dx * 1.75, z + dz * 1.75, topY), bx = Math.floor(hx), by = Math.floor(hy);
+    trace([[head.x, head.y], [bx, by]], (col, row) => sheet.put(col, row, topY + 1, steel, 8));
+    sheet.put(bx, by, topY + 1.1, bulb, dusk ? 12 : 8);
+    if (dusk) sheet.put(bx, by + 1, topY + 1.1, bulb, 10);
   } else if (kind === 'signal') {
-    const head = pole(sheet, x, z, 5.6, steel), arm = Math.round(3.4 / metres), go = id.charCodeAt(id.length - 1) % 2;
-    for (let step = 0; step <= arm; step++) sheet.put(head.x + side * step, head.y, head.top + 1, steel, 7);
-    for (let step = 0; step < 3; step++) sheet.put(head.x + side * (arm - step), head.y + 1, head.top + 1, step === (go ? 0 : 2) ? go ? green : red : tire, step === (go ? 0 : 2) ? 9 : 5);
+    pole(sheet, x, z, 6.2, steel, 7, baseY);
+    const armY = baseY + 5.95, [ax, ay] = sheet.project(x, z, armY), [ex, ey] = sheet.project(x + dx * 4.2, z + dz * 4.2, armY);
+    const sx = Math.floor(ax), sy = Math.floor(ay), tx = Math.floor(ex), ty = Math.floor(ey);
+    trace([[sx, sy], [tx, ty]], (col, row) => sheet.put(col, row, armY + 1, steel, 7));
+    sheet.put(tx, ty, armY + 1, steel, 7);
+    const len = Math.hypot(ex - ax, ey - ay) || 1, ux = (ex - ax) / len, uy = (ey - ay) / len;
+    const go = (id ? id.charCodeAt(id.length - 1) : 0) % 2;
+    for (let step = 0; step < 3; step++) {
+      const lx = Math.floor(ex - ux * step), ly = Math.floor(ey - uy * step) + 1, lit = step === (go ? 0 : 2);
+      sheet.put(lx, ly, armY + (lit ? 1.2 : 1.1), lit ? (go ? green : red) : tire, lit ? 9 : 5);
+    }
   } else if (kind === 'utility_pole') {
-    const head = pole(sheet, x, z, 9, post, 7.4);
+    const head = pole(sheet, x, z, 9, post, 7.4, baseY);
     for (let step = -1; step <= 1; step++) sheet.put(head.x + step, head.y + 1, head.top + 1, wood, 7);
   } else if (kind === 'hydrant' || kind === 'power_box') {
-    const y = sheet.ground(x, z), [px, py] = sheet.project(x, z, y).map(Math.floor), tall = kind === 'hydrant' ? 2 : Math.max(2, Math.round(1.6 * sheet.lift));
-    for (let up = 0; up < tall; up++) for (let col = 0; col < (kind === 'hydrant' ? 1 : 2); col++) sheet.put(px + col, py - up, y + .8, kind === 'hydrant' ? hydrant : box, up === tall - 1 ? 10 : 7 - col);
-  } else if (kind === 'stop') {
-    const y = sheet.ground(x, z), [px, py] = sheet.project(x, z, y).map(Math.floor), wide = Math.round(4 / metres), tall = Math.round(2.6 * sheet.lift), deep = Math.max(2, Math.round(1.5 / metres));
-    for (let col = 0; col < wide; col++) {
-      for (let up = 0; up < tall; up++) sheet.put(px + col - (wide >> 1), py - up, y + 1, col === 0 || col === wide - 1 ? steel : shelter, 8);
-      for (let row = 0; row < deep; row++) sheet.put(px + col - (wide >> 1), py - tall - row, y + 3, row === 0 ? yellow : plate, 10 - row * .3);
-    }
+    const [px, py] = sheet.project(x, z, baseY).map(Math.floor), tall = kind === 'hydrant' ? 2 : Math.max(2, Math.round(1.6 * sheet.lift));
+    for (let up = 0; up < tall; up++) for (let col = 0; col < (kind === 'hydrant' ? 1 : 2); col++) sheet.put(px + col, py - up, baseY + .8, kind === 'hydrant' ? hydrant : box, up === tall - 1 ? 10 : 7 - col);
   } else {
-    const head = pole(sheet, x, z, 2.8, steel);
+    const head = pole(sheet, x, z, 2.8, steel, 7, baseY);
     sheet.put(head.x, head.y, head.top + 1, kind === 'guide_sign' ? green : yellow, 9);
     sheet.put(head.x + 1, head.y, head.top + 1, kind === 'guide_sign' ? green : yellow, 8);
   }
@@ -145,6 +157,29 @@ export function drawClutter(sheet, { x, z, kind, seed }) {
 function gap([[ax, az], [bx, bz]], x, z) {
   const dx = bx - ax, dz = bz - az, part = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
   return Math.hypot(x - ax - part * dx, z - az - part * dz);
+}
+
+/** One stretch of a viaduct: its side, its road, path or bed of rails, and a parapet where the edge is open air. */
+export function drawDeck(sheet, { a, b, rail: tracks, foot }) {
+  const { lift } = sheet, y = (a.y + b.y) / 2, thick = Math.max(1, Math.round(1.8 * lift)), color = deckInk(tracks ? land.ballast : foot ? land.walk : land.road);
+  const edges = [[a.l, b.l, a.left || b.left], [a.r, b.r, a.right || b.right]].map(([from, to, joined]) => ({ line: [sheet.project(...from, a.y), sheet.project(...to, b.y)], joined }));
+  for (const { line: [p, q], joined } of edges) if (!joined) {
+    const [[ax, ay], [bx, by]] = p[0] < q[0] ? [p, q] : [q, p];
+    for (let col = Math.max(0, Math.floor(ax)); col < Math.min(sheet.width, bx); col++) {
+      const edge = Math.round(ay + (by - ay) * (col + .5 - ax) / (bx - ax || 1));
+      for (let down = 0; down <= thick; down++) sheet.put(col, edge + down, y - .2 - down / lift, pier, down ? 5.4 : 8.4);
+    }
+  }
+  const [{ line: [p, q] }, { line: [s, t] }] = edges;
+  fill([[p, q, t, s, p]], sheet.width, sheet.height, (row, from, to) => {
+    for (let col = from; col < to; col++) {
+      const [px, pz] = sheet.plan(col, row, y), grain = dot(px, pz), lamp = sheet.lampAt((px + .5) * sheet.metres, (pz + .5) * sheet.metres);
+      sheet.put(col, row, y + .1, color, 8 + stain(px, pz) * .6 + (tracks ? grain > 190 ? 1.2 : grain < 60 ? -1.2 : 0 : grain < 12 ? -1.2 : 0) + (sheet.shadedAt(px, pz, y + .3) ? -3.2 : 0) + lamp * 3.6, Number(lamp * 1.5 > .12 + grain / 400));
+      sheet.floor(col, row, y);
+    }
+  });
+  const rim = Math.max(1, Math.round(lift));
+  for (const { line, joined } of edges) if (!joined) trace(line, (col, row) => sheet.put(col, row - rim, y + 1, rail, 10));
 }
 
 /** The deck with its sides, rails and street, at the height of the streets it joins. */

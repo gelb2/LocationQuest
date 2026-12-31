@@ -1,7 +1,7 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Group, Matrix4, Vector3 } from 'three';
+import { Group, InstancedMesh, Matrix4, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
 import { wallCracks, wallDamage } from './battle/wall-damage.js';
 
 function house(key) {
@@ -49,14 +49,15 @@ test('잔해와 온전한 건물은 별개로 다루고 첫 피격도 기억한�
   assert.equal(marks.open(b), false);
 });
 
-function mounted(cracks) {
+const drawn = count => new InstancedMesh(new PlaneGeometry(), new MeshBasicMaterial(), count);
+function mounted(cracks, mesh) {
   const parent = new Group();
   let close;
   cracks.mount(parent, { defer(fn) { close = fn; } });
   return {
     check(mark, carrier) {
       parent.updateMatrixWorld();
-      assert.equal(mark.parent, parent);
+      assert.equal(mesh.parent, parent);
       assert.equal(mark.visible, Boolean(carrier));
       if (carrier) {
         carrier.updateWorldMatrix(true, false);
@@ -68,8 +69,8 @@ function mounted(cracks) {
 }
 
 test('벽에 붙인 금은 조각을 떠났다가 돌아와도 자리를 지키며 이미 재사용한 금은 가져오지 않는다', () => {
-  const slot = new Group(), other = new Group(), cracks = wallCracks([slot, other]);
-  const { check, close } = mounted(cracks);
+  const slot = new Group(), other = new Group(), mesh = drawn(2), cracks = wallCracks([slot, other], mesh);
+  const { check, close } = mounted(cracks, mesh);
   const old = house('1|a'), next = house('2|a'), restored = house('1|a');
   old.tiers[1].grp.position.set(5, 4, 1);
   next.tiers[1].grp.position.set(12, 5, 2);
@@ -94,13 +95,12 @@ test('벽에 붙인 금은 조각을 떠났다가 돌아와도 자리를 지키�
   assert.equal(cracks.take(next, 0), slot);
   check(slot, next.tiers[0].grp);
   close();
-  assert.equal(slot.parent, null);
-  assert.equal(other.parent, null);
+  assert.equal(mesh.parent, null);
 });
 
 test('가벼운 손상으로 생긴 금을 카메라가 돌아오거나 조각을 다시 열 때 복원한다', () => {
-  const mark = new Group(), cracks = wallCracks([mark]), walls = wallDamage();
-  const { check, close } = mounted(cracks);
+  const mark = new Group(), mesh = drawn(1), cracks = wallCracks([mark], mesh), walls = wallDamage();
+  const { check, close } = mounted(cracks, mesh);
   const first = house('-12_-1|17');
   first.hp = 125;
   first.tiers[1].grp.position.set(-11, 8, 9);
@@ -136,11 +136,11 @@ test('가벼운 손상으로 생긴 금을 카메라가 돌아오거나 조각�
   assert.equal(cracks.take(first, 0), mark);
   check(mark, first.tiers[0].grp);
   close();
-  assert.equal(mark.parent, null);
+  assert.equal(mesh.parent, null);
 });
 
 test('새 건물이 금을 빌리면 이전 주인의 마지막 금까지 넘어간 뒤에만 복원을 취소한다', () => {
-  const cracks = wallCracks([new Group(), new Group()]);
+  const cracks = wallCracks([new Group(), new Group()], drawn(2));
   const a = house('1|a'), b = house('2|a');
   cracks.take(a, 0);
   cracks.take(a, 1);
@@ -160,7 +160,7 @@ test('새 건물이 금을 빌리면 이전 주인의 마지막 금까지 넘어
 });
 
 test('지면이 아직 없는 조각의 금은 보류하고, 보이는 벽 한 채씩만 다시 나눈다', () => {
-  const cracks = wallCracks([new Group(), new Group(), new Group()]);
+  const cracks = wallCracks([new Group(), new Group(), new Group()], drawn(3));
   const [a, b, c] = ['a', 'b', 'c'].map(house);
   for (const h of [a, b, c]) {
     h.tile = { state: 'building', group: new Group() };
@@ -175,4 +175,26 @@ test('지면이 아직 없는 조각의 금은 보류하고, 보이는 벽 한 �
   a.tile.group.visible = true;
   assert.equal(cracks.nextVisible(() => true), a);
   assert.equal(cracks.nextVisible(() => true), undefined);
+});
+
+test('금은 한 번에 그리고, 120m 밖과 화면 밖의 금은 보내지 않으며 먼 금부터 적는다', async () => {
+  const { view } = await import('./render/effect-view.js');
+  const { Frustum } = await import('three');
+  const marks = Array.from({ length: 5 }, () => new Group()), mesh = drawn(5), cracks = wallCracks(marks, mesh);
+  const { close } = mounted(cracks, mesh), b = house('1|a');
+  [[0, 0, -30], [0, 0, -90], [0, 0, -60], [0, 0, -140], [200, 0, -30]].forEach(([x, y, z]) => { const mark = cracks.take(b, 0); mark.position.set(x, y, z); mark.scale.setScalar(6); });
+  mesh.parent.updateMatrixWorld();
+  const camera = new PerspectiveCamera(44, 1, .5, 1000);
+  camera.updateMatrixWorld();
+  const seen = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  view.look(camera, 663);
+  try {
+    assert.equal(mesh.intersectsFrustum(seen), true);
+    assert.deepEqual(Array.from({ length: mesh.count }, (_, i) => mesh.instanceMatrix.array[i * 16 + 14]), [-90, -60, -30]);
+    camera.rotation.y = Math.PI;
+    camera.updateMatrixWorld();
+    view.look(camera, 663);
+    assert.equal(mesh.intersectsFrustum(seen.setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))), false);
+    assert.equal(mesh.count, 0);
+  } finally { view.rest(); close(); }
 });

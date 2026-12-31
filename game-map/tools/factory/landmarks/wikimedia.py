@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """위키데이터·위키미디어 공용 무료 API 조회(키 없음). 결과 주소·검색어를 호출한 쪽이 장부에 적는다."""
 import re
 import urllib.parse

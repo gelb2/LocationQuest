@@ -1,16 +1,106 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Texture, Vector3 } from 'three';
+import { registerHooks } from 'node:module';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Texture, Vector3, WebGLRenderTarget } from 'three';
 import { sunLight } from './lighting.js';
 import { sceneResources } from './webgl-resources.js';
 import { tileResources } from './world-real/tile-resources.js';
 import { makeTrees } from './world-real/vegetation.js';
-import { twin } from './battle/merge.js';
-import { modelDelivery, modelQueue, whileLoading, workerLanes } from './battle/loading.js';
+import { twin } from './render/merge.js';
+import { assembleFirst, modelDelivery, modelQueue, whileLoading, workerLanes } from './battle/loading.js';
 import { checkedPreparation, landingTiles, preparationQueue, waitForUploads } from './world-real/flyover.js';
+import { firstPicture } from './world-real/map/first-picture.js';
 import { makeFilm } from './world-real/film.js';
+
+test('터치에서는 첫 무리도 한 기종과 다음 한 벌만 준비하고 취소 뒤에는 시작하지 않는다', async () => {
+  const entries = ['a', 'b', 'c'], steps = [], waiting = entries.map(() => Promise.withResolvers());
+  let stopped = false;
+  const ready = assembleFirst(entries, { lanes: 1 }, (entry, next) => {
+    steps.push([entry, next]);
+    return waiting[steps.length - 1].promise;
+  }, () => stopped);
+  assert.deepEqual(steps, [['a', ['b']]]);
+  waiting[0].resolve('first');
+  await Promise.resolve();
+  assert.deepEqual(steps, [['a', ['b']], ['b', ['c']]]);
+  stopped = true;
+  waiting[1].resolve('second');
+  assert.deepEqual(await ready, ['first', 'second']);
+  assert.equal(steps.length, 2);
+});
+
+test('첫 무리의 순서와 데스크톱 동시 조립을 유지한다. 하나가 실패하면 터치에서 다음 기종을 조립하지 않는다', async () => {
+  const start = [], entries = ['a', 'b', 'c'], first = Promise.withResolvers();
+  const result = assembleFirst(entries, { lanes: 3 }, entry => {
+    start.push(entry);
+    return entry === 'a' ? first.promise : entry;
+  }, () => false);
+  assert.deepEqual(start, entries);
+  first.resolve('a');
+  assert.deepEqual(await result, entries);
+  start.length = 0;
+  await assert.rejects(assembleFirst(entries, { lanes: 1 }, entry => {
+    start.push(entry);
+    throw new Error('중단');
+  }, () => false), /중단/);
+  assert.deepEqual(start, ['a']);
+  assert.deepEqual(await assembleFirst([], { lanes: 1 }, assert.fail, () => false), []);
+});
+
+test('prepareUnits는 터치에서도 작업자 1개에 최대 2기종까지 대기열을 채워 파이프라인을 유지한다', async t => {
+  const battleFolder = new URL('./battle/', import.meta.url).href;
+  const hooks = registerHooks({
+    resolve(id, context, next) {
+      if (context.parentURL?.startsWith(battleFolder) && id === '../../../game-mode/src/field/hook.js') {
+        return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent('export const field = { seed: 1 };') };
+      }
+      if (context.parentURL?.startsWith(battleFolder) && id === '../../../game-mode/src/enemies/units/index.js') {
+        return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent('export const fleet = {};') };
+      }
+      if (context.parentURL?.startsWith(battleFolder) && id === '../world-real/picture-size.js') {
+        return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent('export const touch = true; export const sizes = { unit: [448, 128] };') };
+      }
+      if (context.parentURL?.startsWith(battleFolder) && id === './course-waves.js') {
+        return {
+          shortCircuit: true,
+          url: 'data:text/javascript,' + encodeURIComponent('export const waveRoster = () => [[{ kind: "heavy", spec: { id: "a" } }, { kind: "heavy", spec: { id: "a" } }, { kind: "light", spec: { id: "b" } }, { kind: "air", spec: { id: "c" } }], [{ kind: "jet", spec: { id: "d" } }]];'),
+        };
+      }
+      return next(id, context);
+    },
+  });
+  const prevWorker = globalThis.Worker, prevDocument = globalThis.document;
+  const sent = [], workers = [];
+  globalThis.document = Object.assign(new EventTarget(), { hidden: false });
+  globalThis.Worker = class {
+    constructor() { workers.push(this); }
+    postMessage(msg) {
+      sent.push(msg.spec.id);
+      queueMicrotask(() => this.onmessage?.({ data: { id: msg.spec.id, art: { color: { close() {} } }, tiers: [] } }));
+    }
+    terminate() { this.terminated = true; }
+  };
+  t.after(() => { globalThis.Worker = prevWorker; globalThis.document = prevDocument; hooks.deregister(); });
+  const { prepareUnits } = await import('./battle/prepare-models.js?touch-prep=1');
+  let arrived = 0;
+  const models = prepareUnits({ wave: 1 }, { extensions: { has: () => false } }, () => { arrived++; });
+  assert.equal(models.lanes, 1);
+  // 첫 무리에 중복(a, a)이 있어도 서로 다른 2기종(a, b)까지 미리 예약한다.
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(sent, ['a', 'b']);
+  assert.equal(arrived, 2);
+  // ahead()는 대기 상한(2)을 넘기지 않는다.
+  models.ahead([{ spec: { id: 'c' } }, { spec: { id: 'd' } }]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(sent, ['a', 'b'], '이미 2기종이 대기 중이면 더 쌓지 않는다');
+  (await models.model({ id: 'a' }))(m => m);
+  models.ahead([{ spec: { id: 'c' } }, { spec: { id: 'd' } }]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(sent, ['a', 'b', 'c'], '하나를 꺼내면 다음 1기종을 바로 채운다');
+  models.dispose();
+  assert.equal(workers[0].terminated, true);
+});
 
 test('도시 경계 밖은 기다리지 않고 건물이 없는 하천·공원을 첫 전투에 포함한다', () => {
   const index = { tiles: { street: {}, park: { buildings: 0 }, river: { water: true }, hill: {} } };
@@ -167,7 +257,7 @@ test('한 조각을 닫아도 공용 건물과 나무 재질은 남고, 계절 �
     shareTwin(local, another);
     group.add(new Mesh(wall, library.material), new Mesh(wall, [local, another]), new Mesh(wall, facade));
     if (!last) group.add(new Mesh(wall, variant));
-    const own = [far, far.geometry, far.material, far.customDepthMaterial, local, another, wall, image].map(track);
+    const own = [far.geometry, far.material, far.customDepthMaterial, local, another, wall, image].map(track);
     return { group, trees, own };
   }
   const a = open(false), b = open(true);
@@ -200,22 +290,35 @@ test('비행이 그리지 않는 적 표시를 전투 준비에서 화면에 한
   assert.equal(target, film.picture);
 });
 
-test('비행 없이 바로 연 지도도 젖은 길의 반사 셰이더를 첫 로딩에서 준비한다', () => {
+test('비행 없이 바로 연 지도도 젖은 길의 반사 셰이더를 첫 로딩에서 준비한다', async () => {
   let target = null;
   const draws = [], renderer = {
-    extensions: { has: () => true }, getDrawingBufferSize: size => size.set(1440, 900),
+    debug: {}, extensions: { has: () => true }, getDrawingBufferSize: size => size.set(1440, 900),
     getRenderTarget: () => target, setRenderTarget(next) { target = next; }, render: mesh => draws.push([target, mesh.material]),
   };
   const film = makeFilm(renderer, { sun: { shadow: { map: {} } } });
   film.resize(false);
   target = film.picture;
-  film.prepareMirror();
+  const steps = [];
+  let active = false;
+  const check = step => { assert.ok(active); steps.push(step); };
+  await firstPicture(renderer, {
+    compile() { check('compile'); },
+    beforePicture() { check('before'); },
+    film: {
+      picture: film.picture,
+      render() { check('render'); },
+      prepareMirror() { check('mirror'); film.prepareMirror(); },
+    },
+  }, new PerspectiveCamera(), null, work => {
+    active = true;
+    try { return work(); } finally { active = false; }
+  });
+  assert.deepEqual(steps, ['compile', 'before', 'render', 'mirror']);
   assert.equal(draws.length, 1);
   assert.match(draws[0][1].fragmentShader, /ground\.a > \.97/);
   assert.ok(draws[0][0] && draws[0][0] !== film.picture);
   assert.equal(target, film.picture);
-  const map = readFileSync(new URL('./world-real/map/first-picture.js', import.meta.url), 'utf8');
-  assert.match(map, /^    world\.film\.prepareMirror\(\);/m);
 });
 
 test('착지와 돌아가기에서 탐색·전투 버퍼를 재사용하고 크기가 바뀔 때만 다시 준비한다', () => {
@@ -274,6 +377,107 @@ test('착지와 돌아가기에서 탐색·전투 버퍼를 재사용하고 크�
   assert.deepEqual(buffers.map(b => disposed.get(b)), [1, 1, 1, 1]);
   film.dispose();
   assert.deepEqual(buffers.map(b => disposed.get(b)), [2, 2, 2, 2]);
+});
+
+test('첫 그림의 임시 버퍼만 분리하고 다른 연결은 지킨다', () => {
+  let target = null;
+  const sets = [];
+  const renderer = {
+    extensions: { has: () => true },
+    getDrawingBufferSize: size => size.set(1440, 900),
+    getRenderTarget: () => target,
+    setRenderTarget(next) { target = next; sets.push(next); },
+    render() {},
+  };
+  const film = makeFilm(renderer, { sun: { shadow: { map: {} } } });
+  const scene = new Scene(), eye = new PerspectiveCamera(), aim = new Vector3(0, 0, -10);
+  film.resize(false);
+
+  // 연결된 대상 해제: 임시 버퍼에 그린 직후 해제하면 렌더러에서 분리한다.
+  const bound = film.warmTarget();
+  assert.ok(bound instanceof WebGLRenderTarget);
+  film.render(scene, eye, 0, aim, bound);
+  assert.equal(renderer.getRenderTarget(), bound);
+  bound.dispose();
+  assert.equal(renderer.getRenderTarget(), null);
+  assert.equal(sets.at(-1), null);
+
+  // 예외 취소 후 해제: 준비 도중 예외가 나도 finally 해제에서 묶인 버퍼를 분리한다.
+  const aborted = film.warmTarget();
+  assert.throws(() => {
+    try {
+      film.render(scene, eye, 0, aim, aborted);
+      throw Object.assign(new Error('준비 취소'), { name: 'AbortError' });
+    } finally {
+      aborted.dispose();
+    }
+  }, { name: 'AbortError' });
+  assert.equal(renderer.getRenderTarget(), null);
+
+  // 다른 대상 유지: GPU에 붙이기 전이나 다른 버퍼로 바뀐 뒤에 해제하면 현재 대상을 건드리지 않는다.
+  const other = new WebGLRenderTarget(1, 1);
+  const untouched = film.warmTarget();
+  renderer.setRenderTarget(other);
+  const beforeUntouched = sets.length;
+  untouched.dispose();
+  assert.equal(renderer.getRenderTarget(), other);
+  assert.equal(sets.length, beforeUntouched);
+
+  const switched = film.warmTarget();
+  film.render(scene, eye, 0, aim, switched);
+  renderer.setRenderTarget(other);
+  const beforeSwitched = sets.length;
+  switched.dispose();
+  assert.equal(renderer.getRenderTarget(), other);
+  assert.equal(sets.length, beforeSwitched);
+
+  // 다른 타깃 자체를 해제해도 임시 버퍼 처리가 개입하지 않는다.
+  const beforeOther = sets.length;
+  other.dispose();
+  assert.equal(renderer.getRenderTarget(), other);
+  assert.equal(sets.length, beforeOther);
+
+  renderer.setRenderTarget(null);
+  film.dispose();
+});
+
+test('모드를 열 번 바꿔도 환경광을 그린 뒤 반납한 버퍼를 되살리지 않는다', () => {
+  let target = null;
+  const disposed = new Set(), rebound = [];
+  const renderer = {
+    extensions: { has: () => true },
+    getDrawingBufferSize: size => size.set(1440, 900),
+    getRenderTarget: () => target,
+    setRenderTarget(next) {
+      if (next && disposed.has(next)) rebound.push(next);
+      target = next;
+    },
+    render() {},
+  };
+  const film = makeFilm(renderer, { sun: { shadow: { map: {} } } });
+  const envPicture = new WebGLRenderTarget(256, 128, { depthBuffer: false });
+  const scene = new Scene(), eye = new PerspectiveCamera(), aim = new Vector3(0, 0, -10);
+
+  for (let round = 0; round < 10; round++) {
+    film.resize(round % 2 === 1);
+    const output = film.warmTarget();
+    output.addEventListener('dispose', () => disposed.add(output));
+    try {
+      film.render(scene, eye, round, aim, output);
+    } finally {
+      output.dispose();
+    }
+    // environment-light.js가 getRenderTarget()으로 이전 대상을 보관했다 복원하는 흐름을 재현한다.
+    const before = renderer.getRenderTarget();
+    renderer.setRenderTarget(envPicture);
+    renderer.setRenderTarget(before);
+  }
+
+  assert.equal(disposed.size, 10);
+  assert.equal(rebound.length, 0);
+  assert.equal(renderer.getRenderTarget(), null);
+  envPicture.dispose();
+  film.dispose();
 });
 
 test('같은 프레임의 여러 준비 요청은 4ms를 나눠 쓰고 밀린 일은 순서대로 이어 간다', async () => {

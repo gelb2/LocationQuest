@@ -31,7 +31,7 @@ test('메뉴와 전투에서 같은 지면 작업자를 쓰고 마지막 지도�
   leave();
   leave();
   await draw();
-  assert.deepEqual([created, closed], [1, 0]);
+  assert.deepEqual([created, closed], [1, 0], '한 번에 한 조각만 그리면 주 작업자 하나만 띄우고 다시 만들지 않는다');
   next();
   next();
   assert.deepEqual([created, closed], [1, 1]);
@@ -146,16 +146,16 @@ test('지면 작업자가 죽으면 다음 조각에서 새로 만들고, 이어
       else globalThis[key] = saved[i];
     }
   });
-  const read = () => inflateInWorker(gzipSync('{}'));
+  const read = () => inflateInWorker(gzipSync('{}')), firsts = () => made.length;
   await read();
   dies = false;
   await read();
-  assert.equal(made.length, 2, '죽은 뒤 다시 만들지 않았다');
+  assert.equal(firsts(), 2, '죽은 뒤 다시 만들지 않았다');
   dies = true;
   await read();
   await read();
-  assert.equal(made.length, 3);
+  assert.equal(firsts(), 3);
   await read();
   await read();
-  assert.equal(made.length, 3, '이어서 두 번 죽었는데 또 만들었다');
+  assert.equal(firsts(), 3, '이어서 두 번 죽었는데 또 만들었다');
 });

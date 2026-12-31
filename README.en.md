@@ -1,18 +1,14 @@
 <p><a href="README.md">한국어</a> | <b>English</b></p>
 
-**Status** · New Mode and Optimization in Progress
-
-> Roam all of Seoul freely, or smash the whole thing. Built by a solo developer, the project is past the PoC stage and is now in debugging and optimization.
-
-<div align="center">
-
 # LocationQuest
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [Documentation map](en/CANONICAL.en.md)
 
-<p><b>Contact</b> <a href="https://sass.studio">sass.studio</a> · <a href="mailto:contact@sass.studio">contact@sass.studio</a> · <a href="tel:+82-10-6211-3163">+82-10-6211-3163</a></p>
+Explore 3D maps of Seoul and Gwangju, Gyeonggi-do, in your browser. In ARGOS Battle, drive a tank through the same city maps. Both modes open without installation or sign-in.
 
-<p><b>A 3D project in the browser: roam all of Seoul freely, or smash the whole thing</b></p>
+[Open the game](https://locationquest.rainmaker8492.workers.dev/)
+
+<div align="center">
 
 <p>
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white">
@@ -24,45 +20,34 @@
   <img alt="Cloudflare Workers hosting" src="https://img.shields.io/badge/Cloudflare_Workers-hosting-F38020?style=flat-square&logo=cloudflareworkers&logoColor=white">
 </p>
 
-<p>
-  <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><b>Open the Gwangju 3D map</b></a> ·
-  <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><b>Open the Seoul 3D map</b></a> ·
-  <a href="https://locationquest.rainmaker8492.workers.dev/">Home</a>
-</p>
-
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><img src="records/screens-20261216/gwangju.jpg" alt="3D map of Gwangju showing roads and buildings on both sides of Gyeongancheon Stream, Songjeong Bridge, and Cheongseok Park" width="860"></a>
 
-<p><sub>Gwangju, Gyeonggi-do · Gyeongancheon Stream waterfront. Live map as of December 16, 2026</sub></p>
+<p><sub>Gyeongancheon Stream and Songjeong Bridge in Gwangju, Gyeonggi-do. Live map on December 16, 2026</sub></p>
 
 </div>
 
-Development began on December 2, 2026. A new mode and optimization are in progress. You can view both city maps without signing in. Public courses and photo missions were suspended, and Seoul has no courses.
+Development began on December 2, 2026. Public quest courses and photo missions have been paused since December 12. You can view walking routes and 25-district Seoul events and places in exploration mode, or connect an AI app to create a private course. [Service direction](en/PRD.en.md#service-direction) · [Seoul walking routes](en/QUEST-COURSE-CANON.en.md#seoul-sightseeing-courses) · [Create a private course](en/AI-CONNECT-GUIDE.en.md)
 
-[Intro Video](#intro-video) · [Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [A Word from the Developer](#a-word-from-the-developer) · [License](#license)
+[Intro Video](#intro-video) · [Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [Development status](#development-status) · [Why I Built This](#why-i-built-this) · [A Word from the Developer](#a-word-from-the-developer) · [License](#license)
 
 ## Intro Video
 
 <a href="https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4"><img src="records/screens-20261224/argos-intro-en.webp" alt="Preview of the ARGOS intro video: the tank destroys an armored column and helicopters as buildings collapse" width="860"></a>
 
-[Play the video](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4) · 1 min 6 s, 1920×1080, music: EDLISE, "Machinery Force". Made with the game's Seoul map, tank, enemies, and building collapses.
+[Play the video](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4) · Battle in Seoul, 1 min 6 s, 1920×1080. Music by EDLISE, "Machinery Force".
 
 ## Home Screen
 
-The [home screen](https://locationquest.rainmaker8492.workers.dev/) shows `서울 탐색` (Explore Seoul) and `ARGOS 투입` (Deploy ARGOS) over a 3D map seen at an angle from above Seoul City Hall. The camera drifts back and forth once every five minutes over Seoul Plaza, City Hall, Deoksugung Palace, and Sejong-daero in sunset light.
+In the development build, choose Seoul or Gwangju, Gyeonggi-do, on the home screen (`/game-map/index.html`). Select `둘러보기` (Explore) to open the map in its own document (`/game-map/explore.html`) or `아르고스 투입` (Deploy ARGOS) to enter battle in a separate document (`/game-map/battle.html`). To change modes, choose `메인화면으로 나가기` (Exit to the home screen), then pick the other mode. The button is at the upper right in both 2D and 3D exploration and on the battle pause screen. A URL or browser history entry cannot start a battle on its own. [Home and mode entry](en/design/UI-CANON.en.md#choosing-a-city-on-the-home-screen)
 
-<img src="records/screens-20261224/home.jpg" alt="Home screen with the Explore Seoul and Deploy ARGOS buttons over Seoul City Hall and Deoksugung Palace at sunset" width="860">
-
-- `서울 탐색`: moves the camera down toward the ground and opens the Seoul 3D map.
-- `ARGOS 투입`: opens the operation map over the home screen.
-
-Press the button under `Explore Seoul` and the label rolls up to `Explore Gwangju`, the map of Gwangju, Gyeonggi.
+<img src="records/screens-20261224/home.jpg" alt="December 24, 2026 live home screen. Explore Seoul and Deploy ARGOS appear above Seoul City Hall and Deoksugung Palace at sunset" width="860">
 
 ## ARGOS Battle
 
-The exploration map is the battlefield. The tank drives, aims, fires, and calls the next enemy wave by itself. Use the arrow keys, WASD, or the on-screen pad to drive it yourself; three seconds after you let go, it takes over again.
+The tank drives, aims, and fires automatically on the streets you saw in exploration mode. Use the arrow keys, WASD, or the on-screen pad to steer. The tank resumes automatic control three seconds after you release the controls.
 
 <img src="records/screens-20261224/euljiro-en.jpg" alt="The tank firing on a street in Euljiro, with the battle log, minimap, and gun camera" width="860">
-<p><sub>Battle in Euljiro. Screen as of December 24, 2026</sub></p>
+<p><sub>The tank firing its main gun in Euljiro. December 24, 2026</sub></p>
 
 <table>
 <tr>
@@ -77,35 +62,37 @@ The exploration map is the battlefield. The tank drives, aims, fires, and calls 
 - **On screen.** A minimap and gun camera, the current neighborhood, a log on the left, radio messages at the top, and speech bubbles above the tank.
 - **Languages.** Battle text is available in Korean, English, Japanese, and German.
 
-[Choose an operation in Seoul](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [Gwangju battle](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d&battle=1)
+Both modes show ads on the 2D and 3D maps in the development build. Seoul has digital screens, billboards, buses, trucks, and aerial ads. Gwangju has ad trucks and aerial ads. [Map ads](en/SKY-ADS-CANON.en.md)
 
 ### Controls
 
-Open <https://locationquest.rainmaker8492.workers.dev> and tap `ARGOS 투입` (Deploy ARGOS). It runs in the browser with no installation or sign-in. The game is drawn in landscape.
+Choose a city on the home screen and select `아르고스 투입` (Deploy ARGOS). For a new Seoul operation, choose a starting point and route. The game displays in landscape.
 
 | Action | Keyboard | Phone and tablet |
 | --- | --- | --- |
 | Drive yourself | Arrow keys, WASD | Pad on the left |
 | Main guns, missiles | Space, Q | Main gun and missile buttons on the right; the tank also fires by itself |
 | Next target | R | Target button |
-| Strategic strikes | 1, 2, 4 | Strike buttons |
+| Strategic strikes | 1, 2, 3, 4, 5 | Open the Tools button and tap a strike |
 | Command menu | Tab | Command button |
 | Records | H | Records button |
 | Pause | Esc | Pause button |
 
-On phones and tablets the battle buttons are icons, and the time is shown on a pocket watch.
+On phones and tablets, use the on-screen pad to steer and the pocket watch to change the map time.
 
 <img src="records/screens-20261224/phone-en.jpg" alt="Battle on a phone in landscape with the driving pad, pocket watch, and icon buttons" width="640">
 
 ### Strategic Strikes
 
-Destroying and damaging enemies and scanning places fill the `Breach` gauge. You spend it to call a strike yourself; autopilot never fires one.
+Destroying and damaging enemies and scanning places fill the `Breach` gauge. You spend it to call five strikes yourself; autopilot never fires one.
 
-| Strike | Gauge | What it does |
-| --- | ---: | --- |
-| Escort tanks | 35% | Four unmanned HT-01 escort tanks drop in and fight alongside you until they are destroyed |
-| IFF invert | 50% | For 45 seconds enemy fighters attack enemy ground forces |
-| Rods from God | 100% | A white-hot column strikes the ground you pick and a mushroom cloud rises. Buildings reached by the shock wave collapse |
+| Key | Strike | Gauge | What it does |
+| --- | --- | ---: | --- |
+| 1 | Escort tanks | 35% | Four unmanned HT-01 escort tanks drop in and fight alongside you until they are destroyed |
+| 2 | IFF invert | 50% | For 45 seconds enemy fighters attack enemy ground forces |
+| 3 | Cruise missile salvo | 25% | Eight cruise missiles automatically target and split across enemy tanks and armored vehicles |
+| 4 | Rods from God | 25% | A white-hot column strikes the ground you pick and a mushroom cloud rises. Buildings reached by the shock wave collapse |
+| 5 | Precision airstrike | 15% | An AS-03 drone strafes a chosen ground line with cannon fire and rockets |
 
 <table>
 <tr>
@@ -116,19 +103,19 @@ Destroying and damaging enemies and scanning places fill the `Breach` gauge. You
 
 ### Debrief
 
-When a run ends at Sillim-dong or you abort the operation, the debrief panel opens. It shows the time, distance driven, kills by unit type, buildings destroyed, and strikes used. `Start next run` restarts from Euljiro 3-ga, and `To armory` opens the armory. On the pause screen, `Explore freely`, `Start next run`, and `Exit to main screen` end the battle.
+Reaching Sillim-dong or stopping a Seoul operation opens a debrief with time, distance, kills, destruction, and strike counts. Choose **Start next run** to depart from Euljiro 3-ga or **To armory** to open the armory. Damage from a battle ended through **Exit to the home screen** does not appear in exploration.
 
 <img src="records/screens-20261224/debrief-en.jpg" alt="Debrief panel showing time, distance, and kills" width="860">
 
 ### Armory
 
-Open it from the `Armory` tab on the operation map or the `Armory` button on the pause screen. Orbit the tank, mount or remove secondary turrets on six hardpoints, and set each weapon to Ground, Air, or Both. Loadout and rules of engagement are saved on the device.
+Open it from the `Armory` tab on the operation map or the `Armory` button on the pause screen. Orbit the tank, mount or remove secondary turrets on five hardpoints, and set each turret (main gun, missile pod, and five secondary mounts) to Ground, Air, or Both. Loadout and rules of engagement are saved on the device.
 
 <img src="records/screens-20261224/armory-en.jpg" alt="Armory screen with the tank on the left and the mount list and weapon data on the right" width="860">
 
 ## Game Screens
 
-These screenshots were taken on December 6, 2026 using test data. The green picture is the output of a simulated test camera.
+Gwangju course demo on December 6, 2026. The green image is the test camera feed. [Demo steps](en/DEMO-SCRIPT.en.md)
 
 <table>
 <tr>
@@ -167,13 +154,11 @@ All of Seoul, built from public terrain, building, road, river, and bridge data,
 
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="Overhead view of the Seoul 3D map showing N Seoul Tower on the summit of Namsan, the forest, and the surrounding city" width="860"></a>
 
-On December 15, I fixed the exterior walls of the N Seoul Tower observation deck and the steel framework of its antenna. I deployed the changes to the live map on December 16.
+The December 15 update changed the N Seoul Tower observation deck walls and the antenna’s steel framework. The changes went live on December 16.
 
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&spot=37.5512,126.9882&name=N%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C"><img src="records/screens-20261216/tower.jpg" alt="N Seoul Tower and the Namsan forest as shown on the live map" width="860"></a>
 
-The image below shows the view before the update on the left and after the update on the right.
-
-<img src="evidence/namsan-tower-1215.webp" alt="Four views comparing the N Seoul Tower observation deck and antenna from the same angle" width="860">
+<img src="evidence/namsan-tower-1215.webp" alt="N Seoul Tower observation deck walls and antenna framework before the update on the left and after the update on the right" width="860">
 
 ### Why the Samgakji area is inaccurate
 
@@ -191,13 +176,13 @@ The UI and API share a single app built with the Next.js 16 App Router, React 19
 
 ```mermaid
 flowchart LR
-  User["Player browser"] --> Web["Next.js · Vercel"]
+  User["Player browser"] --> Web["Next.js · Cloudflare Worker"]
   Admin["Operator · /admin"] --> Web
   AI["Player AI app · OAuth · MCP"] --> Web
   Web --> DB["PostgreSQL · Neon<br/>Courses · Missions · Decisions · Source data versions"]
-  Web --> Blob["Vercel Blob · Private<br/>Evidence photos"]
-  Web --> Map["Map bundle and Gwangju tiles<br/>Static files"]
-  Web --> R2["Cloudflare R2<br/>Seoul map tiles"]
+  Web --> Photo["Cloudflare R2 · Private<br/>Evidence photos"]
+  Web --> Map["Map bundle, Gwangju and Seoul tiles<br/>Static files"]
+  Web --> R2["Cloudflare R2<br/>Seoul tiles for earlier releases"]
 ```
 
 | Folder | Responsibility |
@@ -208,6 +193,7 @@ flowchart LR
 | [src/shared](src/shared/) | Database connection, authentication sessions, photo storage, shared UI |
 | [db/migrations](db/migrations/) | SQL migrations for the PostgreSQL schema |
 | [game-map](game-map/) | 2D and 3D maps and source data processing code |
+| [game-mode](game-mode/) | Tank, weapon, enemy, audio, and input engine (built to `/game-mode/` and linked into city battle) |
 
 Dependencies follow `app → features → entities → shared`. For write requests, the server checks the origin, session, and role, then processes the write in a transaction. [Web Architecture Canonical Spec](en/WEB-ARCHITECTURE-CANON.en.md) · [Infrastructure Canonical Spec](en/INFRASTRUCTURE-MIGRATION-CANON.en.md)
 
@@ -215,14 +201,14 @@ Dependencies follow `app → features → entities → shared`. For write reques
 
 Operators upload public data in `/admin` to create places and publish courses. Selecting place candidates requires no LLM.
 
-Creating places follows this sequence:
+### Registering places
 
 ```mermaid
 flowchart LR
   File["Public data file"] --> Snap["Source data version"] --> Cand["Place candidate"] --> Review["Admin review"] --> Place["Public place"]
 ```
 
-Publishing courses and reviewing photos follows this sequence:
+### Publishing courses and reviewing photos
 
 ```mermaid
 flowchart LR
@@ -242,11 +228,11 @@ flowchart LR
 | Quest publisher | Previews and publishes courses, and stops new issuance |
 | Photo reviewer | Decides photo outcomes and reviews them again when needed |
 
-The December 12, 2026 decision suspended public courses and photo submissions. The code remains in the repository. [Pipeline Canonical Spec](en/SOURCE-PIPELINE-CANON.en.md) · [Operator Guide](en/OPERATOR-GUIDE.en.md) · [Operations Security Canonical Spec](en/OPERATOR-SECURITY-CANON.en.md)
+To try public courses and photo submissions, open a test server with the full game enabled. [Full game setting](en/PRD.en.md#service-direction) · [Pipeline Canonical Spec](en/SOURCE-PIPELINE-CANON.en.md) · [Operator Guide](en/OPERATOR-GUIDE.en.md) · [Operations Security Canonical Spec](en/OPERATOR-SECURITY-CANON.en.md)
 
 ## Source Data Count
 
-The project received **156 types of source data**. On December 16, 2026, I counted them by comparing the originals stored on the Mac with the repository records. When one dataset came in several files, I counted it once.
+The project received **156 types of source data**. The December 16, 2026 count compared the originals stored on the Mac with the repository records and counted each dataset once.
 
 <details>
 <summary>Number of data types by source</summary>
@@ -281,14 +267,17 @@ npm ci
 npm run dev
 ```
 
-- Gwangju map: `http://127.0.0.1:3000/game-map/index.html?city=gwangju&view=3d`
-- Seoul map: `http://127.0.0.1:3000/game-map/index.html?city=seoul&view=3d`
+Choose the city and mode on the [local home screen](http://127.0.0.1:3000/).
+
+Run `npm run check:cheat` to test exploration, Gwangju battles, Seoul ARGOS, all 32 units, maps, quests, and photo submission in a separate build with a disposable database. Results and screenshots go to `.local-data/validation/`. [Cheat test specification](design/BATTLE-CANON.md#치트-검증판) · [Gwangju and Seoul test record](records/CHEAT-20261221.md)
+
+Run `npm test` for the automated test suite (4,856 tests), `npm run check:docs` for document authority, links, and copy checks, and `npm run check:fsd` for module boundary checks.
 
 Courses, login, and the operator interface require PostgreSQL. [Environment setup](en/INFRASTRUCTURE-MIGRATION-CANON.en.md#1-setup-and-validation-by-environment) · [Map build commands](en/game-map/README.en.md)
 
 ## Namsan validation results
 
-As of December 16, 2026, 5 of the 5,103 buildings in Namsan passed the full validation checks and 5,098 failed. That day, the project lead decided to deploy the map to production in that state.
+On December 16, 2026, 5 of the 5,103 buildings tested in Namsan passed the full checks and 5,098 failed. The project lead approved deploying that map, and it went live the same day.
 
 The map data includes 523 candidate places in Namsan, but checking each building's shape, height, and real-world photos is still unfinished. [Validation results by building and remaining work](en/records/PROJECT-20261216.en.md#limitations-found-in-namsan)
 
@@ -304,11 +293,13 @@ The map data includes 523 candidate places in Namsan, but checking each building
 | Find the cause and fix of a failure | [Troubleshooting](en/TROUBLESHOOTING.en.md) |
 | Daeheung-dong route and script restoration | [Incident report](en/records/INCIDENT-DAEHEUNG-20261227.en.md) |
 | Find work orders the agent did not carry out and who refused them | [Refused work orders](en/REFUSED-WORK-ORDERS.en.md) |
+| Codex CLI account deactivation ("Violence" notice) during game development | [Codex deactivation forensic record (Korean)](records/CODEX-DEACTIVATION-20270101.md) |
 | Use the operator interface | [Operator guide](en/OPERATOR-GUIDE.en.md) |
+| Create a personal course from an AI app | [Participant AI connection](en/AI-CONNECT-GUIDE.en.md) |
 | Find source data providers and versions | [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Seoul data collection record](en/records/SEOUL-SOURCES-20261212.en.md) |
 | Find research and test records | [Guides and records](en/CANONICAL.en.md#guide-and-record-documents) · [Follow-up work record](en/AUDIT-FOLLOWUP.en.md) |
 | Find the initial requirements and the basis for testing | [SaaS handoff materials](en/sass/README.en.md) |
-| Find work rules for agents and developers | [Getting started](en/AGENTS.en.md) |
+| Contribute to the repository | [Getting started](en/AGENTS.en.md) · [Branch management](en/BRANCH-MANAGEMENT.en.md) · [Documentation changes](en/verification/README.en.md#documentation-changes) |
 | Find copies from other repositories used for comparison | [Source index](en/SOURCE-INDEX.en.md) |
 
 <details>
@@ -318,9 +309,38 @@ When research began on 2026-12-02, the repository contained 0 working files and 
 
 </details>
 
+## Development status
+
+v1.0.73 added the opening, music player, radio messages and speech bubbles, and strategic strike buttons. On the development branch, home, exploration, and battle now load as independent documents (`index.html`, `explore.html`, `battle.html`), map and battle code is isolated across 10 module boundaries with zero violations, and iOS WebView memory and reload recovery fixes have landed. [v1.0.73](https://github.com/gelb2/LocationQuest/releases/tag/v1.0.73) · [Independent entry split](https://github.com/gelb2/LocationQuest/pull/1121) · [10-module isolation complete](https://github.com/gelb2/LocationQuest/pull/1125) · [10-module architecture record](records/TEN-MODULE-ARCHITECTURE-20261231.md)
+
+In the December 28, 2026 record, a 120-second battle in the iPhone Air app averaged 26.2 fps and fell to 18.3 fps at the slowest camera angle. The minimum is 40 fps on phones and tablets and 60 fps on Mac and Windows. [Frame measurements](records/FRAME-HANDOVER-20261228.md) · [Device thresholds](en/design/RENDERING-STRATEGY-CANON.en.md#absolute-frame-rate-floor)
+
+## Why I Built This
+
+It started at a business meetup in Gangnam. Someone walked up and asked, "You've built a lot of things—could you make something for me?" They were tinkering around with ChatGPT, so I figured I might as well build it properly: a 3D Pokémon GO-style map, starting with Gwangju, Gyeonggi-do.
+
+I quoted 10 million KRW (roughly standard local freelance rate). Here is how the negotiation went:
+
+- "I thought it'd be under 1 million KRW."
+- "I was thinking 1 to 3 million KRW."
+- Me: "Fine, 3 million KRW and I'll hand over the entire source code. You handle the backend from there."
+- "Actually, I asked you to build it without any capital..."
+
+So I said, "Then I'll build it myself and use it myself—go ahead and leave." Their parting shot on the way out:
+
+> "Still, building something like this will be great experience for you."
+
+That pissed me off enough that I didn't stop at Gwangju—I **crammed all of Seoul into 3D.**
+
+Once the city was standing there, a thought hit me: what's the point of just building a city? Let's wreck the whole thing. I took the motif from a short story I wrote (*The Deer Demon: The Nameless Monster*) and dropped a tank battle mode right onto the Seoul map so you can drive through the streets and blow the buildings and bridges to pieces.
+
+After grinding through endless debugging and burning mountains of tokens, it grew into what LocationQuest is today: a measured 3D map of Seoul and Gwangju, urban-destruction tank combat, and 4,856 automated tests.
+
+I've honestly hung out in Gangnam fewer than ten times in my life. Why did I still bother putting Gangnam into the battle mode? Because that Gangnam business meetup is where I met that client.
+
 ## A Word from the Developer
 
-Someone asked me to build a 3D map of Gyeonggi Province in the browser for 1 million won, so I dropped it. I then offered to hand over all the source code for 3 million, and they confessed they had actually been asking me to build it with no capital at all. So I told them to just go, and, set on seeing it through to the very end, I put in Seoul's data, whittled it down, added a free-roam mode and a battle mode, and put this project up. I judge that it is past the PoC stage and has reached the level of debugging and optimization, so I am making it public.
+> Roam all of Seoul freely, or smash the whole thing. Built by a solo developer, the project is past the PoC stage and is now in debugging and optimization.
 
 CRUD, MSA, clean architecture, hexagonal architecture: we live in an age when one click supposedly gets you all of it, web, iOS, Android, and server included. I heard somewhere that being a developer these days is no different from getting your face tattooed in America, or an irezumi across your back in Japan. So I figured I might as well go for 3D, supposedly the most brutal thing you can do on the web. I wanted to see it through to the bitter end: how much of what do you have to rework before it runs, right up to the limit where a mobile browser's memory blows out? Mixed into this project are the greed to put an entire city in a browser, the stubbornness to finish a game I designed myself from start to finish, and one last desperate struggle to push all the way through what they say is the hardest territory on the web.
 
@@ -353,6 +373,8 @@ The day after the Reddit post, fifteenmania (Magpie Labs) built the [LQM viewer]
 
 Thank you to the owner of that GitLab project. If I am still alive next year, I will definitely take this further.
 
+Contact · [sass.studio](https://sass.studio) · [contact@sass.studio](mailto:contact@sass.studio) · [+82-10-6211-3163](tel:+82-10-6211-3163)
+
 ## License
 
 The project's original code and documentation are licensed under the [Apache License 2.0](LICENSE). You may use, modify, and sell them. When you redistribute them, include the license text and the attribution in [NOTICE](NOTICE) (gelb2 and this repository's address), and state that you changed any files you modified. The license changed from MIT on December 22, 2026; versions published before then remain available under MIT. The items below follow their original terms.
@@ -362,5 +384,6 @@ The project's original code and documentation are licensed under the [Apache Lic
 | Public data and map files derived from it | Varies by dataset. [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Place source data](db/places/sources.csv) |
 | Data from OpenStreetMap | ODbL 1.0 |
 | Fonts | [SIL Open Font License](src/app/fonts/OFL.txt) |
+| 3D map time-lapse | Modeled after [fifteenmania (Magpie Labs)'s lqm-viewer](https://lqm.magpielabs.co.kr/). [MIT License text](game-map/src/mapped/timeline.js) |
 | three.js skill documentation | [Original author's MIT License](.agents/skills/LICENSE.threejs-skills) |
 | Copies of other repositories in `references/` | [Terms for each repository](en/SOURCE-INDEX.en.md) |

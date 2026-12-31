@@ -6,7 +6,8 @@ import test from 'node:test';
 import * as T from 'three';
 import { loadGame } from './battle-game.fixture.mjs';
 
-const { game, mode, done } = await loadGame('?battle&seed=7&debug');
+const { game, mode, done, closeEnemySession } = await loadGame('?battle&seed=7&debug');
+test.after(closeEnemySession);
 const { computeLeadAimPos } = await mode('enemies/combat.js');
 const { LEADS, lobSeconds } = await mode('weapons/added-shots.js');
 const { LOB, WEAPON_CATALOG } = await mode('weapons/catalog.js');
@@ -15,7 +16,7 @@ const { field } = game;
 
 /** 부포를 겨누는 줄을 side-guns.js 에서 그대로 꺼내 돌린다. */
 const source = readFileSync(new URL('../../game-mode/src/weapons/side-guns.js', import.meta.url), 'utf8').match(/ {2}const lob = LOB\[id\][^]*?(?=\n {2}const localTgt)/)[0];
-const aimOf = new Function('deps', 'id', 'origin', 'tgt', 'aimPoint', `const { LOB, lobSeconds, LEADS, WEAPON_CATALOG, computeLeadAimPos, getEnemyAimPos } = deps;\n${source}\nreturn aimPoint;`);
+const aimOf = new Function('deps', 'id', 'origin', 'tgt', 'aimPoint', `const { LOB, lobSeconds, LEADS, WEAPON_CATALOG } = deps; const firePort = deps;\n${source}\nreturn aimPoint;`);
 const deps = { LOB, lobSeconds, LEADS, WEAPON_CATALOG, computeLeadAimPos, getEnemyAimPos: game.getEnemyAimPos };
 
 const muzzle = new T.Vector3(0, 6, 0);

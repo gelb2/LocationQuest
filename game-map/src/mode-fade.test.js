@@ -1,7 +1,7 @@
 // 정본: [화면 배치](../../design/UI-CANON.md#화면-배치)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mountModeFade } from './mapped/mode-fade.js';
+import { mountModeFade } from './battle/on-page/mode-fade.js';
 
 let played, order;
 const veil = { style: {}, setAttribute() {}, animate(_, { duration }) { played.push(duration); order.push(duration); return { finished: Promise.resolve(), cancel() {} }; } };

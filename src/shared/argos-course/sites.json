@@ -1,0 +1,15 @@
+[
+{"id":"euljiro_3ga","coords":{"lat":37.5663,"lng":126.991},"radiusM":380},
+{"id":"hongdae_daeheung","coords":{"lat":37.5572,"lng":126.9245},"radiusM":480},
+{"id":"daeheung_dong","coords":{"lat":37.5477,"lng":126.9424},"radiusM":120},
+{"id":"sillim_dong","coords":{"lat":37.4842,"lng":126.9297},"radiusM":460},
+{"id":"han_river_park","coords":{"lat":37.5284,"lng":126.9329},"radiusM":500},
+{"id":"gangnam_teheran","coords":{"lat":37.5007,"lng":127.0365},"radiusM":480},
+{"id":"anam_korea_univ","coords":{"lat":37.5894,"lng":127.0324},"radiusM":420},
+{"id":"sinchon_yonsei_univ","coords":{"lat":37.5658,"lng":126.9386},"radiusM":420},
+{"id":"samcheong_dong","coords":{"lat":37.5826,"lng":126.9818},"radiusM":380},
+{"id":"seongsu_dong","coords":{"lat":37.5446,"lng":127.056},"radiusM":460},
+{"id":"itaewon","coords":{"lat":37.5345,"lng":126.9946},"radiusM":400},
+{"id":"magok_district","coords":{"lat":37.5604,"lng":126.8273},"radiusM":480},
+{"id":"hoegi_kyunghee_univ","coords":{"lat":37.5962,"lng":127.0525},"radiusM":420}
+]

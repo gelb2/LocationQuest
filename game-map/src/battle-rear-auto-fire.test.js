@@ -13,26 +13,24 @@ const { late } = await import('../../game-mode/src/late.js');
 
 const data = source => 'data:text/javascript,' + encodeURIComponent(source);
 const three = import.meta.resolve('three');
-const combatStubs = new Map([
-  ['../compat/three.js', three],
-  ['../audio/index.js', data('export const audio = {}')],
-  ['../scene.js', data('export const scene = null')],
-  ['../world/terrain.js', data('export const sampleTerrainHeight = () => 0')],
-  ['../tank/hull.js', data(`import { Group } from '${three}'; export const tankRoot = new Group();`)],
-  ['../tank/modules.js', data('export const weaponModules = []')],
-  ['../weapons/guns.js', data('export const spawnProjectile = null, matchesTargetMode = (mode, e) => true, turretModes = {}')],
-  ['../world/buildings.js', data('export const debris = []')],
-  ['../effects/spawn.js', data('export const brassCasingMat = null, flameStreams = [], spawnImpactExplosion = null, spawnShellCasing = null, spawnSprite = null, steelCasingMat = null, takeFlame = null')],
-  ['./assets.js', data(`export const CRUSHER_LEVEL = 0, applyScorchedWreckMaterials = null, crushedWrecks = [], detachAndFlingTurret = null, enemies = [], enemyGroup = null, wreckMatHeavy = null, wreckMatLight = null, wreckScrapGeo = null,
-    FCS_SPECS = { hmg: { minRange: 8, maxRange: 84, prefer: { light: 2.3, heavy: 1.2, air: 1.35 } }, cram: { minRange: 8, maxRange: 185, prefer: { air: 3.8, light: 1.1, heavy: .55 } } };`)],
-  ['./meshes.js', data('export const addEnemyInstance = null')],
-  ['./wrecks.js', data('export const knockOut = null, retireHull = null')],
-  ['./jets.js', data('export const clearOrdnance = null, spawnFighterJetSortie = null')],
-]);
+const enemies = [], weaponModules = [], tank = new T.Vector3();
+const specs = {
+  hmg: { minRange: 8, maxRange: 84, prefer: { light: 2.3, heavy: 1.2, air: 1.35 } },
+  cram: { minRange: 8, maxRange: 185, prefer: { air: 3.8, light: 1.1, heavy: .55 } },
+};
+const { bindEnemyRules } = await import('../../game-mode/src/enemies/rule-ports.js');
+test.after(bindEnemyRules({
+  state: { enemies, ready: () => field.ready, position: e => e.root.position, visible: e => e.root.visible, playerPosition: () => tank },
+  targets: {
+    spec: key => specs[key], mode: () => 'both', matches: () => true, sees: e => field.sees(e),
+    driven: () => field.driven(), hasStops: () => field.navigation?.stops.length, travelYaw: () => field.travelYaw(),
+    heldByOther: (enemy, key, self) => weaponModules.some(({ userData }) => (self ? self !== userData : key !== userData.id) && userData.target === enemy),
+  },
+}));
 const gunStubs = new Map([
   ['../compat/three.js', three],
   ['../effects/spawn.js', data('export const projectiles = [], casings = [], brassCasingMat = {}, spawnSprite = () => {}, spawnShellCasing = () => {}')],
-  ['../scene.js', data(`import { Scene } from '${three}'; export const scene = new Scene();`)],
+  ['../scene.js', data(`import { Scene } from '${three}'; export const scene = new Scene(), camera = null;`)],
   ['../audio/index.js', data('export const audio = {playCannonBlast() {}, playShellWhoosh() {}, playHatchSound() {}, playMissileLaunch() {}}')],
   ['../tank/hull.js', data(`import { Group } from '${three}';
     export const barrels = [0, 1, 2].map(() => ({grp:new Group(), recoil:0})), muzzleFlashes = [{},{},{}],
@@ -51,7 +49,7 @@ const updateStubs = new Map([
       overBuilding = (b, x, z, pad) => Math.abs(x - b.x) <= b.w * .5 + pad && Math.abs(z - b.z) <= b.d * .5 + pad,
       collapseBuilding = (b, dir, at, mode) => { b.state = 'ruined'; collapsed.push([b.name, mode]); };`)],
   ['./spawn.js', data(`export const flameStreams = [], groundFires = [], igniteGround = () => {}, projectiles = [], releaseCasingAt = () => {}, releaseFireAt = () => {},
-    releaseFlameAt = () => {}, releaseSpriteAt = () => {}, shellCasings = [], spawnImpactExplosion = () => {}, spawnSprite = () => {}, vfxParticles = [];`)],
+    releaseFlameAt = () => {}, releaseSpriteAt = () => {}, shellCasings = [], spawnImpactExplosion = () => {}, spawnSprite = () => {}, sweepSprites = () => {}, vfxParticles = [];`)],
   ['../enemies/wrecks.js', data(`import { retired } from '${wreckLog}'; export const retireHull = w => retired.push(w);`)],
   ['../weapons/guns.js', data('export const fireSalvo = null, matchesTargetMode = () => true')],
   ['../enemies/assets.js', data('export const crushedWrecks = [], enemies = [], enemyGroup = null')],
@@ -63,26 +61,32 @@ updateStubs.set('../weapons/projectile-pool.js', data(`import { projectiles } fr
   export const releaseProjectileAt = i => projectiles.splice(i, 1);`));
 const hook = registerHooks({ resolve(id, context, next) {
   const from = context.parentURL || '';
-  const stubs = from.endsWith('/enemies/combat.js') ? combatStubs : from.endsWith('/weapons/guns.js') ? gunStubs
+  const stubs = /\/(?:weapons\/guns|field\/player-start)\.js$/.test(from) ? gunStubs
     : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? updateStubs : null;
   if (stubs?.has(id)) return { shortCircuit: true, url: stubs.get(id) };
   return next(id, context);
 } });
 globalThis.document = { getElementById: id => id === 'btn-fire' || id === 'btn-fire-sec' ? {} : null, body: { hasAttribute: () => false } };
 const { pickTargetForTurret } = await import('../../game-mode/src/enemies/combat.js');
+await import('../../game-mode/src/field/player-start.js');
+const { configureFire } = await import('../../game-mode/src/weapons/fire-port.js');
+configureFire({
+  ...await import(gunStubs.get('../effects/spawn.js')),
+  ...await import(gunStubs.get('../audio/index.js')),
+});
 const { fireSalvo, fireTurretMissilePod, prepareProjectiles } = await import('../../game-mode/src/weapons/guns.js');
 const { updateVFX } = await import('../../game-mode/src/effects/update.js');
+const { bindWreckEffects } = await import('../../game-mode/src/effects/falling-wrecks.js');
 hook.deregister();
 delete globalThis.document;
-const { weaponModules } = await import(combatStubs.get('../tank/modules.js'));
-const { enemies } = await import(combatStubs.get('./assets.js'));
 const { projectiles: shots } = await import(gunStubs.get('../effects/spawn.js'));
 const { barrels } = await import(gunStubs.get('../tank/hull.js'));
 const buildings = await import(updateStubs.get('../world/buildings.js'));
 const { enemies: homingList } = await import(updateStubs.get('../enemies/assets.js'));
-const { projectiles: flying } = await import(updateStubs.get('./spawn.js'));
+const { projectiles: flying, spawnImpactExplosion, spawnSprite } = await import(updateStubs.get('./spawn.js'));
 const { crushedWrecks } = await import(updateStubs.get('../enemies/assets.js'));
-const { hits } = await import(updateStubs.get('../enemies/combat.js'));
+const { hits, spawnWreckDebris } = await import(updateStubs.get('../enemies/combat.js'));
+const { sampleTerrainHeight } = await import(updateStubs.get('../world/terrain.js'));
 const { collapsed, retired } = await import(wreckLog);
 
 // 0도가 차체 앞(+z)이다.
@@ -222,11 +226,20 @@ test('자동 사격은 스페이스와 같은 일제사격을 매 프레임 불�
   assert.equal(auto.length, held.length);
   assert.ok(auto.length >= 24, auto.length);
   const frame = readFileSync(new URL('../../game-mode/src/weapons/main-aim.js', import.meta.url), 'utf8');
-  assert.match(frame, /mainAligned && \(!field\.ready \|\| field\.mainInRange \|\| obstacle\)\) fireSalvo\(\);/);
+  assert.match(frame, /mainAligned && \(!fireClock\.ready \|\| firePort\.mainInRange \|\| obstacle\)\) fireSalvo\(\);/);
   assert.doesNotMatch(frame, /mainAutoFireCd|fireMainBarrel/);
 });
 
-test('헬기 잔해도 전투기처럼 건물을 무너뜨리고, 전투기가 닿는 범위는 그대로다', () => {
+test('헬기 잔해도 전투기처럼 건물을 무너뜨리고, 전투기가 닿는 범위는 그대로다', t => {
+  t.after(bindWreckEffects({
+    spawnSprite, spawnImpactExplosion, spawnWreckDebris,
+    buildingsVisible: () => buildings.refBuildings.visible,
+    buildingsNear: buildings.buildingsNear,
+    overBuilding: buildings.overBuilding,
+    collapseBuilding: buildings.collapseBuilding,
+    heightAt: sampleTerrainHeight,
+    crashed: position => field.squad?.crashed(position),
+  }));
   field.ready = false;
   function drop(isJet, x, radius) {
     const home = { name: (isJet ? 'jet' : 'heli') + x, state: 'intact', x: 0, z: 0, w: 10, d: 10, baseY: 0, h: 20 };

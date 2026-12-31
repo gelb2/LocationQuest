@@ -5,13 +5,16 @@ import * as T from 'three';
 import { loadGame } from './battle-game.fixture.mjs';
 
 // 화면과 소리만 대신한다. 프레임, 적의 조준과 발사, 탄, 폭탄, 잔해, 땅, 길, 건물 밀기는 게임의 코드 그대로다.
-const { game, mode, done } = await loadGame();
+const { game, mode, done, closeEnemySession } = await loadGame();
+test.after(closeEnemySession);
 const { audio } = await mode('audio/index.js'), { foeOf } = await mode('escort/foe.js');
 const { stationUnit } = await mode('enemies/station.js');
+await import('./battle/march-links.js');
 const { createEscort, escortRules, escortSeats } = await mode('escort/squad.js');
 const { cannon } = await mode('escort/fire.js');
 const { chasePace } = await mode('escort/move.js');
 const { idleEscortTank } = await mode('escort/mesh.js');
+const { motion } = await mode('tank/state-port.js');
 const { MAIN_SALVO } = await mode('weapons/catalog.js');
 const { place, unplace, wireGround } = await import('./battle/ground.js');
 const { wireCrumble } = await import('./battle/crumble.js');
@@ -71,9 +74,14 @@ function battle(t, { drop = true, seed = 7, river } = {}) {
   tankRoot.position.set(0, 0, 0); tankRoot.rotation.set(0, 0, 0); tankRoot.userData = {};
   steeringPolicy.reset(); late.steeringPolicy = steeringPolicy;
   Object.assign(late, { enemyFireEnabled: true, mainAutoAim: false, camShake: 0, hullRock: 0, enemies, takeUnit(kind, spec) {
-    const made = kind === 'jet' ? game.buildFighterJetMesh(0, spec) : game.createEnemyMesh(kind, 0, spec);
-    stationUnit(made, game.enemyGroup);
-    return made;
+    // three 는 물체를 만들 때마다 난수로 번호를 붙인다. 모형의 부품 수가 바뀌어도 탄이 흩어지는 차례가 밀리지 않게 한다.
+    const seeded = Math.random;
+    Math.random = native;
+    try {
+      const made = kind === 'jet' ? game.buildFighterJetMesh(0, spec) : game.createEnemyMesh(kind, 0, spec);
+      stationUnit(made, game.enemyGroup);
+      return made;
+    } finally { Math.random = seeded; }
   } });
   // 우리 전차의 포는 쉬게 두고 호위전차와 적의 사격만 본다.
   for (const mod of game.weaponModules) mod.userData.slot = null;
@@ -228,7 +236,14 @@ test('쏠 때 포신이 물러나고 차체가 우리 전차와 같은 식으로
   run(2);
   const { fireShake, quake, kick } = field;
   t.after(() => Object.assign(field, { fireShake, quake, kick }));
-  wireRecoil();
+  wireRecoil({
+    motion, steeringPolicy,
+    installFireShake: run => { field.fireShake = run; },
+    installRockUnit: run => { field.rockUnit = run; },
+    installQuake: run => { field.quake = run; },
+    installKick: run => { field.kick = run; },
+    offset: out => field.argos?.offset(out),
+  });
   // 우리 전차의 가운데 포와 호위전차가 같은 순간에 쏜다. 둘 다 서 있고 포탑은 같은 곳을 본다.
   unit.hullRock = unit.rollAng = unit.rollVel = late.hullRock = 0;
   steeringPolicy.reset(); game.turretYaw.rotation.y = turretYaw.rotation.y;

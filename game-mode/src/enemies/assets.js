@@ -1,23 +1,16 @@
 import { fitted } from '../../../game-map/src/pictures/fitted.js';
 import { sizes, touch } from '../../../game-map/src/world-real/picture-size.js';
 import * as THREE from '../compat/three.js';
+import { fcsLine } from './fcs-line.js';
 import { flyingTurret } from './wrecks.js';
 export { crushedWrecks, wreckInventory, releaseWrecks } from './wrecks.js';
-import { late } from '../late.js';
-import { scene } from '../scene.js';
-import { pbr } from '../tank/materials.js';
-import { weaponModules } from '../tank/modules.js';
-import { WEAPON_CATALOG } from '../weapons/catalog.js';
-import { concreteDebris } from '../world/buildings.js';
 
 
 // ============================================================
 // 7B. MULTI-TURRET AUTONOMOUS FIRE CONTROL & TEST ENEMY WAVE
 // ============================================================
 export const enemyGroup = new THREE.Group();
-scene.add(enemyGroup);
 export const fcsLinesGroup = new THREE.Group();
-scene.add(fcsLinesGroup);
 
 export const hpBgMat       = new THREE.MeshBasicMaterial({ color: 0x101214, side: THREE.DoubleSide });
 
@@ -118,7 +111,7 @@ function generateScorchedWreckMat(baseRgb, rustRgb, seed) {
   eMap.wrapS = eMap.wrapT = THREE.RepeatWrapping; eMap.repeat.set(1.8, 1.8);
 
   return new THREE.MeshStandardMaterial({
-    map, normalMap: pbr.normalMap, normalScale: new THREE.Vector2(1.4, 1.4),
+    map, normalScale: new THREE.Vector2(1.4, 1.4),
     roughnessMap: rMap, roughness: 0.90, metalness: 0.42,
     emissive: new THREE.Color(0xff5a18), emissiveMap: eMap, emissiveIntensity: 0.35
   });
@@ -140,11 +133,14 @@ const instanced = mat => twins.get(mat);
 const charredSets = new Map([wreckMatLight, wreckMatHeavy, wreckMatAir].map(m =>
   [m, [[wreckMatDark, m], [instanced(wreckMatDark), instanced(m)]]]));
 const charred = (hull, many) => charredSets.get(hull)[many ? 1 : 0];
+const hullOf = kind => kind === 'heavy' ? wreckMatHeavy : kind === 'air' ? wreckMatAir : wreckMatLight;
+/** 이 종류의 잔해가 쓰는 [어두운 강철, 그을린 장갑]. 지도가 같은 기종의 잔해를 한 번에 그릴 때 쓴다. */
+export const charredPair = kind => charred(hullOf(kind), false);
 /** 잔해가 될 때 어두운 강철이 되는 부품의 재질. */
 export const charsDark = m => Boolean(m.userData.dark);
 
 export function applyScorchedWreckMaterials(enemy) {
-  const hullMat = enemy.kind === 'heavy' ? wreckMatHeavy : (enemy.kind === 'air' ? wreckMatAir : wreckMatLight);
+  const hullMat = hullOf(enemy.kind);
   enemy.root.traverse(o => {
     if (o.userData && o.userData.isBlurDisk) { o.visible = false; return; }
     if (o.userData.shadowOnly) return;
@@ -163,6 +159,12 @@ export function applyScorchedWreckMaterials(enemy) {
   });
 }
 
+let debris;
+export function bindEnemyDebris(ports) {
+  debris = ports;
+  return () => { if (debris === ports) debris = undefined; };
+}
+
 const _tmpTurret = new THREE.Vector3(), _tmpRotation = new THREE.Quaternion();
 export function detachAndFlingTurret(enemy, impulseDir, upwardBoost = 1.0) {
   if (!enemy.turretGrp || !enemy.turretGrp.parent) return;
@@ -171,7 +173,7 @@ export function detachAndFlingTurret(enemy, impulseDir, upwardBoost = 1.0) {
   turret.getWorldQuaternion(_tmpRotation);
   turret.position.copy(_tmpTurret);
   turret.quaternion.copy(_tmpRotation);
-  const part = flyingTurret(turret, concreteDebris);
+  const part = flyingTurret(turret, debris.concreteDebris);
   const isHeavy = enemy.kind === 'heavy';
   const randAng = Math.random() * Math.PI * 2;
   const horizSpd = (isHeavy ? 5.2 : 6.4) + Math.random() * 4.2;
@@ -181,41 +183,28 @@ export function detachAndFlingTurret(enemy, impulseDir, upwardBoost = 1.0) {
   part.angVel.set((Math.random() - 0.5) * 6.5, (Math.random() < 0.5 ? -1 : 1) * (4.2 + Math.random() * 3.2), (Math.random() - 0.5) * 6.5);
 }
 export const enemySharedMuzzleLight = new THREE.PointLight(0xffaa44, 0, 18);
-scene.add(enemySharedMuzzleLight);
-let enemySharedMuzzleLightLife = 0;
-Object.defineProperty(late, 'enemySharedMuzzleLightLife', { get: () => enemySharedMuzzleLightLife, set: v => { enemySharedMuzzleLightLife = v; }, enumerable: true });
-
 export const CRUSHER_LEVEL = 3;
 export const enemies = [];
-late.enemies = enemies;
 
-let crushKillCount = 0;
-Object.defineProperty(late, 'crushKillCount', { get: () => crushKillCount, set: v => { crushKillCount = v; }, enumerable: true });
-let enemySeq = 1;
-Object.defineProperty(late, 'enemySeq', { get: () => enemySeq, set: v => { enemySeq = v; }, enumerable: true });
-let mainAutoAim = true;
-Object.defineProperty(late, 'mainAutoAim', { get: () => mainAutoAim, set: v => { mainAutoAim = v; }, enumerable: true });
-let showFcsLines = true;
-Object.defineProperty(late, 'showFcsLines', { get: () => showFcsLines, set: v => { showFcsLines = v; }, enumerable: true });
-let enemyFireEnabled = true;
-Object.defineProperty(late, 'enemyFireEnabled', { get: () => enemyFireEnabled, set: v => { enemyFireEnabled = v; }, enumerable: true });
-let mainTarget = null;
-Object.defineProperty(late, 'mainTarget', { get: () => mainTarget, set: v => { mainTarget = v; }, enumerable: true });
+/** 화력관제가 읽는 무기별 값. 미사일 포드는 따로 겨눈다(weapons/guns.js). */
+export const FCS_SPECS = {};
+export let mainFcsLine;
 
-/** 화력관제가 읽는 모양. 값은 무기 목록(weapons/catalog.js)의 것이다. 미사일 포드는 따로 겨눈다(weapons/guns.js). */
-export const FCS_SPECS = Object.fromEntries(Object.values(WEAPON_CATALOG).filter(w => w.mountType !== 'pod').map(w =>
-  [w.id, { minRange: w.minRangeM, maxRange: w.maxRangeM, prefer: w.prefer, color: w.color, slewDeg: w.slewDeg, cd: w.fireIntervalS, indirect: w.indirect }]));
+export function prepareEnemyAssets({ normalMap, specs, modules }) {
+  for (const [material, copy] of twins) {
+    material.normalMap = copy.normalMap = normalMap;
+  }
+  Object.assign(FCS_SPECS, specs);
+  mainFcsLine = makeFcsLine(FCS_SPECS.main.color);
+  modules.forEach(armModule);
+  return armModule;
+}
 
-function makeFcsLine(colorHex) {
-  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-  const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.62 });
-  const line = new THREE.Line(geo, mat);
-  line.visible = false;
-  line.frustumCulled = false;
+function makeFcsLine(color) {
+  const line = fcsLine(color);
   fcsLinesGroup.add(line);
   return line;
 }
-export const mainFcsLine = makeFcsLine(FCS_SPECS.main.color);
 /** 부포 한 문의 화력관제 상태와 선. 뒤에 만든 문은 끼울 때 부른다. */
 function armModule(mod) {
   const spec = FCS_SPECS[mod.userData.id];
@@ -225,5 +214,3 @@ function armModule(mod) {
   mod.userData.shotParity = 0;
   mod.userData.fcsLine = makeFcsLine(spec.color);
 }
-weaponModules.forEach(armModule);
-late.armModule = armModule;

@@ -18,7 +18,7 @@ const families = {
   gun: [16, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG JetStrafe KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end MlrsShot Autocannon30Shot Flak20Shot'],
   hit: [8, 'ShellWhoosh BulletWhiz BulletHit_concrete BulletHit_ground BulletHit_metal CasingDrop_small CasingDrop_large CasingPile EndcapDrop'],
   debris: [8, 'VehicleCrush_small VehicleCrush_large BuildingChip BuildingCollapse_low BuildingCollapse_tall'],
-  jet: [4, 'JetApproach_loop JetFlyby JetAway BombWhistle'],
+  jet: [4, 'JetApproach_loop JetFlyby JetAway AS03Exit BombWhistle'],
   signal: [6, 'BreachLaunch RadioSquelch_open RadioSquelch_close HatchSound_open HatchSound_close WaterEnter WaterExit WaterWade'],
   drive: [5, 'Drive_slow Drive_fast Drive_pivot Drive_synth'],
 };

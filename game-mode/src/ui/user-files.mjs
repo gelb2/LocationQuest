@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../design/BATTLE-CANON.md#음악-플레이어)
 // 사용자가 고른 음악 파일을 그 기기의 IndexedDB에 둔다. 꺼낸 Blob은 손잡이라 재생하기 전에는 메모리에 읽지 않는다.
 const name = 'lq-music-files', shelf = 'files';
 /** 저장소가 이 시간(ms) 안에 답하지 않으면 실패로 넘긴다. [무장고 저장](../../../game-map/src/battle/armory-storage.js)과 같다. */

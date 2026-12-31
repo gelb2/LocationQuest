@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { atlas, billowPixels } from './battle/billows.js';
-import { levels, rims, rimShape, rimValues, steps } from './battle/puff-rim.js';
+import { atlas, billowPixels } from './render/billows.js';
+import { corners, levels, rims, rimShape, rimValues, steps } from './render/puff-rim.js';
 
 const cells = atlas.across * atlas.down, half = Math.SQRT1_2;
 const ways = [[1, 0], [half, half], [0, 1], [-half, half], [-1, 0], [-half, -half], [0, -1], [half, -half]];
@@ -24,10 +24,25 @@ for (const side of [128, 192, 256]) test(`${side}화소 구름 그림의 보이�
   assert.ok(area(0, 4) < .8, area(0, 4));
 });
 
+test('꼭짓점 표는 두 단계의 여덟모를 모두 감싸고 칸 밖으로 나가지 않는다', () => {
+  const { far } = rims(billowPixels(128)), table = corners(far), wide = cells * 8;
+  assert.ok(table.every(at => Math.abs(at) <= .5 + 1e-6));
+  for (let l = 0; l < levels - 1; l++) for (let s = 0; s < steps.length; s++) for (let c = 0; c < cells; c++) {
+    const corner = k => { const at = ((l * steps.length + s) * wide + c * 8 + k % 8) * 2; return [table[at], table[at + 1]]; };
+    // 두 단계의 한계 안에 있는 점은 어느 변에서도 바깥이 아니다.
+    const reach = ways.map((_, k) => Math.max(far[((l * steps.length + s) * cells + c) * 8 + k], far[(((l + 1) * steps.length + s) * cells + c) * 8 + k]));
+    for (let i = 0; i < 12; i++) for (let j = 0; j < 12; j++) {
+      const p = [(i + .5) / 12 - .5, (j + .5) / 12 - .5];
+      if (ways.some((way, k) => p[0] * way[0] + p[1] * way[1] > reach[k])) continue;
+      for (let k = 0; k < 8; k++) { const [ax, ay] = corner(k), [bx, by] = corner(k + 1); assert.ok((bx - ax) * (p[1] - ay) - (by - ay) * (p[0] - ax) >= -1e-6, `단계 ${l} 문턱 ${s} 칸 ${c}`); }
+    }
+  }
+});
+
 test('그림이 없는 자리와 네모로 그리는 불티는 칸 전체를 그린다', () => {
   const { rim, cellSide } = rimValues(new Uint8Array(4));
-  assert.equal(rim.value.image.data.length, levels * steps.length * cells * 8);
-  assert.ok(rim.value.image.data.every(far => far === 1) && cellSide.value === 1);
+  assert.equal(rim.value.image.data.length, levels * steps.length * cells * 8 * 2);
+  assert.ok(rim.value.image.data.every(at => Math.abs(at) === .5) && cellSide.value === 1);
   const made = {}, geometry = rimShape({ setAttribute: (name, value) => { made[name] = value; }, setIndex: value => { made.index = value; } });
   assert.ok(geometry);
   // 겹친 점을 빼면 네모 하나를 삼각형 둘로 덮는다.

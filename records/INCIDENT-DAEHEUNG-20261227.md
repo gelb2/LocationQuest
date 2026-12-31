@@ -4,7 +4,7 @@
 
 # 대흥동 경로 누락과 원고 변경 경위서
 
-[기록](../CANONICAL.md#문서-등급) · [PRD](../PRD.md) · 2026-12-27 · [English](../en/records/INCIDENT-DAEHEUNG-20261227.en.md) · [트러블슈팅](../TROUBLESHOOTING.md#홍대입구를-지나도-대흥동-기록이-나오지-않는다)
+[기록](../CANONICAL.md#문서-등급) · 2026-12-27 · [PRD](../PRD.md) · [English](../en/records/INCIDENT-DAEHEUNG-20261227.en.md) · [트러블슈팅](../TROUBLESHOOTING.md#홍대입구를-지나도-대흥동-기록이-나오지-않는다)
 
 ## 무슨 일이 있었나
 

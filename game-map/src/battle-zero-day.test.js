@@ -1,4 +1,5 @@
-// 정본: [네 언어](../../game-mode/README.md#네-언어)
+// 정본: [네 언어](../../design/BATTLE-CANON.md#네-언어)
+import './shared/copy/language.fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

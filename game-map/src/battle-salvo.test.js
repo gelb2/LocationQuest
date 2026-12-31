@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Texture, Vector3 } from 'three';
 import { openBreach, breachTally } from './battle/breach.js';
+import { view } from './render/effect-view.js';
 import { makeSalvo } from './battle/salvo.js';
+import { flameInside, spread } from './battle/salvo-art.js';
 import { salvoGeometry } from './battle/salvo-model.js';
 
 const spot = { x: 100, z: -20 };
@@ -78,8 +80,10 @@ test('서로 멀리 떨어진 적 여덟 대가 움직여도 여덟 발이 각�
   salvo.update(.1);
   assert.equal(hit.length, 0);
   for (const target of targets) target.root.position.z += 18;
-  const tips = salvo.meshes[0].geometry.getAttribute('tip');
   salvo.update(.5);
+  // 줄기마다의 끝은 그리기 직전에 보일 것만 메시에 담는다. 준비 그림에서는 고르지 않고 모두 담는다.
+  const [flames] = salvo.meshes, tips = flames.geometry.getAttribute('tip');
+  view.rehearse(true); flames.intersectsFrustum(); view.rehearse(false);
   assert.equal(tips.getZ(0), spot.z + 18);
   for (let i = 0; i < 300; i++) salvo.update(1 / 60);
   assert.equal(bursts.length, 8);
@@ -118,7 +122,8 @@ test('풀 네 칸이 가득 차면 먼저 쓴 칸만 돌린다. 멈춤·정리 �
   const enemy = foe(3);
   const { salvo, fire, breach, bursts } = play(t, [enemy]);
   const meshes = salvo.meshes.slice(), geometry = meshes.map(mesh => mesh.geometry), material = meshes.map(mesh => mesh.material);
-  assert.equal(meshes.length, 12);
+  // 한 칸에 불꽃과 연기, 모형의 세 단계다.
+  assert.equal(meshes.length, 20);
   salvo.warm(true);
   assert.ok(meshes.every(m => m.visible));
   salvo.warm(false);
@@ -154,6 +159,30 @@ test('격파 처리에서 예외가 나도 다른 스킬의 집계가 섞이지 
   assert.equal(field.blame, 'escortDeploy');
 });
 
+test('불꽃 띠의 네모가 걸쳐도 모든 마디가 한 면 밖이면 그리지 않는다', () => {
+  const edge = Math.SQRT1_2, box = [-14, -2, -14, 14, 13, 14];
+  const origin = { array: new Float32Array([-12, 0, -12, 0]) };
+  const tip = { array: new Float32Array([12, 0, 12, 0]) };
+  const sides = new Float64Array(24);
+  const sees = (x, y, z, d, age) => {
+    sides.set([x, y, z, d], 20);
+    return flameInside(sides, null, origin, tip, 0, age, box);
+  };
+  // x와 z가 함께 커지는 띠다. 네모의 모서리는 오른쪽 위로 튀어나오지만 띠의 폭은 거기까지 닿지 않는다.
+  assert.equal(sees(edge, 0, -edge, -8.29, .8), false);
+  assert.equal(sees(edge, 0, -edge, -1, .8), true);
+  assert.equal(sees(1, 0, 0, 20, .8), true);
+  // 띠의 끝 x=-12가 x≤-11에 들어온다. x≤-13.5에는 반폭과 여유를 더해도 닿지 않는다.
+  assert.equal(sees(-1, 0, 0, -11, .8), true);
+  assert.equal(sees(-1, 0, 0, -13.5, .8), false);
+  tip.array[3] = 1;
+  assert.equal(sees(edge, 0, -edge, -8.29, .74 * spread), false);
+  assert.equal(sees(edge, 0, -edge, -.5, .74 * spread), true);
+  // 양 끝은 모두 낮아도 솟은 가운데가 면에 닿으면 보낸다.
+  assert.equal(sees(0, 1, 0, -10, .74 * spread), true);
+  assert.equal(sees(0, 1, 0, -12, .74 * spread), false);
+});
+
 test('살보의 모형은 삼각형이 모두 바깥을 향하고 색 좌표가 그림 안에 있다', t => {
   const model = salvoGeometry();
   t.after(() => model.dispose());
@@ -177,18 +206,17 @@ test('살보의 모형은 삼각형이 모두 바깥을 향하고 색 좌표가 
 
 test('네 칸의 여덟 발은 모형과 그림을 공유하고 작전이 끝나면 그림을 한 번만 지운다', t => {
   const { salvo, fire, breach, voices } = play(t, [foe(1)]);
-  const source = salvo.meshes[1], paint = source.material.uniforms.paint.value;
-  for (let i = 0; i < salvo.meshes.length; i += 3) {
-    const [ribbon, body, smoke] = salvo.meshes.slice(i, i + 3);
-    assert.equal(smoke.geometry.instanceCount, 8);
-    assert.equal(smoke.geometry.attributes.position, salvo.meshes[2].geometry.attributes.position);
-    for (const a of ['origin', 'tip']) assert.equal(smoke.geometry.attributes[a], ribbon.geometry.attributes[a]);
+  const [, ...sources] = salvo.meshes.slice(0, 4), paint = sources[0].material.uniforms.paint.value;
+  for (let i = 0; i < salvo.meshes.length; i += 5) {
+    const [ribbon, ...rest] = salvo.meshes.slice(i, i + 5), smoke = rest.pop();
+    assert.equal(smoke.geometry.attributes.position, salvo.meshes[4].geometry.attributes.position);
     assert.equal(smoke.material.uniforms.age, ribbon.material.uniforms.age);
-    assert.equal(body.geometry.instanceCount, 8);
-    assert.equal(body.material.uniforms.paint.value, paint);
-    for (const a of ['position', 'normal', 'uv']) assert.equal(body.geometry.attributes[a], source.geometry.attributes[a]);
-    for (const a of ['origin', 'tip']) assert.equal(body.geometry.attributes[a], ribbon.geometry.attributes[a]);
-    assert.equal(body.material.uniforms.age, ribbon.material.uniforms.age);
+    for (const [tier, body] of rest.entries()) {
+      assert.equal(body.geometry.instanceCount, 8);
+      assert.equal(body.material.uniforms.paint.value, paint);
+      for (const a of ['position', 'normal', 'uv']) assert.equal(body.geometry.attributes[a], sources[tier].geometry.attributes[a]);
+      assert.equal(body.material.uniforms.age, ribbon.material.uniforms.age);
+    }
   }
   let freed = 0;
   paint.addEventListener('dispose', () => freed++);

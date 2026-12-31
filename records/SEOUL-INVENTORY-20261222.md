@@ -1,6 +1,6 @@
 # 서울 762조각의 제작 이력과 게임에서 읽은 건물
 
-[기록](../CANONICAL.md#문서-등급) · [PRD](../PRD.md) · [서울 조각 검사](../design/TERRAIN-DATA-CANON.md#서울-조각-검사) · [앞선 확인과 수정](SEOUL-TILE-AUDIT-20261221.md)
+[기록](../CANONICAL.md#문서-등급) · 2026-12-22 · [PRD](../PRD.md) · [서울 조각 검사](../design/TERRAIN-DATA-CANON.md#서울-조각-검사) · [앞선 확인과 수정](SEOUL-TILE-AUDIT-20261221.md)
 
 2026-12-22에 `c3e007b6`의 지도를 같은 판의 치트 검사 결과와 대조했다. [조각 762개](seoul-inventory-20261222/tiles.csv)와 [동별 집계](seoul-inventory-20261222/dongs.csv), [파일 해시와 차도 원본 행 번호](seoul-inventory-20261222/inventory.json)를 남겼다. 이 검사는 PRD의 탐색과 전투가 쓰는 지도에서 건물·길·나무를 세는 방법을 보완했다. 게임 규칙은 유지했다.
 

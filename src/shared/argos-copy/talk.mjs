@@ -1,4 +1,4 @@
-// 정본: [말풍선·로그 문구](../../../game-mode/README.md#말풍선로그-문구) · [운영 API](../../../OPERATOR-SECURITY-CANON.md#아르고스-문구)
+// 정본: [말풍선·로그 문구](../../../design/BATTLE-CANON.md#말풍선로그-문구) · [운영 API](../../../OPERATOR-SECURITY-CANON.md#아르고스-문구)
 // 말풍선, 왼쪽 로그, 브리치, 결산 판의 문구를 운영 화면과 서버가 함께 검사하는 자리. 게임은 내보낸 자료를 game-map/src/battle/copy/talks.js 로 읽는다.
 import { boolean, csvLines, csvRows, fits, isObject, languageLabel, languages, tooLong } from './contract.mjs'
 import table from './talk-slots.json' with { type: 'json' }
@@ -7,6 +7,11 @@ import table from './talk-slots.json' with { type: 'json' }
 export const { slots, names, pairs } = table
 const byKey = new Map(slots.map(slot => [slot.key, slot]))
 export const slotOf = key => byKey.get(key)
+/** 운영 화면에서 더한 장소의 자리를 갈아 끼운다(own-places.mjs). */
+export function replaceSlots(before, after) {
+  for (const slot of before) { byKey.delete(slot.key); slots.splice(slots.indexOf(slot), 1) }
+  for (const slot of after) { byKey.set(slot.key, slot); slots.push(slot) }
+}
 
 export const kindLabel = { line: '읽는 줄', own: '혼잣말', talk: '대화 제목', user: '사용자 말', sys: '시스템 말', self: '이름 없는 말', other: '다른 사람 말', radio: '무전' }
 /** 모양마다 담는 줄. 게임의 표와 같다. */

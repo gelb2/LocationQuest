@@ -1,16 +1,13 @@
 // 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
+import { define, motion, targeting } from '../tank/state-port.js';
+import { onPlayerSceneReady, playerScene } from '../tank/scene-port.js';
+import { fireClock, firePort } from './fire-port.js';
 import * as THREE from '../compat/three.js';
 import { createProjectilePool, projectileCapacity } from './projectile-pool.js';
 import { DEFAULT_LOADOUT, MAIN_SALVO, POD, TURRET_IDS, WEAPON_CATALOG, roeOf } from './catalog.js';
 import { ADDED_FLIGHT, ADDED_SHAPES } from './added-shots.js';
 export { projectileCapacity };
-import { late } from '../late.js';
-import { after, field } from '../field/hook.js';
-import { createTargetCounts } from '../field/shot-queue.js';
-import { audio } from '../audio/index.js';
-import { scene } from '../scene.js';
 import { barrels, muzzleFlashes, podTubeCells, rightMissilePod, turretYaw } from '../tank/hull.js';
-import { brassCasingMat, projectiles, spawnShellCasing, spawnSprite } from '../effects/spawn.js';
 // 한 호출 안에서만 쓰는 좌표와 방향. 보관할 값은 발사체·입자 칸에 복사한다.
 const _tmpMuzzlePos = new THREE.Vector3(), _tmpMuzzleDir = new THREE.Vector3();
 const _tmpRightDir = new THREE.Vector3(), _tmpUpDir = new THREE.Vector3();
@@ -75,7 +72,7 @@ export function projectileShape(kind) {
     grp.add(tracer);
   } else if (kind === 'grenade') {
     // 지도 전투는 날아가는 유탄도 빛 공 대신 짧은 줄기로 그린다.
-    const gMesh = new THREE.Mesh(field.id ? new THREE.CylinderGeometry(0.05, 0.02, 0.9, 6).rotateX(Math.PI / 2) : new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff8c2b }));
+    const gMesh = new THREE.Mesh(fireClock.id ? new THREE.CylinderGeometry(0.05, 0.02, 0.9, 6).rotateX(Math.PI / 2) : new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff8c2b }));
     grp.add(gMesh);
   } else if (kind === 'podMissile') {
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 1.48, 8), new THREE.MeshStandardMaterial({ color: 0xbfc4c0, roughness: 0.45, metalness: 0.55 }));
@@ -104,14 +101,15 @@ export function projectileShape(kind) {
 
 let activeShots;
 export function prepareProjectiles() {
-  const pool = createProjectilePool(scene, projectiles, projectileShape);
+  const { attach, detach } = playerScene;
+  const pool = createProjectilePool({ add: attach, remove: detach }, firePort.projectiles, projectileShape);
   activeShots = pool;
   return {
     inventory: pool.inventory,
     dispose() {
       if (activeShots === pool) {
         activeShots = undefined;
-        field.queue.clear();
+        fireClock.queue.clear();
       }
       pool.dispose();
     },
@@ -133,9 +131,9 @@ export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, ow
     : (kind === 'grenade' ? 2.4
     : ((kind === 'missile' || kind === 'enemyRocket') ? 2.1 : 1.1)));
   // 호위전차의 부포는 플레이어와 같은 발사 함수를 쓴다. 쏜 차를 남기고, 유도는 양용으로 한다(escort/fire.js).
-  if (field.shooter) { owner = field.shooter; targetMode = 'both'; }
-  if (field.ready) field.onShot(kind, fromEnemy, owner);
-  activeShots.fire(kind, pos, vel, fromEnemy, owner, grav, maxLife, homingTarget, targetMode, field.seeded);
+  if (fireClock.shooter) { owner = fireClock.shooter; targetMode = 'both'; }
+  if (fireClock.ready) fireClock.onShot(kind, fromEnemy, owner);
+  activeShots.fire(kind, pos, vel, fromEnemy, owner, grav, maxLife, homingTarget, targetMode, fireClock.seeded);
 }
 
 // WWII Battleship Main-Battery Style Multi-Stage Muzzle Blast Animation
@@ -144,20 +142,20 @@ export function fireMainBarrel(i) {
   barrels[i].smokeTimer = 0;
   muzzleFlashes[i].life = 1.0;
   muzzleFlashes[i].age = 0.0001;
-  if (field.ready) field.fireShake(i); // 지도 전투: 세 문이 저마다 다르게 흔든다(battle/recoil.js)
+  if (fireClock.ready) fireClock.fireShake(i); // 지도 전투: 세 문이 저마다 다르게 흔든다(battle/recoil.js)
   else {
-    late.hullRock = Math.min(0.078, late.hullRock + 0.028);
-    late.camShake = Math.min(0.48, late.camShake + 0.18);
+    motion.hullRock = Math.min(0.078, motion.hullRock + 0.028);
+    motion.camShake = Math.min(0.48, motion.camShake + 0.18);
   }
-  audio.playCannonBlast(i);
-  audio.playShellWhoosh(0.08);
+  firePort.audio.playCannonBlast(i);
+  firePort.audio.playShellWhoosh(0.08);
 
   const muzzlePos = _tmpMuzzlePos.set(0, 0, 7.98).applyMatrix4(barrels[i].grp.matrixWorld);
   const muzzleDir = _tmpMuzzleDir.set(0, 0, 1).transformDirection(barrels[i].grp.matrixWorld).normalize();
   const rightDir = _tmpRightDir.set(1, 0, 0).transformDirection(barrels[i].grp.matrixWorld).normalize();
   const upDir = _tmpUpDir.set(0, 1, 0).transformDirection(barrels[i].grp.matrixWorld).normalize();
 
-  if (field.ready) field.muzzle(muzzlePos, muzzleDir, rightDir, upDir); // 지도 전투: 포신 방향으로 뻗는 불길(battle/flames.js)
+  if (fireClock.ready) fireClock.muzzle(muzzlePos, muzzleDir, rightDir, upDir); // 지도 전투: 포신 방향으로 뻗는 불길(battle/flames.js)
   else {
   // 2. 3-stage muzzle flame (50% compact scale): small ignition -> overpressure bloom -> pressure & wind collapse
   const blastWind = _tmpBlastWind.copy(muzzleDir).multiplyScalar(-4.5)
@@ -178,7 +176,7 @@ export function fireMainBarrel(i) {
     const isCore = f < 5;
     const colStart = isCore ? 0xfff5d6 : (f < 12 ? 0xffae34 : 0xf06414);
     const colEnd   = isCore ? 0xff7b1c : (f < 12 ? 0xd93c0a : 0x8f1e06);
-    spawnSprite({
+    firePort.spawnSprite({
       pos: pPos, vel: pVel, color: colStart, colorEnd: colEnd,
       size0: isCore ? 0.28 : (0.32 + tFrac * 0.28),
       peakSize: isCore ? (1.8 + Math.random() * 0.55) : (2.2 + tFrac * 1.2 + Math.random() * 0.6),
@@ -208,7 +206,7 @@ export function fireMainBarrel(i) {
       .addScaledVector(rightDir, Math.cos(ang) * (2.5 + Math.random() * 6.5))
       .addScaledVector(upDir, Math.sin(ang) * (2.0 + Math.random() * 4.5) + 1.4);
     const col = corditePalette[Math.min(corditePalette.length - 1, Math.floor((tFrac * 0.6 + Math.random() * 0.4) * corditePalette.length))];
-    spawnSprite({
+    firePort.spawnSprite({
       pos: pPos, vel: pVel, color: col,
       size0: 2.2 + Math.random() * 1.8,
       size1: 8.8 + Math.random() * 5.8,
@@ -225,7 +223,7 @@ export function fireMainBarrel(i) {
     const v = _tmpV.copy(muzzleDir).multiplyScalar(-(8 + Math.random() * 11))
       .addScaledVector(rightDir, sideSign)
       .addScaledVector(upDir, (Math.random() - 0.15) * 4.2);
-    spawnSprite({
+    firePort.spawnSprite({
       pos: _tmpParticlePos.copy(muzzlePos).addScaledVector(muzzleDir, -0.4),
       vel: v, color: b < 4 ? 0xa6a8aa : 0x6c6e70,
       size0: 1.4, size1: 5.8, life: 1.15 + Math.random() * 0.8,
@@ -236,11 +234,11 @@ export function fireMainBarrel(i) {
 
   // 5. Ground blast-pressure depression fan + 18-puff radial asphalt dust blowout
   const groundPos = _tmpGroundPos.set(muzzlePos.x, 0.12, muzzlePos.z).addScaledVector(muzzleDir, 3.2);
-  groundPos.y = field.ready ? field.height(groundPos.x, groundPos.z, muzzlePos.y) + 0.12 : 0.12;
+  groundPos.y = fireClock.ready ? fireClock.height(groundPos.x, groundPos.z, muzzlePos.y) + 0.12 : 0.12;
   for (let d = 0; d < 18; d++) {
     const ang = (d / 18) * Math.PI * 2 + Math.random() * 0.25;
     const spd = 8 + Math.random() * 11;
-    spawnSprite({
+    firePort.spawnSprite({
       pos: _tmpParticlePos2.copy(groundPos).add(_tmpOffset.set(Math.cos(ang) * 1.6, 0.3, Math.sin(ang) * 1.6)),
       vel: _tmpParticleVel.set(Math.cos(ang) * spd, 1.4 + Math.random() * 2.8, Math.sin(ang) * spd),
       color: 0x6e665a, size0: 1.8, size1: 7.2, life: 1.4 + Math.random() * 0.9,
@@ -254,7 +252,7 @@ export function fireMainBarrel(i) {
     const eVel = _tmpEVel.copy(muzzleDir).multiplyScalar(18 + Math.random() * 34)
       .addScaledVector(rightDir, (Math.random() - 0.5) * 14)
       .addScaledVector(upDir, (Math.random() - 0.35) * 11);
-    spawnSprite({
+    firePort.spawnSprite({
       pos: _tmpParticlePos3.copy(muzzlePos).addScaledVector(muzzleDir, 0.8 + Math.random() * 2.5),
       vel: eVel, color: e % 3 === 0 ? 0xfff0b8 : 0xff9a36,
       size0: 0.34 + Math.random() * 0.22, size1: 0.06,
@@ -267,9 +265,9 @@ export function fireMainBarrel(i) {
   spawnProjectile({ pos: _tmpParticlePos4.copy(muzzlePos).addScaledVector(muzzleDir, 1.0), vel: _tmpParticleVel2.copy(muzzleDir).multiplyScalar(WEAPON_CATALOG.main.muzzleSpeed), kind: 'main' });
 
   // 8. Open rear turret ejection hatch & eject huge hot brass artillery shell casing BACKWARD & UPWARD
-  if (late.hatchOpenTimer <= 0.02) audio.playHatchSound(true);
-  late.hatchOpenTimer = Math.max(late.hatchOpenTimer, 0.92);
-  after(210, ejectMainCasing, i);
+  if (motion.hatchOpenTimer <= 0.02) firePort.audio.playHatchSound(true);
+  motion.hatchOpenTimer = Math.max(motion.hatchOpenTimer, 0.92);
+  fireClock.after(210, ejectMainCasing, i);
 }
 
 function ejectMainCasing(i) {
@@ -279,9 +277,9 @@ function ejectMainCasing(i) {
   const ejVel = backDir.multiplyScalar(6.2 + Math.random() * 2.0)
     .addScaledVector(sideDir, (i - 1) * 1.1 + (Math.random() - 0.5) * 0.7)
     .add(_tmpOffset2.set(0, 4.4 + Math.random() * 1.4, 0));
-  spawnShellCasing({ pos: chuteWorld, vel: ejVel, radius: 0.14, length: 0.86, mat: brassCasingMat, isHeavy: true });
+  firePort.spawnShellCasing({ pos: chuteWorld, vel: ejVel, radius: 0.14, length: 0.86, mat: firePort.brassCasingMat, isHeavy: true });
   for (let k = 0; k < 4; k++) {
-    spawnSprite({
+    firePort.spawnSprite({
       pos: _tmpParticlePos5.copy(chuteWorld),
       vel: _tmpParticleVel3.copy(ejVel).multiplyScalar(0.35).add(_tmpOffset3.set(0, 1.5, 0)),
       color: 0x7c7a76, size0: 0.65, size1: 2.6, life: 1.05, drag: 0.92, grav: 1.0, opacity: 0.44,
@@ -291,29 +289,29 @@ function ejectMainCasing(i) {
 }
 
 /** 재장전 그래프가 다 찬 포신인지. 일제사격이 끝날 때까지는 세 문 모두 기다린다. */
-export const mainLoaded = i => !(barrels[i].recoil > 0) && !field.queue.waits(fireMainBarrel);
+export const mainLoaded = i => !(barrels[i].recoil > 0) && !fireClock.queue.waits(fireMainBarrel);
 
 export function fireSalvo() {
   for (let i = 0; i < 3; i++) if (!mainLoaded(i)) return;
-  for (let i = 0; i < 3; i++) after(i * MAIN_SALVO.gapS * 1000, fireMainBarrel, i);
+  for (let i = 0; i < 3; i++) fireClock.after(i * MAIN_SALVO.gapS * 1000, fireMainBarrel, i);
 }
 
 // Turret-integrated 4-cell Side Missile Pod (independent Q trigger, 4-charge continuous gauge, forward 70% arc first, then all round)
 export const POD_MAX_GAUGE = POD.gauge;
 export const POD_RECHARGE_RATE = POD.rechargePerSecond; // ~2.78s per 1 missile recharge
 let podMissileGauge = 4.0;
-Object.defineProperty(late, 'podMissileGauge', { get: () => podMissileGauge, set: v => { podMissileGauge = v; }, enumerable: true });
+define('podMissileGauge', { get: () => podMissileGauge, set: v => { podMissileGauge = v; }, enumerable: true });
 let podFireLock = 0;
-Object.defineProperty(late, 'podFireLock', { get: () => podFireLock, set: v => { podFireLock = v; }, enumerable: true });
+define('podFireLock', { get: () => podFireLock, set: v => { podFireLock = v; }, enumerable: true });
 let podTubeCursor = 0;
 let podRecoilPitch = 0;
-Object.defineProperty(late, 'podRecoilPitch', { get: () => podRecoilPitch, set: v => { podRecoilPitch = v; }, enumerable: true });
+define('podRecoilPitch', { get: () => podRecoilPitch, set: v => { podRecoilPitch = v; }, enumerable: true });
 const podBtnEl = document.getElementById('btn-fire-pod');
 const podSegEls = [0, 1, 2, 3].map(i => document.getElementById('pod-seg-' + i));
 
 let shownPod = -1;
 const podFills = new Int16Array(4).fill(-1);
-export function updatePodGaugeUI(panel = !field.ready || document.body.hasAttribute('data-battle-lab')) {
+export function updatePodGaugeUI(panel = playerScene.panelEnabled()) {
   const ready = Math.floor(podMissileGauge + 1e-6);
   if (panel && podBtnEl && shownPod !== ready) {
     shownPod = ready;
@@ -334,13 +332,16 @@ export function updatePodGaugeUI(panel = !field.ready || document.body.hasAttrib
     }
   }
 }
-updatePodGaugeUI();
-
-const targetCounts = createTargetCounts(projectileCapacity.podMissile);
+let targetCounts;
+onPlayerSceneReady(scene => {
+  updatePodGaugeUI();
+  targetCounts ??= scene.createTargetCounts(projectileCapacity.podMissile);
+});
 function pickPodMissileTarget(turretPos, turretFwd) {
   // Forward 70% of the 180-degree front hemisphere => +/-63 deg cone (cos(63 deg) ~= 0.454)
   const fwdXZ = _tmpFwdXZ.set(turretFwd.x, turretFwd.z).normalize();
   targetCounts.clear();
+  const { projectiles } = firePort;
   for (let pi = 0; pi < projectiles.length; pi++) {
     const pr = projectiles[pi];
     if (pr.kind === 'podMissile' && pr.homingTarget && pr.homingTarget.alive) {
@@ -348,12 +349,12 @@ function pickPodMissileTarget(turretPos, turretFwd) {
     }
   }
   let best = null, bestAhead = false, bestScore = -1e9;
-  for (let i = 0; i < late.enemies.length; i++) {
-    const en = late.enemies[i];
+  for (let i = 0; i < targeting.enemies.length; i++) {
+    const en = targeting.enemies[i];
     if (!en.alive || !en.root.visible) continue;
     if (!matchesTargetMode(turretModes.pod, en)) continue;
-    if (field.ready && field.targetLock.suppressed(en)) continue;
-    if (field.ready && !field.sees(en)) continue;
+    if (fireClock.ready && fireClock.targetLock.suppressed(en)) continue;
+    if (fireClock.ready && !fireClock.sees(en)) continue;
     const dx = en.root.position.x - turretPos.x;
     const dz = en.root.position.z - turretPos.z;
     const dist = Math.hypot(dx, dz);
@@ -412,7 +413,7 @@ export function fireTurretMissilePod() {
   });
 
   // Front launch ignition + rear tube backblast smoke
-  spawnSprite({
+  firePort.spawnSprite({
     pos: _tmpParticlePos6.copy(launchPos),
     vel: _tmpParticleVel4.copy(podFwd).multiplyScalar(6),
     color: 0xffdf7a, colorEnd: 0xff6214,
@@ -420,7 +421,7 @@ export function fireTurretMissilePod() {
     life: 0.24, drag: 0.88, grav: 0.8, additive: true, opacity: 0.92, useCloud: true
   });
   for (let k = 0; k < 5; k++) {
-    spawnSprite({
+    firePort.spawnSprite({
       pos: _tmpParticlePos7.copy(backPos),
       vel: _tmpParticleVel5.copy(podFwd).multiplyScalar(-(8 + Math.random() * 7)).add(_tmpOffset4.set((Math.random() - 0.5) * 2.5, 0.8 + Math.random() * 1.4, (Math.random() - 0.5) * 2.5)),
       color: k < 2 ? 0xd0d2d4 : 0x8a8d90,
@@ -428,7 +429,7 @@ export function fireTurretMissilePod() {
       drag: 0.90, grav: 0.65, additive: false, opacity: 0.48, useCloud: true, rotVel: (Math.random() - 0.5) * 1.6
     });
   }
-  audio.playMissileLaunch();
+  firePort.audio.playMissileLaunch();
   updatePodGaugeUI();
   return true;
 }

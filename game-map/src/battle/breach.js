@@ -1,4 +1,4 @@
-// 정본: [수동 전술 지정 타격](../../../game-mode/README.md#수동-전술-지정-타격)
+// 정본: [수동 전술 지정 타격](../../../design/BATTLE-CANON.md#수동-전술-지정-타격)
 // 게이지와 발동 조건. 값은 메모리에만 있고 저장은 체크포인트가 모아서 한다. 화면과 입력은 breach-hud.js 다.
 
 /** 발동에 드는 게이지(%)와 화면 이름. 차례는 단추와 숫자 키의 차례다. */
@@ -7,13 +7,14 @@ export const strikes = [
   { name: 'iffSpoof', label: '피아식별 반전', cost: 50 },
   { name: 'cruiseSalvo', label: '순항 미사일 살보', cost: 25 },
   { name: 'rodsFromGod', label: '신의 지팡이', cost: 25 },
+  { name: 'precisionStrike', label: '정밀공습', cost: 15 },
 ];
 /** 타격의 말풍선, 무전, 강하가 잇따르는 간격(초). */
 export const beat = .25;
 /** 게이지 충전량(%). `damage` 는 적 한 기의 체력을 0까지 깎았을 때의 합이다. */
 export const charge = { kill: { heavy: 1, light: .5, air: 1, jet: 1 }, damage: .2, scan: 10 };
 
-export const breachTally = () => ({ escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 0 });
+export const breachTally = () => ({ escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 0, precisionStrike: 0 });
 const key = 'lq:breach';
 
 /** `strike(name, picked)` 는 발동할 때마다 부른다. `picked` 는 지면을 골라 발동했는지다. */

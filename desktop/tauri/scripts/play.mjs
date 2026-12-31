@@ -5,10 +5,13 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { desktop } from '../../../scripts/app-name.mjs';
 import { launchGameChrome } from '../../../verification/cheat/chrome.mjs';
 import { nativeFrame } from '../../../verification/cheat/native-frame.mjs';
+import { cleanAfter } from '../../../scripts/clean-builds/after.mjs';
 import { sample } from './watch.mjs';
 import { checkDesktop } from './desktop.mjs';
+import { firstPage, pageText } from './entry.mjs';
 import { checkViewport } from './viewport.mjs';
 import { sandboxPicture } from './sandbox.mjs';
 import { snapshots } from './snapshots.mjs';
@@ -24,9 +27,7 @@ const size = value('size') ?? '1600x900', [width, height] = size.split('x').map(
 const out = resolve(folder, script + '-' + engine); mkdirSync(out, { recursive: true });
 const code = name => readFileSync(new URL(`../probe/${name}.js`, import.meta.url), 'utf8');
 const ground = script === 'explore' ? (await import('../../../verification/explore-page.mjs')).bareGround : null;
-const text = [code('common'), ground ? `__probe.bareGround = ${ground};` : '', code(script)].join('\n');
-const first = cheat && script !== 'explore' ? 'game-map/index.html?city=seoul&view=3d&battle=1&light=day&seed=2' :
-  script === 'explore' || script === 'home' && options.includes('--poses') ? 'game-map/home.html?debug&seed=2&measure=1' : 'game-map/home.html?debug&seed=2';
+const text = pageText(script, code, ground), first = firstPage(script, options.includes('--poses'));
 
 const events = [], samples = [], marks = {}, began = Date.now();
 let pid, mine, timer, busy = false, finished, close = async () => {};
@@ -56,7 +57,7 @@ for (const signal of ['SIGTERM', 'SIGINT', 'SIGALRM']) process.once(signal, () =
 
 const save = join(out, 'script.js'); writeFileSync(save, text);
 if (engine === 'app') {
-  const app = value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos', sandbox ? 'LocationQuest Sandbox Measure.app' : cheat ? 'LocationQuest Validation.app' : 'LocationQuest Measure.app'), log = join(out, 'events.ndjson');
+  const app = value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos', desktop({ sandbox, cheat, measure: !cheat }).name + '.app'), log = join(out, 'events.ndjson');
   if (!existsSync(app)) throw new Error('앱이 없습니다. ' + app);
   for (const part of ['game-map/home.html', 'game-map/index.html', 'game-mode/audio/sounds.json', ...cheat ? ['game-map/cheat-wall.js'] : []]) {
     if (!existsSync(join(app, 'Contents/Resources/web', part))) throw new Error('앱에 파일이 없습니다. ' + part);
@@ -74,7 +75,7 @@ if (engine === 'app') {
 } else {
   const web = join(work, cheat ? 'web-validation' : 'web');
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-  const answers = { '/': 'game-map/home.html', '/api/map/argos-copy': 'api/argos-copy.json', '/api/map/tours': 'api/unpublished.json', '/api/map/argos-course': 'api/unpublished.json', '/api/map/buildings/seoul/edits': 'api/building-edits.json' };
+  const answers = { '/': 'game-map/home.html', '/api/map/argos-copy': 'api/argos-copy.json', '/api/map/tours': 'api/unpublished.json', '/api/map/sights': 'api/unpublished.json', '/api/map/argos-course': 'api/unpublished.json', '/api/map/buildings/seoul/edits': 'api/building-edits.json' };
   let page;
   const server = createServer(async (request, response) => {
     const { pathname } = new URL(request.url, 'http://a'), parts = []; for await (const part of request) parts.push(part);
@@ -134,4 +135,7 @@ const failed = events.filter(({ event }) => event === 'failed'), missing = [...n
 Object.assign(result, { missing, errors: ended?.errors ?? [], lost: ended?.lost, failed: failed.map(({ message }) => message), events, series });
 writeFileSync(join(out, (value('name') ?? 'result') + '.json'), JSON.stringify(result, null, 1));
 const { events: _e, series: _s, ...short } = result; console.log(JSON.stringify(short, null, 1));
-process.exit(failed.length || !ended || result.errors.length || result.lost || missing.length ? 1 : 0);
+const passed = !failed.length && ended && !result.errors.length && !result.lost && !missing.length;
+// 새 앱이 돌아간 것을 확인했으므로 앞선 빌드를 치운다. 정본: [빌드 정리](../../../INFRASTRUCTURE-MIGRATION-CANON.md#빌드-정리)
+if (engine === 'app' && passed) cleanAfter(value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos'), '맥 앱 실행 확인');
+process.exit(passed ? 0 : 1);

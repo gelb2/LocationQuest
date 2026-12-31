@@ -1,7 +1,8 @@
 // 정본: [타임랩스](../../design/LIGHTING-EFFECTS-CANON.md#타임랩스)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { movableClock, nearestSeat, placeOf, places, readShare, shareOf } from './mapped/clock-place.js';
+import { battleClockLayout } from './battle/on-page/clock.js';
+import { movableClock, nearestSeat, placeOf, readShare, shareOf } from './mapped/clock-place.js';
 import { turnX, turnY } from '../../game-mode/src/landscape.js';
 import { seatBubble } from './battle/argos/talk-bubble.js';
 
@@ -31,7 +32,7 @@ test('자리는 빈 공간의 비율이라 화면이 바뀌어도 안에 있고,
 
 // 시계와 꼭지, 상자, 막는 것만 있는 화면. 기본 자리는 (700, 10)이다.
 function screen(t, { saved, blocks = [stick, fire], width = 844, height = 390 } = {}) {
-  const size = { width, height }, writes = [], data = new Map(saved ? [[places.battle, saved]] : []);
+  const size = { width, height }, writes = [], data = new Map(saved ? [[battleClockLayout.positionKey, saved]] : []);
   const box = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top, x: left, y: top });
   const parent = { getBoundingClientRect: () => box(0, 0, size.width, size.height) };
   const attrs = new Set(), watch = {
@@ -55,7 +56,7 @@ function screen(t, { saved, blocks = [stick, fire], width = 844, height = 390 } 
     getItem: key => data.get(key) ?? null, confirm(key, value) { writes.push(value); data.set(key, value); },
     removeItem(key) { writes.push(null); data.delete(key); }, flush() {},
   };
-  const mover = movableClock(watch, [handle, undefined].filter(Boolean), () => true, store);
+  const mover = movableClock(watch, [handle, undefined].filter(Boolean), battleClockLayout, store);
   const send = (type, x, y, pointerId = 1) => {
     let stopped = false;
     const event = Object.defineProperties(new Event(type), Object.fromEntries(Object.entries({
@@ -138,4 +139,20 @@ test('말풍선은 옮긴 시계가 어디에 있어도 비키고, 옮기지 않
     const seat = seatBubble({}, left + 80, top + 140, 300, 90, 844, 390, { ticker: none, log: none, feeds: none, panel });
     assert.ok(clear({ x: seat.left, y: seat.top }, 300, 90, [panel]), `${left},${top}`);
   }
+});
+
+test('태블릿에서 옮긴 시계는 아래 상태 글이 네 줄로 자랄 높이까지 비킨다', t => {
+  const status = { left: 350, top: 320, right: 550, bottom: 362 }, before = globalThis.getComputedStyle;
+  t.after(() => { if (before) globalThis.getComputedStyle = before; else delete globalThis.getComputedStyle; });
+  const seatOf = (room, own) => {
+    const { mover, at } = screen(t, { saved: JSON.stringify(shareOf(420, 268, 48, 48, { left: 4, top: 4, right: 840, bottom: 386 })), blocks: [status] });
+    const found = document.querySelectorAll;
+    document.querySelectorAll = selector => found(selector).map(element => ({ ...element, matches: sought => own && sought === '.field-status' }));
+    globalThis.getComputedStyle = () => ({ getPropertyValue: name => name === '--battle-status-room' ? room : '' });
+    mover.settle();
+    return at();
+  };
+  const [, high] = seatOf(' 122px', true);
+  assert.ok(Math.abs(high - (362 - 122 - 4 - 48)) < 1e-6, `시계의 윗변이 ${high}px 이다`);
+  for (const [room, own] of [['', true], [' 122px', false]]) assert.ok(Math.abs(seatOf(room, own)[1] - 268) < 1e-6, '휴대폰과 데스크톱, 다른 요소는 지금 높이만 비운다');
 });

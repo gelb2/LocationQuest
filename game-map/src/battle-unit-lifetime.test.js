@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';
-import { lit, MeshStandardMaterial, reflectSky } from './battle/three.js';
-import { fuse, fusedMaterial } from './battle/merge.js';
+import { lit, MeshStandardMaterial, reflectSky } from './render/three.js';
+import { fuse, fusedMaterial } from './render/merge.js';
 import { copyOf, gunDetail, levelsOf, recycleCopies } from './battle/unit-copy.js';
 import { modelDelivery } from './battle/loading.js';
 import { returnSources } from './battle/unit-sources.js';
@@ -190,7 +190,7 @@ test('전투 소유 도형·인스턴스·그림과 반사 재질만 열두 번 
       stock.defer(copy.dispose);
       const { wheel: many, fillMat } = copy.made, { other } = gunDetail(many);
       copy.renew();
-      copy.see(20, 1);
+      copy.see(900, 0); copy.see(20, 1);
       own.watch(fillMat, many, many.instanceMatrix, many.instanceColor, other, other.instanceMatrix,
         many.material, other.material);
       if (j === 0) many.instanceColor = null;

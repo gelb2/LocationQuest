@@ -1,10 +1,10 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#장시간-플레이-최적화-계획)
 // 검사기와 시험 빌드가 같은 구문 트리를 사용한다. 공용 지도는 별도 열에 함께 기록한다.
 import ts from 'typescript';
 import { relative } from 'node:path';
 
 export const sourcePath = /^(?:game-mode|game-map)\/src\/.*\.[cm]?[jt]sx?$/;
-export const battlePath = /^(?:game-mode\/src\/|game-map\/src\/(?:battle\/|shared\/|sound\/|mapped\/timeline\.js$))/;
+export const battlePath = /^(?:game-mode\/src\/|game-map\/src\/(?:battle\/|render\/|shared\/|sound\/|mapped\/timeline\.js$))/;
 const storageName = /^(?:localStorage|sessionStorage|indexedDB)$/;
 const typeName = /^(?:THREE|T|three)$/;
 const isThree = /^(?:three(?:\/.*)?|.*\/(?:compat\/)?three\.js)$/;

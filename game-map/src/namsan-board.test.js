@@ -1,4 +1,5 @@
 // 정본: 남산 디오라마 · 타워 중심 2km
+import * as rule from './world-real/camera/explore-zoom.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -11,6 +12,7 @@ const board = namsanBoard(index, tileFrame(index, 'namsan'));
 function controls(showBoard) {
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
   return mappedCamera(canvas, [-900, -900, 900, 900], {
+    rule,
     board: showBoard ? board : null, reduced: true, ground: () => 45, free: true, changed() {},
   });
 }

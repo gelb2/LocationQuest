@@ -1,5 +1,5 @@
-// 정본: [외곽선 자료](../../../README.md#외곽선-자료)
-import { box, cable, loft, mix, rod } from './kit.js';
+// 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [외곽선 자료](../../../README.md#외곽선-자료)
+import { box, cable, loft, mix, pixels, rod, stripe } from './kit.js';
 
 const { abs, max, min, PI, sqrt } = Math;
 const between = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
@@ -25,13 +25,13 @@ function station({ sections, soften }, i, t) {
 export function airSections(part, tier) {
   const { sections, soften, axial = 2 } = part;
   if (!soften && !part.axial) return sections.map(({ z, outline }) => outline.map(([x, y]) => [x, y, z]));
-  const steps = tier === 0 ? axial : 1;
+  const steps = tier === 2 ? 1 : axial;
   const rings = sections.slice(0, -1).flatMap(({ z }, i) => Array.from({ length: steps }, (_, j) => {
     const t = j / steps, at = mix(z, sections[i + 1].z, t);
     return station(part, i, t).map(([x, y]) => [x, y, at]);
   }));
   rings.push(station(part, sections.length - 2, 1).map(([x, y]) => [x, y, sections.at(-1).z]));
-  if (!tier || !soften) return rings;
+  if (tier !== 2 || !soften) return rings;
   // 먼 단계는 각 모서리의 양쪽 대신 모서리 가운데를 잇는다.
   return rings.map(r => r.filter((_, i) => i % 2 === 0).map((p, i) => between(p, r[i * 2 + 1], .5)));
 }
@@ -66,14 +66,14 @@ export function airfoil({ plan, thick, dihedral = 0, tip = .28, droop = 0, contr
   const samples = [[0, .12, .35, .59, .78, .91, .974, 1], [0, .28, .66, .92, 1], [0, .62, 1]][tier];
   const ring = x => [...samples.map(t => at(x, t)), ...[...samples].reverse().map(t => at(x, t, -1))];
   const geometry = loft(sections.map(ring), { crease: .48 });
-  if (tier > 0 || !controls.length) return { geometry, lines: [] };
+  if (!controls.length || pixels(.012) < .25) return { geometry, lines: [] };
   const lines = controls.flatMap(([start, end, chord, edge = 0]) => {
     const x0 = mix(lo, hi, start), x1 = mix(lo, hi, end);
     const points = [x0, ...sections.filter(x => x > x0 && x < x1), x1];
     return [1, -1].map(side => {
       const p = points.map(x => at(x, chord, side, .003));
       if (edge !== chord) { p.unshift(at(x0, edge, side, .003)); p.push(at(x1, edge, side, .003)); }
-      return cable(p, .006, 4, 2);
+      return tier ? stripe(p.map(([x, y, z]) => [x, y + side * .006, z]), .006, side) : cable(p, .006, 4, 2);
     });
   });
   return { geometry, lines };
@@ -86,7 +86,7 @@ export function canopySills(row) {
 }
 
 export function canopyFrames(roof, tier) {
-  if (tier || !roof.frames) return [];
+  if (!roof.frames) return [];
   const rows=airSections(roof, 0), step=roof.axial ?? 2, n=rows[0].length;
   const outside = (row,i) => {
     const p=row[i], middle=row.reduce((sum,v)=>sum+v[1],0)/n;
@@ -111,15 +111,15 @@ export function canopyFrames(roof, tier) {
 }
 
 export function cockpits(yard, list, put) {
-  if (yard.tier === 2) return;
   for (const { at: [x, y, z], width: w, type = 'glass' } of list) {
     const place = (geo, mat, dx, dy, dz, rx = 0) => put(geo, mat, [x + dx, y + dy, z + dz], [rx, 0, 0]);
     place(box(w * 1.34, .20, 1.04, .055), 'pad', 0, -.06, .12);
-    place(box(w * .86, .15, .53, .047), 'seat', 0, .06, -.08);
-    place(box(w * .80, .46, .16, .052), 'seat', 0, .24, -.31, -.16);
-    place(box(w * .50, .18, .15, .045), 'seat', 0, .415, -.35);
+    // 먼 모형에서 좌석은 8화소가 안 되고, 같은 검은 바탕에 묻혀 유리 너머로 구별되지 않는다.
+    const seat = yard.tier < 2 ? 'seat' : undefined;
+    if (seat) place(box(w * .86, .15, .53, .047), seat, 0, .06, -.08);
+    if (seat) place(box(w * .80, .46, .16, .052), seat, 0, .24, -.31, -.16);
+    if (seat) place(box(w * .50, .18, .15, .045), seat, 0, .415, -.35);
     place(box(w * 1.32, .24, .21, .036), 'pad', 0, .19, .49, -.25);
-    if (yard.tier) continue;
     place(box(w * .89, .062, .24, .021), 'gun', 0, .32, .49);
     for (const s of [-1, 1]) {
       place(box(.075, .36, .063, .019), 'steel', s * w * .37, .24, -.32, -.16);
@@ -137,7 +137,7 @@ export function cockpits(yard, list, put) {
     }
     place(rod([0, 0, 0], [0, .18, -.03], .025, 10), 'gun', 0, .06, .17);
     place(box(.073, .09, .075, .018), 'pad', 0, .255, .13);
-    if (type === 'hud') {
+    if (type === 'hud' && !yard.tier) {
       place(box(.29, .034, .25, .012), 'pad', 0, .34, .48);
       place(box(.21, .14, .014, .002), 'hudGlass', 0, .388, .39, -.30);
     }

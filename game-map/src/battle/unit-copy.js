@@ -1,5 +1,7 @@
 // 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
-import { lodSeconds, patchMaterial, screenDither, unitLevel } from '../world-real/lod.js';
+import { Vector3 } from 'three';
+import { lodSeconds, rules, unitStage, unitRoom } from '../world-real/lod.js';
+import { fadePaints } from '../render/fade-paint.js';
 
 export const levelsOf = new WeakMap();
 const detailOf = new WeakMap();
@@ -36,34 +38,12 @@ export function copyOf(unit, layer) {
     detailOf.set(object, part);
     return part;
   }), shoes = made.trackShoeMesh;
-  const blend = { value: 0 }, paints = new Map(), lists = new Map();
-  let level = 0, prior = 0, since, settled = -Infinity, closed = false;
-  function preparePaint(source, outgoing) {
-    if (Array.isArray(source)) {
-      if (!lists.has(source)) lists.set(source, [false, true].map(out => source.map(material => preparePaint(material, out))));
-      return lists.get(source)[Number(outgoing)];
-    }
-    let pair = paints.get(source);
-    if (!pair) {
-      pair = [false, true].map(out => {
-        const material = source.clone();
-        material.onBeforeCompile = source.onBeforeCompile;
-        material.customProgramCacheKey = () => source.customProgramCacheKey();
-        patchMaterial(material, out ? 'lod-out' : 'lod-in', shader => {
-          shader.uniforms.unitBlend = blend;
-          shader.fragmentShader = 'uniform float unitBlend;\n' + screenDither + '\n' + shader.fragmentShader.replace('#include <alphatest_fragment>',
-            '#include <alphatest_fragment>\nif (screenDither() ' + (out ? '<' : '>=') + ' unitBlend) discard;');
-        });
-        return material;
-      });
-      paints.set(source, pair);
-    }
-    return pair[Number(outgoing)];
-  }
+  const blend = { value: 0 }, paints = fadePaints(blend), { prepare: preparePaint, of: fadePaint } = paints;
+  const from = new Vector3(), lead = stepped.find(({ object }) => object.userData.charred)?.object ?? stepped[0]?.object;
+  /** 부서지면 재질이 [어두운 강철, 그을린 장갑]이 되고, 그때부터 잔해의 조건을 따른다. */
+  function ruleNow() { return Array.isArray(lead?.material) ? rules.wreck : rules.enemy; }
+  let level = 0, prior = 0, since, settled = -Infinity, closed = false, slack = 0, measured = 0, carded = false, fresh = true, owed = false;
   for (const { material } of stepped) preparePaint(material, false);
-  function fadePaint(source, outgoing) {
-    return (Array.isArray(source) ? lists : paints).get(source)[Number(outgoing)];
-  }
   function finish() {
     for (const part of stepped) {
       const { object, other, levels, material } = part;
@@ -94,8 +74,37 @@ export function copyOf(unit, layer) {
       }
     }
   }
-  return {
+  const self = {
     made, meshes,
+    /** 그림판이 준비된 사본은 가장 먼 단계(3)에서 모형을 끄고, 그림판이 대신 선다(unit-cards.js). */
+    get carded() { return carded; },
+    set carded(on) { carded = on; slack = 0; },
+    /** 원형의 물체에 맞는 이 사본의 물체. */
+    twinOf: like => twin.get(like),
+    /** 단계를 바꾸는 동안 앞 단계를 그리는 물체. */
+    otherOf: object => detailOf.get(object)?.other,
+    /** 지금 단계와 앞 단계, 바꾸는 정도(바꾸지 않을 때는 -1). 묶어 그리는 쪽이 읽는다(unit-draw.js). */
+    get level() { return level; },
+    get prior() { return prior; },
+    get blend() { return since === undefined ? -1 : blend.value; },
+    /** 단계를 고르는 조건표의 줄. 산 적과 잔해가 다르다. */
+    get rule() { return ruleNow(); },
+    /** 이번 장에 모형도 그림판도 그리지 않는지. 화면 밖이거나 건물에 가렸다. 묶어 그리는 쪽이 적는다(unit-draw.js). */
+    hidden: false,
+    /** 묶어 그리는 쪽이 이 사본에 둔 줄(unit-draw.js 의 join). */
+    drawn: undefined,
+    /** 단계를 바꾸는 동안 두 단계가 점을 나눠 그리는지. 바꾸는 도중에 부서지면 두 단계를 모두 그대로 그린다. 모형이 없는 단계로 가면 앞 단계만 점을 버리며 사라진다. */
+    splits(object) { const part = detailOf.get(object); return !part?.levels[level] || object.material === part.incoming; },
+    /** 멈춘 잔해의 단계는 보는 자리가 경계까지 남은 거리만큼 움직이기 전에는 바뀌지 않는다. 그때까지 다시 보지 않아도 되는지 답한다. 재는 도구가 단계 고르기(`see`)를 바꿔 끼운 동안에는 매 장 다시 잰다. */
+    waits: (eye, scale) => slack > 0 && self.see === plain && scale === measured && from.distanceToSquared(eye) < slack * slack,
+    /** 보는 자리가 `away` 떨어져 있을 때 남은 거리를 적는다. `reach` 는 1m 떨어졌을 때의 화소다. */
+    wait(eye, scale, reach, away) {
+      from.copy(eye); measured = scale;
+      const rule = Array.isArray(lead?.material) ? rules.wreck : rules.enemy;
+      slack = since === undefined && self.see === plain ? unitRoom(rule, level, reach, away, carded) : 0;
+    },
+    /** 다시 움직였다. 적어 둔 거리를 버린다. */
+    stir() { slack = 0; },
     // 잔해에는 그을린 장갑과 강철을 쓰며, 바퀴에서는 회전용 인스턴스 색을 뺀다.
     *wreckFades(submitted, sources) {
       for (let tier = 0; tier < 3; tier++) for (const entry of meshes(tier, true)) {
@@ -115,9 +124,7 @@ export function copyOf(unit, layer) {
     dispose() {
       if (closed) return;
       closed = true;
-      for (const pair of paints.values()) for (const material of pair) material.dispose();
-      paints.clear();
-      lists.clear();
+      paints.dispose();
       made.fillMat.dispose();
       gear.forEach((mesh, i) => { mesh.instanceColor = spins[i]; });
       for (const { object, other } of stepped) if (other.isInstancedMesh) {
@@ -126,20 +133,33 @@ export function copyOf(unit, layer) {
       }
       for (const { object } of clones) if (object.isInstancedMesh) object.dispose();
     },
-    see(pixels, time) {
+    /** `pixels` 는 유닛의 길이가 그림에서 차지하는 화소, `away` 는 카메라에서 잰 거리(m)다.
+     * `apart` 는 화면에서 여유를 두고 벗어난, 멈춘 잔해인지다(unit-draw.js). 그동안에는 모형에서 가장 자세한 모형으로 가는 전환을 시작하지 않고, 벗어나기가 끝난 첫 장에 그때의 크기에 맞는 단계로 점묘 없이 바로 간다. 이미 시작한 전환은 끝까지 간다. */
+    see(pixels, time, away, apart = false) {
       if (since !== undefined) {
         blend.value = Math.min(1, (time - since) / lodSeconds);
         if (blend.value < 1) return;
         finish();
         settled = time;
       }
-      if (time - settled < 1.25) return;
-      const next = unitLevel(level, pixels);
+      const rule = Array.isArray(lead?.material) ? rules.wreck : rules.enemy, next = unitStage(rule, level, pixels, away, carded);
+      if (time - settled < (next > level ? lodSeconds : 1.25)) return;
+      const first = fresh, late = owed && !apart;
+      fresh = false;
+      // 모형끼리(0, 1, 2)는 그림자의 도형이 같다. 그림판과 그리는 끝에서 돌아오는 전환은 미루지 않는다. 건카메라는 단계와 상관없이 궤도판까지 비추므로 그것만 먼저 켠다.
+      if (apart && !first && next === 0 && level > 0 && level < rule.picture) { owed = true; if (shoes) shoes.visible = true; return; }
+      if (owed && shoes) shoes.visible = level === 0;
+      owed = false;
       if (next === level) return;
+      // 새로 나온 유닛은 아직 그린 적이 없어 섞을 앞 모형이 없다. 첫 장부터 제 단계로 그린다.
+      if (first) { level = prior = next; finish(); return; }
+      // 미뤄 둔 잔해도 앞 장까지 화면 밖이었다. 새 단계를 지키는 시간은 여기서부터 센다.
+      if (late && next < rule.gone) { level = prior = next; finish(); settled = time; return; }
       prior = level;
       level = next;
       since = time;
       blend.value = 0;
+      if (shoes && prior === 0 && !apart) shoes.visible = false;
       for (const part of stepped) {
         const { object, other, levels } = part;
         const source = part.material = object.material;
@@ -158,6 +178,7 @@ export function copyOf(unit, layer) {
     },
     roll() { if (!gear.length) return; const angle = made.wheels[0].rotation.x; gear.forEach(mesh => { if (mesh.instanceColor && mesh.instanceColor.array[0] !== angle) { mesh.instanceColor.array[0] = angle; mesh.instanceColor.needsUpdate = true; } }); },
     renew() {
+      made.root.still = made.root.grouped = false;
       for (const { like, object } of clones) {
         object.position.copy(like.position);
         if (object.rotation.order !== like.rotation.order) object.rotation.order = like.rotation.order;
@@ -169,6 +190,8 @@ export function copyOf(unit, layer) {
       }
       for (const { object, levels } of stepped) object.geometry = levels[0];
       level = prior = 0;
+      fresh = true;
+      owed = false;
       blend.value = 0;
       settled = -Infinity;
       finish();
@@ -193,6 +216,8 @@ export function copyOf(unit, layer) {
       made.shadowMesh?.updateMatrixWorld(true);
     },
   };
+  const plain = self.see;
+  return self;
 }
 
 /** 반납 순서와 가용 수는 그대로 두고, 사본 하나씩 다음 출격에 대비한다. */

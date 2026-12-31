@@ -6,13 +6,15 @@ import { spawnImpactExplosion, spawnSprite } from '../../../game-mode/src/effect
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { buildingDamageOf } from '../../../game-mode/src/weapons/catalog.js';
+import { isCloth, isFace } from '../mapped/board-kind.js';
 import { hooks } from './hooks.js';
+import { addBox, emptyBox } from './shadow-patch.js';
 
 // 벽에서 떨어져 서 있는 판. 포탄이 여기서 터진다. 벽 전광판과 옥상 바닥은 뒤의 건물이, 정류장 광고는 지나가는 포탄이 맡던 대로 둔다.
 const standsAlone = new Set(['roof-screen', 'roof-board', 'pole-board', 'pole-screen', 'column', 'media-pole', 'media-pole-face', 'pole-board-face', 'pole-screen-face', 'blade-screen', 'blade-screen-face', 'balloon']);
 // 건물에 맞은 것으로 세는 거리(0.7m)가 벽 앞 0.35m의 판보다 앞이라, 포탄의 자리를 그만큼 앞당겨 견준다.
 const ahead = .7;
-const at = new THREE.Vector3(), way = new THREE.Vector3(), spark = new THREE.Vector3(), drift = new THREE.Vector3();
+const at = new THREE.Vector3(), way = new THREE.Vector3(), spark = new THREE.Vector3(), drift = new THREE.Vector3(), shaded = new Float64Array(6);
 
 export function wireBoards(world) {
   let boards;
@@ -25,21 +27,36 @@ export function wireBoards(world) {
       spawnSprite({ pos: spark.copy(at), vel: way, color: k % 2 ? 0xffc46b : 0xbfe4ff, size0: .3, size1: .04, life: .3 + Math.random() * .3, drag: .95, grav: -20, additive: true, opacity: 1 });
     }
   }
+  /** 판이 걸리는 자리부터 땅 `ground` 까지 지도의 그림자를 다시 그린다. 그림자를 드리우는 것은 몸체뿐이라 천과 정류장 광고는 뺀다. 뒷면은 앞 판과 함께 떨어진다. 애드벌룬은 천 위에 풍선이 있다. */
+  function shade(i, ground) {
+    const { pose } = boards, { kind, size: [w, h] } = boards.sites[i];
+    if (kind === 'shelter' || isFace(kind) || isCloth(kind) && kind !== 'balloon') return;
+    const side = w / 2 + 4, x = pose[i * 16 + 12], y = pose[i * 16 + 13], z = pose[i * 16 + 14];
+    field.shade?.(addBox(emptyBox(shaded), x - side, Math.min(ground, y - h / 2) - 1, z - side, x + side, y + h / 2 + (kind === 'balloon' ? 8 : 1), z + side));
+  }
+  const hung = i => shade(i, height(boards.pose[i * 16 + 12], boards.pose[i * 16 + 14]));
   const landed = (i, ground) => {
     const { pose } = boards, x = pose[i * 16 + 12] + pose[i * 16 + 8] * 3, z = pose[i * 16 + 14] + pose[i * 16 + 10] * 3;
     field.shock?.(x, z, .5);
+    shade(i, ground);
     for (let k = 0; k < 4; k++) {
       way.set((Math.random() - .5) * 5, 1 + Math.random() * 1.5, (Math.random() - .5) * 5);
       spawnSprite({ pos: drift.set(x + way.x * .4, ground + .4, z + way.z * .4), vel: way, color: 0x8b8781, size0: 1.2, size1: 4.6, life: 1.5, drag: .92, opacity: .4, useCloud: true });
     }
   };
+  /** 이미 무너진 건물의 판을 바로 비운다. */
+  function bury() {
+    if (!boards) return;
+    for (const [tile, items] of hooks.fallen) for (const id of items) boards.collapse(tile, id, height);
+    boards.settle();
+  }
   field.boards = {
-    /** 지도의 광고판을 넘겨받는다. 이미 무너진 건물의 판은 바로 비운다. */
+    bury,
+    /** 지도의 광고판을 넘겨받는다. */
     use(given) {
       if (!given || boards === given) return;
       boards = given;
-      for (const [tile, items] of hooks.fallen) for (const id of items) boards.collapse(tile, id, height);
-      boards.settle();
+      bury();
     },
     /** 이번 걸음에 포탄이 지난 판을 상하게 한다. 포탄이 판에서 터져야 하면 참. */
     strike(shot, dt) {
@@ -59,7 +76,7 @@ export function wireBoards(world) {
       if (!boards) return;
       const { eye } = boards, e = camera.matrixWorld.elements, flat = Math.hypot(e[8], e[10]) || 1;
       eye.x = e[12]; eye.z = e[14]; eye.aheadX = -e[8] / flat; eye.aheadZ = -e[10] / flat;
-      boards.step(dt, tankRoot.position.x, tankRoot.position.z, landed);
+      boards.step(dt, tankRoot.position.x, tankRoot.position.z, landed, hung);
     },
     /** 전투를 닫는다. 떨어지던 판은 바로 땅에 내린다. */
     settle() { boards?.settle(); },

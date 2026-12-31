@@ -5,9 +5,10 @@ import test from 'node:test';
 import * as T from 'three';
 import { loadGame } from './battle-game.fixture.mjs';
 
-const { game, mode, done } = await loadGame('?battle&seed=7&debug');
+const { game, mode, done, closeEnemySession } = await loadGame('?battle&seed=7&debug');
+test.after(closeEnemySession);
 const load = path => mode(path);
-const parts = Object.assign({}, ...await Promise.all(['enemies/combat.js', 'enemies/assets.js', 'weapons/guns.js', 'weapons/added-shots.js', 'weapons/catalog.js', 'weapons/added.js', 'tank/modules.js', 'effects/spawn.js', 'input/pointer.js'].map(load)));
+const parts = Object.assign({}, ...await Promise.all(['enemies/combat.js', 'field/secondary.js', 'enemies/assets.js', 'weapons/guns.js', 'weapons/added-shots.js', 'weapons/catalog.js', 'weapons/added.js', 'tank/modules.js', 'effects/spawn.js', 'input/pointer.js'].map(load)));
 done();
 const { field, late, tankRoot } = game, { applyLoadout, flameStreams, matchesTargetMode, OWN_LIMIT, prepareBattleEffects, prepareProjectiles, projectiles, releaseFlameAt, SECONDARY_IDS, projectileCapacity, SLOT_IDS, turretModes, WEAPON_CATALOG, weaponModules } = parts;
 prepareBattleEffects();

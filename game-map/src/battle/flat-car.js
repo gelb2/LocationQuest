@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
 // 궤도에 밟힌 차의 모양. 차종마다 밟은 방향이 다른 세 벌(세로·가로·비스듬히)을 로딩 때 만들어 돌려 쓴다.
 // 성한 차의 모형을 잘게 나눈 뒤 궤도 자국만큼 누르고, 판을 우그러뜨리고, 유리를 깨고, 칠을 벗기고, 떨어진 문짝·바퀴·유리 조각을 둘레에 놓는다.
 import * as T from 'three';
@@ -91,9 +91,28 @@ export function crumple(geometry, way, { edge = .34, wheel = .33, seed = 1, turn
   const sums = new Map(), keyOf = i => out.position.slice(i * 3, i * 3 + 3).map(v => Math.round(v * 500)).join();
   for (let i = 0; i < body; i++) { const key = keyOf(i), sum = sums.get(key) ?? [0, 0, 0]; for (let k = 0; k < 3; k++) sum[k] += out.normal[i * 3 + k]; sums.set(key, sum); }
   for (let i = 0; i < body; i++) { const sum = sums.get(keyOf(i)), l = Math.hypot(...sum) || 1, flat = out.normal.slice(i * 3, i * 3 + 3), dot = (flat[0] * sum[0] + flat[1] * sum[1] + flat[2] * sum[2]) / l; if (dot > .55) { const n = flat.map((v, k) => v * .3 + sum[k] / l * .7), m = Math.hypot(...n); for (let k = 0; k < 3; k++) out.normal[i * 3 + k] = n[k] / m; } }
-  const made = new T.BufferGeometry();
-  for (const [name, width] of [['position', 3], ['normal', 3], ['color', 3], ...hasPaint ? [['paint', 1]] : [], ...from.attributes.finish ? [['finish', 3]] : []]) made.setAttribute(name, new T.BufferAttribute(new Float32Array(out[name]), width));
+  const countVerts = out.position.length / 3, made = new T.BufferGeometry();
+  made.setAttribute('position', new T.BufferAttribute(new Float32Array(out.position), 3));
+  made.setAttribute('normal', new T.BufferAttribute(new Float32Array(out.normal), 3));
   if (turned) made.rotateY(-Math.PI / 2);
+  const srcN = made.attributes.normal.array, packedN = new Int8Array(countVerts * 4);
+  for (let i = 0; i < countVerts; i++) for (let c = 0; c < 3; c++) packedN[i * 4 + c] = Math.round(Math.max(-1, Math.min(1, srcN[i * 3 + c])) * 127);
+  made.setAttribute('normal', new T.BufferAttribute(packedN, 4, true));
+  const packedC = new Uint8Array(countVerts * 4);
+  for (let i = 0; i < countVerts; i++) {
+    for (let c = 0; c < 3; c++) packedC[i * 4 + c] = Math.round(Math.max(0, Math.min(1, out.color[i * 3 + c])) * 255);
+    packedC[i * 4 + 3] = 255;
+  }
+  made.setAttribute('color', new T.BufferAttribute(packedC, 4, true));
+  if (hasPaint) made.setAttribute('paint', new T.BufferAttribute(new Float32Array(out.paint), 1));
+  if (from.attributes.finish) {
+    const packedF = new Uint16Array(countVerts * 4);
+    for (let i = 0; i < countVerts; i++) {
+      for (let c = 0; c < 3; c++) packedF[i * 4 + c] = T.DataUtils.toHalfFloat(out.finish[i * 3 + c]);
+      packedF[i * 4 + 3] = 0x3c00;
+    }
+    made.setAttribute('finish', new T.Float16BufferAttribute(packedF, 4));
+  }
   made.userData = { pooled: true };
   made.computeBoundingSphere();
   return made;

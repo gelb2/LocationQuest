@@ -4,7 +4,31 @@
 
 2026-12-06 사용자 지시("다른 프로젝트에서 글쓰기 스킬 가져와. 메타카피부터 면책성 문구까지 다 거르기.")로 아래 스킬 폴더의 `SKILL.md`와 참고 파일·스크립트를 읽고 비교했다. 다른 저장소는 읽기만 했다. 날짜는 그 폴더의 마지막 Git 커밋, Git 기록이 없으면 파일 수정 시각이다.
 
-## 비교
+## 2026-12-28 세 게임의 글쓰기 적용
+
+| 프로젝트 | LocationQuest에 적용한 내용 |
+| --- | --- |
+| [HeavyMach](https://github.com/gelb2/HeavyMach/blob/cf01b39668edfde6fbaa0134e722152c798770c5/.agents/skills/write-project-text/SKILL.md) | 첫 문장에 답·행동, 설치 입력과 명령, 작업 주체, 기능의 규모에 맞는 제목, 측정 환경과 결과, 영상의 근거, 공개 주소·캡션·다운로드 대조 |
+| [HeavyMach 2](https://github.com/gelb2/HeavyMach2/blob/de1e7c81e0bd686bf657ab7b1fa8a2019cd7bdce/.agents/skills/write-project-text/SKILL.md) | 구현 제약은 담당 정본, 공개 소개는 동작과 결과, 실제 제한과 해결 행동, 기기·판본·시간, 번역의 화자와 완료 상태 |
+| [MachDefense](https://github.com/gelb2/MachDefense/blob/0ca69ad1995b7ff5554bf37233c352b1fe314f4e/.agents/skills/write-project-text/SKILL.md) | 현재 정본과 원문 우선, 다른 게임에서 개발 동기나 개인 경험을 옮기지 않기, 공개 원고·번역·다운로드의 사실·수치·링크 대조 |
+
+세 프로젝트의 [안전 연극·책임 회피 금지](../SKILL.md#안전-연극책임-회피-금지)는 LocationQuest 글쓰기와 작업에 적용한다. 게임별 설치·원본 배포 규칙은 각 저장소에서 적용한다. HeavyMach의 `tools/check_publication.py`와 HeavyMach 2의 `tools/check_docs.py`처럼 반복된 공개 문구는 검사에서 찾고 문장의 판정은 원문과 비교해 한다. LocationQuest에서는 [글쓰기 검사](../../../../verification/check_writing.py)와 [문서 링크 검사](../../../../verification/check-doc-links.mjs)를 쓴다.
+
+## 2026-12-29 다섯 저장소 대조
+
+| 원본 | 대조한 규칙과 적용 |
+| --- | --- |
+| HeavyMach `3515e212` | 글쓰기 스킬, 공개 원고 색인, 번역·공개면 검사. 제품의 행동과 실제 근거를 먼저 쓰고, 공개 원고·캡션·다운로드까지 전해진 문장의 주체·상태를 맞춘다. |
+| HeavyMach 2 `9a90a10` | 글쓰기 스킬, 실행 정본, `tools/check_docs.py`. 개발 규칙은 담당 문서에 둔다. 플레이어의 실제 이용 조건은 해결 행동으로 쓰고, 반복되는 문체 위반을 한·영 공개면에서 찾는다. |
+| MachDefense `37f9c64` | 글쓰기 스킬, 번역 검사, 원고 편집과 Sass 인계. 사용자 원문·수치·이미지·판본을 보존하고 한·영 원고와 배포본을 대조한다. 다른 게임의 회고와 동기는 옮기지 않는다. |
+| Sass 허브 `206e566`와 Web `dd08353a` | 지원·검수 스킬, 콘텐츠·제안서 정본, 화면 문구 검토와 공개 카피 검사. 승인 원문에서 번역·공유·생성 문구까지 대조한다. 파일에만 남은 문구와 실제 화면에 표시된 문구를 구별한다. |
+| Candidate 허브 `5bd624b`와 Web `02df6d2` | 보고·검수 스킬, 공개면·운영 문체 정본, 정적 공개면·관리자 문구·게시 입력 검사. 플레이와 운영의 독자에 맞춰 정보를 배치하고, 알려진 재발은 그 문구가 표시될 범위에서 찾는다. |
+
+이전 #1016의 세 게임 적용과 역사 기록은 유지한다. Sass의 현행 집필 규칙은 `ProjectPersonalFunnelPage`와 그 Web 저장소에 있다. Sass 지원 문안이 가리키는 WritingAuthoringKit의 `write-with-voice`에서 번역의 치환 변수와 분기를 보존하는 규칙도 대조했다. `CERTI_PROJ/no1-sass-platform`에는 같은 글쓰기 정본이 없다. 게임 저장소와 Grimoire에 보존된 Sass·Candidate 자료는 과거 사본이다. 프로젝트마다 다른 업무·게시 도구와 원문은 옮기지 않는다.
+
+[화면·퀘스트](../SKILL.md#화면퀘스트)와 [검사 범위](../../../../verification/README.md#문서-변경-확인)에 실제 노출 경로, 네 언어, 플레이 문구와 저작표기의 위치를 반영했다.
+
+## 2026-12-06 비교
 
 | 스킬 | 날짜 | 메타카피 | 면책·얼버무림 | 자기합리화 | AI 상투문 | 과장 | 근거 없는 수치 | 보고서 형식 | 표현 목록·예시 | 검사 스크립트 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -34,4 +58,4 @@
 | 정규식은 후보 찾기, 판정은 문장 전체 | SaaS 화면 문구 검토, Lubyanka | [스스로 점검하는 순서](../SKILL.md#스스로-점검하는-순서) |
 | 정규식 규칙 묶음, NFKC 정규화와 보이지 않는 서식 문자 제거 | Lubyanka `gemini-writing/scripts/resume_guard.py` | [검사](../../../../verification/check_writing.py) |
 
-`resume_guard.py`의 규칙은 이력서·지원서 전용(지원동기, 회사 구조 재진술)이라 옮기지 않고 구조만 가져왔다. `draft.py`는 외부 모델을 부르는 도구라 가져오지 않았다. HeavyMach의 `tools/check_publication.py`와 다른 저장소의 공개면 문구 검사는 이번에 읽기로 정한 스킬 폴더 밖에 있어 열지 않았다.
+`resume_guard.py`의 규칙은 이력서·지원서 전용(지원동기, 회사 구조 재진술)이라 옮기지 않고 구조만 가져왔다. `draft.py`는 외부 모델을 부르는 도구라 가져오지 않았다. HeavyMach의 `tools/check_publication.py`와 다른 저장소의 공개면 문구 검사는 2026-12-06 조사 범위에서는 읽지 않았다.

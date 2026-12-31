@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadGame } from './battle-game.fixture.mjs';
 
-const { game, mode, done } = await loadGame();
+const { game, mode, done, closeEnemySession } = await loadGame();
+test.after(closeEnemySession);
 const { stationUnit } = await mode('enemies/station.js');
 const { recycleCopies } = await import('./battle/unit-copy.js');
 done();

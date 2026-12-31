@@ -1,4 +1,4 @@
-// 정본: [아르고스 문구](../../../../game-mode/README.md#아르고스-문구)
+// 정본: [아르고스 문구](../../../../design/BATTLE-CANON.md#아르고스-문구)
 // 위 티커의 뉴스와 무전. 저장소 문구에 운영 화면에서 내보낸 문구를 합치고, 상황마다 나올 문구를 고른다. 말풍선과 로그의 문구도 여기서 함께 받아 talks.js 에 넘긴다.
 // 받고 푸는 일과 목록 만들기는 로딩에서 끝낸다. 전투 중의 고르기는 만들어 둔 배열만 읽는다.
 import rules from '../argos/rules.json' with { type: 'json' };
@@ -7,6 +7,8 @@ import { argos as korean } from '../../shared/copy/ko.js';
 import { argosCopy } from './argos.js';
 import { language } from '../../shared/copy/index.js';
 import { readTalks, receiveTalks, talkLetters } from './talks.js';
+import { courseReady } from '../argos-course.js';
+import { placeRadios } from '../own-places.js';
 
 export const tickerAddress = '/api/map/argos-copy';
 const tongues = ['ko', 'en', 'ja', 'de'];
@@ -73,6 +75,8 @@ export async function loadTickerCopy(signal, { fetch: get = globalThis.fetch, wa
     if (response.ok) {
       const data = await response.json();
       sent = readTickerCopy(data);
+      // 새 장소의 말풍선 자리는 코스와 함께 온다. 자리를 모르면 그 장소의 문구를 버린다.
+      await courseReady();
       receiveTalks(readTalks(data));
     }
   } catch { /* 저장소 문구로 연다 */ } finally {
@@ -156,7 +160,7 @@ export function tickerPlan(items = sent) {
   timeline.sort((a, b) => a.atSec - b.atSec);
   progressTimeline.sort((a, b) => a.atProgress - b.atProgress);
 
-  for (const { id, ...rule } of [...rules.linked, ...rules.stages]) {
+  for (const { id, ...rule } of [...rules.linked, ...placeRadios, ...rules.stages]) {
     bundle(id, original(id) ? make(id, id, { ...rule, base: radio(id) }, true) : undefined, others(id, { priority: rule.priority }, true));
   }
   const pool = (situation, list) => pools.set(situation, { list, recent: new Array(recentKept).fill(null) });
@@ -292,7 +296,8 @@ export function tickerPlan(items = sent) {
    */
   function choose(situation, random, recent) {
     const list = queued.get(situation);
-    if (!list) return;
+    // 새 장소의 상황은 문구를 넣기 전까지 비어 있다.
+    if (!list?.length) return;
     if (recent[0] === null && list[0].id === situation && fits(list[0])) return list[0];
     const usable = count(list, null);
     return usable < 2 ? draw(list, recent, 0, null) : draw(list, recent, random(), null);

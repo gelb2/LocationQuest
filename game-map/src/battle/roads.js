@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 적의 길과 등장, 움직임을 잇는다. 상태는 roads/ 의 모듈이 저마다 갖고, 여기서는 서로에게 필요한 함수만 건넨다.
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { spawnFighterJetSortie } from '../../../game-mode/src/enemies/jets.js';
@@ -9,17 +9,22 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { foesBack, foesLeft } from './left-foes.js';
 import { attackerList } from './roads/attackers.js';
 import { enemyDriving, lanePath } from './roads/drive.js';
+import { createRoadPorts } from './roads/ports.js';
+import { createSpawnView } from './roads/view.js';
 import { roadNets } from './roads/nets.js';
 import { withdrawals } from './roads/retire.js';
 import { seat } from './roads/seat.js';
 import { waveSpawns } from './roads/spawns.js';
 import { spawnSpots } from './roads/spots.js';
 import { roadWays } from './roads/ways.js';
-import { attackDelay, liveLimit, waveQueue, waveRoster } from './waves.js';
+import { attackDelay, liveLimit, waveQueue, waveRoster } from './course-waves.js';
 
 function liveCount() { let n = 0; for (const e of enemies) if (e.alive) n++; return n; }
 
-export function wireRoads(world, worker, start, reopen) {
+const labClosed = () => false;
+
+export function wireRoads(world, worker, start, reopen, isLabOpen = labClosed) {
+  const ports = createRoadPorts();
   const trace = field.spawnTrace, nets = roadNets(world, worker, reopen, kinds => {
     ways.renew(kinds);
     for (const e of enemies) if (e.nav) e.nav.at = -99;
@@ -28,8 +33,8 @@ export function wireRoads(world, worker, start, reopen) {
     const at = trace && performance.now(), groups = waveRoster(fleet, field.seed, number);
     trace?.cost('roster', at);
     return groups;
-  }, start?.wave, start?.waves), spots = spawnSpots(nets, ways), spawns = waveSpawns({ nets, waves, spots, liveCount });
-  const attackers = attackerList(waves), withdraw = withdrawals(attackers, spots.outside), driving = enemyDriving(ways.route);
+  }, start?.wave, start?.waves), spots = spawnSpots(nets, ways, ports, createSpawnView()), spawns = waveSpawns({ nets, waves, spots, liveCount, ports });
+  const attackers = attackerList(waves, ports), withdraw = withdrawals(attackers, spots.outside, ports), driving = enemyDriving(ways.route, ports);
   field.routeTo = ways.routeTo;
   field.roadEntry = ways.entry;
   field.reached = ways.reached;
@@ -45,7 +50,7 @@ export function wireRoads(world, worker, start, reopen) {
   field.assignAttackers = attackers.assign;
   field.attackDelay = attackDelay;
   field.unitPrepared = spawns.prepared;
-  field.prepareSpawns = spawns.prepare;
+  field.prepareSpawns = () => spawns.prepare(isLabOpen());
   field.callJets = spawns.callJets;
   field.recallJets = withdraw.jets;
   field.redeployRoads = () => {
@@ -77,6 +82,6 @@ export function wireRoads(world, worker, start, reopen) {
   field.velocity = driving.velocity;
   field.moveEnemy = driving.move;
   // 호위전차도 적 전차와 같은 땅 높이, 도로망, 화면 판정을 쓴다(escort/move.js).
-  field.seat = seat; field.lanePath = lanePath; field.roadTo = ways.route;
+  field.seat = seat; field.lanePath = (points, side) => lanePath(points, side, ports); field.roadTo = ways.route;
   field.unseen = (p, radius) => { spots.updateView(); return spots.outside(p.x, p.y, p.z, radius); };
 }

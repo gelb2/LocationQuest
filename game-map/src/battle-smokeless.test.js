@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
@@ -7,12 +7,13 @@ import * as T from 'three';
 globalThis.location = { search: '?battle&nosmoke=1' };
 globalThis.document = { body: { hasAttribute: () => false } };
 const hook = registerHooks({ resolve(id, context, next) {
-  if (!context.parentURL?.endsWith('/battle/smoke.js') || id.endsWith('/field/hook.js')) return next(id, context);
-  const names = { 'index.js': 'audio', 'spawn.js': 'spawnImpactExplosion', 'assets.js': 'enemies', 'combat.js': 'damageEnemy', 'salvo.js': 'makeSalvo', 'salvo-paint.js': 'salvoPaint', 'dust.js': 'makeDust', 'flames.js': 'makeFlames, noiseMap', 'flak.js': 'makeFlak', 'ford-effects.js': 'fordEffects', 'lifetime.js': 'ownEffects', 'rods.js': 'makeRods, rods, rodStrike' };
+  if (!context.parentURL?.endsWith('/battle/smoke.js') || /(?:field\/hook|effect-view|flight-profile)\.js$/.test(id)) return next(id, context);
+  const names = { 'index.js': 'audio', 'spawn.js': 'spawnImpactExplosion', 'assets.js': 'enemies, crushedWrecks', 'buildings.js': 'concreteDebris, damageBuilding, fracturedChunks', 'late.js': 'late', 'combat.js': 'damageEnemy', 'salvo.js': 'makeSalvo', 'salvo-body.js': 'openMissiles', 'salvo-paint.js': 'salvoPaint', 'dust.js': 'makeDust', 'flames.js': 'makeFlames, noiseMap', 'flak.js': 'makeFlak', 'ford-effects.js': 'fordEffects', 'lifetime.js': 'ownEffects', 'rods.js': 'makeRods, rods, rodStrike', 'precision-draw.js': 'openPrecisionDraw', 'precision-strike.js': 'makePrecision' };
   return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(`export const ${names[id.split('/').at(-1)].split(', ').map(name => name + ' = null').join(', ')}`) };
 } });
-const [{ clearSmoke }, { field }] = await Promise.all([import('./battle/smoke.js'), import('../../game-mode/src/field/hook.js')]);
-hook.deregister();
+const [{ clearSmoke }, { field }] = await Promise.all([
+  import('./battle/smoke.js'), import('../../game-mode/src/field/hook.js'),
+]).finally(() => hook.deregister());
 
 const named = name => Object.assign(new T.Mesh(), { name });
 

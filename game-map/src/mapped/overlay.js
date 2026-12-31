@@ -1,6 +1,9 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
 import { watchQuiet } from '../../../game-mode/src/arrivals.js';
 import { say } from '../shared/copy/index.js';
+import { allowReopen } from '../shared/entry-pass.js';
+import { stalledMap } from '../shared/opening-words.js';
+import { openPage } from './fresh-page.js';
 import { tellFailure } from './open-failure.js';
 
 /** 언어를 바꾸면 `relabel` 이 다시 적는 글. */
@@ -9,6 +12,9 @@ function worded(tag, text) {
   element.dataset.say = text; element.textContent = say(text);
   return element;
 }
+
+/** 보던 모드를 새 페이지로 다시 연다. */
+const reopen = () => { allowReopen(); void openPage(location.href, globalThis, { reload: true }); };
 
 /** 지도가 서기 전과 열지 못했을 때 지도 자리에 띄우는 판. `reloads()` 가 참이면 다시 열기 단추가 페이지를 새로 연다. */
 export function mapOverlay(overlay, reloads) {
@@ -21,8 +27,8 @@ export function mapOverlay(overlay, reloads) {
       if (!stalled) return;
       const retry = word('button', '다시 열기');
       retry.type = 'button';
-      retry.onclick = () => location.reload();
-      notice = [word('p', '통신이 멈췄습니다.'), word('p', '인터넷 연결을 확인하고 다시 여세요.'), retry];
+      retry.onclick = reopen;
+      notice = [...[stalledMap.title, stalledMap.action].filter(Boolean).map(text => word('p', text)), retry];
       overlay.append(...notice);
     });
   }
@@ -36,7 +42,7 @@ export function mapOverlay(overlay, reloads) {
         const retry = worded('button', '다시 열기');
         retry.type = 'button';
         // 전투는 실패한 파일과 모듈을 이 페이지가 기억할 때가 있어 늘 새로 연다.
-        if (reload || reloads()) retry.onclick = () => location.reload();
+        if (reload || reloads()) retry.onclick = reopen;
         else retry.dataset.mode = next;
         overlay.append(retry);
         tellFailure('map_failed');

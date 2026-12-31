@@ -6,11 +6,9 @@
 
 ## Phone checks
 
-Run the check once on an iPhone and once on an Android phone. On each phone, run the automated check, try five game actions, and copy the results from the same screen (`/check`).
+On the full-game test server (`LOCATIONQUEST_FULL_GAME=on`), run the automated check, try five game actions, and copy the results from `/check` on both an iPhone and an Android phone. Production phone checks have been paused since December 12, 2026. [Service direction](../PRD.md#서비스-방향)
 
-The production domain `locationquest.rainmaker8492.workers.dev` has been accessible without signing in since 2026-12-06. Deployment-specific URLs and previews require [Vercel sign-in](INFRASTRUCTURE-MIGRATION-CANON.en.md#current-production-candidate). Send a [shareable link](https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/sharable-links) to anyone without a Vercel account.
-
-1. Append `/check` to the LocationQuest URL and open it in Safari on iPhone or Chrome on Android.
+1. Open `/check` on the test server in Safari on iPhone or Chrome on Android.
 2. Tap `점검 시작` (Start check) and allow camera and location access. The automated check ends when the 3D map fills the screen and then disappears.
 3. Tap `게임 열기` (Open game). On the first screen, tap `참가하기` (Join) for a course you have yet to join. The course opens successfully if the first mission appears.
 4. Tap `미션 수락` (Accept mission). If the game says you are too far away, tap it again. This step passes if the remaining time appears.
@@ -31,7 +29,7 @@ If you have more time, open `/check` two more ways on the same phone and run onl
 
 ## 3D map frame timing
 
-Following the user’s 2026-12-05 instruction, the 3D map in [PRD LQ-05](PRD.en.md#first-trial-scope) uses 60 frames per second as the benchmark on phones. The `3D 지도` (3D map) step opens the actual map in full screen and descends toward the Gwangju Bus Terminal photo spot (or the first photo spot if the terminal is outside the course), as it would when opening a mission. Tapping the screen during the descent does not interrupt measurement.
+The phone check measures three 3D map views against a 60 fps benchmark (December 5, 2026 user instruction). Map and battle builds have separate release thresholds. During the `3D 지도` (3D map) step, the map opens full screen and descends to the Gwangju Bus Terminal photo spot, or the first photo spot if the terminal is outside the course. Tapping during the descent does not interrupt measurement. [Frame rate release thresholds](../design/RENDERING-STRATEGY-CANON.md#프레임-절대-방어선)
 
 | Row | What it measures |
 | --- | --- |
@@ -52,6 +50,16 @@ For each of the three views, the check reports the median frame interval (p50), 
 - These measurements were taken on 2026-12-06 using the same version. When two checks ran concurrently without a lock, both exceeded the thresholds. Chrome’s ground-level p95 was 50ms·33.3ms (threshold 25.8ms), and single-frame render time reached 22.6ms (threshold 21.5ms). Both runs were flagged because other programs used 0.44 seconds of GPU time per second. With a shared lock, the second check waited 50 seconds before running, and both passed. A check run on its own passed while other programs were using 10 cores. The graphics (12-05 22:30) and product (12-06 03:02) deployments failed with WebKit ground-level single-frame render times of 14.8·13.8ms (threshold 11.5ms). There is no record of what else was running then, so the check now logs other programs’ usage for each run.
 - Before measuring single-frame render time, the check renders 30 frames of the same moment back to back, then waits for the GPU once. Waiting for the GPU after each frame leaves it idle between frames, and macOS lowers its clock speed. On 2026-12-06, with no other programs using the GPU, WebKit took 13.3~15.3ms to render a ground-level frame across alternating runs in the same time window on the version before #291 (2c811766), develop, and a later working version (load average 11~111). While another Chrome window was rendering the map and using 0.5 seconds of GPU time per second, the time was 9.5ms. Rendering 30 frames first brought develop to 6.3ms. Hiding all objects brought it to 4.8ms. The time tracked how busy the GPU was. The baseline values stay the same. After adding the warm-up, the server run measured performance while the CPU was busy. With other programs using 4.6~6.6 cores and a 1-minute load average of 87~96, both Chrome and WebKit passed on the first run, and WebKit rendered a ground-level frame in 6.5ms. It also passed at 6.8ms with other programs using 6.9~7.3 cores and a load average of 24. The check therefore applies no wait condition based on CPU usage or load average. Before the warm-up was added, the server run measured WebKit ground-level single-frame render times on a quiet Mac, with other programs using 2.2~2.8 cores and a load average of 3.7~5.9. The map at the baseline version (6ba52152) took 6.5ms, and the develop map took 14.0~14.3ms.
 - The check also reports any difference from the baseline render resolution. If the resolution changed intentionally or the change cannot be fixed, record the reason in the work record and save the baseline again with `--save`.
+- The [cheat validation build](../design/BATTLE-CANON.md#치트-검증판) measures the current screen and then also runs `node verification/check-map-frames.mjs --baseline-size`. The second check sets the screen to the window size written in the baseline file. If the device, the size actually rendered or the scale factor differs so that the comparison cannot be made under the same conditions, the check does not pass. Both checks use the existing time thresholds.
+- The baseline values were saved again on 2026-12-24. The old values were rendered on a portrait screen at a scale factor of 2 on 2026-12-05. Since 2026-12-23 touch devices open in the [landscape screen](design/UI-CANON.en.md#landscape-screen) and the [resolution](design/RENDERING-STRATEGY-CANON.en.md#resolution) is fixed at 1,440 on the long side and 1,040 on the short side, so the old size can no longer be rendered. The new values were measured with `--save` on production v1.0.49 (`4141b3bbc`) in the same windows (Chrome at 390×844, scale factor 3 and 4× CPU slowdown; WebKit at the iPhone 15's 393×659). Each cell shows `single-frame ms / interval p50 / p95`.
+
+| Browser | Baseline | Rendered size · scale factor | Descent | Ground level | From above |
+| --- | --- | --- | --- | --- | --- |
+| Chrome | Old | 780×1148·2 | 15.7 / 16.7 / 16.8 | 15 / 16.7 / 16.8 | 15 / 16.7 / 16.7 |
+| Chrome | New | 1440×665·1.71 | 16.1 / 16.7 / 16.8 | 16.8 / 16.7 / 16.8 | 16.3 / 16.7 / 16.8 |
+| WebKit | Old | 786×896·2 | 10 / 17 / 19 | 7.3 / 17 / 19 | 12.8 / 17 / 20 |
+| WebKit | New | 1440×664·2.19 | 4.8 / 17 / 18 | 5.5 / 17 / 18 | 5.3 / 17 / 18 |
+
 - The baseline was rendered on this Mac’s GPU (Apple M4 Pro). Use `/check` results to determine whether a phone reaches 60fps, since the baseline uses a Mac GPU. On other Macs, the check only prints the measured values.
 - The check runs at the end of `LOCATIONQUEST_TEST_BROWSER=1 npm run check:web`. It takes measurements after the app and database stop. A single run takes about 40 seconds, or about 65 seconds with a retry. Waiting for a lock or for the Mac to quiet down adds to that time, so `check:web` waits up to 90 minutes for this check. It waits up to 30 minutes for the [GPU measurement lock](INFRASTRUCTURE-MIGRATION-CANON.en.md#gpu-measurement-lock) shared with other projects. If it still cannot acquire the lock, it exits with code 75 to indicate that the Mac was busy. The check was verified to fail with `LOCATIONQUEST_FRAMES_DELAY=8`, which adds 8ms to each map frame.
 

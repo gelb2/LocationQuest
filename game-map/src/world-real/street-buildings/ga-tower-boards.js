@@ -1,5 +1,5 @@
 import { face } from './exterior-geometry.js';
-import { lettering } from './exterior-signs.js';
+import { lettering, paintCanvas } from './exterior-signs.js';
 
 // Heights and panel spans are estimated from the November 2025 street views.
 const boards = [
@@ -21,32 +21,36 @@ const beltBoards = [
 ];
 const rows = [...boards, ...beltBoards];
 
+export const towerBoardSign = {
+  width: 1024,
+  height: 1024,
+  alphaTest: .55,
+  draw(paint, width = 1024, height = 1024) {
+    const rowHeight = height / rows.length;
+    paint.textAlign = 'center';
+    paint.textBaseline = 'middle';
+    rows.forEach(([level, label, background, ink], row) => {
+      const top = row * rowHeight;
+      paint.globalAlpha = .91;
+      paint.fillStyle = background;
+      paint.fillRect(0, top + 3, width, rowHeight - 6);
+      paint.globalAlpha = 1;
+      paint.fillStyle = ink;
+      paint.font = '700 55px sans-serif';
+      const center = top + rowHeight * .52;
+      if (row < boards.length && wrappedLevels.has(level)) {
+        paint.fillText(label, width * cornerShare * .5, center, width * cornerShare * .87);
+        paint.fillText(label, width * (1 + cornerShare) * .5, center, width * (1 - cornerShare) * .85);
+      } else {
+        paint.fillText(label, width * .5, center, width * .88);
+      }
+    });
+  },
+};
+
 export function towerBoardMaterial() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 1024;
-  const rowHeight = canvas.height / rows.length;
-  const paint = canvas.getContext('2d');
-  paint.textAlign = 'center';
-  paint.textBaseline = 'middle';
-  rows.forEach(([level, label, background, ink], row) => {
-    const top = row * rowHeight;
-    paint.globalAlpha = .91;
-    paint.fillStyle = background;
-    paint.fillRect(0, top + 3, canvas.width, rowHeight - 6);
-    paint.globalAlpha = 1;
-    paint.fillStyle = ink;
-    paint.font = '700 55px sans-serif';
-    const center = top + rowHeight * .52;
-    if (row < boards.length && wrappedLevels.has(level)) {
-      paint.fillText(label, canvas.width * cornerShare * .5, center, canvas.width * cornerShare * .87);
-      paint.fillText(label, canvas.width * (1 + cornerShare) * .5, center, canvas.width * (1 - cornerShare) * .85);
-    } else {
-      paint.fillText(label, canvas.width * .5, center, canvas.width * .88);
-    }
-  });
-  const material = lettering('GA Tower clinic panels', canvas);
-  material.alphaTest = .55;
+  const material = lettering('GA Tower clinic panels', paintCanvas(towerBoardSign));
+  material.alphaTest = towerBoardSign.alphaTest;
   material.roughness = .77;
   return material;
 }

@@ -32,7 +32,7 @@ function spareTime({ world, mode, gate }) {
 }
 
 /** 화면 갱신마다 한 번 돈다. 비행, 모드가 얹은 장면, 탐색 가운데 하나를 나아가게 하고 그린다. */
-export function mapFrames({ world, tiles, cameras, flight, warm, gate, light, picture, marks, mode, reduced }) {
+export function mapFrames({ world, tiles, cameras, flight, hover, warm, gate, light, picture, marks, mode, reduced }) {
   const spare = spareTime({ world, mode, gate }), refresh = refreshTime();
   let turn = 0, resting = 0, worked = 0, casting = false, previous, warmWait = 0;
   return {
@@ -42,7 +42,7 @@ export function mapFrames({ world, tiles, cameras, flight, warm, gate, light, pi
     redraw() { picture.draw(picture.last || 0, marks, casting); },
     frame(now) {
       if (gate.suspended || flight.submitting) return;
-      if (mode()?.over || flight.now) picture.settle();
+      if (mode()?.over || flight.now || hover.now) picture.settle();
       if (mode()?.over) return mode().over.frame(now);
       if (flight.now) return flight.frame(now);
       const session = mode()?.now;
@@ -63,7 +63,11 @@ export function mapFrames({ world, tiles, cameras, flight, warm, gate, light, pi
       // Water, cars and people move, so every frame is drawn unless motion is reduced.
       // 나가기를 누른 뒤에는 멈춘 전투의 마지막 그림을 둔 채 그 시간을 준비에 쓴다.
       if (!gate.veiled && !mode()?.leaving && (gate.stale || !reduced || session?.redraw)) picture.draw(now, marks, casting);
+      // 메뉴만 덮은 지도는 서 있는 조각을 위에서 훑는다. 탐색의 첫 그림을 준비하는 동안에는 그 시간을 준비에 쓴다.
+      else if (hover.now && gate.behindMenu && !mode()?.leaving) hover.draw(now);
       worked = performance.now() - began;
+      // 움직이는 오프닝이 덮은 동안에는 준비 대기열만 짧은 몫으로 돌리고 둘레 성장·예열을 겹치지 않는다.
+      if (mode()?.calm) return;
       if ((spare.growing || tiles) && !cameras.flying && !warm.busy) spare.step(began, gap, pace);
       // 바쁜 프레임이 이어져도 조각과 거리 세부가 숨은 상태로 남지 않게 한다.
       if (tiles?.flyover && !warm.busy && (performance.now() - began < roomy * pace || ++warmWait >= (mode()?.now ? 4 : growMargin.run / 2))) {

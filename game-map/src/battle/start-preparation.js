@@ -8,19 +8,17 @@ export function startQueue(work) {
     stop,
     begin(start, ...args) {
       stop();
-      const halt = new AbortController(), { signal } = halt, own = turn = { halt, at: start.at, done: false };
+      const halt = new AbortController(), { signal } = halt, own = turn = { halt, at: start.at, fresh: Boolean(start.fresh) };
       line = line.catch(() => {}).then(() => {
         signal.throwIfAborted();
         return work(signal, start, ...args);
       });
-      line.then(() => { own.done = true; }, () => { if (turn === own) turn = undefined; });
+      line.catch(() => { if (turn === own) turn = undefined; });
       return line;
     },
-    /** 이 자리를 이미 다 지었는지. */
-    done: start => Boolean(turn?.done && same(turn.at, start.at)),
-    /** 투입이 이어받는다. 같은 자리를 짓고 있으면 끝날 때까지, 다른 자리면 그만두고 자원을 돌려줄 때까지 기다린다. 같은 자리를 다 지었으면 참이다. */
+    /** 같은 자리와 파괴 상태를 준비했으면 투입이 이어받는다. 선택이 달라졌으면 하던 일을 그만두고 돌려줄 때까지 기다린다. */
     async take(start) {
-      const kept = turn && same(turn.at, start.at);
+      const kept = turn && same(turn.at, start.at) && turn.fresh === Boolean(start.fresh);
       if (!kept) stop();
       return line.then(() => Boolean(kept), () => false);
     },
@@ -29,16 +27,17 @@ export function startQueue(work) {
 
 const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
 
-/** 출발 단추가 볼 상태. `prepare(at, fill)` 이 끝날 때까지 `busy` 이고, 실패하면 `failed` 다. 늦게 온 앞자리의 답은 버린다. */
+/** 출발 단추가 볼 상태. `prepare(at, fill, fresh)` 이 끝날 때까지 `busy` 이고, 실패하면 `failed` 다. 늦게 온 앞자리의 답은 버린다. */
 export function landingState(prepare, changed) {
-  let at, turn = 0;
+  let at, fresh, turn = 0;
   const state = {
     busy: false, failed: false, part: 0,
-    /** 같은 자리는 다시 짓지 않는다. 실패한 자리는 다시 고르면 새로 시작한다. */
-    choose(next) {
-      if (same(at, next) && !state.failed) return;
+    /** 자리나 파괴 상태가 바뀌거나 앞서 실패하면 준비를 다시 시작한다. */
+    choose(next, restart = false) {
+      if (same(at, next) && fresh === restart && !state.failed) return;
       const own = ++turn;
       at = next;
+      fresh = restart;
       Object.assign(state, { busy: true, failed: false, part: 0 });
       const finish = failed => {
         if (own !== turn) return;
@@ -49,7 +48,7 @@ export function landingState(prepare, changed) {
         if (own !== turn || !state.busy) return;
         state.part = part;
         changed(true);
-      }))).then(() => finish(false), error => {
+      }, restart))).then(() => finish(false), error => {
         if (own === turn) console.error(error);
         finish(true);
       });

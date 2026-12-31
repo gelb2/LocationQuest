@@ -118,7 +118,7 @@ The code is in `source_second_source_m` in [migration 037](../db/migrations/037_
 
 ## New Version Comparison
 
-For a new file in the same dataset and region, compare it with the immediately preceding version by original ID. Follow the [Candidate fail-closed behavior](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#versions-and-hashes).
+For a new file in the same dataset and region, compare it with the immediately preceding version by original ID. The basis is the [Candidate fail-closed behavior](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#versions-and-hashes).
 
 - Parsing succeeds only if every row becomes a candidate or has exactly one exclusion reason. Failed files never become versions, so detect removals only by comparing successful versions.
 - If the previous version had at least 10 candidates and the new file has fewer than half as many, treat the file as truncated and do not save it (`SOURCE_SHRUNK`).
@@ -246,19 +246,18 @@ flowchart LR
 
 - **Sites read.** One line of the [settings](../src/features/manage-sources/districts/sources.json) per site gives the list address and the shape of post addresses. A site that is not read has its reason under `closed`.
 - **Courtesy.** Each site's robots.txt is read first, and an address it blocks is not fetched. A site gets one request at a time, more than 1.2 seconds apart, or the longer delay its robots.txt states. Sites that ask for a sign-in or a human check are not read. Requests carry nothing that identifies the user or the project.
-- **What is shown.** Only the name, dates, times, venue, price and original address appear on the pages. Most district posts are under KOGL Type 4, so their text and pictures are not copied. The pages received stay in a file on the operating Mac and are never published. Pictures and attachments are not downloaded.
+- **What is shown.** Only the name, dates, times, venue, price and original address appear on the pages. Most district posts are under KOGL Type 4, so their text and pictures are not copied. The pages received stay in the SQLite archive inside the private R2 state bucket (`locationquest-districts-state`) and are never published. Pictures and attachments are not downloaded.
 - **Failure.** When a site cannot be read or its list is empty, what was received earlier is used until each event ends, and the day it began to fail is recorded. Nothing is overwritten with zero events. When one district fails, the others go on.
-- **Schedule.** launchd on the operating Mac runs the six tasks below through [one command](../src/features/manage-sources/districts/daily.mjs). `zsh src/features/manage-sources/districts/schedule.sh install` copies the code to `~/Library/Application Support/LocationQuest/districts` and sets the schedule. Run the same command again after a changed version is deployed. A Mac that was asleep runs them on waking, and tasks that start together wait for the collection to end.
-- **Watch.** The state is uploaded to `/seoul-events/health.json` whenever the collection or the pages finish. A [GitHub workflow](../.github/workflows/seoul-districts-watch.yml) reads that file at 07:00 and reports not run, not finished and failed separately. The mail arrives even when the Mac is off. Counts and failures per district are under `서울 자치구 소식` (Seoul district news) on the operations screen `/admin/sources`.
+- **Schedule.** GitHub Actions server workflows ([daily collect & publish](../.github/workflows/seoul-districts-daily.yml), [recover](../.github/workflows/seoul-districts-recover.yml), [weekly maintenance](../.github/workflows/seoul-districts-maintenance.yml)) run [the daily command](../src/features/manage-sources/districts/daily.mjs) under a shared concurrency group (`seoul-districts-pipeline`) and R2 distributed lock ([state sync](../src/features/manage-sources/districts/state-sync.mjs)). Each runner pulls and SHA-256-verifies the SQLite state and address book from private R2, then commits a verified `VACUUM INTO` snapshot with monotonic append-only row-count guards and CAS manifest updates. Public pages upload directly via the [R2 S3 client](../src/features/manage-sources/districts/r2-s3.mjs) without `wrangler`. The Mac `schedule.sh` launchd setup is deprecated, keeping `schedule.sh run` for local debugging only.
+- **Watch.** The state is uploaded to `/seoul-events/health.json` whenever collection, publication, search check or backup finishes. A [GitHub workflow](../.github/workflows/seoul-districts-watch.yml) reads that file at 07:00 KST and reports not run, not finished and failed separately. It also reports when `/seoul-events/map.json`, the file the map reads, has no events or no places. On failure, the [alert sender](../src/features/manage-sources/districts/alert.mjs) posts to the configured HTTPS webhook. Counts and failures per district are under `서울 자치구 소식` (Seoul district news) on the operations screen `/admin/sources`.
 
 | Time (Korea) | Task |
 | --- | --- |
-| Daily 03:00 | Collect and store |
-| Daily 04:30 | Translate, build the pages, upload |
-| Daily 06:00 | Recover. Continues what is left, only when the collection or the pages are incomplete. |
-| Daily 07:00 | Check and report |
-| Monday 00:00 | Search check. Compares the titles, addresses and structured data of the uploaded pages with the public address. |
-| Sunday 09:00 | Backup and restore check |
+| Daily 03:17 | Collect, store, translate, build pages, upload to R2 ([daily workflow](../.github/workflows/seoul-districts-daily.yml)) |
+| Daily 06:17 | Recover. Continues what is left, only when collection or pages are incomplete ([recover workflow](../.github/workflows/seoul-districts-recover.yml)). |
+| Daily 07:00 | Public health watch and alert ([watch workflow](../.github/workflows/seoul-districts-watch.yml)) |
+| Monday 00:17 | Search check. Compares the titles, addresses and structured data of the uploaded pages with the public address ([maintenance workflow](../.github/workflows/seoul-districts-maintenance.yml)). |
+| Sunday 09:17 | R2 weekly backup and restore check ([maintenance workflow](../.github/workflows/seoul-districts-maintenance.yml)) |
 
 ### Collection and storage
 
@@ -269,9 +268,9 @@ By user instruction of 2026-12-27, everything is received again every day and st
 - **One request.** No answer within 12 seconds or more than 3 MB is a failure. Redirects are followed twice at most, within the same site.
 - **Retries.** 408, 429, 5xx and timeouts are tried again after 30 seconds and 2 minutes, with up to 20% jitter. The third failure is left for a person. Answers of the wrong type, size or address are not requested again. Three connection timeouts in a row stop that site for the day.
 - **Judgement.** Posts are new, changed or unchanged. View counts and days remaining do not count as content, and the modified date stays when the content is the same. A post missing from two complete runs in a row of its source is gone. When a list drops to zero, or to less than half of ten or more, the source is recorded as failed and missing posts are not counted.
-- **Storage.** A SQLite file on this Mac holds sources, runs, tasks, attempts, pages, posts, versions and sightings. The result of one request is one transaction. Versions and pages are only added. Pages are compressed, and identical content is kept once. For the city's tables only the latest file is kept.
+- **Storage.** A SQLite file holds sources, runs, tasks, attempts, pages, posts, versions, sightings, and the append-only AI call ledger (`ai_calls`). The result of one request is one transaction. Versions, pages, and AI call rows are append-only. Pages are compressed, and identical content is kept once. Runners pull and verify the compressed DB and manifest from the private R2 state bucket (`locationquest-districts-state`), and abort commits if any append-only table shrinks. City and public-data feed JSON files are synced under `state/feeds/`.
 - **Complete.** The run succeeded, has an end time, read every source and has no errors.
-- **Backup.** Every Sunday a copy is made and opened again, and the row counts and hashes of each table are compared. The latest four are kept. After a failure it is tried again 30 minutes and 2 hours later the same day. [Code](../src/features/manage-sources/districts/backup.mjs)
+- **Backup.** Every Sunday a `VACUUM INTO` copy is made, reopened to compare row counts and hashes of every table, and stored in R2 under `backups/districts-YYYY-MM-DD.sqlite.gz` with its manifest. The latest four are kept. After a failure it is tried again 30 minutes and 2 hours later the same day. [Code](../src/features/manage-sources/districts/backup.mjs) · [State sync](../src/features/manage-sources/districts/state-sync.mjs)
 
 ### Event and place tables
 
@@ -354,6 +353,14 @@ Tables of the [Seoul Open Data Plaza](https://data.seoul.go.kr) are received wit
 | OA-21051 | Seoul nature (Korean, English, Japanese) | No restriction | As above |
 | OA-21052 | Seoul culture (Korean, English, Japanese) | No restriction | As above |
 
+#### Original addresses in tourism data
+
+Seoul Open Data Plaza's `POST_URL` is a tourism detail address and `CMMN_HMPG_URL` is the website field in the source data. `POST_SN` identifies an individual language row. The shared item identifier in the Visit Seoul address ties the language rows together. The collected data preserves the original address and the [review file](../src/features/manage-sources/districts/place-link-review.json) records the outcome.
+
+When choosing a public address, match the place ID and the current address against the review. Hide an address when a GET request ends in 404 or 410. Access restrictions and connection timeouts do not count as missing pages. When the provider changes the original address, the old decision no longer applies. Remove a missing result when the same address again serves the detail for that place.
+
+Find replacements on the publisher's or operator's official website. Check the name, address and language. Record the Visit Seoul item identifier when it stays the same after a URL change. If the identifier or publisher changes, corroborate the specific facility or event as well as the name and address. A homepage, search page or general directory does not replace an item page. Use a confirmed replacement for its language. German can reuse a confirmed English address. The [publication code](../src/features/manage-sources/districts/place-links.mjs) applies the review and preserves the collected data and stored place record.
+
 ### Hours of museums, traditional markets and palaces
 
 Places missing from the tourism data, and fields it leaves empty, are filled from other public sources, received with the daily collection. [Standard data](../src/features/manage-sources/districts/standard.mjs) · [Palaces](../src/features/manage-sources/districts/royal.mjs) · [Wording](../src/features/manage-sources/districts/opening.mjs) · [Test](../src/features/manage-sources/districts/standard.test.mjs)
@@ -392,17 +399,17 @@ These add events missing from the district and city data. They are received with
 
 Event names and venues are translated into English, Japanese and German, and the hours, closing days and directions of places from English into German, and the names of museums and markets that have no foreign name into all three ([code](../src/features/manage-sources/districts/tongues.mjs)). An LLM is used for nothing else.
 
-- The Claude app installed on the operating Mac is called without tools or settings. No API key is used. It uses the user's subscription, so a day has at most 200 new texts and five calls.
+- Calls the official Google Gemini REST HTTPS API directly via `fetch()` (`gemini-3.5-flash-lite` default, configurable via `LQ_GEMINI_MODEL`, validated against `^gemini-[a-z0-9.-]+$`). The API key `GEMINI_API_KEY` is sent only in the `x-goog-api-key` header and redacted from logs and error records. Hard KST daily caps enforce at most 200 new texts, 8 calls (`LQ_GEMINI_MAX_DAILY_CALLS`), and 100,000 tokens (`LQ_GEMINI_MAX_DAILY_TOKENS`), with every call logged in `ai_calls`.
 - A translated text is remembered by the hash of its original and never asked again.
 - A language's text is discarded when it has a number the original lacks, misses a number of three or more digits, keeps Korean letters, or is too long. After three discards the original stays.
-- When the limit is reached or the sign-in has expired, the original is shown and the text is translated the next day. [Test](../src/features/manage-sources/districts/daily.test.mjs)
+- When the daily limit is reached, `GEMINI_API_KEY` is absent, or a transient failure occurs, the original is shown and the text is translated the next day. `401` and `403` responses abort remaining batches immediately. [Test](../src/features/manage-sources/districts/daily.test.mjs) · [Translation test](../src/features/manage-sources/districts/tongues.test.mjs)
 - Names of traditional markets are written by sound, not by meaning, followed by `Market`, `市場` or `Markt` (`Mangwon Market`, `望遠市場`, `Mangwon-Markt`). Any other form is discarded and asked again, and so is an English or German name that does not begin with the [sound in Revised Romanization](../src/features/manage-sources/districts/roman.mjs).
 - An English or Japanese name set by the organiser is used as it is.
 - Pages show the Korean original under a foreign name and say at the bottom that names without an official translation are machine translated. Dates, prices and coordinates are not sent to the LLM; rules write them.
 
 ## LLM
 
-The place-candidate and course pipeline uses no LLM. Only [the names and short notes of district news](#translating-district-news) are translated by one. Rules and human choices determine place names, what to photograph, coordinates, and time limits. To use an LLM to write mission copy or stories about places later, implement all of the following requirements, then update this canonical spec and the PRD before using the LLM. Follow [Candidate's validation approach](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#4-where-the-llm-is-used-and-how-evidence-is-tracked).
+The place-candidate and course pipeline uses no LLM. Only [the names and short notes of district news](#translating-district-news) are translated by one. Rules and human choices determine place names, what to photograph, coordinates, and time limits. To use an LLM to write mission copy or stories about places later, implement all of the following requirements, then update this canonical spec and the PRD before using the LLM. The basis is [Candidate's validation approach](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#4-where-the-llm-is-used-and-how-evidence-is-tracked).
 
 - The input is an immutable bundle containing only the source version IDs and the candidates' original rows. Store the bundle hash, model, prompt version, and raw output.
 - Attach a source version ID and an excerpt of the original value to each output sentence. The server checks that the excerpt appears verbatim in the original row and that all numbers and high-risk wording appear there. It discards the output if any check fails.

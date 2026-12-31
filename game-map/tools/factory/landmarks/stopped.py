@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """멈춘 작업(병합 안 된 브랜치·stash·보관 patch·tgz)의 현재 판 적용 가능성을 읽기만 해서 판정한다.
 
 현재 판 = 작업 폴더의 HEAD. 실제 파일은 건드리지 않고 git show·임시 색인(GIT_INDEX_FILE)·임시 폴더로만 연다.

@@ -1,4 +1,4 @@
-// 정본: [서울 건물 자동 제작기](../README.md)
+// 안내: [서울 건물 자동 제작기](../README.md)
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

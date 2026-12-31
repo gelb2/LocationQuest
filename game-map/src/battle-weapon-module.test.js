@@ -1,4 +1,4 @@
-// 정본: [탱크와 적을 그리는 방법](../../game-mode/README.md#탱크와-적을-그리는-방법)
+// 안내: [탱크와 적을 그리는 방법](../../game-mode/README.md#탱크와-적을-그리는-방법)
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
@@ -7,7 +7,6 @@ const three = import.meta.resolve('three');
 const data = source => 'data:text/javascript,' + encodeURIComponent(source);
 const stubs = new Map([
   ['../compat/three.js', three],
-  ['../late.js', data('export const late = {}')],
   ['../scene.js', data(`import { Scene } from '${three}'; export const scene = new Scene()`)],
   ['./hull.js', data(`import { Group } from '${three}'; export const chassisPivot = new Group(), turretYaw = new Group()`)],
   ['./materials.js', data(`import { BoxGeometry, Mesh, MeshStandardMaterial } from '${three}';
@@ -24,6 +23,10 @@ const hook = registerHooks({ resolve(id, context, next) {
 } });
 const brush = new Proxy({}, { get: () => () => {}, set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => brush }) };
+await import('../../game-mode/src/field/player-state.js');
+const { configurePlayerScene } = await import('../../game-mode/src/tank/scene-port.js');
+const { scene } = await import(stubs.get('../scene.js'));
+configurePlayerScene({ attach: object => scene.add(object) });
 const { createWeaponModule, weaponModules } = await import('../../game-mode/src/tank/modules.js');
 delete globalThis.document;
 hook.deregister();

@@ -61,12 +61,11 @@ export function showService(page, here, base, next) {
   nav.replaceChildren(...cities.map(city => link(cityAddress(city, base), city.name, city === here)), link('/account', '내 코스'), ...nav.querySelectorAll('.sound'));
 }
 
-if (typeof document !== 'undefined') {
-  const here = cityOf(document.getElementById('boot') ? '?city=seoul' : location.search), base = import.meta.env.BASE_URL;
-  // The explorer moves the same city links into its place panel.
+export function mountCities(base, signal) {
+  const here = cityOf(location.search);
   showCities(document, here, base);
   // The same answer the panel's course link reads (mapped/next-step.js); without a game server the page stays as it is.
   const run = new URLSearchParams(location.search).get('run');
-  fetch('/api/me/next' + (run ? '?run=' + encodeURIComponent(run) : ''), { signal: AbortSignal.timeout(2500) })
+  fetch('/api/me/next' + (run ? '?run=' + encodeURIComponent(run) : ''), { signal: AbortSignal.any([signal, AbortSignal.timeout(2500)]) })
     .then(answer => answer.ok ? answer.json() : {}).then(next => showService(document, here, base, next), () => undefined);
 }

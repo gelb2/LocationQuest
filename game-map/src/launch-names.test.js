@@ -22,27 +22,54 @@ test('휴대폰이 받아 두는 마감 묶음의 이름은 지도가 부르는 
   assert.deepEqual(asked, ['/facades/finishes.json', ...files]);
 });
 
-test('3D와 2D 지도를 여는 스크립트는 모두 미리 받는 목록에 든다', async () => {
-  const page = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8').match(/const mapModules = [\s\S]*?\n};/)[0];
-  const opened = [...page.matchAll(/import\('\.\.\/([^']+)'\)/g)].map(([, path]) => path);
-  assert.ok(opened.length > 1);
-  const bundle = Object.fromEntries([...opened, 'battle/operation.js', 'battle/index.js', 'ads/index.js'].map(path => [path + '-ab', { type: 'chunk', facadeModuleId: '/repo/game-map/src/' + path, fileName: path + '-ab', imports: [], dynamicImports: path === 'world-real/map.js' ? ['ads/index.js-ab'] : [] }]));
-  const { default: vite } = await import('../vite.config.js');
-  let list;
-  vite.plugins.find(plugin => plugin.name === 'battle-prefetch').generateBundle.call({ emitFile({ source }) { list = JSON.parse(source); } }, {}, bundle);
-  for (const path of opened) assert.ok(list.includes(path + '-ab'), path);
-  // 광고를 끈 서울과 광주는 광고 모듈을 받지 않는다.
-  assert.ok(opened.includes('world-real/map.js') && !list.includes('ads/index.js-ab'));
+const artifact = (name, source) => [name, { type: 'asset', fileName: name, source }];
+const chunk = (name, more = {}) => [name, {
+  type: 'chunk', fileName: name, code: '', imports: [], dynamicImports: [], modules: {}, ...more,
+}];
+const entry = (name, script) => artifact(name + '.html', `<script type="module" src="/game-map/${script}"></script>`);
+
+async function reach(extra = [], workerModules = {}) {
+  const { appBundles } = await import('../tools/app-bundles.mjs');
+  const { plugin, worker } = appBundles(), lists = new Map();
+  plugin.configResolved({ root: '/repo/game-map', base: '/game-map/' });
+  worker().generateBundle({}, Object.fromEntries([
+    chunk('assets/tile-worker-ab.js', { modules: { '/repo/game-map/src/pixel-real/tile-worker.js': {}, ...workerModules.tile } }),
+    chunk('assets/unit-worker-ab.js', { modules: { '/repo/game-map/src/battle/unit-worker.js': {}, ...workerModules.unit } }),
+  ]));
+  plugin.generateBundle.call({ emitFile({ fileName, source }) { lists.set(fileName, JSON.parse(source)); } }, {}, Object.fromEntries([
+    entry('home', 'assets/home-ab.js'), entry('explore', 'assets/walk-ab.js'), entry('battle', 'assets/fight-ab.js'),
+    chunk('assets/home-ab.js', { isEntry: true, imports: ['assets/map-ab.js'] }),
+    chunk('assets/walk-ab.js', { isEntry: true, code: 'assets/tile-worker-ab.js', imports: ['assets/map-ab.js'] }),
+    chunk('assets/fight-ab.js', { isEntry: true, code: 'assets/unit-worker-ab.js', dynamicImports: ['assets/hud-ab.js'], imports: ['assets/map-ab.js'] }),
+    chunk('assets/map-ab.js'),
+    chunk('assets/hud-ab.js', { viteMetadata: { importedCss: new Set(['assets/hud-ab.css']) } }),
+    artifact('assets/tile-worker-ab.js', '/* emitted worker */'),
+    artifact('assets/unit-worker-ab.js', '/* emitted worker */'),
+    artifact('assets/hud-ab.css', 'body {}'),
+    artifact('assets/film-ab.css', 'body {}'),
+    ...extra,
+  ]));
+  return lists;
+}
+
+test('두 문서는 도달한 3D 공용 청크를 쓰고 서로 다른 워커만 받는다', async () => {
+  const lists = await reach();
+  assert.deepEqual(lists.get('home-files.json'), ['assets/home-ab.js', 'assets/map-ab.js']);
+  assert.deepEqual(lists.get('tourism-files.json'), ['assets/map-ab.js', 'assets/tile-worker-ab.js', 'assets/walk-ab.js']);
+  assert.deepEqual(lists.get('battle-prefetch.json'), [
+    'assets/fight-ab.js', 'assets/hud-ab.css', 'assets/hud-ab.js', 'assets/map-ab.js', 'assets/unit-worker-ab.js',
+  ]);
 });
 
-test('미리 받는 스크립트가 부르는 스타일도 목록에 들고, 그 밖의 스타일은 들지 않는다', async () => {
-  const chunk = (fileName, css, more) => ({ type: 'chunk', facadeModuleId: null, fileName, imports: [], dynamicImports: [], viteMetadata: { importedCss: new Set(css) }, ...more });
-  const bundle = {
-    'assets/battle-ab.js': chunk('assets/battle-ab.js', ['assets/battle-ab.css'], { facadeModuleId: '/repo/game-map/src/battle/index.js', dynamicImports: ['assets/hud-ab.js'] }),
-    'assets/hud-ab.js': chunk('assets/hud-ab.js', ['assets/hud-ab.css']), 'assets/film-ab.js': chunk('assets/film-ab.js', ['assets/film-ab.css']),
-  };
-  const { default: vite } = await import('../vite.config.js');
-  let list;
-  vite.plugins.find(plugin => plugin.name === 'battle-prefetch').generateBundle.call({ emitFile({ source }) { list = JSON.parse(source); } }, {}, bundle);
-  assert.deepEqual(list.sort(), ['assets/battle-ab.css', 'assets/battle-ab.js', 'assets/hud-ab.css', 'assets/hud-ab.js']);
+test('이름을 공유하는 청크 안에 섞인 앱 모듈도 검출한다', async () => {
+  await assert.rejects(reach([chunk('assets/map-ab.js', {
+    modules: { '/repo/game-map/src/battle/on-page/music.js': {} },
+  })]), /tourism 번들[\s\S]*map-ab.js → game-map\/src\/battle/);
+});
+
+test('워커가 같은 이름의 에셋으로 출력돼도 워커 청크 안의 다른 앱 모듈을 검출한다', async () => {
+  await assert.rejects(reach([], { tile: { '/repo/game-map/src/battle/on-page/music.js': {} } }),
+    /tourism 번들[\s\S]*tile-worker-ab.js → game-map\/src\/battle/);
+  await assert.rejects(reach([], { unit: { '/repo/game-map/src/explore/page.js': {} } }),
+    /battle 번들[\s\S]*unit-worker-ab.js → game-map\/src\/explore/);
 });

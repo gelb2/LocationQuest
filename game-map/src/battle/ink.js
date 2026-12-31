@@ -13,6 +13,8 @@ geometry.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 0, 
 geometry.setIndex([0, 1, 2, 0, 2, 3]);
 ['ab', 'cd', 'tint'].forEach((name, i) => geometry.setAttribute(name, new T.InterleavedBufferAttribute(buffer, 4, i * 4)));
 geometry.instanceCount = 0;
+// 화면을 칠하는 판이다. 자기 카메라의 그림을 다 덮는 구를 둔다.
+geometry.boundingSphere = new T.Sphere(new T.Vector3(), 2);
 const material = new T.ShaderMaterial({
   transparent: true, depthTest: false, depthWrite: false, toneMapped: false, side: T.DoubleSide,
   uniforms: { view: { value: new T.Vector2(1, 1) }, dot: { value: 1 }, boxes: { value: boxes }, nBoxes: { value: 0 } },
@@ -53,7 +55,6 @@ void main() {
 }`,
 });
 const mesh = new T.Mesh(geometry, material);
-mesh.frustumCulled = false;
 
 let n = 0, red = 1, green = 1, blue = 1, alpha = 1, half = 1, mode = line, scale = 1, x0 = 0, y0 = 0, x1 = 0, y1 = 0, corner = 0, ready = false;
 function put(ax, ay, bx, by, cx, cy, kind) {

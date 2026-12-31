@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { observeFrames } from './shared/visit-frames.js';
 import { runFrames } from './mapped/frame-loop.js';
 
 function fixture(t, draw, onError) {
@@ -131,4 +132,14 @@ test('오류를 알리는 코드가 실패해도 원래 오류가 보이고 재�
   assert.equal(f.frames.size, 0);
   f.page.dispatchEvent(new Event('keydown'));
   assert.equal(f.frames.size, 1);
+});
+
+test('기존 프레임 사이의 간격만 더하고 숨긴 시간과 25ms 이하는 느린 프레임에서 뺀다', t => {
+  const f = fixture(t, () => {}), sample = { frames: 0, ms: 0, slow: 0 };
+  observeFrames(sample);
+  t.after(() => observeFrames(undefined));
+  f.deliver(0); f.deliver(25); f.deliver(51); f.hide(true); f.hide(false);
+  f.deliver(2000); f.deliver(2015);
+  observeFrames(undefined); f.deliver(2050);
+  assert.deepEqual(sample, { frames: 3, ms: 66, slow: 1 });
 });

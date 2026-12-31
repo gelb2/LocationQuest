@@ -9,6 +9,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { devices, webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
+import { chooseBattle, homePage, openHome, refuseAddress } from './mode-entry.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const [origin, out, engine, shape, part = 'all', count = '3'] = process.argv.slice(2);
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
@@ -17,6 +19,7 @@ const many = Number(count), name = [engine, shape, part, count].join('-'), limit
 const report = { engine, shape, part, count: many, errors: [], wrong: [], stage: '화면 열기', steps: [], passed: false };
 await mkdir(out, { recursive: true });
 let browser, page, asked = [];
+const press = target => shape === 'phone' ? target.tap() : target.click();
 
 /** 틀린 것을 모아 두고 다음 길까지 밟는다. 끝에 하나라도 있으면 실패다. */
 const judge = act => { try { act(); } catch (error) { report.wrong.push(String(error.message).slice(0, 700)); } };
@@ -229,7 +232,9 @@ async function again() {
   await page.screenshot({ path: join(out, `${name}-끊긴-뒤.jpg`), type: 'jpeg', quality: 86 });
   const dropped = await step('숨은 동안 페이지가 버려짐', async () => {
     const address = page.url();
-    await away(); await page.goto('about:blank'); await page.goto(address, { waitUntil: 'domcontentloaded' }); await running();
+    // 버려진 탭이 전투의 주소로 다시 열려도 첫 화면이 먼저 뜬다. 거기서 `아르고스 투입`을 누르면 작전 화면 없이 이어진다.
+    await away(); await page.goto('about:blank'); await refuseAddress(page, address);
+    await chooseBattle(page, { resumes: true, press, wait: { timeout: 150000 } }); await running();
   });
   Object.assign(dropped, { held, first: await firstFoes(), near: await rubbleNear(held.at) });
   for (const row of [lost, dropped]) {
@@ -256,13 +261,15 @@ async function walk() {
   const context = await browser.newContext({ ...shape === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }, locale: 'ko-KR', serviceWorkers: 'block' });
   page = await context.newPage();
   await page.addInitScript(watch);
+  await page.addInitScript(skipOpening);
   page.on('pageerror', error => report.errors.push(String(error)));
   // WebGL이 끊겼다는 알림은 검사가 일부러 낸 것이다. 없는 파일은 코드가 다른 이름으로 다시 받기도 하므로 적기만 한다.
   page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource|WebGL|context/i.test(message.text())) troubles.push({ at: Date.now(), text: message.text().slice(0, 600) }); });
   page.on('response', response => { const { pathname } = new URL(response.url()); if (response.status() >= 400 && !/^\/api\/|favicon|battle-prefetch\.json$/.test(pathname)) report.missing.push(`${response.status()} ${pathname}`); });
   page.on('request', request => { const { protocol, pathname } = new URL(request.url()); if (protocol.startsWith('http') && !pathname.startsWith('/api/')) asked.push(pathname); });
   const opened = Date.now();
-  await page.goto(new URL('?debug&seed=2&city=seoul&view=3d&battle=1', origin).href, { waitUntil: 'domcontentloaded' });
+  await openHome(page, origin, 'debug&seed=2', { path: homePage });
+  await chooseBattle(page, { press, wait: { timeout: 150000 } });
   await running();
   report.opened = { ms: Date.now() - opened, asked: asked.length };
   console.log('처음 열기', JSON.stringify(report.opened));

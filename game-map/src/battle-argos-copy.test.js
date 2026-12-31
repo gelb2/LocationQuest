@@ -2,8 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { readArgos } from './battle/argos/saved.js';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos, readArgos } from './battle/argos/story.js';
 import { loadTickerCopy, readTickerCopy, tickerAddress, tickerPlan, wordsFor } from './battle/copy/ticker.js';
 import { argos as ko } from './shared/copy/ko.js';
 import { argos as en } from './shared/copy/en.js';

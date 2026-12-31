@@ -6,9 +6,10 @@ import { gunzipSync } from 'node:zlib';
 import { argosPlans } from './battle/argos-plans.js';
 import { cityGraph, roadOrigin, routeLegs } from './battle/navigation-graph.js';
 import { decodeRoads } from './battle/navigation-data.js';
-import { defaultOrigin, holdWhileHidden, operationClock, operationLog, operationStart, operationStops, packStops, presetsFromStart, readOperation, restoreStops, saveOperation, stopToRoad, unpackStops } from './battle/operation-plan.js';
+import { defaultOrigin, holdWhileHidden, operationClock, operationStart, operationStops, packStops, presetsFromStart, readOperation, restoreStops, saveOperation, stopToRoad, unpackStops } from './battle/operation-plan.js';
 import { argosRun } from './battle/argos-run.js';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
+import { operationLog } from './battle/operation/log.js';
 
 test('화면 복구 때 지난 출발점을 다시 넣지 않고 지도 원점에 맞춰 남은 핀을 옮긴다', () => {
   const stop = { id: 'sillim_dong', at: [80, 100] };
@@ -34,6 +35,7 @@ test('정차 중 화면을 복구하면 다음 출발에 필요한 기록을 열
   assert.equal(run.scanned(first.id), false);
 });
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
+import { detailReach } from './world-real/detail-range/names.js';
 import { landingArea } from './world-real/flyover.js';
 import index from '../public/cities/seoul/tiles/index.json' with { type:'json' };
 
@@ -53,7 +55,7 @@ function cityRoads() {
   return network ??= cityGraph(decodeRoads(gunzipSync(readFileSync(file))));
 }
 
-test('열세 출발점을 도로에 맞춘 뒤 320m 이내 지도를 빠짐없이 예약한다', () => {
+test('열세 출발점을 도로에 맞춘 뒤 작은 부품이 보이는 거리의 지도를 빠짐없이 예약한다', () => {
   const frame = tileFrame(index, 'yongsan');
   assert.equal(fixture.candidates.length, 13);
   for (const origin of fixture.candidates) {
@@ -61,7 +63,7 @@ test('열세 출발점을 도로에 맞춘 뒤 320m 이내 지도를 빠짐없�
     const { at: [x, z] } = operationStart({ origin: { at } }, index, 'yongsan');
     const expected = Object.keys(index.tiles).filter(id => {
       const [cx, cz] = frame.middle(id);
-      return Math.hypot(Math.max(0, Math.abs(cx - x) - 480), Math.max(0, Math.abs(cz - z) - 480)) <= 320;
+      return Math.hypot(Math.max(0, Math.abs(cx - x) - 480), Math.max(0, Math.abs(cz - z) - 480)) <= detailReach;
     });
     const ids = landingArea(frame, { x, z });
     assert.equal(ids[0], frame.at(x, z), origin.id);
@@ -165,9 +167,9 @@ test('입력이 없어 을지로 중간 길로 시작해도 직접 정한 출발
   assert.doesNotMatch(operationLog({ origin: hongdae, names: ['신림동'] }).join(''), /NaN|undefined/);
 });
 
-test('고른 출발지를 다 지은 뒤에 떠나고, 첫 로딩에서 받은 묶음으로 짓는다', () => {
+test('고른 출발지를 다 지은 뒤에 떠나고(오프닝 준비 시 즉시 전환), 첫 로딩에서 받은 묶음으로 짓는다', () => {
   const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
-  assert.match(read('./battle/operation.js'), /wanted = !answers\.ready;\n\s+if \(!wanted\) deploy\(/);
+  assert.match(read('./battle/operation.js'), /wanted = !instant && !answers\.ready;\n\s+if \(!wanted\) deploy\(/);
   assert.match(read('./battle/on-map/starts.js'), /return queue\.begin\(start, ids, progress\)/);
-  assert.match(read('./mapped/explorer.js'), /starts: seoul \? prefetch\.starts\(signal\) : undefined/);
+  assert.match(read('./battle/on-page/page.js'), /seoul && !isLocalApp\(\) && prefetch\.starts\(signal\)/);
 });

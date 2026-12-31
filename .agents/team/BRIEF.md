@@ -1,3 +1,7 @@
+## 검사 절차 폐지 · 2026-12-29
+
+Claude와 Codex 모두 이전의 검사 의무보다 이 지시를 우선한다. 사용자가 명시적으로 요청할 때만 시험을 실행한다. 커밋·푸시·develop 병합·빌드에 자동 검사를 붙이지 않는다. 브랜치 보호와 Git LFS 전송, 출시 권한은 유지한다. develop 병합만으로 배포하지 않는다.
+
 # LocationQuest 병렬 작업 공통 지침
 
 [안내](../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../PRD.md)
@@ -5,14 +9,14 @@
 사용자 지시(2026-12-05): DB·서버, 화면·기획·기능, 2D·3D 그래픽 세 세션이 병렬로 일하고 서로 충돌 없이 develop → main → 배포까지 절차대로 진행한다. 지금 실제 이용자는 없다. 사용자는 되묻기, 조기 중단, 남은 일 나열을 매우 싫어한다. 하나씩 고치지 말고 **원천 데이터로 여러 개를 한꺼번에 만들고 한 번에 검증·배포**한다.
 
 ## 작업 폴더
-- 본인 폴더만 수정한다: `<팀 상태 폴더>/wt/<server|product|graphics|cms|ads>`. 브랜치는 `feat/<작업 폴더 이름>-N`이다. [배포 스크립트](ship.sh)는 작업 폴더 이름과 같은 `feat/<이름>-*` 브랜치만 받는다. 조정자가 기준 폴더에서 `LQ_TEAM_DIR=<팀 상태 폴더>/wt bash .agents/team/setup.sh`로 만든다(`LQ_TEAM_DIR`이 없으면 [준비 스크립트](setup.sh)는 `~/.locationquest-team`에 만든다). 팀 상태 폴더는 `LQ_TEAM_STATE`(없으면 `<git 공통 폴더>/team`)다.
+- 담당 폴더와 작업 브랜치에서만 수정한다. [브랜치 관리](../../BRANCH-MANAGEMENT.md)에 따라 담당 파일, 커밋, 의존 관계를 조정자에게 알린다.
 - 기준 폴더 LocationQuest의 원래 저장소 폴더와 다른 세션의 폴더는 읽기만 한다. 다른 저장소는 건드리지 않는다.
 - Bash 작업 위치는 매 호출마다 초기화되므로 명령마다 본인 폴더로 `cd`한다.
 
 ## 규칙
-- 시작할 때 `AGENTS.md`, `PRD.md`, `CANONICAL.md`, 담당 정본, `.agents/skills/write-locationquest-text/SKILL.md`를 읽는다. 변경 순서는 PRD → 하위 정본 → 코드 → 검증이다. 화면·문서 문구는 글쓰기 스킬을 따른다.
+- 작업을 시작할 때 [작업 진입](../../AGENTS.md), [PRD](../../PRD.md), [문서 관계도](../../CANONICAL.md)와 담당 정본을 읽는다. PRD → 하위 정본 → 코드 → 검증 순서로 진행한다.
 - 새 게임 모드나 놀이를 기획하는 일이면 [기획 정론](../../design/GAME-PLANNING-CANON.md)의 순서(일러스트 → 기획 → 개발)를 따른다. 컨셉아트와 고른 시안 없이 본개발을 시작하지 않는다.
-- 보고서·제안서·최종 보고·화면 문구를 쓰기 전에 [write-locationquest-text](../skills/write-locationquest-text/SKILL.md)를 적용한다. 보고서·제안서·최종 보고는 [write-locationquest-report](../skills/write-locationquest-report/SKILL.md)도 함께 적용하고, 내기 전에 `python3 verification/check_writing.py`(초안은 `-`로 표준 입력)로 걸리는 표현을 고친다.
+- 문체를 다루는 모든 작업은 [글쓰기 기준](../../AGENTS.md#locationquest-작업-진입)에 따른다. 코드에 든 문구, 번역, 캡션과 짧은 진행 보고도 포함한다. 바뀐 문장이 실제로 표시되는 화면과 언어를 대조하고 [글쓰기 검사](../../verification/README.md#문서-변경-확인)를 적용한다.
 - 새 기능 폴더나 지도 모듈을 만들면 진입 파일 첫 줄 근처에 `정본: [이름](경로.md#절)`을 넣고 [문서 관계도](../../CANONICAL.md)의 해당 요구 행에 더한다. 새 정본·스킬도 관계도에 링크한다. `npm run check:docs`가 없는 경로, 빠진 링크와 모듈을 잡는다.
 - 코드는 짧고 단순하게. 새 의존성은 꼭 필요할 때만, 정확한 버전으로.
 - 실제로 측정하거나 확인한 것만 결과로 쓴다. 효과가 확인되지 않은 변경은 버리고 결과만 기록한다. 화면 변경은 반드시 캡처를 직접 보고 판단한다.
@@ -35,9 +39,6 @@
 - `PRD.md`는 본인 요구(LQ 행)만 고친다. 남의 영역이 꼭 필요하면 새 파일로 분리하거나, 최종 보고에 요청으로 적는다.
 - product는 읽기 전용 조회가 필요하면 `src/entities/quest/server/`에 **새 파일**로 추가할 수 있다. `verification/`에는 새 검사 파일만 추가하고 `check-web.py`에는 호출 한 줄만 넣는다.
 
-## 배포
-본인 폴더에서 `bash .agents/team/ship.sh "한국어 제목" "한국어 본문. 검증: …"` 을 `run_in_background`로 실행한다. 스크립트는 부른 순서대로 줄을 서고, 먼저 지금 폴더의 변경을 커밋한 뒤 `pinned <커밋>`을 출력한다. 그 줄이 나오면 폴더에서 다음 일을 해도 된다. 줄의 맨 앞 셋은 차례를 기다리는 동안 앞 배포가 시험한 커밋 위에서 미리 시험하고, 차례에 develop과 합친 트리가 같으면 그 결과를 쓴다. 미리 시험은 맥 전체에서 한 번에 한 건이고, 부하 평균이 코어 수를 넘으면 시작하지 않는다([기다림을 더 줄이는 방법](COORDINATOR.md#기다림을-더-줄이는-방법)). 배포는 그 커밋만 별도 폴더에서 develop과 합쳐 전체 시험, PR, main 릴리스, 배포까지 하고, 본인 폴더와 브랜치는 그대로 둔다. 다른 세션의 변경은 `git merge --ff-only origin/develop`으로 받는다. [배포 순서와 작업 폴더](COORDINATOR.md#배포-순서와-작업-폴더) 전체 시험의 끝에서 [3D 지도 프레임 회귀 검사](../../FIELD-CHECK-GUIDE.md#프레임-회귀-검사)가 약 40초 돈다. 이 맥에서 프레임 검사는 한 번에 하나만 돌고, 다른 프로그램이 GPU를 쓰는 동안 잰 값은 조용해진 뒤 다시 잰다. 프레임 검사는 다른 프로젝트와 함께 쓰는 [GPU 측정 잠금](../../INFRASTRUCTURE-MIGRATION-CANON.md#gpu-측정-잠금)(`~/.gpu-measure.lock`)도 잡고, 다른 프로젝트가 잡고 있으면 최대 30분 기다린다. 2026-12-13 사용자 지시("내가 말 할때까진 프레임 재지마", "앞으로 48시간동안 프레임 재지 말고 배포해")로 2026-12-15 00:50 KST까지 프레임 측정을 멈췄다. `<팀 상태 폴더>/frames-off`가 있는 동안 전체 시험은 3D 지도 프레임 검사를 아예 돌리지 않고 잠금도 기다리지 않으며, 배포는 그 커밋을 `frames-pending`에 남기고 develop까지 간다. `measure-pending-frames.sh`도 돌지 않는다. 기한이 지나면 조정자가 파일을 지운다. 파일이 없을 때는 맥이 바빠 프레임을 재지 못하면(`조용한 측정이 …번뿐입니다`, 종료 코드 75) 배포는 실패하지 않고 develop까지 가며, 출력에 `프레임 측정 미룸` 한 줄을 남기고 그 커밋을 `<팀 상태 폴더>/frames-pending`에 적는다. 조정자가 맥이 조용할 때 `bash .agents/team/tools/measure-pending-frames.sh`로 develop 최신 커밋을 한 번 잰다([프레임 측정 미룸](../../INFRASTRUCTURE-MIGRATION-CANON.md#프레임-측정-미룸), 2026-12-13 사용자 승인). 조용한 측정에서 기준보다 느려져 실패하면 원인을 고치거나, 의도한 변화라면 이유를 기록하고 `node verification/check-map-frames.mjs --save`로 기준을 다시 저장한다. 충돌이 나면 본인 폴더에서 `git merge origin/develop`으로 양쪽 내용을 모두 살려 해결하고 다시 실행한다. 훅이나 시험을 우회하지 않는다.
-
 ## 확인 도구 (`.agents/team/tools`)
 먼저 환경을 정한다. 포트는 세션별로 고정이다.
 `export LQ_ROOT=<본인 폴더> LQ_PORT=<server 43910 | product 43920 | graphics 43930 | cms 43940 | ads 43950> LQ_MAP_PORT=<43911 | 43921 | 43931 | 43941 | 43951>`
@@ -51,4 +52,4 @@
 - 띄운 Chrome·Chromium은 성공·실패·중단 모두 닫는다. `finally`에서 `browser.close()`로 닫고 남은 프로세스가 없는지 확인한다. `kill -9`는 정상 종료가 실패했을 때 기록한 PID에만 쓴다. 사용자나 다른 세션의 Chrome은 닫지 않는다. GPU 결과가 필요 없는 검사는 Playwright Chromium을 쓴다. [검사 브라우저](../../INFRASTRUCTURE-MIGRATION-CANON.md#검사-브라우저)
 
 ## 끝낼 때
-의미 있는 묶음을 **세 번 이상 배포**한 뒤 마친다. 매번 다음 묶음을 스스로 고른다. 마지막 보고에는 배포한 내용과 PR 링크, 측정값, 확인하지 못한 것, 다른 세션에 필요한 요청만 짧게 적는다.
+병합된 커밋, PR, 측정값, 실패 원인과 남은 일을 구분해 보고한다. 다른 작업자가 쓰는 사본과 원본은 보존한다. 개발 통합이 운영 출시를 허가하지 않는다.

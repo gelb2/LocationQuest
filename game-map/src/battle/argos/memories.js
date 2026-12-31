@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#아르고스-기록)
 // 이동 중의 기억. 정한 거리를 갈 때마다 아직 열지 않은 것 하나를 골라 둔다.
 import rules from './rules.json' with { type: 'json' };
 import { argosMemories } from '../copy/argos.js';

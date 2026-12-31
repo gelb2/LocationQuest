@@ -9,9 +9,10 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
 #boot-poster, #boot-poster img, #boot::before { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 #boot-poster { z-index:-2; visibility:hidden }
 #boot-poster img { object-fit:cover }
-/* 비행은 로딩 막 아래에서 이미 그렸다. 정지 화면과, 나온 지도를 멈춰 두고 띄운 메뉴에서만 사진을 합성한다. */
+/* 비행은 로딩 막 아래에서 이미 그렸다. 정지 화면과, 나온 지도가 다시 움직이기 전의 메뉴에서만 사진을 합성한다. */
 #boot:is([data-still],[data-rest]):not([data-loading]) #boot-poster { visibility:visible }
-#boot[data-loading] :is(h1,nav) { visibility:hidden; pointer-events:none }
+#boot[data-rest][data-live]:not([data-loading]) #boot-poster { opacity:0; visibility:hidden; transition:opacity 1.4s ease,visibility 0s 1.4s }
+#boot[data-loading] :is(h1,nav,.boot-settings) { visibility:hidden; pointer-events:none }
 .boot-loading { display:none }
 #boot[data-loading] .boot-loading {
   position:absolute; inset:0; display:grid; justify-items:center; align-content:center;
@@ -19,8 +20,9 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
   text-align:center; padding:24px; cursor:progress;
 }
 .boot-loading strong { padding-left:.24em; font:600 clamp(14px,2cqw,18px)/1.25 system-ui,sans-serif; letter-spacing:.24em }
-.boot-compass { margin-bottom:12px }
-.boot-sweep { transform-origin:center; animation:boot-turn 1.3s linear infinite }
+.boot-compass { position:relative; display:grid; width:56px; height:56px; margin-bottom:12px }
+.boot-compass svg { grid-area:1/1; width:100%; height:100% }
+.boot-sweep { transform-origin:center; will-change:transform; animation:boot-turn 1.3s linear infinite }
 .boot-phase { color:#d4dfe4; font-size:.9rem; line-height:1.5; word-break:keep-all }
 .boot-counts { width:min(290px, 75cqw); margin-top:12px; font-size:.8rem; font-variant-numeric:tabular-nums; color:#dfebf1 }
 .boot-counts label { display:grid; grid-template-columns:3em minmax(40px,1fr) 5.6em; gap:10px; text-align:left; align-items:center }
@@ -31,7 +33,7 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
 .boot-counts progress::-webkit-progress-bar { background:transparent }
 .boot-counts progress::-webkit-progress-value { background:#ffba62 }
 .boot-counts progress::-moz-progress-bar { background:#ffba62 }
-@container (max-height:380px) { #boot[data-loading] .boot-loading { gap:7px } .boot-compass { margin-bottom:0; height:36px } }
+@container (max-height:380px) { #boot[data-loading] .boot-loading { gap:7px } .boot-compass { margin-bottom:0; width:36px; height:36px } }
 #boot[data-error] .boot-loading { cursor:default }
 #boot[data-error] .boot-sweep { animation:none }
 #boot[data-error] .boot-compass { display:none }
@@ -48,25 +50,38 @@ body[data-entry-ready] #boot .boot-late { display:none }
 .frame-stalled p { margin:0 0 16px }
 .frame-stalled button { font:inherit; min-height:44px; cursor:pointer; padding:8px 12px; color:inherit; background:transparent; border:1px solid #aac2cf66 }
 .frame-stalled button:first-of-type { background:#ffba62; color:#10191f; margin-right:8px }
-@keyframes boot-turn { to { transform:rotate(360deg) } }
+@keyframes boot-turn { from { transform:rotate(0deg) translateZ(0) } to { transform:rotate(360deg) translateZ(0) } }
 @media (prefers-reduced-motion:reduce) { .boot-sweep { animation:none } }
-#boot[data-descending] :is(h1,nav), #boot[data-descending]::before { visibility:hidden }
+#boot[data-descending] :is(h1,nav,.boot-settings), #boot[data-descending]::before { visibility:hidden }
 #boot::before { content:''; z-index:-1; background:linear-gradient(to bottom,transparent 58%,#090d12d9 96%) }
 #boot-title { position:absolute; top:max(18px,var(--safe-top)); left:max(20px,var(--safe-left)); font-size:1.02rem; font-weight:700; text-shadow:0 1px 4px #080c10,0 2px 16px #080c10 }
+#boot .boot-settings {
+  position:absolute; top:max(8px,var(--safe-top)); right:max(14px,var(--safe-right));
+  min-height:44px; min-width:44px; padding:0 12px; border:1px solid #f7f8f475; border-radius:10px;
+  background:#0e14169c; color:inherit; font:600 .9rem/1 system-ui,sans-serif; cursor:pointer;
+}
+#boot .boot-settings:is(:hover,:focus-visible) { color:#fac84d; border-color:currentColor }
 .boot-description { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
-#boot a { display:flex; align-items:center; justify-content:center; min-height:44px; color:inherit; text-decoration:none; white-space:nowrap }
-#boot a:hover { color:#fac84d }
+#boot :is(a,[data-entry]) { display:flex; align-items:center; justify-content:center; min-height:44px; color:inherit; text-decoration:none; white-space:nowrap }
+#boot :is(a,[data-entry]):hover { color:#fac84d }
 .boot-choices { position:absolute; left:50%; bottom:clamp(84px,17cqh,180px); transform:translateX(-50%); display:grid; grid-template-columns:1fr 1fr; border-block:1px solid #f7f8f475 }
-.boot-choices a { padding:.23em clamp(12px,4cqw,60px); font-size:clamp(1.45rem,4.1cqw,3.55rem); font-weight:560; letter-spacing:-.035em; text-shadow:0 2px 18px #080c10 }
-.boot-choices > a { border-inline-start:1px solid #f7f8f475 }
-.boot-city { position:relative }
+#boot[data-standalone] .boot-choices { grid-template-columns:1fr }
+.boot-choices [data-entry] { margin:0; padding:.23em clamp(12px,4cqw,60px); appearance:none; border:0; border-radius:0; background:none; font-family:inherit; font-size:clamp(1.45rem,4.1cqw,3.55rem); font-weight:560; line-height:inherit; letter-spacing:-.035em; text-shadow:0 2px 18px #080c10; cursor:pointer }
+.boot-choices [data-entry] + [data-entry] { border-inline-start:1px solid #f7f8f475 }
+/* 누른 단추 밑에 차오르는 준비 막대(mapped/ready-line.js). */
+#boot button[data-entry] { position:relative }
+#boot button[data-entry]::after { content:''; position:absolute; bottom:0; inset-inline:0; height:1px; background:#fac84d; transform-origin:left; transform:scaleX(var(--ready,0)) }
 /* 두 도시의 글을 한 칸에 겹친다. 칸의 폭은 긴 쪽에 맞춰, 도시를 바꿔도 단추의 자리가 움직이지 않는다. */
 .boot-reel { display:grid }
 .boot-reel > * { grid-area:1/1 }
 .boot-reel > [data-off] { visibility:hidden }
 .boot-reel[data-turning] { overflow:clip; mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent) }
 .boot-reel[data-turning] > * > span { display:inline-block; white-space:pre; will-change:transform }
-.boot-turn { position:absolute; top:100%; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:8px; min-height:44px; margin-top:4px; padding:0 14px; appearance:none; border:0; background:none; color:inherit; font:560 clamp(.86rem,1.5cqw,1.05rem)/1.6 system-ui,sans-serif; text-shadow:0 1px 6px #080c10; white-space:nowrap; cursor:pointer }
+/* 고른 도시는 두 시작 단추에 모두 걸리므로 둘의 가운데 밑에 둔다. */
+.boot-turn { position:absolute; top:100%; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:8px; min-height:44px; margin-top:4px; padding:0 14px; appearance:none; border:0; background:none; color:inherit; font:560 clamp(1.05rem,1.8cqw,1.35rem)/1.6 system-ui,sans-serif; text-shadow:0 1px 6px #080c10; white-space:nowrap; cursor:pointer }
 .boot-turn .boot-reel { justify-items:start }
 .boot-turn svg { flex:none; color:#fac84d }
 .boot-turn:hover { color:#fac84d }
+
+#boot .boot-entry-error{display:block;position:fixed;z-index:2;inset:auto 1rem 8rem;margin:auto;max-width:32rem;text-align:center;color:var(--c-ink);background:var(--c-bg);padding:.75rem}
+#boot:not([data-loading]) .boot-loading:has(.boot-entry-error){display:block;pointer-events:none}

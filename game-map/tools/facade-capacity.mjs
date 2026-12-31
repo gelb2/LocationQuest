@@ -1,4 +1,4 @@
-// 서울 벽에 붙은 물건이 한 번에 가장 많이 그려지는 수를 세어 src/world-real/facade-capacity.json에 쓴다.
+// 서울 벽에 붙은 물건이 한 번에 가장 많이 담길 수 있는 수를 세어 src/world-real/facade-capacity.json에 쓴다.
 //   node game-map/tools/facade-capacity.mjs          모든 조각을 세고 파일을 쓴다(혼자 도는 맥에서 2~3분)
 // 건물 조각·건물 설정·벽 물건 코드를 바꾸면 다시 돌린다. 바꾸고 돌리지 않으면 facade-capacity.test.js가 실패한다.
 // 정본: [거리별로 그리는 것](../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
@@ -8,7 +8,7 @@ import { gunzipSync } from 'node:zlib';
 import { areaIndex } from '../src/mapped/area-index.js';
 import { applyBuildingSettings } from '../src/mapped/building-settings.js';
 import { tileLayers, tileScene } from '../src/mapped/load-tiles.js';
-import { facadePropSteps, propKinds, propStride, streetIndex } from '../src/world-real/facade-props.js';
+import { facadePropSteps, facadeReach, propStride, streetIndex } from '../src/world-real/facade-props.js';
 import { pilotisItems } from '../src/world-real/factory/pilotis.js';
 import { drain } from '../src/world-real/steps.js';
 
@@ -74,14 +74,14 @@ export function busiest(lists, reach) {
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-  const from = readSite(), all = Object.fromEntries(Object.keys(propKinds).map(kind => [kind, []])), ids = Object.keys(from.index.tiles);
+  const from = readSite(), all = Object.fromEntries(Object.keys(facadeReach).map(kind => [kind, []])), ids = Object.keys(from.index.tiles);
   for (const [n, id] of ids.entries()) {
     const places = tilePlaces(id, from);
     for (const kind in places) if (places[kind].length) all[kind].push(places[kind]);
     if (n % 100 === 99) console.error(`${n + 1}/${ids.length}`);
   }
   const capacity = {}, peaks = {};
-  for (const [kind, reach] of Object.entries(propKinds)) {
+  for (const [kind, reach] of Object.entries(facadeReach)) {
     const { count, at } = busiest(all[kind], reach);
     capacity[kind] = Math.ceil(count / 8) * 8;
     peaks[kind] = { count, at };

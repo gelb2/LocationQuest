@@ -1,10 +1,12 @@
-// 정본: [탱크와 적을 그리는 방법](../game-mode/README.md#탱크와-적을-그리는-방법)
+// 안내: [탱크와 적을 그리는 방법](../game-mode/README.md#탱크와-적을-그리는-방법)
 // node verification/check-unit-reuse.mjs <로컬 주소> <기록 폴더> chrome|webkit
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { webkit } from 'playwright-core';
 import { launchBrowser } from './browser.mjs';
+import { chooseBattle, daylight, homePage, openHome, turnClock } from './mode-entry.mjs';
+import { skipOpening } from './skip-opening.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
 const [origin, folder, engine] = process.argv.slice(2);
@@ -110,8 +112,10 @@ async function open(unmerged) {
       report.errors.push(message.text().slice(0, 250));
   });
   await page.addInitScript(() => localStorage.setItem('lq-battle-drive-lock', '1'));
-  const address = '/game-map/index.html?city=seoul&view=3d&operation=1&light=day&debug&seed=2';
-  await page.goto(origin + address + (unmerged ? '&parts=1' : ''), { waitUntil: 'domcontentloaded' });
+  await page.addInitScript(skipOpening);
+  await openHome(page, origin, 'debug&seed=2' + (unmerged ? '&parts=1' : ''), { path: homePage, wait: { timeout: 120000 } });
+  await chooseBattle(page, { wait: { timeout: 120000 } });
+  await turnClock(page, daylight);
   await page.waitForFunction(() => window.__battle?.field.clock > .1, null, { timeout: 120000 });
   return page;
 }

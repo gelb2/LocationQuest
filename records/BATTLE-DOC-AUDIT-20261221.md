@@ -29,9 +29,9 @@
 
 ## 정본 지도
 
-- 제품 요구 → [PRD 서비스 방향](../PRD.md#서비스-방향) → [지도와 전투 진입](../game-map/src/mapped/explorer.js).
+- 제품 요구 → [PRD 서비스 방향](../PRD.md#서비스-방향) → [지도와 전투 진입](https://github.com/gelb2/LocationQuest/blob/40cd8990d/game-map/src/mapped/explorer.js).
 - 첫 화면과 90초 비행 → [UI 서비스 화면](../design/UI-CANON.md#서비스-화면) → [첫 그림](../game-map/src/boot.js) · [비행 경로](../game-map/src/world-real/flyover.js).
-- 탐색·전투 전환 → [UI 화면 배치](../design/UI-CANON.md#화면-배치) → [전환](../game-map/src/mapped/mode-fade.js) · [화면 준비](../game-map/src/mapped/explorer.js).
+- 탐색·전투 전환 → [UI 화면 배치](../design/UI-CANON.md#화면-배치) → [전환](https://github.com/gelb2/LocationQuest/blob/40cd8990d/game-map/src/mapped/mode-fade.js) · [화면 준비](https://github.com/gelb2/LocationQuest/blob/40cd8990d/game-map/src/mapped/explorer.js).
 - 노을 → [타임랩스](../design/LIGHTING-EFFECTS-CANON.md#타임랩스) → [시계](../game-map/src/mapped/flight-clock.js). 시각 디자인과 지형 정본에서 이 절로 연결한다.
 - 자동 조종과 웨이브 → [스스로 싸우는 탱크](../design/BATTLE-CANON.md#스스로-싸우는-탱크) · [웨이브](../design/BATTLE-CANON.md#웨이브) → [조종](../game-map/src/battle/tally.js) · [웨이브](../game-map/src/battle/waves.js).
 - 락온·건카메라·적 방위 → [표적과 건카메라](../design/BATTLE-CANON.md#표적과-건카메라) · [적 표시](../design/BATTLE-CANON.md#적-표시) → [표적 선택](../game-map/src/battle/target-lock.js) · [중계](../game-map/src/battle/gun-director.js) · [두 지도와 방위](../game-map/src/battle/contacts.js).

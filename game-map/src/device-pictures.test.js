@@ -111,7 +111,34 @@ test('조각이 기다리는 그림을 재질의 그림보다 먼저 압축한�
   finish(made[0]); finish(made[1]);
   assert.deepEqual(await Promise.all(waiting), Array(4).fill(['완료']));
   t.mock.timers.tick(5000);
-  assert.deepEqual(made.map(({ closed }) => Boolean(closed)), [false, true]);
+  assert.deepEqual(made.map(({ closed }) => Boolean(closed)), [true, true]);
+});
+
+test('압축이 모두 끝나고 4초가 지나면 전체 작업자를 닫고 새 작업에 다시 띄운다', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { made, open, finish } = lanes(), send = packLine(open);
+  const first = send(job('가')), second = send(job('나'));
+  finish(made[0]);
+  t.mock.timers.tick(4000);
+  assert.ok(made.every(worker => !worker.closed), '진행 중인 압축이 남아 있다');
+  finish(made[1]);
+  t.mock.timers.tick(3999);
+  assert.ok(made.every(worker => !worker.closed));
+  const renewed = send(job('다'));
+  t.mock.timers.tick(1);
+  assert.equal(made.length, 2);
+  assert.ok(made.every(worker => !worker.closed), '새 요청이 타이머를 취소한다');
+  finish(made[0]);
+  t.mock.timers.tick(4000);
+  assert.ok(made.every(worker => worker.closed));
+
+  const later = send(job('라')), mipmaps = [{ data: new Uint8Array([1, 2]), width: 4, height: 4 }];
+  assert.equal(made.length, 3);
+  assert.equal(made[2].jobs[0].name, '라');
+  finish(made[2], mipmaps);
+  assert.equal(await later, mipmaps);
+  assert.deepEqual(await Promise.all([first, second, renewed]), Array(3).fill(['완료']));
+  send.close();
 });
 
 test('작업 스레드가 실패하면 기다리던 그림이 모두 풀려 원래 그림을 쓴다', async () => {
@@ -119,6 +146,30 @@ test('작업 스레드가 실패하면 기다리던 그림이 모두 풀려 원�
   made[0].onerror({});
   assert.deepEqual(await Promise.all(waiting), [undefined, undefined, undefined]);
   assert.equal(await send(job('라')), undefined);
+});
+
+test('압축 작업의 전송과 수신 오류는 진행 중인 작업과 대기열을 모두 닫는다', async () => {
+  for (const fault of ['postMessage', 'messageerror']) {
+    const { made, open, finish } = lanes(), send = packLine(open);
+    const pending = ['가', '나', '다', '라'].map(name => send(job(name)));
+    if (fault === 'postMessage') {
+      made[0].postMessage = () => { throw new DOMException('복사할 수 없음', 'DataCloneError'); };
+      finish(made[0]);
+    } else made[0].onmessageerror({});
+    assert.ok(made.every(worker => worker.closed), fault);
+    const expected = fault === 'postMessage' ? [['완료'], undefined, undefined, undefined] : Array(4).fill(undefined);
+    assert.deepEqual(await Promise.all(pending), expected, fault);
+    assert.equal(await send(job('마')), undefined);
+  }
+});
+
+test('packLine.close는 남은 압축 작업자와 대기 작업을 모두 닫는다', async () => {
+  const { made, open } = lanes(), send = packLine(open);
+  const waiting = [send(job('가')), send(job('나')), send(job('다'))];
+  assert.equal(made.length, 2);
+  send.close();
+  assert.deepEqual(made.map(({ closed }) => Boolean(closed)), [true, true]);
+  assert.deepEqual(await Promise.all(waiting), [undefined, undefined, undefined]);
 });
 
 const levels = size => [{ data: new Uint8Array(size * size), width: size, height: size }];

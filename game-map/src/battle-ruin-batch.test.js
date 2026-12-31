@@ -1,14 +1,16 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 절단 시험과 같은 전투를 열되, 장면은 실제 묶음을 사용한다. 카메라가 GPU에 보낼 범위를 확인한다.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { BoxGeometry, Frustum, Matrix4, MeshStandardMaterial, Object3D, PerspectiveCamera } from 'three';
+import { BoxGeometry, Frustum, Matrix4, MeshStandardMaterial, Object3D, OrthographicCamera, PerspectiveCamera } from 'three';
 import { battle, seedRandom } from '../../verification/cut-alloc/fixture.mjs';
 import { makeBatches } from './battle/batch.js';
 import { unitLayer } from './shared/unit-layers.js';
+import { drawRules } from './shared/draw-rules.js';
 import { skinOf } from './world-real/factory/exterior.js';
+import { openStages } from './world-real/stage-pick.js';
 
 const recorded = [], batches = makeBatches({ draw(mesh) { recorded.push(mesh); } });
 globalThis.drawRuins = batches;
@@ -26,8 +28,14 @@ const area = (x, y, z, tx = 0, ty = 1, tz = 0) => {
   camera.position.set(x, y, z);
   camera.lookAt(tx, ty, tz);
   camera.updateMatrixWorld();
-  return new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  return Object.assign(new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)), { camera });
 };
+// 100m에서 LOD, 142m에서 임포스터로 바뀌는 화면이다.
+const rules = { battle: true, touch: true }, { px } = drawRules(rules).ruin.edges[0];
+/** 그 카메라의 한 장을 연다. `gap` 이 1이면 앞 장에 이어지고, 2면 한 장을 건너뛰어 단계를 새로 고른다. */
+function look({ camera }, gap = 2) {
+  for (let i = 0; i < gap; i++) openStages(camera, px * 200 / camera.projectionMatrix.elements[5], rules);
+}
 const normal = { facade: { preset: 'stucco-ivory', color: '#d5cec0', finish: 'stucco', window: 'pair' } };
 const house = (i, x, z, settings = normal) => ({
   id: '집' + i, baseY: 0, heightM: 18, floors: 6, year: 2002, use: '공동주택', source: 'gis_buildings', roof: 'flat', holes: [], point: [x, z],
@@ -38,7 +46,8 @@ const one = pair[0], two = pair.slice(1).find(b => skinOf(one).window === skinOf
 const items = [one, { ...house(1, 24, 0), id: two.id }, house('건너편', 0, 170, null), house('필로티', -22, 0, { ...normal, entrance: { type: 'pilotis' } })];
 const buildings = site.open('0_0', items).houses;
 const fall = b => { b.hp = 0; b.state = 'ruined'; b.fellAt = -10; b.rubbleMesh = field.rubble(b); };
-const visible = (mesh, cone) => mesh.visible && (!mesh.frustumCulled || mesh.intersectsFrustum(cone));
+const seen = (mesh, cone) => mesh.visible && (!mesh.frustumCulled || mesh.intersectsFrustum(cone));
+const visible = (mesh, cone) => { look(cone); return seen(mesh, cone); };
 const front = () => recorded.find(mesh => !mesh.isInstancedMesh && mesh.layers.isEnabled(unitLayer));
 const shadow = () => recorded.find(mesh => !mesh.isInstancedMesh && !mesh.layers.isEnabled(unitLayer));
 const count = b => b.rubbleMesh.userData.cuts.reduce((n, m) => n + m.geometry.drawRange.count, 0);
@@ -49,6 +58,8 @@ function rebuild() {
   for (const b of buildings) fall(b);
   batches.sync();
 }
+const indicesOf = ({ geometry: { index, drawRange: { start, count } } }) => [...index.array.subarray(start, start + count)];
+
 test.afterEach(() => {
   end = 900;
   field.restoreBuildings();
@@ -95,6 +106,153 @@ test('먼 벽은 윗선을 지키고, 같은 화면에는 색인을 다시 올�
   assert.equal(geometry.groups.length, 2);
 });
 
+test('같은 벽이 들어오는 그림자 시야는 색인 업로드를 다시 예약하지 않는다', () => {
+  rebuild();
+  const depth = shadow(), { index } = depth.geometry, sun = () => area(0, 250, 230, 0, 0, 90);
+  assert.ok(seen(depth, sun()));
+  const expected = indicesOf(depth), after = index.version, pending = index.updateRanges.map(range => ({ ...range }));
+  assert.ok(seen(depth, sun()));
+  assert.equal(index.version, after);
+  assert.deepEqual(index.updateRanges, pending);
+  index.clearUpdateRanges();
+  for (let i = 0; i < 3; i++) assert.ok(seen(depth, sun()));
+  assert.equal(index.version, after);
+  assert.deepEqual(index.updateRanges, []);
+  assert.deepEqual(indicesOf(depth), expected);
+});
+
+test('시야 밖 벽의 추가·파손·제거는 시야 안 그림자 색인 업로드를 다시 예약하지 않는다', async t => {
+  const { T } = site, { blank } = await import('./battle/cut.js');
+  const { ruinWalls, wallIndices } = await import('./battle/ruin-walls.js');
+  const materials = [new T.MeshBasicMaterial()];
+  const shape = blank('wall', wallIndices / 2), depth = new T.BufferGeometry();
+  shape.boundingSphere = depth.boundingSphere = new T.Sphere();
+  for (const g of [shape, depth]) g.setIndex(new T.BufferAttribute(new Uint16Array(wallIndices), 1));
+  const bank = ruinWalls(new T.Mesh(shape, materials), new T.Mesh(depth, materials[0]), reach,
+    () => ({ bounds: new T.Box3(), ball: new T.Sphere() }));
+  t.after(() => { bank.dispose(); materials[0].dispose(); });
+  bank.opened();
+  function put(owner, x) {
+    const count = 12, position = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) { position[i * 3] = x + i % 3; position[i * 3 + 1] = i % 4; }
+    bank.put({ x, baseY: 0, z: 0 }, owner, { first: 0, count, position, normal: new Float32Array(count * 3), rim: new Float32Array(count * 3), uv: new Float32Array(count * 2) }, materials[0]);
+    return owner.cuts[0];
+  }
+  const camera = new OrthographicCamera(-20, 20, 20, -20, .1, 400);
+  camera.position.set(0, 200, 10); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+  const sun = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const ownerA = { cuts: [] }, ownerB = { cuts: [] };
+  put(ownerA, 0);
+  assert.ok(bank.shadow.intersectsFrustum(sun));
+  const expected = indicesOf(bank.shadow), version = depth.index.version;
+  assert.equal(version, 1);
+  depth.index.clearUpdateRanges();
+
+  // 시야 밖 벽 추가 → 그림자 색인 변화 없음
+  const slotB = put(ownerB, 400);
+  assert.ok(bank.shadow.intersectsFrustum(sun));
+  assert.equal(depth.index.version, version);
+  assert.deepEqual(depth.index.updateRanges, []);
+  assert.deepEqual(indicesOf(bank.shadow), expected);
+
+  // 시야 밖 벽 반쪽 파손 → 그림자 색인 변화 없음
+  const localB = slotB.geometry.attributes.position;
+  localB.array[1] = -1e4;
+  localB.addUpdateRange(0, 18);
+  assert.ok(bank.shadow.intersectsFrustum(sun));
+  assert.equal(depth.index.version, version);
+  assert.deepEqual(depth.index.updateRanges, []);
+  assert.deepEqual(indicesOf(bank.shadow), expected);
+
+  // 시야 밖 벽 제거 → 그림자 색인 변화 없음
+  bank.release(ownerB);
+  assert.ok(bank.shadow.intersectsFrustum(sun));
+  assert.equal(depth.index.version, version);
+  assert.deepEqual(depth.index.updateRanges, []);
+  assert.deepEqual(indicesOf(bank.shadow), expected);
+});
+
+test('그림자 색인은 같은 개수의 다른 벽, 자리 재사용, 반쪽 파손, 제거와 재등장을 순서대로 반영한다', async t => {
+  const { T } = site, { blank } = await import('./battle/cut.js');
+  const { ruinWalls, wallIndices } = await import('./battle/ruin-walls.js');
+  const materials = [new T.MeshBasicMaterial(), new T.MeshBasicMaterial()];
+  const shape = blank('wall', wallIndices / 2), depth = new T.BufferGeometry();
+  shape.boundingSphere = depth.boundingSphere = new T.Sphere();
+  for (const g of [shape, depth]) g.setIndex(new T.BufferAttribute(new Uint16Array(wallIndices), 1));
+  const bank = ruinWalls(new T.Mesh(shape, materials), new T.Mesh(depth, materials[0]), reach,
+    () => ({ bounds: new T.Box3(), ball: new T.Sphere() }));
+  t.after(() => { bank.dispose(); for (const material of materials) material.dispose(); });
+  bank.opened();
+  function put(owner, x, style, windows = 1) {
+    const count = windows * 12, position = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) { position[i * 3] = x + i % 3; position[i * 3 + 1] = i % 4; }
+    bank.put({ x, baseY: 0, z: 0 }, owner, { first: 0, count, position, normal: new Float32Array(count * 3), rim: new Float32Array(count * 3), uv: new Float32Array(count * 2) }, materials[style]);
+    return owner.cuts[0];
+  }
+  const lit = (x, half) => {
+    const camera = new OrthographicCamera(-half, half, half, -half, .1, 400);
+    camera.position.set(x, 200, 10); camera.lookAt(x, 0, 0); camera.updateMatrixWorld();
+    return new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  };
+  const left = [0, 1, 2, 0, 2, 3], both = [...left, 3, 2, 4, 3, 4, 5];
+  const order = (slot, window = 0, half = both) => half.map(i => slot.first + window * 6 + i);
+  const all = lit(24, 32), check = (frustum, expected) => {
+    bank.sync();
+    assert.equal(bank.shadow.intersectsFrustum(frustum), expected.length > 0);
+    assert.deepEqual(indicesOf(bank.shadow), expected);
+  };
+  const a = { cuts: [] }, b = { cuts: [] }, c = { cuts: [] };
+  const third = put(c, 48, 1), first = put(a, 0, 0), second = put(b, 24, 0);
+  check(lit(0, 5), order(first));
+  check(lit(24, 5), order(second));
+  check(all, [...order(first), ...order(second), ...order(third)]);
+  bank.release(a);
+  check(all, [...order(second), ...order(third)]);
+  const reused = put(a, 0, 0, 2);
+  assert.equal(reused, first);
+  check(all, [...order(second), ...order(reused), ...order(reused, 1), ...order(third)]);
+  const { position } = reused.geometry.attributes;
+  for (let i = 19; i < 36; i += 3) position.array[i] = -1e4;
+  position.addUpdateRange(18, 18);
+  check(all, [...order(second), ...order(reused, 0, left), ...order(reused, 1), ...order(third)]);
+  const { version } = depth.index, pending = depth.index.updateRanges.map(range => ({ ...range }));
+  for (const owner of [b, c, a]) bank.release(owner);
+  check(all, []);
+  assert.equal(depth.index.version, version);
+  assert.deepEqual(depth.index.updateRanges, pending);
+  const back = put(a, 0, 0);
+  assert.equal(back, first);
+  check(all, order(back));
+});
+
+test('본 카메라와 거울, 건카메라가 그림자 색인 갱신 상태를 공유하지 않는다', () => {
+  rebuild();
+  const wall = front(), depth = shadow(), sun = area(0, 250, 230, 0, 0, 90);
+  const mirror = area(24, 4, 12, 24, 4, 0), auxiliary = area(0, 10, 115, 0, 8, 170);
+  mirror.camera.userData.mirror = drawRules(rules).reach.mirror;
+  const drawn = mesh => [indicesOf(mesh), mesh.geometry.groups.map(group => ({ ...group }))];
+  const state = mesh => [drawn(mesh), mesh.geometry.index.version, mesh.geometry.index.updateRanges.map(range => ({ ...range }))];
+  assert.ok(visible(wall, near));
+  const main = state(wall);
+  assert.ok(seen(depth, sun));
+  const shaded = state(depth);
+  assert.ok(seen(wall, near));
+  assert.deepEqual(state(wall), main);
+  assert.ok(seen(wall, mirror));
+  const reflected = drawn(wall);
+  assert.notDeepEqual(reflected, main[0]);
+  assert.deepEqual(state(depth), shaded);
+  assert.ok(seen(wall, auxiliary));
+  const secondary = state(wall);
+  assert.notDeepEqual(secondary[0], reflected);
+  assert.notDeepEqual(secondary[0], main[0]);
+  assert.ok(seen(depth, sun));
+  assert.deepEqual(state(depth), shaded);
+  assert.deepEqual(state(wall), secondary);
+  assert.ok(seen(wall, near));
+  assert.deepEqual(drawn(wall), main[0]);
+});
+
 test('한 묶음에 있는 바닥 파편도 화면과 안개 끝으로 가려 내고 그림자는 남긴다', () => {
   const meshes = [], pile = makeBatches({ draw: m => meshes.push(m) });
   const floor = pile.rubblePool(2048, reach), box = new BoxGeometry(), mat = new MeshStandardMaterial();
@@ -112,8 +270,16 @@ test('한 묶음에 있는 바닥 파편도 화면과 안개 끝으로 가려 �
   assert.equal(view.count, 2, '화면에 든 조각만 보낸다');
   const depth = meshes.find(m => !m.layers.isEnabled(unitLayer) && m.visible);
   assert.ok(depth);
-  assert.equal(depth.instanceMatrix, view.instanceMatrix, '공용 행렬은 한 벌이다');
-  assert.equal(depth.count, 4, '화면에서 뺀 조각도 그림자를 드리운다');
+  // 해의 눈은 아래를 내려다본다. 그림자 지도에 드는 줄만 담고, 화면이 앞으로 모아 둔 차례는 그대로 둔다.
+  const sun = (x, z, half) => { const camera = new OrthographicCamera(-half, half, half, -half, 1, 400); camera.position.set(x, 200, z); camera.up.set(0, 0, -1); camera.lookAt(x, 0, z); camera.updateMatrixWorld(); return new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); };
+  const picked = [...view.instanceMatrix.array], sent = view.instanceMatrix.version, rows = () => Array.from({ length: depth.count }, (_, i) => depth.instanceMatrix.array[i * 16 + 14]).sort((a, b) => a - b);
+  assert.ok(seen(depth, sun(0, 0, 190)));
+  assert.deepEqual(rows(), [-5, -3, 170], '화면에서 뺀 조각도 해의 눈에 들면 그림자를 드리운다');
+  assert.ok(seen(depth, sun(1200, -2000, 190)));
+  assert.deepEqual(rows(), [-2000]);
+  assert.equal(seen(depth, sun(600, 0, 190)), false);
+  assert.equal(depth.count, 0);
+  assert.deepEqual([[...view.instanceMatrix.array], view.instanceMatrix.version, view.count], [picked, sent, 2]);
   assert.deepEqual([view.instanceMatrix.array[12], view.instanceMatrix.array[28]].sort(), [1, 2]);
   const original = view.instanceMatrix, version = original.version;
   assert.ok(visible(view, near));
@@ -136,7 +302,7 @@ test('궤도로 민 반쪽은 거리 단계를 바꿔도 되살아나지 않고,
   const full = buildings.reduce((n, house) => n + count(house), 0);
   const original = wall.geometry.attributes.position.array, indices = wall.geometry.index.array;
   const log = [];
-  batches.shadeWith({ rest: m => log.push(m), owe: () => log.push('지우기') });
+  batches.shadeWith({ rest: m => log.push(m), clear: box => { assert.ok(box.length === 6 && box.every(Number.isFinite)); log.push('지우기'); } });
   for (let i = 0; i < data.scraps.length; i++) field.groundParts.erase(data, i);
   site.tank.position.x = b.x - 7;
   site.tank.position.z = b.z - 6;
@@ -190,7 +356,7 @@ test('128채의 벽과 바닥 파편이 같은 재질에 몰려도 칸과 메쉬
   const cone = area(0, 60, 380);
   const piles = recorded.filter(m => m.isInstancedMesh && m.layers.isEnabled(unitLayer) && visible(m, cone));
   assert.equal(piles.reduce((n, mesh) => n + mesh.count, 0), field.groundParts.counts().active);
-  for (const mat of [site.scene.exposedCoreMat, site.scene.rubbleMat, site.scene.rebarMat]) assert.equal(piles.filter(m => mat.isPrototypeOf(m.material)).length, 1);
+  for (const mat of [site.scene.exposedCoreMat, site.scene.rubbleMat, site.scene.rebarMat]) assert.equal(piles.filter(m => m.material.id === mat.id).length, 1);
   field.restoreBuildings();
   batches.sync();
   assert.equal(field.groundParts.wallCounts().active, 0);
@@ -236,8 +402,11 @@ for (const [i, digest] of [
   assert.equal(g.drawRange.count, 198);
   assert.ok(visible(wall, view(80)));
   assert.equal(g.drawRange.count, 264);
-  assert.ok(visible(wall, view(122)));
-  assert.equal(g.drawRange.count, 264);
+  // 이어지는 장에서 자리를 넘으면 그 장에 바로 바뀌고 한 번만 담는다.
+  look(view(122), 1);
+  assert.ok(seen(wall, view(122)));
+  assert.deepEqual([g.drawRange.count, ...g.groups.map(({ stage }) => stage)], [198, 1]);
+  assert.deepEqual(top(), tops);
 });
 
 test('맞은 집만 무너진다. 조각을 다시 열면 같은 잔해로 돌아오고 밟은 자리만 빈다', async () => {
@@ -284,7 +453,7 @@ test('맞은 집만 무너진다. 조각을 다시 열면 같은 잔해로 돌�
 });
 
 test('창 칸 수가 다른 바닥 파편은 같은 상자와 색인을 읽고, 창 좌표만 달라진다', async () => {
-  const { pieceGeos } = await import('./battle/ruin-paint.js');
+  const { pieceGeos } = await import('./battle/ruin-paint.js'), { layGeo } = await import('./battle/ruin-rubble.js');
   const { facadeGrid } = await import('./mapped/facade-grid.js');
   const box = new BoxGeometry().toNonIndexed();
   for (const [n, geo] of pieceGeos.entries()) {
@@ -298,13 +467,21 @@ test('창 칸 수가 다른 바닥 파편은 같은 상자와 색인을 읽고, 
       assert.equal(geo.attributes.uv.getY(v), Math.fround(box.attributes.uv.getY(i) / facadeGrid.rows));
     }
   }
+  // 바닥에 누운 조각은 폭이 달라도 도형 하나다. 셰이더가 칸 수를 곱하면 폭마다 둔 좌표와 같다.
+  assert.equal(layGeo.index, pieceGeos[0].index);
+  for (const key of ['position', 'normal', 'rim']) assert.equal(layGeo.attributes[key], pieceGeos[0].attributes[key]);
+  for (let v = 0; v < 24; v++) {
+    const x = layGeo.attributes.uv.getX(v);
+    assert.ok(x <= -1); assert.equal(layGeo.attributes.uv.getY(v), pieceGeos[0].attributes.uv.getY(v));
+    pieceGeos.forEach((geo, n) => assert.ok(Math.abs((-1 - x) * (n + 1) - geo.attributes.uv.getX(v)) < 1e-6));
+  }
 });
 
-test('같은 창 재질을 여러 번호가 가리켜도 파편용 재질은 한 벌만 만든다', async () => {
+test('같은 창 재질을 여러 번호가 가리켜도 파편용 재질은 한 벌만 만든다', async t => {
   const { ruinPaint } = await import('./battle/ruin-paint.js');
-  const face = new MeshStandardMaterial();
+  const face = new MeshStandardMaterial(), { copy } = MeshStandardMaterial.prototype;
   let created = 0;
-  face.clone = function () { created++; return MeshStandardMaterial.prototype.clone.call(this); };
+  t.mock.method(MeshStandardMaterial.prototype, 'copy', function (source) { if (source === face) created++; return copy.call(this, source); });
   const paints = ruinPaint(Array(10).fill(face));
   assert.equal(paints.shards.length, 1);
   assert.equal(created, 1);
@@ -420,7 +597,7 @@ test('가득 찬 벽 자리는 먼 건물부터 빌리고, 다가가면 같은 �
   const full = field.groundParts.wallCounts();
   assert.equal(full.active, full.size);
   const far = row.at(-1);
-  const shape = () => far.rubbleMesh.userData.cuts.map(s => [...s.geometry.attributes.position.array.subarray(0, s.geometry.drawRange.count * 3)]);
+  const shape = () => far.rubbleMesh.userData.cuts.map(s => [...s.geometry.attributes.position.array.subarray(s.geometry.drawRange.start * 3, (s.geometry.drawRange.start + s.geometry.drawRange.count) * 3)]);
   const built = shape();
   fall(buildings[0]);
   assert.equal(count(far), 0);

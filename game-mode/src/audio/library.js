@@ -82,35 +82,58 @@ export class SoundLibrary {
       if (name === 'LoFiBGM') continue;
       def.urls.forEach((url, i) => (i === 0 ? first : rest).push([name, url]));
     }
-    this._first = this._decodeJobs(first, 4);
+    this._first = this._decodeJobs(first, touch ? 2 : 4);
     await this._first;
     this.state = 'ready';
     if (!this._preparing) this._deferred = setTimeout(() => this._decodeJobs(rest, 2), 2500);
   }
 
   /** 비행 전에는 첫 소리와 이미 요청한 변주를 모두 푼 뒤에 준비를 마친다. 끝내 못 받은 소리는 빼고 센다. */
-  async prepareEffects(onProgress) {
-    this._preparing = true;
-    clearTimeout(this._deferred);
-    await this.loadManifest();
-    if (!this.owner.ctx || !this.defs.size) throw new Error('효과음 목록을 열 수 없습니다.');
-    const effects = [...this.defs].filter(([name]) => name !== 'LoFiBGM');
-    const total = effects.reduce((sum, [, def]) => sum + def.urls.length, 0);
-    let done = effects.reduce((sum, [name]) => sum + (this.buffers.get(name)?.length ?? 0), 0);
-    if (!total) throw new Error('효과음 목록이 비어 있습니다.');
-    onProgress?.({ done, total });
-    if (done === total) return;
-    this._decoded = () => onProgress?.({ done: ++done, total });
-    try {
-      await this._first;
-      await this.ensureAll();
-      // 소리 몇 개 때문에 지도와 전투를 막지 않는다. 못 받은 파일은 기억하지 않아 다음 준비에서 다시 받는다.
-      const missing = effects.filter(([name, def]) => this.buffers.get(name)?.length !== def.urls.length).map(([name]) => name);
-      if (!missing.length) return;
-      if (!done) throw new Error('효과음을 준비하지 못했습니다. ' + missing.join(', '));
-      console.error('받지 못한 효과음을 빼고 엽니다. ' + missing.join(', '));
-      onProgress?.({ done, total: done });
-    } finally { this._decoded = undefined; }
+  prepareEffects(onProgress) {
+    if (onProgress) {
+      const prior = this._effectsProgress;
+      this._effectsProgress = prior ? progress => { prior(progress); onProgress(progress); } : onProgress;
+    }
+    if (this._prepareEffects) {
+      if (this.defs.size) {
+        const effects = [...this.defs].filter(([name]) => name !== 'LoFiBGM');
+        const total = effects.reduce((sum, [, def]) => sum + def.urls.length, 0);
+        const done = effects.reduce((sum, [name]) => sum + (this.buffers.get(name)?.length ?? 0), 0);
+        if (total) onProgress?.({ done, total });
+      }
+      return this._prepareEffects;
+    }
+    this._prepareEffects = (async () => {
+      this._preparing = true;
+      clearTimeout(this._deferred);
+      await this.loadManifest();
+      if (!this.owner.ctx || !this.defs.size) throw new Error('효과음 목록을 열 수 없습니다.');
+      const effects = [...this.defs].filter(([name]) => name !== 'LoFiBGM');
+      const total = effects.reduce((sum, [, def]) => sum + def.urls.length, 0);
+      let done = effects.reduce((sum, [name]) => sum + (this.buffers.get(name)?.length ?? 0), 0);
+      if (!total) throw new Error('효과음 목록이 비어 있습니다.');
+      this._effectsProgress?.({ done, total });
+      if (done === total) return;
+      this._decoded = () => this._effectsProgress?.({ done: ++done, total });
+      try {
+        await this._first;
+        await this.ensureAll();
+        // 소리 몇 개 때문에 지도와 전투를 막지 않는다. 못 받은 파일은 기억하지 않아 다음 준비에서 다시 받는다.
+        const missing = effects.filter(([name, def]) => this.buffers.get(name)?.length !== def.urls.length).map(([name]) => name);
+        if (!missing.length) return;
+        if (!done) throw new Error('효과음을 준비하지 못했습니다. ' + missing.join(', '));
+        console.error('받지 못한 효과음을 빼고 엽니다. ' + missing.join(', '));
+        this._effectsProgress?.({ done, total: done });
+      } finally {
+        this._decoded = undefined;
+        this._offline?.clear();
+        this._offline = undefined;
+      }
+    })().finally(() => {
+      this._prepareEffects = undefined;
+      this._effectsProgress = undefined;
+    });
+    return this._prepareEffects;
   }
 
   async _decodeJobs(jobs, width) {
@@ -134,7 +157,12 @@ export class SoundLibrary {
         await this._done.get(url);
       }
     };
-    await Promise.all(Array.from({ length: width }, worker));
+    this._decoding = (this._decoding ?? 0) + 1;
+    try {
+      await Promise.all(Array.from({ length: width }, worker));
+    } finally {
+      if (--this._decoding === 0) this._offline?.clear();
+    }
   }
 
   /** 파일을 푼다. `rate`가 있으면 그 주파수의 오프라인 컨텍스트가 풀면서 다시 표본화한다. 못 만드는 브라우저는 장치의 주파수로 푼다. */
@@ -158,7 +186,7 @@ export class SoundLibrary {
   ensureAll() {
     const jobs = [];
     for (const [name, def] of this.defs) if (name !== 'LoFiBGM') for (const url of def.urls) jobs.push([name, url]);
-    return this.owner.ctx ? this._decodeJobs(jobs, 3) : Promise.resolve();
+    return this.owner.ctx ? this._decodeJobs(jobs, touch ? 2 : 3) : Promise.resolve();
   }
 
   has(name) { return (this.buffers.get(name)?.length ?? 0) > 0; }

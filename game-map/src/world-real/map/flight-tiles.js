@@ -36,7 +36,7 @@ export function flightTileWarmer({ renderer, world, ground, prepare, signal, gat
       }
       const warm = tile(id, camera);
       if (warm) await warm;
-      else await new Promise(resolve => setTimeout(resolve, 32));
+      else await new Promise(resolve => setTimeout(resolve, 8));
     }
   }
   async function hold(work) {

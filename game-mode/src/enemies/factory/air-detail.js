@@ -1,6 +1,6 @@
-// 정본: [외곽선 자료](../../../README.md#외곽선-자료)
+// 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [외곽선 자료](../../../README.md#외곽선-자료)
 import { Box3, Euler, Matrix4, Ray, Vector3 } from 'three';
-import { ball, box, cable, join, lathe, loft, mix, rod, tube } from './kit.js';
+import { ball, box, cable, flip, join, lathe, loft, mix, pixels, rod, tube, unseen } from './kit.js';
 
 const { PI, sin, cos, hypot, max } = Math;
 const axis = n => n * PI / 180;
@@ -37,20 +37,25 @@ function strut({ end, r }, put) {
 function pod({ radius: r, length: l, rows }, put) {
   const tip = l / 2, end = -tip;
   put(lathe([[end,r*.78],[end+.07,r*.94],[end+.24,r],[tip-.10,r],[tip,r*.91],[tip-.014,r*.83],[tip-.16,r*.83]],30),'podMetal');
-  put(tube(r*.82,r*.82,.08,26),'bore',[0,0,tip-.22]);
-  for (const z of [end+.24, -l*.18, tip-.16]) put(lathe([[z-.025,r],[z-.015,r*1.023],[z+.017,r*1.023],[z+.025,r]],32),'gun');
   const spacing = r * 1.47 / max(...rows);
   const hole = spacing * .37;
-  for (const [j,n] of rows.entries()) for (let i = 0; i < n; i++) {
+  // 관 하나가 3화소가 안 되면 앞을 밝은 면으로 막고 구멍마다 검은 네모를 얹는다. 구멍이 1화소가 안 되면 섞인 색의 면 하나만 남긴다.
+  const far = pixels(hole*2) < 1, flat = !far && pixels(hole*2.44) < 3, half = hole * .79, holes = [];
+  if (far || flat) put(tube(r*.82,r*.82,.02,26),far ? 'duct' : 'podMetal',[0,0,tip-.03]);
+  else put(tube(r*.82,r*.82,.08,26),'bore',[0,0,tip-.22]);
+  for (const z of [end+.24, -l*.18, tip-.16]) put(lathe([[z-.025,r],[z-.015,r*1.023],[z+.017,r*1.023],[z+.025,r]],32),'gun');
+  for (const [j,n] of rows.entries()) for (let i = 0; i < n && !far; i++) {
     const x = (i-(n-1)/2)*spacing, y = (j-(rows.length-1)/2)*spacing*.86;
+    if (flat) { holes.push(loft([0,.004].map(z=>[[x-half,y-half,z],[x+half,y-half,z],[x+half,y+half,z],[x-half,y+half,z]]),{caps:[false,true],sides:false})); continue; }
     put(lathe([[tip-.14,hole*1.22],[tip-.02,hole*1.22],[tip,hole],[tip-.02,hole*.89],[tip-.14,hole*.89]],8),'podMetal',[x,y,0]);
   }
+  if (flat) put(join(holes),'bore',[0,0,tip-.018]);
   for (const s of [-1,1]) put(box(r*.75,.12,l*.43,.026),'steel',[s*r*.36,r*.9,-l*.07]);
 }
 
 function store({ radius: r, length: l, tail = true }, put) {
   put(lathe([[-.50*l,r*.55],[-.49*l,r*.86],[-.45*l,r],[-.32*l,r],[.26*l,r],[.34*l,r*.92],[.43*l,r*.68],[.49*l,r*.34],[.5*l,0]], 18), 'podMetal');
-  for (const z of [-l*.26,l*.21]) put(tube(r*1.012,r*1.012,l*.022,18),'steel',[0,0,z]);
+  for (const z of [-l*.26,l*.21]) put(tube(r*1.012,r*1.012,l*.022,18,'z',{open:pixels(r)<Infinity}),'steel',[0,0,z]);
   if (tail) for (let i=0;i<4;i++) {
     const a=PI*i/2;
     const plan = [[r,-l*.23],[r*2.24,-l*.34],[r*2.17,-l*.45],[r,-l*.45]];
@@ -119,7 +124,8 @@ function curvedIntake({ width: w, height: h, depth: d, chin = false }, put) {
 function roundNozzle({ radius: r, length: l }, put) {
   put(lathe([[-l,r*.77],[-l*.73,r*.85],[0,r],[l*.18,r*.91],[l*.23,r*.68]],32),'nozzle');
   put(lathe([[-l,r*.72],[-l*.55,r*.66],[-l*.16,r*.59],[l*.26,r*.48],[l*.3,0]],28),'duct');
-  for (let i=0;i<15;i++) {
+  // 조각 하나가 3화소가 안 되면 바탕의 원통만 남긴다.
+  for (let i=0;i<15 && pixels(r*PI/7.5)>=3;i++) {
     const a=i*2*PI/15, half=PI/15*.89;
     const ring = (z,k,width) => [-width,0,width].map(t=>point(a+t,r*k,z));
     const lip = loft([
@@ -154,7 +160,6 @@ function flatNozzle({ width: w, height: h, length: l }, put) {
 const absEdge = (x,w) => Math.abs(x)*2/w;
 
 export function airRig(yard, frame, { radius, hub, tail }, angles) {
-  if (yard.tier) return;
   const [r,h] = hub;
   const put = (g,mat,at,rot) => yard.add(g,mat,{frame,at,rot,thin:true});
   put(lathe([[-h*.85,r*.45],[-h*.64,r*1.29],[-h*.4,r*1.25],[-h*.16,r*.88],[0,r*.79],[h*.38,r*.88],[h*.65,r*.56],[h*.73,0]],24,tail?'x':'y'),'steel');
@@ -177,10 +182,20 @@ export function airRig(yard, frame, { radius, hub, tail }, angles) {
 
 // 조립과 정비 때 나뉘는 판의 둘레에서만 이음선과 체결구를 그린다.
 function panel({ size:[w,h], radius: r = .04, bolts = [3,2], vent }, put) {
+  // 판 둘레의 틈이 4분의 1화소가 안 되면 판은 외피와 구별되지 않는다. 남는 단계에서도 겉면만 그린다.
+  if (!vent && pixels(h*.035)<.25) return;
+  const face = pixels(.019)<1 ? {caps:[false,true],sides:false} : {};
   const loop = [[-w/2+r,-h/2], [w/2-r,-h/2],[w/2,-h/2+r],[w/2,h/2-r],
     [w/2-r,h/2],[-w/2+r,h/2],[-w/2,h/2-r],[-w/2,-h/2+r]];
-  put(loft([-.013,.006].map(z=>loop.map(([x,y])=>[x,y,z]))),'panelEdge');
-  if (!vent) put(loft([.005,.013].map(z=>loop.map(([x,y])=>[x*.97,y*.93,z]))),'paint');
+  // 살 사이가 3화소가 안 되는 흡입 격자는 판 위에 살의 겉면만 얹고, 1.5화소가 안 되면 살을 하나로 모은다.
+  if (vent && pixels(h/vent) < 3) {
+    const flat = (loop,z) => loft([-.013,z].map(z=>loop.map(([x,y])=>[x,y,z])),{caps:[false,true],sides:false}), bars = pixels(h/vent) < 1.5 ? 1 : vent;
+    put(flat(loop,.012),'panelEdge');
+    for (let i=0;i<bars;i++) { const y=mix(-h*.39,h*.39,(i+.5)/bars), t=h*.3/bars; put(flat([[-w*.45,y-t],[w*.45,y-t],[w*.45,y+t],[-w*.45,y+t]],.025),'gun'); }
+    return;
+  }
+  put(loft([-.013,.006].map(z=>loop.map(([x,y])=>[x,y,z])),face),'panelEdge');
+  if (!vent) put(loft([.005,.013].map(z=>loop.map(([x,y])=>[x*.97,y*.93,z])),face),'paint');
   for (const [axis,count] of bolts.entries()) for (let i=0;i<count;i++) for (const s of [-1,1]) {
     const t=mix(-.37,.37,(i+.5)/count);
     const at=axis?[s*w*.461,h*t,.017]:[w*t,s*h*.436,.017];
@@ -193,6 +208,8 @@ function panel({ size:[w,h], radius: r = .04, bolts = [3,2], vent }, put) {
   }
 }
 
+/** 그림자를 드리우는 부품과 그 재질. */
+const casts = { wheel: 'rubber', strut: 'steel', pod: 'podMetal', store: 'podMetal', sensor: 'paint' };
 const build = { wheel, strut, pod, store, sensor, intake, roundIntake, curvedIntake, roundNozzle, flatNozzle, panel };
 
 /** 정비판을 지나는 광선으로 가까운 외피를 찾아 판과 체결구를 함께 구부린다. */
@@ -245,7 +262,6 @@ function panelSurface(skin, { at, rot, size }) {
 }
 
 export function airFittings(yard, list, skin) {
-  if (yard.tier) return;
   for (const fitting of list) {
     const { part, at, rot = [0,0,0], on: frame = 'body', two } = fitting;
     // 개별 부품의 UV와 법선은 작업대가 만든다. 한 재질은 제자리에서 한 메쉬로 잇는다.
@@ -253,6 +269,9 @@ export function airFittings(yard, list, skin) {
     if (project === null) continue;
     const materials = new Map();
     build[part](fitting, (geo, mat, p = [0,0,0], rot = [0,0,0]) => {
+      if (unseen(geo)) return;
+      // 두 면을 모두 그리는 재질은 드로우콜을 따로 쓴다. 중간과 먼 모형은 안쪽 면만 뒤집어 다른 부품과 함께 그린다.
+      if (yard.tier && mat === 'ductWall') { flip(geo); geo.attributes.normal.array.forEach((v, i, all) => { all[i] = -v; }); mat = 'ductInside'; }
       if (!materials.has(mat)) materials.set(mat, []);
       materials.get(mat).push(geo.rotateX(rot[0]).rotateY(rot[1]).rotateZ(rot[2]).translate(...p));
     });
@@ -261,7 +280,7 @@ export function airFittings(yard, list, skin) {
       project?.(geo);
       for (const s of two ? [1,-1] : [1]) yard.add(geo,mat,{
         frame, at:[at[0]*s,at[1],at[2]], rot:[axis(rot[0]),s*axis(rot[1]),s*axis(rot[2])],
-        scale:s<0?[-1,1,1]:undefined, thin: fitting.thin ?? !['wheel', 'roundNozzle', 'flatNozzle'].includes(part), loose:fitting.loose,
+        scale:s<0?[-1,1,1]:undefined, thin: fitting.thin ?? !['wheel', 'roundNozzle', 'flatNozzle'].includes(part), cast: casts[part] === mat, loose:fitting.loose,
       });
     }
   }

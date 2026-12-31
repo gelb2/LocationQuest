@@ -1,10 +1,9 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#표적과-건카메라)
 // 부포: 자리에 단 무기마다 제 표적을 고르고 스스로 겨눠 쏜다.
+import { fireClock, firePort } from './fire-port.js';
+import { controls, targeting } from '../tank/state-port.js';
 import * as THREE from '../compat/three.js';
-import { FCS_SPECS } from '../enemies/assets.js';
-import { computeLeadAimPos, fireSingleSecondary, getEnemyAimPos, pickTargetForTurret } from '../enemies/combat.js';
-import { field } from '../field/hook.js';
-import { late } from '../late.js';
+import { fireSingleSecondary } from '../weapons/secondary-port.js';
 import { weaponModules } from '../tank/modules.js';
 import { LEADS } from './added-shots.js';
 import { KASHTAN_MISSILE, LOB, WEAPON_CATALOG } from './catalog.js';
@@ -20,7 +19,7 @@ export function stepSideGuns(dt, claimedCounts) {
     settleRecoil(mod, dt);
     const head = mod.userData.head;
     const line = mod.userData.fcsLine;
-    if (!mod.userData.slot || mod === late.draggedMod) {
+    if (!mod.userData.slot || mod === controls.draggedMod) {
       mod.userData.target = null;
       if (head) head.rotation.y += (0 - head.rotation.y) * Math.min(1, dt * 4.0);
       if (line) line.visible = false;
@@ -28,7 +27,7 @@ export function stepSideGuns(dt, claimedCounts) {
     }
     mod.updateWorldMatrix(true, false);
     origin.set(0, 0.75, 0).applyMatrix4(mod.matrixWorld);
-    mod.userData.target = pickTargetForTurret(mod.userData.id, origin, mod.userData.target, claimedCounts, false, mod.userData);
+    mod.userData.target = firePort.pickTargetForTurret(mod.userData.id, origin, mod.userData.target, claimedCounts, false, mod.userData);
     const tgt = mod.userData.target;
     if (tgt && tgt.alive) {
       count.engaging++;
@@ -60,12 +59,12 @@ function settleRecoil(mod, dt) {
 }
 
 function engage(mod, tgt, dt) {
-  const spec = FCS_SPECS[mod.userData.id], head = mod.userData.head, line = mod.userData.fcsLine;
+  const spec = firePort.FCS_SPECS[mod.userData.id], head = mod.userData.head, line = mod.userData.fcsLine;
   const id = mod.userData.id;
   // 유탄과 화염은 앞을 겨누지 않는다. 잔해로 연 곡사는 비행 시간만큼 앞을 겨눈다.
   const lob = LOB[id];
-  if (lob || LEADS.has(id)) computeLeadAimPos(origin, tgt, WEAPON_CATALOG[id].muzzleSpeed, aimPoint, lob);
-  else getEnemyAimPos(tgt, aimPoint);
+  if (lob || LEADS.has(id)) firePort.computeLeadAimPos(origin, tgt, WEAPON_CATALOG[id].muzzleSpeed, aimPoint, lob);
+  else firePort.getEnemyAimPos(tgt, aimPoint);
   const localTgt = mod.worldToLocal(localTarget.copy(aimPoint));
   const desiredSecYaw = Math.atan2(localTgt.x, localTgt.z);
   let err = desiredSecYaw - head.rotation.y;
@@ -74,20 +73,20 @@ function engage(mod, tgt, dt) {
   const maxStep = THREE.MathUtils.degToRad(spec.slewDeg) * dt;
   head.rotation.y += THREE.MathUtils.clamp(err * Math.min(1, dt * 10), -maxStep, maxStep);
 
-  mod.userData.fireCd = Math.max(0, (mod.userData.fireCd || 0) - dt);
+  const wait = mod.userData.fireCd || 0;
+  mod.userData.fireCd = Math.max(0, wait - dt);
   mod.userData.missileCd = Math.max(0, (mod.userData.missileCd || 0) - dt);
   if (Math.abs(err) < THREE.MathUtils.degToRad(9.5) && mod.userData.fireCd <= 0) {
     const fireMsl = (mod.userData.id === 'kashtan' && mod.userData.missileCd <= 0);
+    // 살보 사이의 0.25초는 프레임 사이에서 끝난다. 늦은 만큼 앞당겨 세어 느린 화면에서도 간격이 밀려 쌓이지 않는다.
+    const overdue = lob?.restS && wait > 0 ? dt - wait : 0;
+    mod.userData.overdueS = overdue;
     fireSingleSecondary(mod, aimPoint, fireMsl);
-    mod.userData.fireCd = spec.cd;
+    mod.userData.fireCd = spec.cd - overdue;
     if (fireMsl) mod.userData.missileCd = (mod.userData.target && mod.userData.target.isJet) ? KASHTAN_MISSILE.jetIntervalS : KASHTAN_MISSILE.intervalS;
   }
-  if (!field.ready && late.showFcsLines && line) {
-    const lp = line.geometry.attributes.position;
-    lp.setXYZ(0, origin.x, origin.y, origin.z);
-    lp.setXYZ(1, aimPoint.x, aimPoint.y, aimPoint.z);
-    lp.needsUpdate = true;
-    line.visible = true;
+  if (!fireClock.ready && targeting.showFcsLines && line) {
+    firePort.stretch(line, origin, aimPoint);
   } else if (line) {
     line.visible = false;
   }
@@ -95,7 +94,7 @@ function engage(mod, tgt, dt) {
 
 /** 표적이 없으면 천천히 앞을 본다. */
 function stow(mod, dt) {
-  const spec = FCS_SPECS[mod.userData.id], head = mod.userData.head, line = mod.userData.fcsLine;
+  const spec = firePort.FCS_SPECS[mod.userData.id], head = mod.userData.head, line = mod.userData.fcsLine;
   let err = 0 - head.rotation.y;
   while (err > Math.PI) err -= Math.PI * 2;
   while (err < -Math.PI) err += Math.PI * 2;

@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 떼어 낼 건물 한 채의 부품을 작업 자리에 모은다. 명소는 자기 모형을, 보통 건물은 지도가 그 건물을 지을 때 쓴 함수가 만든 벽·지붕을 읽는다.
 import { assembleBuildingDetails, rooftopLists } from '../world-real/building-details.js';
 import { assembleBuildings, assembleFoundations } from '../world-real/buildings.js';
@@ -19,7 +19,7 @@ export function buildingParts(mats, trims, roofs) {
     if (!own) quiet(() => {
       assembleBuildings(made, raised, mats);
       drain(pilotisSteps(made, raised, mats.roofTile, { ground: tile.terrainAt }));
-      assembleFoundations(made, raised, tile.terrainAt, mats.bridge);
+      assembleFoundations(made, raised, tile.terrainAt, mats.foundation);
       assembleBuildingDetails(made, { structures: { buildings: raised } }, new Set(), () => false);
     });
     const rooftop = !own && roofs && rooftopLists(raised[0]);

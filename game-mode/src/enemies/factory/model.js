@@ -3,6 +3,7 @@ import { BufferAttribute, BufferGeometry } from 'three';
 import { marksOf } from './marks.js';
 import { raise } from './skeletons.js';
 import { coordinates, layout, paintSkin } from './skin.js';
+import { slimYard } from './slim.js';
 
 export function paintModel(spec, [size, detail], make) {
   const yard = raise(spec.kind, spec, 0), sheet = layout(yard.parts, size);
@@ -79,9 +80,11 @@ function merged(parts, sheet, tread) {
   return indexModel(position, normal, uv);
 }
 
-export function modelParts(spec, tier, sheet, yard = raise(spec.kind, spec, tier)) {
-  const bins = new Map();
+/** `slim` 은 이 기종의 이 단계에 구운 목록(slim.json)이다. 없으면 지은 부품을 그대로 묶는다. */
+export function modelParts(spec, tier, sheet, made = raise(spec.kind, spec, tier), slim) {
+  const bins = new Map(), yard = slimYard(made, sheet, slim);
   for (const part of yard.parts) {
+    if (part.ink) continue;
     const w = part.wheel, tag = w ? w.y.toFixed(3) + ',' + w.z.toFixed(3) + ',' + Math.sign(part.geo.attributes.position.getX(0)) : '';
     const key = [part.frame, part.mat, part.cast, tag].join('|');
     if (!bins.has(key)) bins.set(key, { tag, parts: [] });

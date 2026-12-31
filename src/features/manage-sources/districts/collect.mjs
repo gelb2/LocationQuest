@@ -15,6 +15,9 @@ const hostOf = address => new URL(address).host.replace(/^www\./u, '');
 /** 이 글만의 주소가 있고 같은 누리집에 있을 때만 상세를 읽는다. 앞의 www는 있어도 없어도 같은 곳이다. */
 const own = (source, address) => !(source.address && !source.address.includes('{id}')) && hostOf(address) === hostOf(source.list);
 
+/** SQLite가 다른 프로세스의 쓰기를 기다리다 그만둔 것(SQLITE_BUSY). */
+const busy = 5;
+
 /**
  * 실행 하나를 끝까지 돈다. `feeds`는 한 번에 통째로 받는 표({ id, name, list, read(page), save(rows), empty, count(rows) })다. 철마다 비는 표는 `empty`, 행의 배열이 아닌 표는 `count`가 건수를 센다.
  * 돌고 있는 실행이 있으면 `busy`, 오늘 것이 이미 온전하면 `done`을 준다.
@@ -26,14 +29,15 @@ export async function collect(store, { key, day, trigger, sources, feeds = [], v
   const { run, owner } = opened, byId = new Map([...sources, ...feeds].map(source => [source.id, source])), readers = new Map(), silent = new Map(), asked = {};
   if (!opened.resumed) store.atomic(() => { for (const source of sources) for (const [index, url] of (source.more ?? []).entries()) store.enqueue(run.id, { source: source.id, site: siteOf(url), url, kind: 'list', payload: { number: index + 2 } }); });
   let lost = false;
-  const beat = setInterval(() => { lost ||= !store.beat(run.id, owner); }, 15_000);
+  // 화면을 만드는 일이 자료 파일을 오래 잡고 있으면 이번 박동은 거르고 15초 뒤에 다시 적는다. 잠긴 것과 주인이 바뀐 것은 다르다.
+  const beat = setInterval(() => { try { lost ||= !store.beat(run.id, owner); } catch (error) { if (error.errcode !== busy) throw error; tell('자료 파일이 잠겨 박동을 한 번 거름'); } }, 15_000);
   const visitorOf = site => readers.get(site) ?? readers.set(site, visit(site)).get(site);
 
   /** 원천의 작업이 모두 끝났으면 밀려난 글을 확인하고 닫는다. */
   function advance(id) {
     const source = byId.get(id);
     if (!source || store.pending(run.id, id)) return;
-    const broken = store.get(`SELECT 1 AS yes FROM tasks WHERE run_id = ? AND source_id = ? AND kind <> 'detail' AND status = 'needs_operator'`, run.id, id);
+    const broken = store.get(`SELECT last_error_code, last_error FROM tasks WHERE run_id = ? AND source_id = ? AND kind <> 'detail' AND status = 'needs_operator' LIMIT 1`, run.id, id);
     if (source.read) { store.settle(run.id, id, { listed: store.note('feed:' + id)?.count ?? 0 }); return; }
     const count = store.countSeen(run.id, id), failed = broken ? undefined : anomaly({ before: store.baseline(run.id, id, source.since), count, empty: source.empty });
     if (!broken && !failed && !source.naming && !visitorOf(siteOf(source.list)).single) {
@@ -41,7 +45,8 @@ export async function collect(store, { key, day, trigger, sources, feeds = [], v
       if (store.atomic(() => pushed.reduce((sum, item) => sum + store.enqueue(run.id, { source: id, site: siteOf(source.list), url: item.url, kind: 'detail', key: String(item.id), payload: { pushed: true } }), 0))) return;
     }
     const status = store.settle(run.id, id, { failed: failed ?? undefined, marks: source.naming ? [] : marksOf(source, store.itemsOf(id)) });
-    tell(`${id.padEnd(20)} ${status} 글 ${count}${failed ? ' · ' + failed : ''}`);
+    const why = failed ?? (broken ? [broken.last_error_code, broken.last_error].filter(Boolean).join(': ') : '');
+    tell(`${id.padEnd(20)} ${status} 글 ${count}${why ? ' · ' + why : ''}`);
   }
 
   function keepList(task, source, answer) {

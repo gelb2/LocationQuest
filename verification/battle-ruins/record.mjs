@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // RUINS_BEFORE=1 node --test --test-concurrency=2 verification/battle-ruins/record.mjs
 // 이어서 RUINS_BEFORE 없이 한 번 더 실행한다. 지형과 적을 제외하고 실제 건물의 벽과 바닥 파편을 한 채씩 비교한다.
 import assert from 'node:assert/strict';
@@ -120,7 +120,7 @@ function sample(b) {
       for (const i of g.index.array.subarray(0, g.drawRange.count)) part(g, i);
     }
   } else for (const { geometry } of data.cuts) {
-    for (let i = 0; i < geometry.drawRange.count; i++) part(geometry, i);
+    for (let i = 0; i < geometry.drawRange.count; i++) part(geometry, geometry.drawRange.start + i);
   }
   const floor = digest().update(JSON.stringify(data.points));
   for (const slot of data.scraps) floor.update(slot.matrix).update(slot.set.material.name);

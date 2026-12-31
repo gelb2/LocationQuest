@@ -1,5 +1,6 @@
 """Run the team's release script in a disposable repository, with gh, vercel, wrangler and curl replaced by stand-ins that only record.
-정본: [조정자 안내](../.agents/team/COORDINATOR.md)"""
+안내: [조정자 안내](../.agents/team/COORDINATOR.md)"""
+import json
 import os
 from pathlib import Path
 import shutil
@@ -45,6 +46,12 @@ if (process.env.LQ_FAKE_MIGRATE !== 'success') { console.error('운영 DB 판본
 console.log('연결: LQ_NEON_DATABASE_URL_UNPOOLED'); console.log('002_more 시험 실행: UPDATE 2행. 행 수: account_roles 3→0. 되돌렸습니다.');
 console.log('002_more 적용'); console.log('실행 권한 적용'); console.log('최고관리자 admin이 있습니다');
 """
+# The build cleanup (scripts/clean-builds), standing in: --left ends with 3 when LQ_FAKE_OLD_BUILD names a build, --apply ends as LQ_FAKE_CLEAN says.
+CLEAN = """import { appendFileSync } from 'node:fs';
+if (process.argv.includes('--left')) { if (process.env.LQ_FAKE_OLD_BUILD) { console.log(process.env.LQ_FAKE_OLD_BUILD); process.exit(3); } process.exit(0); }
+appendFileSync(process.env.LQ_FAKE_LOG, `clean ${process.argv.slice(2).join(' ')}\\n`);
+if (process.env.LQ_FAKE_CLEAN === 'fail') { console.error('빌드 정리 실패: 시험'); process.exit(1); }
+"""
 OWNER = "postgresql://owner:not-for-the-log@ep-fixture.example.invalid/neondb"
 
 
@@ -88,8 +95,12 @@ def check_team_release():
         for path in (".gitignore", ".vercelignore", ".agents/team/release.sh", ".agents/team/common.sh", ".agents/team/unhold.sh", ".agents/team/ship.sh", ".agents/team/tools/retention.py", ".agents/team/tools/leftovers.sh", "db/migrations/001_start.sql"):
             write(path, (ROOT / path).read_text() if path.startswith(".") else "SELECT 1;")
         write("scripts/apply-migrations.mjs", APPLY)
+        write("scripts/clean-builds.mjs", CLEAN)
         write("wrangler.jsonc", (ROOT / "wrangler.jsonc").read_text())
-        write("package.json", '{"scripts": {"build:cloudflare": "test -z \\"$LQ_FAKE_BUILD_FAILS\\" && echo 정적 파일 3개"}}')
+        write("package.json", json.dumps({"scripts": {
+            "build:cloudflare": 'test -z "$LQ_FAKE_BUILD_FAILS" && echo 정적 파일 3개',
+            "check:draw-budget": 'test -z "$LQ_FAKE_OVER_BUDGET"',
+        }}))
         write("node_modules/.bin/wrangler", WRANGLER)
         (checkout / "node_modules/.bin/wrangler").chmod(0o755)
         git("add", "-A")
@@ -166,6 +177,8 @@ def check_team_release():
 
         # The worker is built and the sign-in looked at before anything moves; the shell's map bucket token never reaches the deployment.
         develop_adds("src/other.ts")
+        code, out, calls = release(LQ_FAKE_OVER_BUDGET="1")
+        assert code == 1 and "DEPLOY STOPPED before main: the new build draws more" in out and not calls, out
         code, out, calls = release(LQ_FAKE_BUILD_FAILS="1")
         assert code == 1 and "DEPLOY STOPPED before main: the worker's build failed" in out and calls == "", out
         code, out, calls = release(LQ_FAKE_SIGNED_OUT="1")
@@ -242,6 +255,17 @@ def check_team_release():
         assert code == 0 and "작업 중" in out and "미커밋 1개" in out and "main = develop" in out and DEPLOYED in calls, out
         git("worktree", "remove", "--force", str(left))
 
+        # Older builds count as left behind, and go right after production runs the new version. A failed cleanup is shown and the
+        # release stays finished (2026-12-28).
+        code, out, calls = script("unhold.sh", "제목", extra={"LQ_FAKE_OWNER": OWNER, "LQ_FAKE_MIGRATE": "success", "LQ_FAKE_OLD_BUILD": ".local-data/dist/old: 앞선 빌드"})
+        assert code == 1 and "남은 것: .local-data/dist/old: 앞선 빌드" in out and "DEPLOY STOPPED" in out and "clean " not in calls, out
+        develop_adds("db/migrations/README.builds")
+        code, out, calls = release()
+        assert code == 0 and calls.index(DEPLOYED) < calls.index("clean --apply --why=운영 배포 v1.0."), calls
+        develop_adds("db/migrations/README.failed")
+        code, out, calls = release(LQ_FAKE_CLEAN="fail")
+        assert code == 0 and "빌드 정리 실패: 시험" in out and "빌드 정리를 끝내지 못했다" in out and "main = develop" in out, out
+
         # A ship runs only in a worktree of its own role.
         code, out, _ = script("ship.sh", "제목")
         assert code == 1 and "not in the main checkout" in out, out
@@ -264,7 +288,7 @@ console.log('지도 저장소: 실패 0'); console.log('LQ_MAP_EDITION=012345678
         assert code == 1 and "MIGRATION FAILED" in out and "LQ_MAP_EDITION=0123456789ab" in out and DEPLOYED not in calls, out
         code, out, calls = release(LQ_FAKE_OWNER=OWNER, LQ_FAKE_MIGRATE="success")
         assert code == 0 and "wrangler deploy --var LQ_MAP_EDITION:0123456789ab" in calls and "map edition 0123456789ab" in out, out
-    print("팀 배포 스크립트: 마이그레이션 README는 통과, 새 번호 SQL과 실행 권한은 이 맥에서 vercel env run으로 DB에 먼저 적용(소유자 주소 없음은 보류, 실패는 main 전에 멈추고 주소는 출력하지 않음, 시험 실행 행 수와 admin 줄은 출력에 남음), 기준 폴더가 main의 트리가 아니면 배포 전에 멈춤, 잠금 없이 직접 부르면 아무것도 하지 않음, 지도 판본은 배포와 함께만 바뀜(올리기 실패·마이그레이션 실패 때 배포 없음), __pycache__는 무시, 워커 빌드 실패와 로그인 없음은 main 전에 멈춤, 상태 점검이 나쁘면 태그 없이 되돌리는 법을 알림, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.")
+    print("팀 배포 스크립트: 마이그레이션 README는 통과, 새 번호 SQL과 실행 권한은 이 맥에서 vercel env run으로 DB에 먼저 적용(소유자 주소 없음은 보류, 실패는 main 전에 멈추고 주소는 출력하지 않음, 시험 실행 행 수와 admin 줄은 출력에 남음), 기준 폴더가 main의 트리가 아니면 배포 전에 멈춤, 잠금 없이 직접 부르면 아무것도 하지 않음, 지도 판본은 배포와 함께만 바뀜(올리기 실패·마이그레이션 실패 때 배포 없음), __pycache__는 무시, 워커 빌드 실패와 로그인 없음은 main 전에 멈춤, 상태 점검이 나쁘면 태그 없이 되돌리는 법을 알림, 앞선 빌드가 남아 있으면 main 전에 멈추고 배포 뒤에 치우며 정리가 실패해도 배포는 끝난 것으로 남음, 조정자 보류, 끝난 배포의 잠금 정리와 판본 확인, 작업 폴더 확인을 일회용 저장소에서 확인했습니다.")
 
 
 if __name__ == "__main__":

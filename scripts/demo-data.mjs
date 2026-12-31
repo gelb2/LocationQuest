@@ -1,4 +1,4 @@
-// 정본: [시연 기록 넣기와 지우기](../DEMO-SCRIPT.md#시연-기록-넣기와-지우기)
+// 안내: [시연 기록 넣기와 지우기](../DEMO-SCRIPT.md#시연-기록-넣기와-지우기)
 import { createHash, randomBytes, pbkdf2 } from 'node:crypto';
 import { closeSync, openSync } from 'node:fs';
 import tty from 'node:tty';

@@ -102,7 +102,7 @@ test('고가 선로의 교각은 차도에 서지 않는다', () => {
 });
 
 test('고가 선로의 그림은 조각마다 늘어나는 삼각형이 1만 개를 넘지 않는다', () => {
-  const plain = new MeshBasicMaterial(), mats = { bridge: plain, deck: plain, laneWhite: plain, laneYellow: plain, darkMetal: plain };
+  const plain = new MeshBasicMaterial(), mats = { bridge: plain, span: plain, spanMetal: plain, deck: plain, laneWhite: plain, laneYellow: plain, darkMetal: plain };
   const cost = data => {
     const { terrainAt } = tileGrounds(data), group = new Group();
     drain(railSteps(group, drain(railBedSteps(group, data, { ground: terrainAt, detail: null }))));
@@ -114,6 +114,15 @@ test('고가 선로의 그림은 조각마다 늘어나는 삼각형이 1만 개
   // 침목과 난간을 하나하나 세웠을 때 -19_-11은 50,190개, 건대입구(-5_2)는 51,705개였다. 고가 선로가 없을 때는 374개와 18,946개다.
   assert.ok(cost(sceneOf('-19_-11')) < 10374);
   assert.ok(cost(sceneOf('-5_2')) < 30000);
+});
+
+test('땅 위의 선로만 있는 조각도 승강장과 방음벽을 칸으로 나눈다', () => {
+  // 통째로 두던 때는 1,200m 위에서 볼 때도 조각의 승강장 그림자를 모두 드리웠다.
+  const data = sceneOf('-7_-3'), { terrainAt } = tileGrounds(data), group = new Group();
+  drain(railBedSteps(group, data, { ground: terrainAt, detail: null }));
+  const names = group.children.map(({ name }) => name), { spans } = group.children[names.indexOf('Rail works')].geometry.userData;
+  assert.ok(!names.includes('Rail fittings'));
+  assert.ok(spans.count > 1);
 });
 
 test('당산역의 상판은 표고점이 없어도 전차가 지나갈 높이에 있고 당산철교로 이어진다', () => {

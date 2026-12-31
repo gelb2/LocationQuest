@@ -1,5 +1,5 @@
+import { motion, publish } from './state-port.js';
 import * as THREE from '../compat/three.js';
-import { late } from '../late.js';
 import { rollPull } from './rock.js';
 
 // ============================================================
@@ -36,7 +36,7 @@ class TrackedSteeringPolicy {
       const base = throttle > 0 ? throttle * this.maxFwd : throttle * this.maxRev;
       if (Math.abs(steer) > 0.01) {
         // 지도에서 스스로 몰 때는 steer 의 크기만큼만 꺾는다. 키와 원본 화면은 언제나 끝까지 꺾는다.
-        const bend = late.gradedSteer ? Math.min(1, Math.abs(steer)) : 1;
+        const bend = motion.gradedSteer ? Math.min(1, Math.abs(steer)) : 1;
         const innerFactor = bend < 1 ? 1 - 0.92 * bend : 0.08;
         const outerFactor = 1 + 0.12 * bend;
         const turnLeft = steer > 0;
@@ -96,4 +96,4 @@ class TrackedSteeringPolicy {
 }
 
 export const steeringPolicy = new TrackedSteeringPolicy();
-late.steeringPolicy = steeringPolicy;
+publish('steeringPolicy', steeringPolicy);

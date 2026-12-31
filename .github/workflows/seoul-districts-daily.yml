@@ -1,0 +1,136 @@
+# 정본: [자치구 소식 받기](../../SOURCE-PIPELINE-CANON.md#자치구-소식-받기)
+# 매일 03:17 KST(18:17 UTC)에 R2 비공개 상태를 내려받아 자치구 소식을 수집·번역·게시하고 상태를 커밋한다.
+name: 자치구 소식 일일 수집·게시
+on:
+  schedule:
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'R2 업로드와 상태 커밋 없이 시험 실행'
+        type: boolean
+        default: false
+      most:
+        description: '하루 번역 상한(건)'
+        type: string
+        default: '200'
+      only:
+        description: '시험용 자치구 ID 목록(쉼표 구분, 비우면 전체)'
+        type: string
+        default: ''
+permissions: {}
+concurrency:
+  group: seoul-districts-pipeline
+  cancel-in-progress: false
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LQ_SERVER_MODE: '1'
+      LQ_DATA_DIR: /tmp/lq-districts
+      LQ_LOCK_OWNER: gha-daily-${{ github.run_id }}-${{ github.run_attempt }}
+      LQ_R2_ACCOUNT_ID: ${{ secrets.LQ_R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      LQ_R2_STATE_BUCKET: ${{ vars.LQ_R2_STATE_BUCKET || 'locationquest-districts-state' }}
+      LQ_GEMINI_MODEL: ${{ vars.LQ_GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+      LQ_GEMINI_MAX_DAILY_CALLS: ${{ vars.LQ_GEMINI_MAX_DAILY_CALLS || '8' }}
+      LQ_GEMINI_MAX_DAILY_TOKENS: ${{ vars.LQ_GEMINI_MAX_DAILY_TOKENS || '100000' }}
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v5
+
+      - name: Node 22 준비
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: 주소록 매니페스트 해시 확인
+        id: book_hash
+        run: |
+          mkdir -p "$LQ_DATA_DIR"
+          sha=$(node --no-warnings src/features/manage-sources/districts/state-sync.mjs address-book-hash)
+          echo "sha=${sha:-none}" >> "$GITHUB_OUTPUT"
+
+      - name: 주소록 캐시 복원
+        uses: actions/cache@v5
+        with:
+          path: /tmp/lq-districts/address-book.sqlite
+          key: seoul-address-book-${{ steps.book_hash.outputs.sha }}
+
+      - name: R2 분산 잠금 획득
+        id: lock
+        if: ${{ inputs.dry_run != true }}
+        run: node --no-warnings src/features/manage-sources/districts/state-sync.mjs lock "$LQ_DATA_DIR" --owner "$LQ_LOCK_OWNER"
+
+      - name: R2 상태·주소록 내려받기
+        run: |
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs pull "$LQ_DATA_DIR"
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs pull-feeds "$LQ_DATA_DIR"
+
+      - name: 자치구 소식 수집
+        id: collect
+        continue-on-error: true
+        env:
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          INPUT_ONLY: ${{ inputs.only || '' }}
+        run: |
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--no-upload); fi
+          if [ -n "$INPUT_ONLY" ]; then args+=(--manual --only "$INPUT_ONLY"); fi
+          node --no-warnings src/features/manage-sources/districts/daily.mjs collect "$LQ_DATA_DIR" "${args[@]}"
+
+      - name: 수집 상태 커밋 및 피드 업로드
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs commit "$LQ_DATA_DIR"
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs push-feeds "$LQ_DATA_DIR"
+
+      - name: 번역·화면 생성·R2 게시
+        id: publish
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          INPUT_MOST: ${{ inputs.most || '200' }}
+        run: |
+          extra=""
+          if [ "$DRY_RUN" = "true" ]; then extra="--no-upload"; fi
+          node --no-warnings src/features/manage-sources/districts/daily.mjs publish "$LQ_DATA_DIR" --most "$INPUT_MOST" $extra
+
+      - name: 최종 상태 커밋
+        if: ${{ inputs.dry_run != true }}
+        run: node --no-warnings src/features/manage-sources/districts/state-sync.mjs commit "$LQ_DATA_DIR"
+
+      - name: 수집 일부 실패 여부 확인
+        if: ${{ steps.collect.outcome != 'success' }}
+        run: |
+          echo "::error::일부 원천 수집이 실패(partial)했습니다. 52곳 이상 성공분과 게시는 반영되었으며 06:17 복구 작업에서 실패 원천만 재시도합니다."
+          exit 1
+
+      - name: 실패 시 운영 알림 전송
+        if: ${{ failure() }}
+        env:
+          LQ_OPS_ALERT_WEBHOOK_URL: ${{ secrets.LQ_OPS_ALERT_WEBHOOK_URL }}
+          LQ_OPS_ALERT_WEBHOOK_KIND: ${{ vars.LQ_OPS_ALERT_WEBHOOK_KIND || 'generic' }}
+          LQ_OPS_ALERT_WEBHOOK_TOKEN: ${{ secrets.LQ_OPS_ALERT_WEBHOOK_TOKEN }}
+        run: |
+          node --no-warnings src/features/manage-sources/districts/alert.mjs \
+            "LocationQuest 자치구 소식 일일 작업 실패" \
+            "워크플로: ${GITHUB_WORKFLOW} · 실행: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            "error" \
+            "gha-daily-${GITHUB_RUN_ID}"
+
+      - name: R2 분산 잠금 해제
+        if: ${{ always() && steps.lock.outcome == 'success' }}
+        run: node --no-warnings src/features/manage-sources/districts/state-sync.mjs unlock "$LQ_DATA_DIR" --owner "$LQ_LOCK_OWNER"
+
+      - name: 일일 작업 결과 요약
+        if: ${{ always() }}
+        env:
+          COLLECT_OUTCOME: ${{ steps.collect.outcome || 'skipped' }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome || 'skipped' }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          printf '### 자치구 소식 일일 작업\n\n- 수집 · `%s`\n- 게시 · `%s`\n- `dry_run` · `%s`\n' \
+            "$COLLECT_OUTCOME" "$PUBLISH_OUTCOME" "$DRY_RUN" >> "$GITHUB_STEP_SUMMARY"

@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
@@ -13,6 +13,8 @@ const stubs = new Map([
   ['../audio/index.js', 'export const audio = { playCasingDrop() {}, playFlameBurst() {}, playImpactExplosion() {} }'],
   ['../world/terrain.js', 'export const floor = { y: 0, asked: 0 }; export const sampleTerrainHeight = () => { floor.asked++; return floor.y; }'],
   ['../tank/hull.js', 'export const tankRoot = {}'],
+  ['../tank/steering.js', 'export const steeringPolicy = {}'],
+  ['../enemies/wrecks.js', 'export const knockOut = null, retireHull = null'],
   ['../tank/modules.js', 'export const weaponModules = []'],
   ['../weapons/guns.js', 'export const fireSalvo = null, matchesTargetMode = null, turretModes = {}, spawnProjectile = null'],
   ['../enemies/assets.js', assets], ['./assets.js', assets],
@@ -29,33 +31,41 @@ async function load(lab = false) {
   const ctx = { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, beginPath() {}, arc() {}, fill() {} };
   globalThis.document = { createElement: () => ({ getContext: () => ctx }), getElementById: () => ({}) };
   const hook = registerHooks({ resolve(id, context, next) {
-    if (context.parentURL?.includes('/game-mode/src/effects/') || context.parentURL?.includes('/game-mode/src/enemies/')) {
+    if (context.parentURL?.includes('/game-mode/src/effects/') || context.parentURL?.includes('/game-mode/src/enemies/') || /\/field\/(secondary|enemy-impact)\.js$/.test(context.parentURL ?? '')) {
       if (lab && id === '../scene.js') return { shortCircuit: true, url: labScene };
       if (lab && id === '../late.js') return { shortCircuit: true, url: 'data:text/javascript,export const late = {}' };
       if (lab && (id === './spawn.js' || id.startsWith('./') && context.parentURL.includes('/effects/'))) return { shortCircuit: true, url: new URL(id + '?lab', context.parentURL).href };
       if (stubs.has(id)) return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(stubs.get(id)) };
-      if (id === '../scene.js' || id === '../compat/three.js')
-        return { shortCircuit: true, url: new URL('./battle/' + id.split('/').at(-1), import.meta.url).href };
+      if (id === '../scene.js') return next(new URL('./battle/scene.js', import.meta.url).href, context);
+      if (id === '../compat/three.js') return next(new URL('./render/three.js', import.meta.url).href, context);
     }
     return next(id, context);
   } });
   try {
     if (lab) return await Promise.all([import(labScene), import('../../game-mode/src/effects/spawn.js?lab'), import('../../game-mode/src/effects/update.js?lab')]);
-    return await Promise.all([import('./battle/scene.js'), import('../../game-mode/src/effects/spawn.js'), import('../../game-mode/src/effects/update.js')]);
+    return await Promise.all([
+      import('./battle/scene.js'), import('../../game-mode/src/effects/spawn.js'), import('../../game-mode/src/effects/update.js'),
+      import('../../game-mode/src/field/secondary.js'), import('../../game-mode/src/field/enemy-impact.js'),
+    ]);
   } finally {
     hook.deregister();
     delete globalThis.document;
     delete globalThis.location;
   }
 }
-const [{ scene, batches, sprites, camera }, fx, { updateVFX }] = await load();
+const [{ scene, batches, sprites, camera }, fx, { updateVFX }, { fireSingleSecondary }, { enemyImpact }] = await load();
 const { field } = await import('../../game-mode/src/field/hook.js');
-const { fireSingleSecondary } = await import('../../game-mode/src/enemies/combat.js');
+const { bindEnemyRules } = await import('../../game-mode/src/enemies/rule-ports.js');
+test.after(bindEnemyRules({
+  state: { position: e => e.root.position, onDamage: fraction => field.onDamage?.(fraction) },
+  impact: enemyImpact,
+}));
 const stub = id => import('data:text/javascript,' + encodeURIComponent(stubs.get(id)));
 const { enemies } = await stub('./assets.js'), { refBuildings } = await stub('../world/buildings.js');
 const { vfxParticles, shellCasings, brassCasingMat, steelCasingMat, casingGeo, effectPoolCounts } = fx;
 for (const mat of [brassCasingMat, steelCasingMat]) for (const cast of [false, true]) batches.reserve(casingGeo, mat, 256, cast);
 const pos = new T.Vector3(1, 2, -6), vel = new T.Vector3(2, 3, 4);
+const stock = 260 + 360; // 보통 입자와 6연장 로켓의 입자
 const puff = { pos, vel, color: 0x472416, life: 1, size0: 2, size1: 4 };
 const shot = { pos, vel, radius: .04, length: .22 };
 function open(t, apart = false) {
@@ -136,7 +146,7 @@ test('스프라이트 등록과 정렬 공간을 재사용하고 다른 전투�
   // 공용 장면은 탄피를 뺄 때도 먼저 스프라이트인지 묻는다. 실제 반납한 것만 센다.
   const returned = () => detach.mock.calls.filter(call => call.result === true).length;
   const close = open(t);
-  assert.equal(register.mock.callCount(), 260);
+  assert.equal(register.mock.callCount(), stock);
   const { place } = sprites.mesh.geometry.attributes;
   const sizes = () => Array.from({ length: sprites.count }, (_, i) => place.getW(i));
   for (const [size0, z] of [[1, -4], [2, -9], [3, -6], [4, -9], [5, 7]]) {
@@ -151,17 +161,17 @@ test('스프라이트 등록과 정렬 공간을 재사용하고 다른 전투�
   sprites.sync(camera);
   assert.deepEqual(sizes(), [4, 6, 3, 1]);
   assert.equal(place.updateRanges[0], range);
-  assert.equal(register.mock.callCount(), 260);
+  assert.equal(register.mock.callCount(), stock);
   assert.equal(detach.mock.callCount(), 0);
   const finish = open(t);
   fx.spawnSprite({ ...puff, size0: 8 });
   close();
-  assert.equal(returned(), 260);
+  assert.equal(returned(), stock);
   sprites.sync(camera);
   assert.deepEqual(sizes(), [8]);
   assert.equal(range.count, 4);
   finish();
-  assert.equal(returned(), 520);
+  assert.equal(returned(), 2 * stock);
   assert.equal(sprites.count, 0);
 });
 
@@ -333,7 +343,7 @@ test('시험실 개별 외형도 로딩 때 등록한 뒤 발사·회수 중에 
   const close = effects.prepareBattleEffects(null, true);
   t.after(close);
   const add = t.mock.method(lab, 'add'), remove = t.mock.method(lab, 'remove');
-  assert.equal(lab.children.length, 260 + 1024);
+  assert.equal(lab.children.length, stock + 1024);
   assert.ok(lab.children.every(o => !o.visible));
   effects.spawnSprite(puff);
   effects.spawnShellCasing(shot);

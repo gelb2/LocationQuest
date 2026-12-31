@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 거리에 선 것과 다니는 것. 나무·가로등·전신주·신호등·표지판은 탱크에 닿거나 포탄이 옆에서 터지면 지도의 그 모형 그대로 쓰러진다.
 // 세워 둔 차와 달리던 차는 원본의 차량 압사 효과로 납작해지고, 사람은 탱크와 적 차량이 오면 물러난다.
 import { field } from '../../../game-mode/src/field/hook.js';
@@ -16,7 +16,7 @@ import { streetTipping } from './street-tipping.js';
 const noOp = () => {};
 
 export function wireStreets(renderer, world, prepared, lifetime) {
-  const shelf = streetShelf(lifetime), tipping = streetTipping(), cuts = streetCuts(), memory = streetMemory(cuts), way = streetAvoid();
+  const shelf = streetShelf(lifetime, world.boxes), tipping = streetTipping(), cuts = streetCuts(), memory = streetMemory(cuts), way = streetAvoid();
   const trees = felledTrees(lifetime, tipping), fixtures = fallenFixtures(shelf, tipping), cars = crushedCars(shelf, world.mats, prepared);
   const { knock, tread } = streetKnock(world.frame, { cuts, memory, trees, fixtures, cars });
   function reset() {
@@ -33,14 +33,16 @@ export function wireStreets(renderer, world, prepared, lifetime) {
     },
     closeStreets(tile) { shelf.shut(tile.id, world.frame); },
     openStreets(tile) { shelf.open(tile.id); },
-    showTrees: trees.show, shadeTrees: trees.shade,
+    showTrees: trees.show, shadeTrees: trees.shade, showStreets: shelf.show,
     clearStreet: memory.clear, joinStreets: memory.join,
     updateStreets(dt) {
       cars.light();
       way.watch();
       tread();
       tipping.step(dt, trees, fixtures);
+      trees.tick(dt);
       trees.draw();
+      shelf.tick(dt);
     },
     /** 투입할 때 부른다. 사람이 이때부터 전차를 피한다. */
     enterStreets() { hooks.avoid = way.avoid; },
@@ -49,6 +51,7 @@ export function wireStreets(renderer, world, prepared, lifetime) {
       hooks.avoid = undefined;
       tipping.step(60, trees, fixtures, false);
       trees.draw();
+      shelf.hide();
       way.reset();
     },
     restoreStreets() {

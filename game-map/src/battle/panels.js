@@ -1,6 +1,6 @@
-// 정본: [음악 플레이어](../../../game-mode/README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../design/BATTLE-CANON.md#음악-플레이어)
 /** 휴대전화 전투에서는 음악 플레이어와 시계 가운데 하나만 편다. 휴대전화와 태블릿에서 멈추거나 명령을 열면 판을 접는다. */
-export function keepOnePanel(player, body = document.body) {
+export function keepOnePanel(player, body = document.body, signal) {
   // 편 판을 body 에 적는다. 화면은 이 표지만 보고 자리를 비켜, 말풍선과 무전이 바뀔 때 다시 찾지 않는다.
   const list = player.dock.querySelector('.music-list');
   const mark = () => {
@@ -10,8 +10,14 @@ export function keepOnePanel(player, body = document.body) {
     if (open) body.setAttribute('data-panels', open); else body.removeAttribute('data-panels');
   };
   const seen = new MutationObserver(mark);
+  const observe = (callback, options) => {
+    const observer = new MutationObserver(callback);
+    observer.observe(body, options);
+    signal?.addEventListener('abort', () => observer.disconnect(), { once: true });
+  };
   seen.observe(player.dock, { attributes: true, attributeFilter: ['hidden', 'data-video', 'data-covered'] });
   seen.observe(list, { attributes: true, attributeFilter: ['hidden'] });
+  signal?.addEventListener('abort', () => seen.disconnect(), { once: true });
   mark();
   const phoneBattle = () => body.hasAttribute('data-battle') && body.dataset.device === 'phone';
   const foldTime = () => {
@@ -25,27 +31,27 @@ export function keepOnePanel(player, body = document.body) {
     const key = event.target.closest?.('.music-key, #timeline .time-key');
     if (!key) return;
     setTimeout(() => {
-      if (!phoneBattle()) return;
+      if (signal?.aborted || !phoneBattle()) return;
       if (key !== player.key) { if (key.getAttribute('aria-expanded') === 'true') player.fold(); }
       else if (!player.dock.hidden) foldTime();
     });
-  }, { capture: true });
+  }, { capture: true, signal });
   // 화면을 덮는 판이 새로 열리면 영상 칸을 접는다. 영상은 가려진 채로 틀지 않는다.
   let covered = false;
-  new MutationObserver(() => {
+  observe(() => {
     const now = Boolean(document.querySelector('#battle-hud[data-command], #argos-archive:not([hidden]), #battle-navigation[open], #map-sound[open], #battle-debrief[open]'))
       || body.hasAttribute('data-armory');
     if (now && !covered && player.video?.()) player.fold();
     covered = now;
-  }).observe(body, { subtree: true, attributes: true, attributeFilter: ['data-command', 'data-armory', 'open', 'hidden'] });
+  }, { subtree: true, attributes: true, attributeFilter: ['data-command', 'data-armory', 'open', 'hidden'] });
   // 전투에 들어오거나 명령·멈춤 화면이 열릴 때.
   let commanding = false;
-  new MutationObserver(() => {
+  observe(() => {
     const open = Boolean(document.querySelector('#battle-hud[data-command]'));
     if (open && !commanding && body.hasAttribute('data-battle') && body.dataset.device !== 'desktop') { player.fold(); foldTime(); }
     commanding = open;
-  }).observe(body, { subtree: true, attributes: true, attributeFilter: ['data-command'] });
-  new MutationObserver(() => {
+  }, { subtree: true, attributes: true, attributeFilter: ['data-command'] });
+  observe(() => {
     if (phoneBattle() && !player.dock.hidden) foldTime();
-  }).observe(body, { attributes: true, attributeFilter: ['data-battle'] });
+  }, { attributes: true, attributeFilter: ['data-battle'] });
 }

@@ -1,4 +1,6 @@
+import { appBundles } from './tools/app-bundles.mjs';
 // 정본: [구역](../design/RENDERING-STRATEGY-CANON.md#구역)
+import { lighterThree } from './tools/three-frame-cost.mjs';
 import { constants, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { packTileCoordinates } from './tools/pack-tile-coordinates.mjs';
@@ -8,6 +10,7 @@ import { packFlight } from './tools/pack-flight.mjs';
 import { packRest } from './tools/pack-rest.mjs';
 import { packFarPicture, packFinishes, packHanCover, packPhotos } from './tools/pack-pictures.mjs';
 import { gzipSync } from 'node:zlib';
+import { recordCommit } from './tools/build-commit.mjs';
 
 /** Each scene layer also goes out gzip-compressed beside itself, so any server sends the small file. The loader checks the unpacked bytes. */
 // 두 빌드가 겹치면 뒤의 것이 앞 빌드의 폴더를 비운다(--emptyOutDir). 같은 폴더로 나가는 빌드는 앞의 것이 끝날 때까지 기다린다.
@@ -32,7 +35,21 @@ const oneAtATime = () => {
 };
 
 const bootMarkup = () => readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8');
-const bootInTemplate = () => `<template id="boot-template">${bootMarkup()}</template>`;
+const bootInTemplate = (markup = bootMarkup()) => `<template id="boot-template">${markup}</template>`;
+
+function homeMarkup(page, markup) {
+  return page
+    .replace('<meta name="theme-color"', '<link rel="preload" as="image" href="/game-map/entry/seoul-phone.webp" media="(pointer: coarse) and (max-width: 500px), (pointer: coarse) and (max-height: 500px)">\n<link rel="preload" as="image" href="/game-map/entry/seoul-mobile.webp" media="(max-width: 720px) and (orientation: portrait) and (pointer: fine)">\n<link rel="preload" as="image" href="/game-map/entry/seoul.webp" media="(pointer: fine) and (width > 720px), (pointer: fine) and (orientation: landscape), (pointer: coarse) and (width > 500px) and (height > 500px)">\n<meta name="theme-color"')
+    .replace('<html lang="ko">', '<html lang="ko" data-landscape="cw">')
+    .replace('<body data-page="home">', '<body data-page="home" data-boot>')
+    .replace('<!-- boot -->', markup);
+}
+
+function loadingMarkup(html) {
+  if (!html.includes('<!-- loading -->')) return html;
+  const cover = readFileSync(new URL('./src/shared/loading.inc', import.meta.url), 'utf8');
+  return html.replace('<!-- loading -->', cover + '<template id="loading-template">' + cover + '</template>');
+}
 
 const packedLayers = () => {
   let out, files;
@@ -46,17 +63,10 @@ const packedLayers = () => {
     async closeBundle() {
       const index = join(out, 'index.html');
       if (!existsSync(index)) return;
+      recordCommit(out);
       const codeOnly = cheat && process.env.LQ_CODE_ONLY === '1';
       // 원본과 빌드 파일을 함께 두는 동안 복제 가능한 볼륨에서는 같은 디스크 블록을 쓴다.
       if (files && !codeOnly) cpSync(files, out, { recursive: true, mode: constants.COPYFILE_FICLONE });
-      const page = readFileSync(index, 'utf8');
-      writeFileSync(join(out, 'home.html'), page
-        .replace('<meta name="theme-color"', '<link rel="preload" as="image" href="/game-map/entry/seoul-phone.webp" media="(pointer: coarse) and (max-width: 500px), (pointer: coarse) and (max-height: 500px)">\n<link rel="preload" as="image" href="/game-map/entry/seoul-mobile.webp" media="(max-width: 720px) and (orientation: portrait) and (pointer: fine)">\n<link rel="preload" as="image" href="/game-map/entry/seoul.webp" media="(pointer: fine) and (width > 720px), (pointer: fine) and (orientation: landscape), (pointer: coarse) and (width > 500px) and (height > 500px)">\n<meta name="theme-color"')
-        .replace('<html lang="ko">', '<html lang="ko" data-landscape="cw">')
-        .replace('<body>', '<body data-boot>')
-        .replace('<!-- boot -->', bootMarkup()));
-      // 지도 페이지는 터치 기기가 모드를 새로 열 때 같은 로딩 막을 꺼내 쓴다.
-      writeFileSync(index, page.replace('<!-- boot -->', bootInTemplate()));
       // 이미 만든 치트 빌드에 코드만 다시 넣는다(npm run build:cheat -- code). 지도 자료는 앞의 빌드 것을 쓴다.
       if (codeOnly) return;
       const seoul = join(out, 'cities/seoul');
@@ -91,37 +101,17 @@ const packedLayers = () => {
 // The chunk that holds the GPU resource helpers keeps their name whatever else Rollup puts in it; the bundle check looks for it.
 const chunkFileNames = chunk => chunk.moduleIds.some(id => id.endsWith('/src/webgl-resources.js')) ? 'assets/webgl-resources-[hash].js' : 'assets/[name]-[hash].js';
 
-/** 전투(battle=)는 게임 모드의 원본 이식 코드(game-mode/src)를 그대로 가져다 쓴다. 그 코드가 부르는 THREE 와 장면 두 파일만 지도 것(src/battle)으로 잇는다. */
+/** 전투(battle=)는 게임 모드의 원본 이식 코드(game-mode/src)를 그대로 가져다 쓴다. 그 코드가 부르는 THREE 는 src/render, 장면은 src/battle 로 잇는다. */
 const battleModules = () => {
   const game = resolve(import.meta.dirname, '../game-mode/src') + '/', own = resolve(import.meta.dirname, 'src/battle') + '/';
+  const render = resolve(import.meta.dirname, 'src/render') + '/';
   return { name: 'battle-modules', enforce: 'pre', resolveId(source, importer) {
     if (!importer?.startsWith(game)) return null;
-    if (/\/compat\/three\.js$/.test(source)) return own + 'three.js';
+    if (/\/compat\/three\.js$/.test(source)) return render + 'three.js';
     if (/\/scene\.js$/.test(source)) return own + 'scene.js';
     return null;
   } };
 };
-
-/** 로딩에서 모두 받는 스크립트와 스타일: 3D 지도, 2D 지도, 전투, 작전 지도와 작업 스레드. 광고 모듈은 광고를 켠 지도가 여는 동안 받는다. */
-const battlePrefetch = () => ({
-  name: 'battle-prefetch',
-  enforce: 'post',
-  generateBundle(_options, bundle) {
-    const starts = Object.values(bundle).filter(item => /\/(battle\/(index|operation|on-map\/index)|(world|pixel)-real\/map)\.js$/.test(item.facadeModuleId ?? ''));
-    if (!starts.length) return;
-    const files = new Set();
-    function visit(name) {
-      const chunk = bundle[name];
-      if (files.has(name) || chunk?.type !== 'chunk' || /\/src\/ads\/index\.js$/.test(chunk.facadeModuleId ?? '')) return;
-      files.add(name);
-      for (const style of chunk.viteMetadata?.importedCss ?? []) files.add(style);
-      for (const dependency of [...chunk.imports, ...chunk.dynamicImports]) visit(dependency);
-    }
-    for (const start of starts) visit(start.fileName);
-    for (const name of Object.keys(bundle)) if (/-worker-[^/]+\.js$/.test(name)) files.add(name);
-    this.emitFile({ type: 'asset', fileName: 'battle-prefetch.json', source: JSON.stringify([...files]) });
-  },
-});
 
 // 정본: [치트 검증판](../design/BATTLE-CANON.md#치트-검증판)
 /** 치트 빌드는 이 값 하나로 켠다(npm run build:cheat). 켜지 않으면 `__LQ_CHEAT__` 뒤의 코드가 산출물에서 빠진다. */
@@ -141,8 +131,44 @@ const cheatWall = () => ({
 
 const bootTemplate = {
   name: 'boot-template',
-  apply: 'serve',
-  transformIndexHtml: { order: 'pre', handler: html => html.replace('<!-- boot -->', bootInTemplate()) },
+  configureServer(server) {
+    server.middlewares.use((request, _response, next) => {
+      if (/^\/game-map\/home\.html(?:\?|$)/u.test(request.url)) request.url = request.url.replace('/game-map/home.html', '/game-map/index.html?home=1&').replace('&?', '&');
+      else if (/^\/home\.html(?:\?|$)/u.test(request.url)) request.url = request.url.replace('/home.html', '/index.html?home=1&').replace('&?', '&');
+      next();
+    });
+  },
+  transformIndexHtml: { order: 'pre', handler(html, context) {
+    if (context.originalUrl?.includes('home=1')) return homeMarkup(html, bootMarkup());
+    if (!context.bundle) html = html.replace('<!-- boot -->', bootInTemplate());
+    return loadingMarkup(html);
+  } },
 };
 
-export default { define: { __LQ_CHEAT__: String(cheat) }, plugins: [bootTemplate, battleModules(), battlePrefetch(), oneAtATime(), packedLayers(), cheat && cheatWall()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };
+function bootDocument() {
+  let plugins;
+  return {
+    name: 'boot-document',
+    enforce: 'post',
+    configResolved(config) { plugins = config.plugins; },
+    generateBundle(_options, bundle) {
+      const index = bundle['index.html'];
+      const page = String(index.source);
+      // 첫 화면의 글을 달리 쓰는 앱 빌드는 `api.bootMarkup`으로 문구를 바꾼다.
+      const markup = plugins.reduce((text, { api }) => api?.bootMarkup?.(text) ?? text, bootMarkup());
+      this.emitFile({ type: 'asset', fileName: 'home.html', source: homeMarkup(page, markup) });
+      index.source = page.replace('<!-- boot -->', bootInTemplate(markup));
+    },
+  };
+}
+
+// Both editions use the same build flag. A client without this definition cannot start visit collection.
+const define = { __LQ_CHEAT__: String(cheat), 'import.meta.env.LQ_VISITS': String(!cheat) };
+const bundles = appBundles();
+const input = Object.fromEntries(['index', 'explore', 'battle'].map(name => [name, resolve(import.meta.dirname, name + '.html')]));
+export default {
+  define,
+  plugins: [bootTemplate, lighterThree(), battleModules(), bootDocument(), bundles.plugin, oneAtATime(), packedLayers(), cheat && cheatWall()],
+  worker: { plugins: () => [bundles.worker()] },
+  build: { copyPublicDir: false, rollupOptions: { input, output: { chunkFileNames } } },
+};

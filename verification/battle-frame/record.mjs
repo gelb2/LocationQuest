@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#60프레임)
 // 전투 한 걸음(game-mode/src/frame.js)을 난수를 고정해 돌리고 걸음마다 값을 적는다.
 // 다시 적기: node verification/battle-frame/record.mjs
 // 시안 화면과 도시 지도는 여는 주소에 따라 건물과 재고를 다르게 만들어 프로세스를 나눈다.
@@ -86,7 +86,7 @@ async function play(world) {
       if (i % 6) continue;
       const hash = createHash('sha256').update(JSON.stringify([...values()], (_, value) => typeof value === 'number' && !Number.isFinite(value) ? String(value) : value)).digest('hex').slice(0, 12);
       const of = counts => Object.entries(counts).map(([key, count]) => key + count).join(' ');
-      out.push(`${name} ${i} | ${hash} 난수 ${draws} 전차 ${tankRoot.position.x.toFixed(2)} ${tankRoot.position.y.toFixed(2)} ${tankRoot.position.z.toFixed(2)} 포탑 ${turretYaw.rotation.y.toFixed(3)} 적 ${enemies.filter(e => e.alive).length} 탄 ${projectiles.length} 입자 ${vfxParticles.length} 소리 ${of(sounds)} 부름 ${of(called)}`);
+      out.push(`${name} ${i} | ${hash} 난수 ${draws} 전차 ${tankRoot.position.x.toFixed(2)} ${tankRoot.position.y.toFixed(2)} ${tankRoot.position.z.toFixed(2)} 포탑 ${turretYaw.rotation.y.toFixed(3)} 적 ${enemies.filter(e => e.alive).length} 탄 ${projectiles.length} 입자 ${vfxParticles.length} 소리 ${of(sounds)} 부름 ${of(called)}`.trimEnd());
     }
     Math.random = native; delete globalThis.heard;
   }

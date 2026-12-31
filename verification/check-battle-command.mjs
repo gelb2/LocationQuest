@@ -1,8 +1,10 @@
-// 정본: [지도 전투 조작](../game-mode/README.md#지도-전투-조작)
+// 정본: [명령 메뉴](../design/BATTLE-CANON.md#명령-메뉴) · 안내: [지도 전투 조작](../game-mode/README.md#지도-전투-조작)
 // npm run -s build:map 뒤 public/을 열어 둔 주소를 인수로 넣는다.
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { launchBrowser } from './browser.mjs';
+import { leaveBattle } from './leave-battle.mjs';
+import { chooseBattle, daylight, homePage, inspectChosenBattle, openHome, turnClock } from './mode-entry.mjs';
 import { SETTLE_MS } from '../game-map/src/battle/command-input.js';
 import rafale from '../game-mode/src/enemies/units/fra-rafale.json' with { type: 'json' };
 
@@ -23,7 +25,10 @@ async function open(page) {
 export async function checkCommand(page, origin) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(new URL('/game-map/index.html?city=gwangju&view=3d&battle=1&light=day&seed=2&debug', origin).href);
+  await inspectChosenBattle(page);
+  await openHome(page, origin, 'debug&seed=2', { path: homePage });
+  await chooseBattle(page, { city: 'gwangju' });
+  await turnClock(page, daylight);
   await page.waitForFunction(() => window.__battle?.field.clock > .1, {}, { timeout: 90000 });
 
   await open(page);
@@ -118,7 +123,10 @@ export async function checkCommand(page, origin) {
 
   assert.deepEqual(errors, []);
   assert.deepEqual(await page.evaluate(() => window.__battle.field.stats.errors), []);
-  return page.evaluate(() => ({ ...window.battleTestShots }));
+  const shots = await page.evaluate(() => ({ ...window.battleTestShots }));
+  await leaveBattle(page);
+  assert.deepEqual(errors, []);
+  return shots;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -1,5 +1,6 @@
 // 정본: [서울 랜드마크](../../../design/TERRAIN-DATA-CANON.md#도시)
 import * as THREE from 'three';
+import { drawRules } from '../shared/draw-rules.js';
 import { frameOf } from '../mapped/frame.js';
 import { Parts } from './parts.js';
 import { crowd } from './scenery.js';
@@ -207,12 +208,12 @@ export function assembleJamsil(group, plan, material) {
   if (!models[plan.thing]) return;
   const [x, z] = plan.point;
   const matrix = new THREE.Matrix4().makeRotationY(plan.axis ? Math.atan2(...plan.axis) : 0).setPosition(x, plan.floor, z);
-  const spans = ['주경기장', '자이로드롭', '올림픽대교'].includes(plan.thing) ? 3000 : 1400;
-  for (const [range, close] of [[[0, 180], true], [[180, spans], false]]) {
+  const { landmark } = drawRules(), spans = ['주경기장', '자이로드롭', '올림픽대교'].includes(plan.thing) ? landmark.end.m : landmark.end.low;
+  for (const [range, close] of [[[0, landmark.plain.m], true], [[landmark.plain.m, spans], false]]) {
     crowd(group, () => {
       const parts = new Parts();
       models[plan.thing](parts, plan, close);
-      return parts.build();
+      return parts.build({ compact: true });
     }, material, [matrix], { range });
   }
 }

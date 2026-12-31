@@ -2,7 +2,7 @@
 // 전투를 여는 진짜 조립(game-map/src/battle/index.js 의 openBattle)을 node 에서 끝까지 부른다. 문서·그림판·소리·렌더러만 대역이고 전투의 모듈은 모두 진짜다.
 import { registerHooks } from 'node:module';
 import { readdirSync, readFileSync } from 'node:fs';
-import * as THREE from 'three';
+import { strikes } from '../../game-map/src/battle/breach.js';
 
 const src = new URL('../../game-map/src/', import.meta.url), js = text => ({ shortCircuit: true, format: 'module', source: text });
 /** 무엇을 물어도 답하는 대역. 부르면 다시 대역을 준다. */
@@ -18,7 +18,7 @@ registerHooks({
   resolve(id, context, next) {
     const from = context.parentURL ?? '', near = /\/game-(?:mode|map)\//.test(from);
     if (near && /\/scene\.js$/.test(id) && from.includes('/game-mode/src/')) return next(new URL('battle/scene.js', src).href, context);
-    if (/\/compat\/three\.js$/.test(id) && from.includes('/game-mode/src/')) return next(new URL('battle/three.js', src).href, context);
+    if (/\/compat\/three\.js$/.test(id) && from.includes('/game-mode/src/')) return next(new URL('render/three.js', src).href, context);
     if (near && /\.css$/.test(id)) return { shortCircuit: true, url: 'data:text/javascript,' };
     if (near && id.endsWith('?raw')) return { shortCircuit: true, url: new URL(id, from).href };
     return next(id, context);
@@ -36,18 +36,22 @@ registerHooks({
 function Sound() {
   return any({ sampleRate: 48000, currentTime: 0, state: 'running', resume: async () => {}, addEventListener() {}, createBuffer: (channels, length, rate) => ({ length, duration: length / rate, getChannelData: () => new Float32Array(length), copyToChannel() {} }) });
 }
-export function openPage(search) {
-  let some;
-  const ids = {}, make = tag => any({ tagName: tag, width: 64, height: 64, children: [], append(...made) { this.children.push(...made); }, dataset: {}, getContext() { return brush(this); }, addEventListener() {}, removeEventListener() {}, querySelectorAll: selector => some(selector), querySelector: () => make('i'), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
-  some = selector => Array.from({ length: selector === '#battle-main b' ? 3 : 4 }, () => make('i'));
-  const page = any({ body: make('body'), documentElement: make('html'), createElement: make, getElementById: id => ids[id] ??= make('div'), querySelectorAll: some, querySelector: () => make('div'), addEventListener() {}, removeEventListener() {}, hidden: false });
+export function openPage(address) {
+  const location = new URL(address, 'https://quest.test/game-map/index.html');
+  function some(selector, from) {
+    const size = selector === '#battle-main b' || selector === '.pad-arc' ? 3 : 4;
+    const length = from === '.breach-keys' && selector === 'button' ? strikes.length : size;
+    return Array.from({ length }, () => make('i'));
+  }
+  const ids = {}, make = (tag, from) => any({ tagName: tag, width: 64, height: 64, children: [], append(...made) { this.children.push(...made); }, dataset: {}, getContext() { return brush(this); }, addEventListener() {}, removeEventListener() {}, querySelectorAll: selector => some(selector, from), querySelector: selector => make('i', selector), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
+  const page = any({ body: make('body'), documentElement: make('html'), createElement: make, getElementById: id => ids[id] ??= make('div'), querySelectorAll: some, querySelector: selector => make('div', selector), addEventListener() {}, removeEventListener() {}, hidden: false });
   const kept = new Map(), store = { getItem: key => kept.get(key) ?? null, setItem: (key, value) => { kept.set(key, String(value)); }, removeItem: key => { kept.delete(key); } };
   const set = values => { for (const [key, value] of Object.entries(values)) Object.defineProperty(globalThis, key, { value, writable: true, configurable: true }); };
-  set({ location: { search, pathname: '/game-map/index.html', href: 'https://quest.test/game-map/index.html' + search, origin: 'https://quest.test' }, document: page, window: globalThis, history: { state: null, replaceState() {} }, localStorage: store, sessionStorage: store,
+  set({ location, document: page, window: globalThis, history: { state: null, replaceState() {} }, localStorage: store, sessionStorage: store,
     addEventListener() {}, removeEventListener() {}, dispatchEvent: () => true, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, screen: { width: 1280, height: 720 }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     OffscreenCanvas: class { constructor(width, height) { Object.assign(this, { width, height }); } getContext() { return brush(this); } }, Path2D: class { moveTo() {} lineTo() {} closePath() {} arc() {} rect() {} }, CustomEvent: Event,
-    Worker: class { addEventListener() {} removeEventListener() {} postMessage() {} terminate() {} }, AudioContext: Sound, webkitAudioContext: Sound, Image: class { decode() { return Promise.resolve(); } },
+    // 스레드의 파일은 돌리지 않는다. 로딩이 답을 기다리는 자르기 스레드는 열지 못했다고 알린다.
+    Worker: class { constructor(url) { if (String(url).endsWith('/cut-worker.js')) queueMicrotask(() => this.onerror?.({})); } addEventListener() {} removeEventListener() {} postMessage() {} terminate() {} }, AudioContext: Sound, webkitAudioContext: Sound, Image: class { decode() { return Promise.resolve(); } },
     MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} unobserve() {} disconnect() {} }, fetch: async () => { throw new TypeError('끊김'); } });
   return { page, make };
 }
-export { THREE };

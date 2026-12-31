@@ -1,12 +1,11 @@
 // 정본: [지도 조작](../../../../design/GRAPHICS-RENDERING-CANON.md#지도-조작)
 // 이어받은 자리에서 자유모드의 화각과 한계로 옮기고, 골목에서 물러난 카메라를 땅에서 보던 모습에서 위에서 보는 모습으로 바꾼다.
 import { MathUtils } from 'three';
-import { pace } from './explore-zoom.js';
 
 const { clamp, lerp, smootherstep } = MathUtils;
 
 /** `lens()` 는 자유모드의 화각, `rising(share)` 는 위에서 보는 모습의 몫이 바뀔 때마다 부른다. */
-export function handOver({ close, reduced, lens, rising }) {
+export function handOver({ close, reduced, lens, rising, pace }) {
   let from, began, part = 1, climbing = false;
   function put() {
     close.fov = lerp(from.fov, lens(), part);

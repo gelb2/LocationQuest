@@ -1,4 +1,4 @@
-// 정본: [모양 결정](../tools/factory/shape/README.md)
+// 안내: [모양 결정](../tools/factory/shape/README.md)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

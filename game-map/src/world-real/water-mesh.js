@@ -78,7 +78,9 @@ function distanceToSegment(x,z,a,b) {
 /** Direction of the current: the mapped waterways point downstream, and the nearer one counts for more. */
 export function currentAt(flows, fallback = [0, 0]) {
   // 24m 칸으로 나누면 물길 한 토막이 칸 수백 개에 든다. 네 칸씩 묶어 담고 읽을 때 칸을 가린다.
-  // A waterway 250 m away weighs less than a thousandth of one beside the point, so only the nearer ones are read.
+  // A waterway 250 m away weighs less than a thousandth of one beside the point, so only the nearer ones are read, and there they fade to nothing.
+  // Where they have nearly faded the `fallback` takes over by degrees: a sudden turn would show as a line across the water.
+  const faint = 1e-5, last = 1 / (250 ** 3 + 40);
   const near = boxIndex(flows.flatMap(line => line.slice(1).map((b, index) => {
     const a = line[index];
     return [Math.min(a[0], b[0]) - 250, Math.min(a[1], b[1]) - 250, Math.max(a[0], b[0]) + 250, Math.max(a[1], b[1]) + 250].map(value => Math.floor(value / 24)).concat({ a, b });
@@ -90,12 +92,15 @@ export function currentAt(flows, fallback = [0, 0]) {
       if (col < c0 || col > c1 || row < r0 || row > r1) continue;
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (!length) continue;
-      const weight = Math.min(length, 60) / (distanceToSegment(x, z, a, b) ** 3 + 40) / length;
+      const weight = Math.min(length, 60) * Math.max(0, 1 / (distanceToSegment(x, z, a, b) ** 3 + 40) - last) / length;
       east += (b[0] - a[0]) * weight;
       south += (b[1] - a[1]) * weight;
     }
     if (!east && !south) return fallback;
-    const total = Math.hypot(east, south);
+    const short = Math.max(0, faint - Math.hypot(east, south));
+    east += fallback[0] * short;
+    south += fallback[1] * short;
+    const total = Math.hypot(east, south) || 1;
     return [east / total, south / total];
   };
 }
@@ -106,14 +111,15 @@ export const waterGeometry = (...args) => drain(waterGeometrySteps(...args));
  * `level` 이 도시 전체에서 이어지는 강(`joined`)만 조각 가장자리의 높이를 변을 `joined` 토막으로 나눈 점들을 이은 선에 맞춘다.
  * 섞은 수면(`tileFrame.level`)은 변의 가운데에서 꺾이므로 두 토막이다. 양 끝만 이으면 강이 지나지 않는 모서리의 높이가 섞여 강이 땅 위로 뜬다.
  * 개울과 제 물가 높이에 놓인 물은 모서리가 언덕일 때 그 선을 따라 하늘로 끌려 올라가므로 제 높이를 쓰고, 이웃과의 틈은 커튼으로 가린다.
- * `falls` 는 더 낮은 물과 맞닿은 변(`waterFallSteps`)이고, 낮은 수면 밑까지 커튼을 내린다. */
-export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamless = false,fallback,joined = seamless,falls = []) {
+ * `falls` 는 더 낮은 물과 맞닿은 변(`waterFallSteps`)이고, 낮은 수면 밑까지 커튼을 내린다.
+ * `beside` 는 이웃 조각의 가까운 물가와 물길 선이다. 조각 변의 양쪽이 물가까지의 거리와 흐름을 같게 셈한다. */
+export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamless = false,fallback,joined = seamless,falls = [],beside) {
   const sheet = spares.pop() ?? new Sheet(), stack = new Float64Array(160);
   let pending = 0;
   sheet.reset();
-  const flowAt = currentAt(polygons.flatMap(polygon => polygon.flows ?? []), fallback);
+  const flowAt = currentAt([...polygons.flatMap(polygon => polygon.flows ?? []), ...(beside?.flows ?? [])], fallback);
   yield;
-  const edges = boxIndex(shoreline(polygons, bounds).map(({ a, b }) =>
+  const edges = boxIndex([...shoreline(polygons, bounds), ...(beside?.banks ?? []).flatMap(line => line.slice(1).map((b, index) => ({ a: line[index], b })))].map(({ a, b }) =>
     [Math.min(a[0], b[0]) - farthest, Math.min(a[1], b[1]) - farthest, Math.max(a[0], b[0]) + farthest, Math.max(a[1], b[1]) + farthest, a, b]));
   const shoreDistance = (x, z) => {
     let nearest = farthest;

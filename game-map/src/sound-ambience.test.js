@@ -47,7 +47,10 @@ saved.set('lq-sound', 'off');
 // 배경음을 예약하는 타이머를 멈춘다.
 after(() => setExploreSound(false));
 const { mix, exploreSound, setExploreSound } = await import('../../game-mode/src/audio/mix.js');
-await import('./sound/ambience.js');
+const { mountAmbience } = await import('./sound/ambience.js');
+const { prepareAmbience } = await import('./sound/ambience-synth.js');
+prepareAmbience();
+mountAmbience();
 
 test('다른 화면에서 끈 소리를 지도의 소리 창에서 켜면 배경음이 바로 난다', async () => {
   change(scene, 'data-mode', '3d'); change(scene, 'data-region', 'songjeong');
@@ -67,6 +70,7 @@ test('바람의 표본은 누르기 전에 만들어 두어 첫 소리가 다시
   const source = readFileSync(new URL('./sound/ambience.js', import.meta.url), 'utf8');
   assert.match(source, /^import .* from '\.\/ambience-synth\.js';$/m, '누를 때 받지 않는다');
   assert.ok(!/import\(/.test(source));
+  assert.match(readFileSync(new URL('./explore/page.js', import.meta.url), 'utf8'), /const preload = .*prepareMapAmbience\(\)/);
 });
 
 test('구역을 옮기면 시간대가 그대로여도 배경음이 그 구역의 것으로 바뀐다', () => {
@@ -77,7 +81,7 @@ test('구역을 옮기면 시간대가 그대로여도 배경음이 그 구역�
   assert.deepEqual(heard, ['gyeongan', 'namhansanseong']);
 });
 
-test('탐색에서 첫 화면으로 돌아오면 배경음이 멈추고 다시 내려가면 이어진다', async t => {
+test('탐색 로딩 막이 덮이면 배경음이 멈추고 걷히면 이어진다', async t => {
   let stopped = 0;
   const told = () => { for (const each of watchers) if (each.target === body) each.run(); };
   const create = window.AudioContext.prototype.createBufferSource;

@@ -10,10 +10,17 @@ The external document copies retain their original text and hashes. This index c
 
 `references/` contains copies for comparison. It contains neither runnable game projects nor the LocationQuest implementation. The [source manifest](../evidence/source-manifest.json) lists each file’s original repository, commit, path, and SHA-256. The existing games, original research materials, and saved data remain unchanged. IPA files, game asset bundles, installation packages, and private Candidate source documents were excluded from the copies. The research materials were neither released publicly nor posted externally.
 
+## LocationQuest performance investigations
+
+- [Reuse paths in troubleshooting](TROUBLESHOOTING.en.md#reuse-paths) · [Geometry allocations and byte comparisons](TROUBLESHOOTING.en.md#array-allocations-and-byte-comparisons-in-geometry)
+- [Frame handover](../records/FRAME-HANDOVER-20261228.md) · [Follow-up GPU measurements in the engine diagnosis](../records/ENGINE-DIAGNOSIS-20261227.md#2026-12-29-정정)
+
 ## Gemini
 
 - [ht_03_3_3d.html](../references/Gemini/ht_03_3_3d.html): the original HT-03 triple-gun super-heavy tank draft the user made with Gemini. Kept as received on 2026-12-19 and not edited. SHA-256 `5aeeea03bd982aa6745ed0eb641ab33b71fed1497def96edfc2f8d5b419c1d65`
 - [ht_01_molot_3d.html](../references/Gemini/ht_01_molot_3d.html): the original combined draft of the HT-01 escort tank and the Molot drop container the user made with Gemini (`ht_03_ht_01_3d.html`). Kept as received on 2026-12-24 and not edited. SHA-256 `bbde761e3facc9c655ba292ceb58b408b147afc0aeba2a7abc34aef0341dc769`
+
+- [argos_ci_3_6.html](../references/Gemini/argos_ci_3_6.html) · The original ARGOS ad designs the user brought from Gemini. The HTML is preserved as received on 2026-12-29. SHA-256 `6d7f0c48bc0eef9f54249380c366bb41d5ecb7d09f3d1f704d20e0f468f803a2`
 
 ## Hub
 

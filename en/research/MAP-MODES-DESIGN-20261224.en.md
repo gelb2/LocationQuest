@@ -14,7 +14,7 @@ Line numbers and counts are from commit `c24efd3aa`. The [structure check](../..
 | --- | --- | --- |
 | [`world-real/map.js`](../../game-map/src/world-real/map.js) | 1,149 | Drawing the map, the flight over Seoul, preparing and entering battle, the armory, returning to exploration |
 | [`world-real/tile-world.js`](../../game-map/src/world-real/tile-world.js) | 2,144 | Building and loading tiles, leaving out collapsed buildings, fetching the road ahead in battle |
-| [`mapped/explorer.js`](../../game-map/src/mapped/explorer.js) | 978 | Switching modes, the region list, places, walking routes, the operation screen, resuming a battle |
+| [`mapped/explorer.js`](https://github.com/gelb2/LocationQuest/blob/40cd8990d/game-map/src/mapped/explorer.js) | 978 | Switching modes, the region list, places, walking routes, the operation screen, resuming a battle |
 | [`boot.js`](../../game-map/src/boot.js) | 158 | The first screen. It has buttons for both modes but does no work for either |
 
 Imports from shared code into a mode fell from 10 to 7. Splitting out `battle/on-map/` removed the last six in `map.js` and the last one in `tile-world.js`. There are none between exploration and game mode. The exploration files still lie in `mapped/` and count as shared, so the number must remain 0 after they move to `explore/`.

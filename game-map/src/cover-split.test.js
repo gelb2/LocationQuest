@@ -41,10 +41,12 @@ test('쌍둥이 재질은 버리는 명령만 빠지고 뒤에 붙은 처리와 
   assert.notEqual(solid.uuid, material.uuid);
   material.color = new Color(0x123456);
   material.emissiveIntensity = .3;
-  assert.equal(solid.color.getHex(), 0x123456);
-  assert.equal(solid.emissiveIntensity, .3);
   const { version } = solid;
   material.needsUpdate = true;
+  // 원본의 값은 다음에 그리기 직전에 읽는다.
+  assert.equal(solidOf(material), solid);
+  assert.equal(solid.color.getHex(), 0x123456);
+  assert.equal(solid.emissiveIntensity, .3);
   assert.equal(solid.version, version + 1);
   assert.equal(count(compiled(material).fragmentShader), count(cut), '쌍둥이를 엮은 뒤에도 원본의 처리는 남는다');
 });
@@ -71,8 +73,10 @@ test('그리는 동안만 떨어진 건물이 쌍둥이 재질을 들고, 옅어
   for (const mesh of [near, away]) split.add(mesh, mesh === near ? tile : far);
   const house = { id: 'near', tile, state: 'intact', x: 5, z: 0, w: 2, d: 2, baseY: 0, h: 6, holes: [], ring: [[4, -1], [6, -1], [6, 1], [4, 1], [4, -1]] };
   cover.frame(camera, tank, 1, tank, () => [house]);
+  own[1].emissiveIntensity = .7;
   scene.onBeforeRender(null, scene, camera);
   assert.ok(near.material === own[0]);
+  assert.equal(away.material.emissiveIntensity, .7, '그리기 직전에 원본의 값을 읽는다');
   assert.ok(away.material === solidOf(own[1]));
   scene.onAfterRender(null, scene, camera);
   assert.ok(near.material === own[0] && away.material === own[1]);

@@ -1,8 +1,11 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#장시간-플레이-최적화-계획)
 import assert from 'node:assert/strict';
+import { chooseBattle, daylight, homeReady, turnClock } from '../mode-entry.mjs';
+import { skipOpening } from '../skip-opening.mjs';
 
-// 남부순환로 출발점. 공용 지도 -18_8 조각의 봉림교 중심까지 약 84m다.
-export const address = '/game-map/index.html?city=seoul&view=3d&battle=1&debug&seed=2&region=gwanak&at=37.483637,126.925526&light=day';
+export const address = '/game-map/home.html?debug&seed=2';
+/** 작전 지도에서 고를 남부순환로 출발점 [위도, 경도]. 공용 지도 -18_8 조각의 봉림교 중심까지 약 84m다. */
+export const origin = [37.483637, 126.925526];
 
 // Playwright가 이 함수를 문서로 보낸다. 대상은 조각에 실제로 연결된 원본만 보관한다.
 function selectSite() {
@@ -36,7 +39,12 @@ function selectSite() {
   return { ...site, seed: field.seed, clock: field.clock, tick: field.tick, locked: true, x, z };
 }
 
+/** 연 첫 화면에서 출발점을 골라 투입하고, 낮으로 시계를 돌린 뒤 잴 건물과 다리를 고른다. */
 export async function prepareScenario(page) {
+  await homeReady(page, { timeout: 120000 });
+  await page.evaluate(skipOpening);
+  await chooseBattle(page, { origin, wait: { timeout: 120000 } });
+  await turnClock(page, daylight);
   await page.waitForFunction(() => window.__battle?.field.ready && window.__battle.field.clock > 0 &&
     document.querySelector('#overlay')?.hidden, null, { timeout: 120000 });
   // 직접 조종 확정은 설정 변경이므로 전투 측정 전에 끝낸다. Shift 입력은 음향 잠금을 푼다.

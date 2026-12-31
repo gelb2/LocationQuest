@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
+import { leaveBattle } from './leave-battle.mjs';
+import { chooseBattle, daylight, homePage, inspectChosenBattle, openHome, turnClock } from './mode-entry.mjs';
 
 const [origin, output] = process.argv.slice(2);
 assert.ok(origin, '빌드한 public/을 연 주소를 입력하세요.');
@@ -14,7 +16,10 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   const capture = name => output && page.screenshot({ path: join(output, name + '.jpg'), quality: 82 });
   const at = path => new URL(path, origin).href;
-  await page.goto(at('/game-map/index.html?city=gwangju&view=3d&battle=1&light=day&debug&seed=2'));
+  await inspectChosenBattle(page);
+  await openHome(page, origin, 'debug&seed=2', { path: homePage });
+  await chooseBattle(page, { city: 'gwangju' });
+  await turnClock(page, daylight);
   await page.waitForFunction(() => window.__battle?.field.clock > .1, {}, { timeout: 90000 });
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
@@ -78,6 +83,7 @@ try {
   }
   assert.deepEqual(await page.evaluate(() => window.__battle.field.stats.errors), []);
   console.log('건카메라', JSON.stringify(phases));
+  await leaveBattle(page);
 
   await page.goto(at('/game-mode/index.html?debug&lab'));
   await page.waitForFunction(() => window.__lq?.audio && document.getElementById('aim-mode-badge').textContent.includes('고도'));

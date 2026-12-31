@@ -37,7 +37,7 @@ test('the probe gives copies of the battle and never its objects', () => {
   const probe = openProbe(), now = probe.state();
   assert.deepEqual(now, {
     clock: 12, wave: 3, buildings: 5, tank: [1, 2, 3], guns: [{ id: 'kashtan', slot: 'hull_right', fireCd: .2, missileCd: 1.5, aimed: true }], main: [0, .4, 0], pod: 70,
-    breach: { gauge: 41, aiming: 'rodsFromGod', strikes: [{ name: 'escortDeploy', cost: 35, built: false, left: 0 }, { name: 'iffSpoof', cost: 50, built: true, left: 2 }, { name: 'cruiseSalvo', cost: 25, built: true, left: 4 }, { name: 'rodsFromGod', cost: 25, built: true, left: 6 }] },
+    breach: { gauge: 41, aiming: 'rodsFromGod', strikes: [{ name: 'escortDeploy', cost: 35, built: false, left: 0 }, { name: 'iffSpoof', cost: 50, built: true, left: 2 }, { name: 'cruiseSalvo', cost: 25, built: true, left: 4 }, { name: 'rodsFromGod', cost: 25, built: true, left: 6 }, { name: 'precisionStrike', cost: 15, built: true, left: 8 }] },
     escorts: [{ state: 'fight', live: true, hp: 80, maxHp: 100 }],
     enemies: [{ id: 7, kind: 'jet', at: [10, 0, 20], hp: 3, maxHp: 9, prey: true }, { id: 9, kind: 'light', at: [10, 0, 20], hp: 4, maxHp: 4, prey: false }], sounds: { CannonBlast: 2 },
   });

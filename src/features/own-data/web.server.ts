@@ -27,6 +27,24 @@ export async function ownData(accountId: string) {
   return row
 }
 
+export const ownPhotoPageSize = 12
+
+type OwnPhoto = { id: string; place: string; acceptedAt: Date; canPreview: boolean }
+
+/** Lists stored submissions for this participant, including photos that are still being checked. */
+export async function ownPhotos(accountId: string, page: number) {
+  const { rows } = await db().query<OwnPhoto>(
+    `SELECT file.file_id AS id, place.name AS place, submission.accepted_at AS "acceptedAt",
+       file.inspection_state = 'ready' AS "canPreview"
+     FROM program_participations participant JOIN quest_issues issue USING (participation_id)
+     JOIN quest_definitions definition USING (definition_id) JOIN place_versions place USING (place_version_id)
+     JOIN quest_submissions submission USING (issue_id) JOIN evidence_files file USING (submission_id)
+     WHERE participant.account_id = $1 AND file.inspection_state <> 'removed'
+     ORDER BY submission.accepted_at DESC, file.file_id DESC
+     LIMIT $2 OFFSET $3`, [accountId, ownPhotoPageSize, page * ownPhotoPageSize])
+  return rows
+}
+
 export async function answerLocation(accountId: string, agreed: boolean) {
   await db().query('SELECT answer_location($1, $2)', [accountId, agreed])
 }

@@ -42,18 +42,16 @@ test('시험실 지연 연사에서 무기마다 표적을 따로 고정한다',
     ['../tank/hull.js', data('export const tankRoot = null')],
     ['../world/buildings.js', data('export const debris = []')],
     ['../effects/spawn.js', data('export const brassCasingMat = null, flameStreams = [], spawnImpactExplosion = null, spawnShellCasing = () => {}, spawnSprite = () => {}, steelCasingMat = null, takeFlame = null')],
-    ['./assets.js', data('export const CRUSHER_LEVEL = 0, FCS_SPECS = {}, applyScorchedWreckMaterials = null, crushedWrecks = [], detachAndFlingTurret = null, enemies = [], enemyGroup = null, wreckMatHeavy = null, wreckMatLight = null, wreckScrapGeo = null')],
-    ['./meshes.js', data('export const addEnemyInstance = null')],
-    ['./wrecks.js', data('export const knockOut = null, retireHull = null')],
-    ['./jets.js', data('export const clearOrdnance = null, spawnFighterJetSortie = null')],
   ]);
   const hook = registerHooks({ resolve(id, context, next) {
-    if (context.parentURL?.endsWith('/enemies/combat.js') && stubs.has(id))
+    if (context.parentURL?.endsWith('/field/secondary.js') && stubs.has(id))
       return { shortCircuit: true, url: stubs.get(id) };
     return next(id, context);
   } });
   t.after(() => hook.deregister());
-  const { fireSecondaryWeapons } = await import('../../game-mode/src/enemies/combat.js');
+  const { fireSecondaryWeapons } = await import('../../game-mode/src/field/secondary.js');
+  const { bindEnemyRules } = await import('../../game-mode/src/enemies/rule-ports.js');
+  t.after(bindEnemyRules({ state: { position: e => e.root.position } }));
   const { weaponModules } = await import(modules), { shots } = await import(guns);
   for (const x of [10, -10]) {
     const root = new Object3D();
@@ -78,19 +76,27 @@ test('주포·탄피는 각 0.22초 간격, 탄피는 각 주포의 0.21초 뒤�
   const stubs = new Map([
     ['../compat/three.js', three],
     ['../effects/spawn.js', fx],
-    ['../scene.js', data(`import { Scene } from '${three}'; export const scene = new Scene();`)],
+    ['../scene.js', data(`import { Scene } from '${three}'; export const scene = new Scene(), camera = null;`)],
     ['../audio/index.js', data('export const audio = {playCannonBlast() {}, playShellWhoosh() {}, playHatchSound() {}, playMissileLaunch() {}}')],
     ['../tank/hull.js', data(`import { Group } from '${three}';
       export const barrels = [0, 1, 2].map(() => ({grp:new Group(), recoil:0})), muzzleFlashes = [{},{},{}],
         podTubeCells = Array(4).fill({ox:0,oy:0}), rightMissilePod = new Group(), turretYaw = new Group();`)],
   ]);
   const hook = registerHooks({ resolve(id, context, next) {
-    if (context.parentURL?.endsWith('/weapons/guns.js') && stubs.has(id))
+    if (/\/(?:weapons\/guns|field\/player-start)\.js$/.test(context.parentURL) && stubs.has(id))
       return { shortCircuit: true, url: stubs.get(id) };
     return next(id, context);
   } });
   t.after(() => { hook.deregister(); delete globalThis.document; });
   globalThis.document = { getElementById: () => null, body: { hasAttribute: () => false } };
+  await import('../../game-mode/src/field/player-start.js');
+  const { configureFire, firePort } = await import('../../game-mode/src/weapons/fire-port.js');
+  const previousFire = firePort;
+  t.after(() => configureFire(previousFire));
+  configureFire({
+    ...await import(stubs.get('../effects/spawn.js')),
+    ...await import(stubs.get('../audio/index.js')),
+  });
   const { mainLoaded, prepareProjectiles, fireSalvo, fireTurretMissilePod } = await import('../../game-mode/src/weapons/guns.js');
   const { late } = await import('../../game-mode/src/late.js');
   const { casings, projectiles } = await import(fx);

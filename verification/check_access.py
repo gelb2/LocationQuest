@@ -10,7 +10,7 @@ API = Path(__file__).resolve().parent.parent / "src/app/api"
 OPEN = {"GET /health", "GET /places/[placeId]", "GET /rankings", "POST /programs/[id]/join",
         "POST /session/end", "POST /session/start", "GET /session/callback", "POST /admin/session/end",
         "GET /map/buildings/[city]/[...file]",  # published building files for visitors: no login, no database (check_buildings.py)
-        "GET /map/argos-course", "GET /map/tours",  # saved map courses for visitors: no login, no database (check_map_courses.py)
+        "GET /map/argos-course", "GET /map/sights", "GET /map/tours",  # saved map courses for visitors: no login, no database (check_map_courses.py)
         "POST /visits",  # counts only, same origin (check_map_courses.py)
         "GET /map/argos-copy"}  # approved game copy for visitors: no login, no database (check_argos_copy.py)
 # Answers only the caller's own data, which is empty for someone without a session.

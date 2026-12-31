@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../game-mode/README.md#음악-플레이어)
+// 정본: [음악 플레이어](../design/BATTLE-CANON.md#음악-플레이어)
 // 정식 사운드트랙을 새 사용자로 틀어 본다. 소리는 스피커로 내지 않는다.
 // 주소 없이: 실제 플레이어를 작은 화면에 올려, 들리는 소리가 납품한 파일을 푼 것과 같은지 처음과 끝까지 견준다.
 // 주소를 적으면: 그 주소의 첫 화면에서 전투에 들어가 여섯 곡을 목록에서 고르고, 옮기고, 되풀이하고, 다시 골라 재생 시간과 네트워크 기록을 본다.
@@ -15,6 +15,7 @@ import { webkit } from 'playwright-core';
 import { launchBrowser, newSiteContext } from './browser.mjs';
 import { alignSound } from './music-file/align.js';
 import { songEnding, songGap } from './music-file/ending.js';
+import { skipOpening } from './skip-opening.mjs';
 
 const songs = JSON.parse(readFileSync(new URL('../game-mode/src/ui/music-tracks.json', import.meta.url), 'utf8')).filter(track => track.audio);
 const FOLDER = '/game-mode/audio/ost/', original = name => readFileSync(new URL('../game-mode/public/audio/ost/' + name, import.meta.url));
@@ -48,7 +49,7 @@ const listen = () => {
 };
 const player = page => {
   const dock = page.locator('.music-player');
-  return { dock, button: name => dock.locator(`[data-do=${name}]:visible`).first(), titles: () => dock.locator('.music-list > li:not(.music-add):not(.music-account) > button:first-child').allTextContents(),
+  return { dock, button: name => dock.locator(`[data-do=${name}]:visible`).first(), titles: () => dock.locator('.music-list > li:not(.music-add) > button:first-child').allTextContents(),
     title: () => dock.locator('.music-title').textContent(), at: () => page.evaluate(() => window.songElement?.currentTime ?? 0),
     shown: () => dock.locator('.music-times').textContent(),
     async open(on) { const hidden = await dock.locator('.music-list').isHidden(); if (hidden === on) await dock.locator('.music-title').click(); },
@@ -186,6 +187,7 @@ async function inGame(engine) {
   const kept = phone && await webkit.launchPersistentContext(folder, { locale: 'ko-KR', ...phoneSize }), browser = kept || await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio'] });
   const context = kept || await newSiteContext(browser, site, { viewport: { width: 1440, height: 900 } });
   const page = await context.newPage(), music = player(page), log = [], errors = [], began = Date.now(), stamp = () => ((Date.now() - began) / 1000).toFixed(1);
+  await page.addInitScript(skipOpening);
   page.on('request', request => { const { pathname, origin, protocol } = new URL(request.url()); if (protocol !== 'blob:' && origin === new URL(site).origin) log.push({ path: pathname, at: stamp(), request }); });
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(listen);
@@ -194,13 +196,13 @@ async function inGame(engine) {
     const start = Date.now();
     await page.goto(new URL(local ? '/game-map/home.html' : '/', site).href, { waitUntil: 'domcontentloaded' });
     await page.locator('#boot:not([hidden]):not([data-loading]) [data-entry=battle]').first().waitFor({ timeout: 180_000 });
-    const loading = ((Date.now() - start) / 1000).toFixed(1), before = ost().length;
+    const home = ost().length;
     await page.locator('[data-entry=battle]').first().click();
     await page.locator('.argos-operation[open] [data-go]:enabled').waitFor({ timeout: 90_000 });
     await page.locator('.argos-operation[open] [data-go]').click();
     await page.waitForFunction(() => document.body.dataset.battle != null && document.getElementById('boot')?.hidden !== false && !document.querySelector('.argos-operation[open]'), null, { timeout: 120_000 });
     if (await music.dock.isHidden()) await page.locator('.music-key').click();
-    return { loading, before };
+    return { loading: ((Date.now() - start) / 1000).toFixed(1), home, before: ost().length - home };
   };
   /** 5초 동안 흐른 시각. WebKit 은 소리가 나기 전에 시각을 0.36초까지 먼저 올리고 0.3초쯤 세워 둔다. 소리는 처음부터 빈 틈 없이 나온다(2026-12-26 녹음). 그 구간을 지난 뒤부터 잰다. */
   const advance = () => page.evaluate(async () => {
@@ -212,7 +214,8 @@ async function inGame(engine) {
   });
   try {
     // 새 사용자: 첫 로딩에서 곡마다 한 번 통째로 받는다.
-    const { loading, before } = await enter();
+    const { loading, home, before } = await enter();
+    assert.equal(home, 0, engine + ': 홈에서 곡을 받았다');
     assert.equal(before, songs.length, `${engine}: 첫 로딩에서 받은 곡 ${before}`);
     const table = [];
     for (const { path, request, at } of ost()) {

@@ -47,27 +47,44 @@ export function locate(object) {
  * 무리는 담지 않고 그 아래의 메시·점·선·빛을 담는다. 그리는 물체의 자식은 그 물체와 함께 훑으므로 따로 담지 않는다. */
 export function flatWhileDrawing(root) {
   const kept = root.children, flat = [];
-  let count = 0, drawing = false;
+  let count = 0, drawing = false, restore;
+  const afterDraw = close => { restore = close; };
   function take(children) {
     for (let i = 0; i < children.length; i++) {
       const child = children[i];
-      if (!child.visible) continue;
+      // `unseen` 은 그리는 끝이나 화면 밖에 있거나 건물에 가린 유닛이다. 부품까지 통째로 넘긴다(unit-draw.js).
+      if (!child.visible || child.unseen) continue;
+      // `grouped` 는 묶음이 대신 그리는 것이다. 통째로 묶은 잔해는 묶지 않은 것만 따로 적어 둔다(unit-draw.js).
+      if (child.grouped) { if (child.extras) take(child.extras); continue; }
       if (child.isMesh || child.isLight || child.isPoints || child.isLine || child.isSprite) flat[count++] = child;
       else take(child.children);
     }
   }
   Object.defineProperty(root, 'children', { configurable: true, enumerable: true, get: () => drawing ? flat : kept });
   return {
+    /** 위치 행렬을 맞춘 뒤, 목록을 만들기 전에 할 일. 한 장 동안 쓰는 값은 되돌릴 함수를 등록한다. */
+    placed: undefined,
     /** 위치 행렬을 맞춘 뒤 목록을 만든다. 그리는 동안 three.js 가 행렬을 다시 맞추지 않는다. */
     begin() {
       if (drawing) return;
-      root.updateMatrixWorld();
-      count = 0;
-      if (root.visible) take(kept);
-      flat.length = count;
-      drawing = true;
+      try {
+        root.updateMatrixWorld();
+        this.placed?.(afterDraw);
+        count = 0;
+        if (root.visible) take(kept);
+        flat.length = count;
+        drawing = true;
+      } catch (error) {
+        this.end();
+        throw error;
+      }
     },
-    end() { drawing = false; },
+    end() {
+      drawing = false;
+      const close = restore;
+      restore = undefined;
+      close?.();
+    },
     get drawing() { return drawing; },
   };
 }

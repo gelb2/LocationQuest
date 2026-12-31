@@ -1,10 +1,10 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
-// 조각에 합쳐진 것에서 부딪친 부분만 덜어 낸다: 심은 나무와 시설의 인스턴스, 전선, 가드레일의 삼각형.
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
+// 조각에 합쳐진 것에서 부딪친 부분만 덜어 낸다: 심은 나무와 시설의 인스턴스, 전선, 난간과 담장의 삼각형.
 import * as THREE from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { readable } from '../gpu-arrays.js';
 
-const thin = new Set(['Guard fences', 'Street signs', 'Street walls']), noOp = () => {}, cell = 4;
+const thin = new Set(['Viaduct rails', 'Street signs', 'Street walls']), noOp = () => {}, cell = 4;
 
 export function streetCuts() {
   const buffers = new ReusePool(2, () => ({ matrix: new Float32Array(16), color: new Float32Array(3), tint: new THREE.Color(), receive: null }));
@@ -31,7 +31,7 @@ export function streetCuts() {
       }
     });
   }
-  /** 가드레일·중앙분리대·표지판의 삼각형 가운데 궤도에 닿은 것을 땅에 눌러 붙인다. */
+  /** 육교의 난간·담장·표지판의 삼각형 가운데 궤도에 닿은 것을 땅에 눌러 붙인다. */
   const grids = new WeakMap(), seen = new Set();
   function flatten(tile, x, z, reach, hit, y, group = tile.group) {
     seen.clear();
@@ -56,6 +56,7 @@ export function streetCuts() {
           if (!hit(px, pz) || y !== undefined && (high < -1 || high > 8)) { list[left++] = i; continue; }
           for (let k = 0; k < 3; k++) { const a = (i + k) * 3, floor = raised ? y : tile.roadAt(at.array[a], at.array[a + 2]); at.array[a + 1] = floor + .03 + Math.min(.12, Math.max(0, at.array[a + 1] - floor) * .08); }
           at.addUpdateRange(i * 3, 9);
+          at.onBlank?.(i * 3, 9, true);
         }
         if (left !== list.length) { list.length = left; at.needsUpdate = true; }
       }

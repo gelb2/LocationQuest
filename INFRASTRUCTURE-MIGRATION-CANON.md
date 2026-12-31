@@ -2,7 +2,7 @@
 
 [정본](CANONICAL.md#문서-등급) · [PRD LQ-06](PRD.md#첫-시험-범위) · [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md)
 
-**MVP는 로컬에서 먼저 검증한다. 첫 호스팅은 Vercel, 첫 운영 DB는 Neon PostgreSQL로 한다. 규모가 커져 현행 구성의 병목이 반복되면 GCP로 이전한다.** 같은 앱과 PostgreSQL 스키마를 단계별로 쓴다. 발급·사진·보상 규칙은 [퀘스트 발급·사진 인증 정본](QUEST-SYSTEM-CANON.md)을 따른다. 앱과 작업 실행기의 파일 경계는 [Next.js·React 웹 구조 정본](WEB-ARCHITECTURE-CANON.md)에 있다.
+**MVP는 로컬에서 먼저 검증한다. 운영의 웹·사진·지도는 Cloudflare, DB는 Neon PostgreSQL에 둔다(2026-12-20부터). 규모가 커져 현행 구성의 병목이 반복되면 GCP로 이전한다.** 같은 앱과 PostgreSQL 스키마를 단계별로 쓴다. 발급·사진·보상 규칙은 [퀘스트 발급·사진 인증 정본](QUEST-SYSTEM-CANON.md)을 따른다. 앱과 작업 실행기의 파일 경계는 [Next.js·React 웹 구조 정본](WEB-ARCHITECTURE-CANON.md)에 있다.
 
 ## 1. 환경별 구성과 검증 범위
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 로컬 개발·검증 | 맥미니 macOS의 웹/API와 PostgreSQL, 비공개 파일 저장 경로 또는 로컬 객체 저장소, 같은 코드의 작업 실행 명령. [로컬 실행 환경 ADR](ADR-001-MACOS-NATIVE.md) | 퀘스트 후보 생성·분포·중복·소진, 마감·재시도·동시 요청, 테스트 계정·권한, 증빙 업로드·심사, 가상 보상, 수집 오류·재처리, DB 백업·복원 |
 | 로컬 서버의 휴대폰 시험 | Wi-Fi에서 접근 가능한 테스트 장비의 HTTPS 주소로 iOS·Android 접속. 기기가 신뢰하는 테스트 인증서를 쓰고 테스트 DB·계정을 사용 | 브라우저 카메라·위치 권한, 현장 위치 오차, 화면 전환, 파일 형식과 업로드 도중 통신 중단. 실제 코스의 수행 가능성과 체감 다양성은 참가자 시험에서 확인 |
-| 첫 배포 | Vercel 웹·API, Neon PostgreSQL, 비공개 객체 저장소, 운영자 실행 또는 예약 작업 | 실제 외부 접근, HTTPS·인증 리디렉션, Vercel 실행·업로드 제약, Neon 연결 풀·유휴 복귀 지연, 외부 저장소 권한, 작업 지연·재시도와 실제 비용 |
+| 첫 배포 | Cloudflare 워커의 웹·API, Neon PostgreSQL, 비공개 R2 버킷, 운영자 실행 작업 | 실제 외부 접근, HTTPS·인증 리디렉션, 워커 실행·업로드 제약, Neon 연결 풀·유휴 복귀 지연, 외부 저장소 권한, 작업 지연·재시도와 실제 비용 |
 | GCP 이전 목표 | Cloud Run 서비스, Cloud SQL for PostgreSQL, 비공개 Cloud Storage, Cloud Run Jobs와 Cloud Scheduler, Secret Manager | 운영 DB·증빙·권한 이전, 배치와 실시간 요청 병행, 복구 시간과 데이터 대조, 전환·중단·복구 훈련. 처리량을 보고 기존 서비스의 일부를 먼저 옮길 수 있다. |
 
 내 컴퓨터에서 여는 `localhost`는 로컬 브라우저의 카메라 시험에 쓸 수 있다. 휴대폰에서 입력한 `localhost`는 휴대폰 자신을 가리킨다. 휴대폰이 다른 컴퓨터의 사설 IP에 일반 HTTP로 접속하면 보안 컨텍스트가 아니어서 카메라·위치 API를 쓸 수 없다. 모바일 시험은 LAN의 신뢰된 HTTPS 주소를 사용한다. [W3C Secure Contexts](https://www.w3.org/TR/secure-contexts/#is-origin-trustworthy) · [W3C 카메라 API](https://www.w3.org/TR/mediacapture-streams/#dom-mediadevices-getusermedia) · [W3C 위치 API](https://www.w3.org/TR/geolocation/)
@@ -20,6 +20,20 @@
 Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links 준비](ANDROID-DELIVERY-CANON.md)에서 대조한다. 참가자 웹 로그인은 [웹 정본의 운영 후보 인증](WEB-ARCHITECTURE-CANON.md#운영-후보의-참가자-로그인)을 따른다. 코스 화면의 미션 제안과 수락은 AI 자격 증명 없이 운영한다. 보호된 MCP 연동은 [참가자 AI 정본](USER-LLM-CANON.md)에서 검증하고, 비밀 관리는 [LLM 키 관리 정본](LLM-SECRET-CANON.md)을 따른다.
 
 운영 후보의 웹 로그인은 `LOCATIONQUEST_WEB_ORIGIN`, `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY`를 서버에 설정해 켠다. 쿠키 암호화 키는 무작위 32바이트를 base64url로 인코딩한 값이다. 미션 제안의 서명에는 같은 형식의 별도 값을 `LOCATIONQUEST_OFFER_KEY`로 설정한다. 이 값이 없으면 새 미션 제안을 열 수 없다. 로컬 시험 로그인의 비밀은 제안 서명에 쓰지 않는다. 인가 서버의 등록 콜백은 게임 출처의 `/api/session/callback`으로 고정한다. 마이그레이션 012 적용 뒤 운영자가 인가 서버의 발급자·사용자 식별자와 내부 참가자 계정을 연결한다. 기존 연결을 교체할 때는 옛 연결을 삭제해 그 연결로 발급한 세션을 함께 종료한다. 주기적인 DB 호출 없이 다음 로그인 때 해당 계정의 만료 세션을 최대 16건 정리한다.
+
+### 네이티브 앱 후보와 설치
+
+[문서 관계도의 플랫폼 항목](CANONICAL.md#prd-요구별-정본코드검사)에 연결된 [앱 이름 규칙](AGENTS.md#앱-이름)과 [ID 정의](scripts/app-name.mjs)를 따른다. iOS 시험판과 데스크톱 치트·측정판은 `.validation`, 데스크톱 샌드박스판은 `.sandbox`로 구분한다. Android Gradle 모듈은 같은 패키지 ID에서 시험 서명과 배포 서명을 구분한다. [앱 이름 검사](verification/check-app-name.mjs) · [Android 서명과 도메인 대조](ANDROID-DELIVERY-CANON.md#서명과-도메인-대조)
+
+iOS의 Seoul Atlas와 Seoul Breach는 제품별 스킴과 정식·개발 설정을 쓴다. 개발판에는 `.dev` ID와 `Dev` 이름을 붙이고 일반 게임과 진행 저장을 제공한다. SB 치트는 기존 `.validation` ID와 시험 기능을 쓴다. 기존 통합 앱의 `--app` 경로와 Seoul Breach 정식판은 같은 ID를 쓰므로 한 기기에서 서로를 교체한다. [iOS 제품 설정](ios/scripts/editions.mjs)
+
+| 플랫폼 | 설치·저장·복구 | 확인 근거 |
+| --- | --- | --- |
+| iPhone·iPad | [설치와 실행](ios/README.md#차례) · [서명](ios/README.md#서명) · [첫 화면 복구](ios/README.md#되살리기). 정식 앱은 자기 저장 폴더에 기록하고 시험판은 시작할 때 해당 폴더를 비운다. [저장 경로](ios/host/mod.rs) · [포장과 서명](ios/scripts/xcode.mjs) | [빌드·실행 검사](ios/tests/build.test.mjs) · [첫 화면 복구 검사](ios/tests/start.test.mjs) · [실물·시뮬레이터 측정](records/FRAME-HANDOVER-20261228.md). 이 측정 기록에서 스토어용 정식 앱의 서명·설치는 확인되지 않았다. |
+| 맥·윈도 | [Tauri 앱 포장](desktop/tauri/scripts/app.mjs) · [맥 앱 실행](desktop/tauri/scripts/play.mjs) · [윈도 설치 파일 대조](desktop/tauri/scripts/windows-package.mjs). 정식 맥 앱은 새 진행 폴더가 비어 있을 때만 옛 ID의 저장을 복사한다. 복사에 실패해도 앱은 열리므로 새 앱에서 이어하기를 확인한다. [저장 경로 선택](desktop/tauri/src/mod.rs) · [이관과 복구](tauri/src-tauri/src/progress.rs) | [윈도 설치 파일 검사](desktop/tauri/tests/windows-package.test.mjs) · [맥 앱 측정 기록](records/FRAME-HANDOVER-20261228.md#맥). 로컬 맥 서명 검사와 윈도 시험 설치 파일 대조는 스토어·배포 서명과 별개다. |
+| Android | [로컬 후보·App Links](ANDROID-DELIVERY-CANON.md#로컬-후보-빌드) · [Gradle 설정](android/app/build.gradle). 런처는 Chrome Custom Tab으로 게임 주소를 열며, 정식 도메인은 배포 서명으로 별도 대조한다. | [앱 링크 판정 코드](scripts/prepare-android-app-links.mjs) · [시험 APK 실기기 기록](AUDIT-FOLLOWUP.md#실기기-app-links와-사용자-ai-호스트). 운영 도메인과 배포 서명의 조합은 별도 확인 대상이다. |
+
+현행 LQ의 웹·사진·지도는 [Cloudflare](#클라우드플레어-워커), DB와 관리자 권한은 [Neon 연결과 운영 역할](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)을 쓴다. Firebase 프로젝트 연동, FCM 단말 등록·발송, Firebase App Distribution 업로드 경로는 저장소에 구성돼 있지 않다.
 
 ### 검사 DB 정리
 
@@ -48,6 +62,8 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 | 웹 | 2026-12-20부터 Cloudflare 무료 워커 `locationquest` 하나(사용자 Cloudflare 계정). [릴리스 스크립트](.agents/team/release.sh)가 `wrangler deploy`로 올린다. 운영 주소는 `https://locationquest.rainmaker8492.workers.dev`이다. 전의 운영 주소 `locationquest-self.vercel.app`은 같은 경로의 새 주소로 넘기기만 한다([옛 주소 설정](cloudflare/old-address/vercel.json)). MCP는 켜져 있다(`LOCATIONQUEST_MCP=on`). [클라우드플레어 워커](#클라우드플레어-워커) |
 | DB | 2026-12-06부터 Vercel이 관리하는 Neon의 `locationquest-db`(싱가포르 `sin1`, production 환경에만 연결). 사용자 결정("Vercel–Neon 구성으로 간다")에 따라 조정자가 `vercel integration add neon`으로 만들었다. 이전 Neon 무료 조직 `LocationQuest`의 프로젝트는 그대로 두었고 그 시험 데이터는 옮기지 않았다. [Vercel이 관리하는 Neon](#vercel이-관리하는-neon) |
 | 사진 | 비공개 Cloudflare R2 버킷 `locationquest-evidence`(아시아태평양). 2026-12-20 Vercel Blob의 파일 2개를 옮기고 해시를 대조했다 |
+| 자치구 상태 저장소 | 비공개 Cloudflare R2 버킷 `locationquest-districts-state`(아시아태평양, 공개 주소 없음). 서울 자치구 소식 수집의 SQLite 상태(`state/districts.sqlite.gz`, 매니페스트, 분산 잠금 `state/lock.json`, 스냅샷 3벌), 주소록(`state/address-book.sqlite.gz`), 피드(`state/feeds/`), 주간 백업(`backups/`, 4벌)을 보관한다. [상태 동기화](src/features/manage-sources/districts/state-sync.mjs) · [R2 S3 클라이언트](src/features/manage-sources/districts/r2-s3.mjs) |
+| 자치구 서버 작업 | GitHub Actions 워크플로([일일 수집·게시](.github/workflows/seoul-districts-daily.yml), [되살리기](.github/workflows/seoul-districts-recover.yml), [주간 점검·백업](.github/workflows/seoul-districts-maintenance.yml), [공개 감시](.github/workflows/seoul-districts-watch.yml))가 `seoul-districts-pipeline` 직렬화 그룹으로 실행한다. GitHub 저장소 비밀값으로 `LQ_R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `GEMINI_API_KEY`(번역 단계 전용), 선택적 `LQ_OPS_ALERT_WEBHOOK_URL`·`LQ_OPS_ALERT_WEBHOOK_TOKEN`을 둔다. |
 | 지도 저장소 | 2026-12-12부터 Cloudflare R2 버킷 `locationquest-maps`(사용자 Cloudflare 계정, 아시아태평양, Standard). 서울 지도 자료를 앱 배포 밖에 두는 자리다. 워커가 바인딩으로 읽는다. [Cloudflare R2 지도 저장소](#cloudflare-r2-지도-저장소) |
 | 실행 계정 | 워커는 `lq_web_cf`(웹)와 `lq_inspector_cf`(사진 검사)를 쓴다. 2026-12-20 임의 비밀번호로 만들어 워커 비밀값 `DATABASE_URL`·`LOCATIONQUEST_EVIDENCE_DATABASE_URL`에 넣었다. 전의 `lq_web`·`lq_inspector`는 Vercel 배포로 되돌릴 때를 위해 남겨 두었다. DB 소유자 연결은 Vercel production의 `LQ_NEON_*` 변수에 있고, 마이그레이션과 코스 등록은 조정자의 맥에서 `vercel env run -e production`으로 한다. [운영 DB 마이그레이션](#운영-db-마이그레이션) |
 | 자료 수집 계정 | V-World(국토교통부 공간정보). 사용자의 카카오 통합로그인을 쓴다. 2026-12-04에 Safari에서 로그인해 건물 파일을 받았다. 비밀번호·세션·인증키를 저장하지 않으며 오픈API 인증키는 발급하지 않았다. 공공데이터포털 파일은 로그인 없이 받는다. 2026-12-12 서울 원천: 사용자가 Safari에서 브이월드(카카오 통합로그인)와 국토정보플랫폼 map.ngii.go.kr(카카오톡 로그인)에 로그인해 두었고, 조정자가 그 창으로 받는다. 브이월드 서울 GIS건물통합정보(AL_D010_11, 2026-12-09)를 받았다. 국토정보플랫폼의 연속수치지형도는 지도에서 범위를 골라 신청하는 화면이라 받는 중이다. |
@@ -68,13 +84,13 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 - **응답.** 공개 응답은 그대로 `{ database, storage, schema, photos }` 참거짓 네 개와 200·503이다.
 - **다시 쓰기.** DB가 답한 결과(`database: true`, 나머지 값과 관계없이)를 서버 프로세스마다 60초 동안 다시 쓴다. 확인하는 동안 들어온 요청은 그 확인 하나를 함께 기다린다. DB가 답하지 못한 결과는 남기지 않아 다음 요청이 다시 확인한다.
-- **배포 직후.** 새 배포는 새 프로세스에서 돌아 처음 받는 요청이 DB를 직접 확인한다. 릴리스 뒤 조정자의 `curl -s https://locationquest-self.vercel.app/api/health`와 [`live.py`](.agents/team/tools/live.py)는 그 배포의 실제 상태를 본다. 같은 배포에서 1분 안에 다시 부르면 앞 답이 나올 수 있으므로, 배포 없이 DB를 고친 뒤 확인할 때는 1분 지나 부른다.
+- **배포 직후.** 새 배포는 새 프로세스에서 돌아 처음 받는 요청이 DB를 직접 확인한다. 릴리스 뒤 조정자의 `curl -s https://locationquest.rainmaker8492.workers.dev/api/health`와 [`live.py`](.agents/team/tools/live.py)는 그 배포의 실제 상태를 본다. 같은 배포에서 1분 안에 다시 부르면 앞 답이 나올 수 있으므로, 배포 없이 DB를 고친 뒤 확인할 때는 1분 지나 부른다.
 - **남는 비용.** 1분보다 자주 불러도 DB 확인은 프로세스마다 1분에 한 번이다. 1분~5분 간격으로 계속 부르는 감시가 있으면 Neon은 여전히 쉬지 못한다.
 - **시험 설정.** `LOCATIONQUEST_HEALTH_SECONDS`(기본 60)는 상태를 바꾸고 바로 읽는 웹 시험이 0으로 둔다. 운영에는 넣지 않는다.
 
 맥미니의 일회용 PostgreSQL 18과 운영과 같게 설정한 두 번째 서버(로컬 시험 로그인 없음, MCP는 웹 주소)에서 `/api/health` 60번(동시 40번, 이어서 20번)이 모두 200이었고 DB 로그의 상태 확인 문장은 1번이었다. 그 뒤 DB 판본 행을 지워도 같은 프로세스는 200을 주었고, 서버를 다시 시작하자 첫 요청이 503과 `schema: false`를 주었다(확인 2번째).
 
-세션 없이 부를 수 있는 다른 주소 가운데 요청마다 DB에 닿는 것은 아래와 같다. 2026-12-06 같은 서버에서 주소마다 따로 부르고 DB 로그에서 웹 역할의 문장을 셌다.
+2026-12-06 같은 서버에서 세션 없이 각 주소를 호출했다. 요청마다 DB에 닿은 주소와 웹 역할이 실행한 SQL 문장 수를 기록했다.
 
 | 주소 | DB 문장 | 처리 |
 | --- | --- | --- |
@@ -124,7 +140,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 ### 배포에서 자동 실행
 
-[릴리스 스크립트](.agents/team/release.sh)는 develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sql`이 바뀌었으면, main에 병합하기 전에 이 맥에서 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <main의 마지막 번호>`를 실행한다. 성공하면 main에 병합하고 배포한다. 릴리스 출력에는 적용 명령의 줄 가운데 연결 변수, 파일마다의 `시험 실행` 행 수와 `적용`, `실행 권한 적용`, `최고관리자 admin…` 줄이 남는다. DB를 먼저 바꾸고 코드를 나중에 배포하므로 새 파일은 이전 코드와 함께 돌아야 한다. `vercel deploy`는 기준 폴더의 파일을 올리므로, 배포 직전에 기준 폴더의 `HEAD` 트리가 `origin/main` 트리와 같고 바뀐 파일이 없는지 본다. 다르면 `DEPLOY STOPPED: this folder …`로 멈추고 운영 주소는 그대로다. 실패하면 main과 운영 주소를 그대로 두고 `MIGRATION FAILED`와 적용 명령의 마지막 줄을 출력한다. production 변수에 `LQ_NEON_DATABASE_URL_UNPOOLED`가 없으면 `HELD`로 멈춘다. 조정자가 직접 적용한 뒤 `unhold.sh <판본> "<제목>"`으로 배포한다. 판본 없이 `unhold.sh "<제목>"`을 부르면 같은 적용을 한다. [릴리스 시험](verification/check_team_release.py)은 가짜 `vercel`로 보류, 실패, 직접 적용한 판본, 적용 뒤 병합의 순서, 시험 실행 줄과 `admin` 줄이 출력에 남는 것, 기준 폴더가 main의 트리가 아닐 때 배포 전에 멈추는 것과 주소가 출력에 나오지 않는 것을 확인한다.
+[릴리스 스크립트](.agents/team/release.sh)는 develop 저널의 마지막 번호가 main보다 크거나 `db/runtime-grants.sql`이 바뀌었으면, main에 병합하기 전에 이 맥에서 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <main의 마지막 번호>`를 실행한다. 성공하면 main에 병합하고 배포한다. 릴리스 출력에는 적용 명령의 줄 가운데 연결 변수, 파일마다의 `시험 실행` 행 수와 `적용`, `실행 권한 적용`, `최고관리자 admin…` 줄이 남는다. DB를 먼저 바꾸고 코드를 나중에 배포하므로 새 파일은 이전 코드와 함께 돌아야 한다. 워커는 기준 폴더의 파일로 빌드하므로, 배포 직전에 기준 폴더의 `HEAD` 트리가 `origin/main` 트리와 같고 바뀐 파일이 없는지 본다. 다르면 `DEPLOY STOPPED: this folder …`로 멈추고 운영 주소는 그대로다. 실패하면 main과 운영 주소를 그대로 두고 `MIGRATION FAILED`와 적용 명령의 마지막 줄을 출력한다. production 변수에 `LQ_NEON_DATABASE_URL_UNPOOLED`가 없으면 `HELD`로 멈춘다. 조정자가 직접 적용한 뒤 `unhold.sh <판본> "<제목>"`으로 배포한다. 판본 없이 `unhold.sh "<제목>"`을 부르면 같은 적용을 한다. [릴리스 시험](verification/check_team_release.py)은 가짜 `vercel`로 보류, 실패, 직접 적용한 판본, 적용 뒤 병합의 순서, 시험 실행 줄과 `admin` 줄이 출력에 남는 것, 기준 폴더가 main의 트리가 아닐 때 배포 전에 멈추는 것과 주소가 출력에 나오지 않는 것을 확인한다.
 
 `vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`는 아무것도 바꾸지 않는 확인이다. 세션을 읽기 전용(`default_transaction_read_only`)으로 열고 PostgreSQL 판본, DB 소유자 여부, `schema_migrations` 판본, 드리즐 기록 수, 남은 파일, 두 실행 역할의 설정과 읽기·쓰기 테이블 수·실행 함수 수, 실행 권한 주석이 지금 `db/runtime-grants.sql`과 같은지를 출력한다. 소유자 연결이 아니거나, 두 기록이 다르거나, 실행 역할이 없으면 실패한다.
 
@@ -159,7 +175,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 ## 지도 조각 전달
 
-**게임 지도 자료는 앱과 같은 Vercel 정적 배포에 둔다.** 같은 출처라 CORS·CSP·로그인 보호가 앱과 같고, 지도 코드와 자료 판본이 한 배포로 함께 바뀐다. 따로 저장소를 두지 않는다. **지도 자료와 원천 파일은 DB에 넣지 않는다.** 2026-12-05 운영 DB는 13MB(표 44개, 장소 193곳)이고 Neon 무료 한도는 1GB다. 광주시 전체 조각만으로 원본 116MB다. 자료의 내용과 형식은 [지형 데이터 정본](design/TERRAIN-DATA-CANON.md)이 정하고, 이 절은 주소·캐시·압축·배포 크기를 정한다.
+**게임 지도 자료는 앱과 같은 워커의 정적 파일에 둔다.** 같은 출처라 CORS·CSP가 앱과 같고, 지도 코드와 자료 판본이 한 배포로 함께 바뀐다. 정적 파일에 없는 이름만 워커가 R2에서 읽는다([클라우드플레어 워커](#클라우드플레어-워커)). **지도 자료와 원천 파일은 DB에 넣지 않는다.** 2026-12-05 운영 DB는 13MB(표 44개, 장소 193곳)이고 Neon 무료 한도는 1GB다. 광주시 전체 조각만으로 원본 116MB다. 자료의 내용과 형식은 [지형 데이터 정본](design/TERRAIN-DATA-CANON.md)이 정하고, 이 절은 주소·캐시·압축·배포 크기를 정한다.
 
 이름에 내용의 해시가 든 지도·코드·소리 파일은 `Cache-Control: public, max-age=31536000, immutable`로 보내 기기에 남긴다. 내용이 바뀌면 이름도 바뀐다. 이름이 그대로인 목록과 그림은 `public, no-cache`로 보내 열 때마다 바뀌었는지 묻고, 그대로면 304로 답한다. 쿠키마다 답이 다른 화면(HTML)은 `private, no-store`다. 이름에 해시가 없는데 다시 묻지 않게 되는 파일이 있으면 빌드가 멈춘다. [규칙](cloudflare/keep.mjs)
 
@@ -175,8 +191,8 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 - 조각마다 고정 이름의 목록을 두지 않고 광주시 조각 목록 하나에 조각별 레이어 이름·해시·크기를 적는다. 휴대폰은 목록에서 현재 조각의 주소를 찾는다.
 - 지도를 연 채 새 배포가 나가면 바뀐 조각의 옛 이름은 404가 된다. 지도는 브라우저에 남은 목록이 아니라 서버의 조각 목록을 다시 받아 새 이름으로 한 번 더 요청한다. 목록은 함께 404를 받은 조각들이 나눠 쓴다. 이미 연 조각은 처음 받은 이름을 먼저 쓴다. [조각 이름](game-map/src/mapped/load-tiles.js)
 - Vercel은 JSON을 요청의 `Accept-Encoding`에 따라 gzip이나 br로 압축해 보낸다. 아래 스크립트 한 파일에서 Vercel이 보낸 크기와 미리 만든 gzip 9의 차이는 2% 안쪽이었다.
-- 광주 지도 자료(`tiles`·`data`·`rings`)는 [압축 사본](scripts/pack-deploy.mjs)으로 올린다. 저장소의 원본은 그대로이고, 사본은 릴리스가 만들고 지운다. 2026-12-20 같은 커밋에서 잰 올리는 양은 306.7MB에서 148.1MB가 됐다. 서울 지도는 R2로 가서 이 양에 들지 않는다.
-- [릴리스 스크립트](.agents/team/release.sh)는 올릴 파일이 `LQ_DEPLOY_LIMIT_MB`(기본 300MB)나 `LQ_DEPLOY_LIMIT_FILES`(기본 15,000개, Vercel CLI의 상한)를 넘으면 main 병합 전에 멈춘다.
+- 광주 지도 자료(`tiles`·`data`·`rings`)는 [워커 빌드](cloudflare/build.mjs)가 압축해 정적 파일에 싣는다. 저장소의 원본은 그대로다. 서울 지도도 묶음으로 정적 파일에 싣는다.
+- [워커 빌드](cloudflare/build.mjs)는 정적 파일이 20,000개를 넘거나 한 파일이 25MiB를 넘으면 멈춘다. [릴리스 스크립트](.agents/team/release.sh)는 그때 main 병합 전에 멈춘다.
 
 2026-12-05에 잰 값이다.
 
@@ -190,7 +206,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 광주시 전체를 올리면 약 145MB(조각 116MB와 지도 밖 파일 28MB)이고 추출본이 늘면 더 커진다. Vercel CLI는 Hobby에서 100MB, Pro에서 1GB까지 받는다. [Vercel 한도](https://vercel.com/docs/limits) Hobby는 하루 한 번보다 잦은 예약 작업이 있으면 배포를 거절한다. 2026-12-11까지 매시 예약 작업이 있는 배포가 READY였으므로 그때 팀은 Pro나 Pro 체험판이었다. 2026-12-12 매시 사진 재검사 예약 작업을 뺐고(사용자 지시 "사진 기능은 걷어낸다기 보단 재검사 작업을 빼라") 지금 배포에는 예약 작업이 없어 이 거절 조건은 더 걸리지 않는다. 요금제 화면은 열지 않았다. 체험판은 14일 뒤 결제 수단이 없으면 Hobby로 돌아간다. [Pro 체험판](https://vercel.com/docs/plans/pro-plan/trials) 정적 파일 요청과 304도 CDN 요청 수에 들어가고 Hobby는 한 달 100만 건까지다. [CDN 사용량](https://vercel.com/docs/manage-cdn-usage)
 
-Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다. DB로 옮기지 않는다.
+정적 파일이 20,000개나 파일마다 25MiB에 가까워지면 순서대로 바꾼다. DB로 옮기지 않는다.
 
 1. 저장소의 조각을 `.json.gz`만 둔다. 광주시 전체 약 27MB다. `DecompressionStream`이 없는 브라우저(iOS 16.4 미만)는 지도를 열지 못한다.
 2. 그래도 넘으면 조각을 앱 배포 밖으로 옮긴다. 2026-12-12 사용자 결정으로 그 자리는 Cloudflare R2다(Vercel Blob은 내려받기 전송료가 있다). [Cloudflare R2 지도 저장소](#cloudflare-r2-지도-저장소)
@@ -202,7 +218,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 - **주소.** 광주 파일의 주소·이름·해시는 그대로다. 서울 파일은 모두 `/game-map/cities/seoul/` 아래(조각 목록 `tiles/index.json`, 조각 레이어 `tiles/<조각>/<레이어>-<12자리>.json`, 구역 `data/<구역>/manifest.json`)에 있고, 지도 화면은 같은 `/game-map/index.html`에 `city=seoul`을 붙여 연다.
 - **헤더와 접근.** [응답 헤더](next.config.mjs)의 `/game-map/:path*` 규칙과 [프록시](src/proxy.ts)가 서울 파일에도 그대로 걸린다. 쿠키 없이 열어도 광주 파일과 같은 보안 정책·권한 정책이다. 로컬 Next 서버는 `private, no-store`로, 운영 워커는 [지도 조각 전달](#지도-조각-전달)의 규칙으로 보낸다. [지도 파일 검사](verification/check_map_bundle.py)가 서울 조각 목록·구역 목록을 광주 조각 목록과 비교한다. 서울 파일 때문에 새 API는 없다.
 - **장소의 도시.** 장소 표에 도시 열은 없다. 입구 좌표를 담은 상자의 도시다. 두 상자가 겹치는 송파·강동과 남한산성에서는 동경 127.168° 서쪽이 서울, 동쪽이 광주다(2026-12-20. 겹친 곳에서 서울은 127.1614°에서 끝나고 광주는 127.1756°에서 시작한다). 지도 주소([지도 주소](src/entities/quest/game-map.ts))는 서울 좌표에 `city=seoul&view=3d&spot=…`(코스는 `at=…`)를 쓰고, 광주 좌표의 주소는 바뀌지 않는다.
-- **배포 크기.** Vercel의 빌드는 지도 빌드와 Next.js 빌드만 한다([Vercel 설정](vercel.json)). 지도 자료 검사(`npm run check:map`)는 병합 전 배포 스크립트의 빌드에서 돌기 때문에, 그 검사만 읽는 수집 추출본(`game-map/geodata/source`, 19MB)과 빌드에 쓰지 않는 기록·검사·운영 명령·지도 제작 도구 폴더는 올리지 않는다([제외 목록](.vercelignore)). 2026-12-12 올리는 양은 268.0MB·6,357개에서 245.0MB·6,005개로 줄었다.
+- **배포 크기.** 워커의 정적 파일에 싣는 목록은 [싣는 파일](cloudflare/keep.mjs)이 정한다. 지도 자료 검사(`npm run check:map`)는 병합 전 배포 스크립트의 빌드에서 돈다.
 
 | 남산 구역 계산 | 조각 25개(4.8km 사방) | 근거 |
 | --- | --- | --- |
@@ -213,7 +229,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 ### Cloudflare R2 지도 저장소
 
-사용자 지시(2026-12-12): "클라우드플레어 계정은 … 이다 사파리 띄워놨으니까 r2 쓸 준비 하고 진행 해라" · R2 구독 추가 승인 "어 눌러라" · 공개 개발 주소 승인 "켜라" · "인프라가 지금 한겹 더 추가 된거니까 인프라 관련 문서나 이 프로젝트 정본 문서에 제대로 기입 해놔라". 인프라는 웹 Vercel, DB Neon, 지도 자료 R2 세 겹이다. R2는 파일 저장소(S3 호환 객체 저장소)이고 DB가 아니다. Neon과 서로 연결하지 않는다.
+사용자 지시(2026-12-12): "클라우드플레어 계정은 … 이다 사파리 띄워놨으니까 r2 쓸 준비 하고 진행 해라" · R2 구독 추가 승인 "어 눌러라" · 공개 개발 주소 승인 "켜라" · "인프라가 지금 한겹 더 추가 된거니까 인프라 관련 문서나 이 프로젝트 정본 문서에 제대로 기입 해놔라". 2026-12-20부터 인프라는 웹 Cloudflare 워커, DB Neon, 지도와 사진 자료 R2 세 겹이다. R2는 파일 저장소(S3 호환 객체 저장소)이고 DB가 아니다. Neon과 서로 연결하지 않는다.
 
 | 항목 | 값 |
 | --- | --- |
@@ -222,9 +238,9 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | 무료 한도 | 저장 10GB-월, 쓰기(Class A) 월 100만 건, 읽기(Class B) 월 1,000만 건, 내려받기 전송료 0 |
 | 버킷 | `locationquest-maps`, 위치 자동(아시아태평양), 저장 등급 Standard(무료 한도는 Standard에만 적용) |
 | 공개 주소 | 공개 개발 주소 `https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev`(2026-12-12 사용자 승인으로 켬). Cloudflare는 이 주소를 개발용으로 두고 운영에는 사용자 도메인 연결을 권한다. 요청 수 제한(넘으면 429)이 있고 Cloudflare 캐시·Access를 쓸 수 없다. [R2 공개 버킷](https://developers.cloudflare.com/r2/buckets/public-buckets/) |
-| 앱과 잇는 방법 | 설정 파일 [`map-store.json`](map-store.json)의 `enabled` 하나로 켠다(2026-12-12 운영 업로드가 278MB가 되어 `true`로 켰다). 켜도 Vercel의 빌드(`VERCEL=1`)만 저장소를 쓰고, 로컬 빌드와 그 시험은 이 폴더의 파일을 써서 밖으로 연결하지 않는다. 켜면 브라우저는 지금처럼 `/game-map/cities/<도시>/…`를 요청하고, [프록시](src/proxy.ts)가 R2 공개 주소로 rewrite한다. 이름에 해시가 붙은 파일은 같은 경로(객체 키 `game-map/cities/<도시>/…`), 목록·매니페스트는 그 배포가 빌드 때 받은 판본의 경로(`editions/<판본>/game-map/cities/<도시>/…`, `LQ_MAP_EDITION`)다. 판본이 없는 빌드(로컬 `LQ_MAP_ORIGIN` 확인)는 모든 파일을 같은 경로로 읽는다. [경로](src/shared/server/map-store/request.ts) 저장소에는 GET·HEAD만 보내고 다른 방법은 405로 답한다. 요청 헤더는 `accept`·`accept-encoding`·`if-modified-since`·`if-none-match`·`range`·`user-agent`만 보내서 쿠키(참가자·운영자 세션)와 `Authorization`이 저장소 주소로 가지 않는다(2026-12-13 로컬 확인 전에는 브라우저의 쿠키가 모두 갔다). [요청 헤더](src/shared/server/map-store/request.ts) · [보안 시험 기록](records/SECURITY-PROBE-20261213.md). `next.config.mjs`의 외부 rewrite는 `next start`에서 설정 헤더가 붙지 않아(2026-12-12 로컬 확인) 프록시가 지도 헤더(보안 정책·권한 정책 등, `next.config.mjs`의 값)를 직접 붙인다. 브라우저에는 광주 파일과 같은 `Cache-Control: private, no-store`, Vercel 캐시에는 `x-vercel-enable-rewrite-caching: 1`과 `Vercel-CDN-Cache-Control`(이름에 해시가 붙은 파일 `max-age=31536000, immutable`, 목록·매니페스트 `max-age=60`)이다. 꺼져 있으면 앱 배포의 파일을 쓴다. 로컬에서는 `LQ_MAP_ORIGIN`에 시험용 정적 서버를 넣고 빌드해 확인한다. [Vercel rewrite 캐시](https://vercel.com/docs/routing/rewrites#caching-rewrites-to-external-origins) · [라우팅 미들웨어](https://vercel.com/docs/routing-middleware) |
+| 앱과 잇는 방법 | 설정 파일 [`map-store.json`](map-store.json)의 `enabled` 하나로 켠다(2026-12-12 운영 업로드가 278MB가 되어 `true`로 켰다). 서울 지도는 워커의 정적 파일로 나간다. 정적 파일에 없는 이름만 워커가 바인딩 `MAPS`로 R2에서 읽고, 공개 개발 주소를 쓰지 않는다([클라우드플레어 워커](#클라우드플레어-워커)). 이 칸의 나머지는 Vercel 배포로 되돌렸을 때 읽는 방법이다. Vercel의 빌드(`VERCEL=1`)만 저장소를 쓰고, 로컬 빌드와 그 시험은 이 폴더의 파일을 써서 밖으로 연결하지 않는다. 켜면 브라우저는 지금처럼 `/game-map/cities/<도시>/…`를 요청하고, [프록시](src/proxy.ts)가 R2 공개 주소로 rewrite한다. 이름에 해시가 붙은 파일은 같은 경로(객체 키 `game-map/cities/<도시>/…`), 목록·매니페스트는 그 배포가 빌드 때 받은 판본의 경로(`editions/<판본>/game-map/cities/<도시>/…`, `LQ_MAP_EDITION`)다. 판본이 없는 빌드(로컬 `LQ_MAP_ORIGIN` 확인)는 모든 파일을 같은 경로로 읽는다. [경로](src/shared/server/map-store/request.ts) 저장소에는 GET·HEAD만 보내고 다른 방법은 405로 답한다. 요청 헤더는 `accept`·`accept-encoding`·`if-modified-since`·`if-none-match`·`range`·`user-agent`만 보내서 쿠키(참가자·운영자 세션)와 `Authorization`이 저장소 주소로 가지 않는다(2026-12-13 로컬 확인 전에는 브라우저의 쿠키가 모두 갔다). [요청 헤더](src/shared/server/map-store/request.ts) · [보안 시험 기록](records/SECURITY-PROBE-20261213.md). `next.config.mjs`의 외부 rewrite는 `next start`에서 설정 헤더가 붙지 않아(2026-12-12 로컬 확인) 프록시가 지도 헤더(보안 정책·권한 정책 등, `next.config.mjs`의 값)를 직접 붙인다. 브라우저에는 광주 파일과 같은 `Cache-Control: private, no-store`, Vercel 캐시에는 `x-vercel-enable-rewrite-caching: 1`과 `Vercel-CDN-Cache-Control`(이름에 해시가 붙은 파일 `max-age=31536000, immutable`, 목록·매니페스트 `max-age=60`)이다. 꺼져 있으면 앱 배포의 파일을 쓴다. 로컬에서는 `LQ_MAP_ORIGIN`에 시험용 정적 서버를 넣고 빌드해 확인한다. [Vercel rewrite 캐시](https://vercel.com/docs/routing/rewrites#caching-rewrites-to-external-origins) · [라우팅 미들웨어](https://vercel.com/docs/routing-middleware) |
 | 노출 | 앱과 R2 주소에서 지도 파일을 공개한다. |
-| 올리기 | 조정자의 맥에서만 한다. Wrangler OAuth 로그인(2026-12-12 사용자 승인, 조정자 실행)을 쓰고 토큰·비밀값은 저장소에 두지 않는다. [올리기 명령](scripts/upload-map-store.mjs)이 `npm run build:map` 산출물 `public/game-map/cities/<도시>/` 아래 파일을 같은 경로로 올린다: `env -u CLOUDFLARE_API_TOKEN WRANGLER_HIDE_BANNER=true CLOUDFLARE_ACCOUNT_ID=ddd3cdd10f0209a5ef923759826a7ec0 ~/.local/share/lq-wrangler/node_modules/.bin/wrangler r2 object put locationquest-maps/<경로> --file <파일> --content-type <형식> --cache-control <캐시> --remote`(Wrangler 4.173.1). 셸에 R2 권한이 없는 다른 Cloudflare 토큰이 있어 `CLOUDFLARE_API_TOKEN`을 빼고 실행해야 OAuth 로그인이 쓰인다. 그 값은 읽거나 출력하지 않는다. `.gz`는 원래 파일의 형식에 `--content-encoding gzip`(Wrangler 도움말로 확인)을 붙이고, 지도는 압축된 바이트와 풀린 바이트를 모두 읽는다. 이름에 해시가 붙은 파일은 r2.dev에 HEAD로 물어 같은 크기가 있으면 건너뛴다. 확인은 12개씩, 올리기는 4개씩 병렬로 한다. 공개 주소가 429로 거절하면 1·2·4초를 쉬고 다시 묻는다(2026-12-23 측정: 16개씩은 초당 85개를 모두 답했고 32개씩은 1,600개 중 1,071개를 거절했다). 파일마다 5xx 응답이나 연결 오류면 1·2·4초를 기다려 4번까지 시도하고, 4xx는 바로 실패로 센다(2026-12-13 운영 배포가 502 한 번에 멈춘 뒤). 네 번 모두 서버 오류였던 파일은 나머지를 다 올리고 30초 뒤 한 번 더 올린다(2026-12-23 파일 하나의 502가 7초 넘게 이어져 배포가 멈춘 뒤). 순서는 두 단계다. 먼저 이름에 해시가 붙은 파일을 모두 올리고, 이미 있던 파일과 새로 올린 파일 모두 공개 주소에서 크기로 확인한다. 하나라도 실패하면 목록·매니페스트는 올리지 않고 0이 아닌 값으로 끝난다. 다음에 목록·매니페스트를 그 내용으로 정한 판본(경로와 내용의 SHA-256 앞 12자리) 경로 `editions/<판본>/…`에 올리고 하나씩 확인한 뒤 마지막 줄에 `LQ_MAP_EDITION=<판본>`을 낸다. 운영 중인 배포가 읽는 판본의 파일은 다시 쓰지 않는다. 2026-12-13 진단(C03) 전에는 해시 파일과 목록을 같은 병렬 대기열에 넣어, 해시 파일이 실패해도 운영 앱이 읽는 목록이 바뀌었다. `enabled`가 `true`면 [릴리스 스크립트](.agents/team/release.sh)가 main을 옮기기 전에 지도 빌드와 올리기를 하고, 판본을 `vercel deploy --prod --yes --build-env LQ_MAP_EDITION=<판본>`으로 넘긴다. 운영 앱의 지도 판본은 배포가 READY가 될 때 함께 바뀐다. 올리기·DB 변경·main 병합·배포 가운데 어디서 멈춰도 운영 앱은 이전 판본의 목록을 읽고, 새로 올라간 해시 파일과 새 판본 경로는 쓰이지 않은 채 남는다. [올리기 시험](verification/check-map-store-upload.test.mjs) 그 도시 파일(`game-map/public/cities/<도시>`)은 업로드 크기 계산과 `vercel deploy` 동안의 `.vercelignore`에서 빠진다. 서울 남산 첫 업로드는 조정자 확인 뒤 릴리스 때 한다 |
+| 올리기 | 조정자의 맥에서만 한다. Wrangler OAuth 로그인(2026-12-12 사용자 승인, 조정자 실행)을 쓰고 토큰·비밀값은 저장소에 두지 않는다. [올리기 명령](scripts/upload-map-store.mjs)이 `npm run build:map` 산출물 `public/game-map/cities/<도시>/` 아래 파일을 같은 경로로 올린다: `env -u CLOUDFLARE_API_TOKEN WRANGLER_HIDE_BANNER=true CLOUDFLARE_ACCOUNT_ID=ddd3cdd10f0209a5ef923759826a7ec0 ~/.local/share/lq-wrangler/node_modules/.bin/wrangler r2 object put locationquest-maps/<경로> --file <파일> --content-type <형식> --cache-control <캐시> --remote`(Wrangler 4.173.1). 셸에 R2 권한이 없는 다른 Cloudflare 토큰이 있어 `CLOUDFLARE_API_TOKEN`을 빼고 실행해야 OAuth 로그인이 쓰인다. 그 값은 읽거나 출력하지 않는다. `.gz`는 원래 파일의 형식에 `--content-encoding gzip`(Wrangler 도움말로 확인)을 붙이고, 지도는 압축된 바이트와 풀린 바이트를 모두 읽는다. 이름에 해시가 붙은 파일은 r2.dev에 HEAD로 물어 같은 크기가 있으면 건너뛴다. 확인은 12개씩, 올리기는 4개씩 병렬로 한다. 공개 주소가 429로 거절하면 1·2·4초를 쉬고 다시 묻는다(2026-12-23 측정: 16개씩은 초당 85개를 모두 답했고 32개씩은 1,600개 중 1,071개를 거절했다). 파일마다 5xx 응답이나 연결 오류면 1·2·4초를 기다려 4번까지 시도하고, 4xx는 바로 실패로 센다(2026-12-13 운영 배포가 502 한 번에 멈춘 뒤). 네 번 모두 서버 오류였던 파일은 나머지를 다 올리고 30초 뒤 한 번 더 올린다(2026-12-23 파일 하나의 502가 7초 넘게 이어져 배포가 멈춘 뒤). 순서는 두 단계다. 먼저 이름에 해시가 붙은 파일을 모두 올리고, 이미 있던 파일과 새로 올린 파일 모두 공개 주소에서 크기로 확인한다. 하나라도 실패하면 목록·매니페스트는 올리지 않고 0이 아닌 값으로 끝난다. 다음에 목록·매니페스트를 그 내용으로 정한 판본(경로와 내용의 SHA-256 앞 12자리) 경로 `editions/<판본>/…`에 올리고 하나씩 확인한 뒤 마지막 줄에 `LQ_MAP_EDITION=<판본>`을 낸다. 운영 중인 배포가 읽는 판본의 파일은 다시 쓰지 않는다. 2026-12-13 진단(C03) 전에는 해시 파일과 목록을 같은 병렬 대기열에 넣어, 해시 파일이 실패해도 운영 앱이 읽는 목록이 바뀌었다. `enabled`가 `true`면 [릴리스 스크립트](.agents/team/release.sh)가 main을 옮기기 전에 지도 빌드와 올리기를 하고, 판본을 `wrangler deploy --var LQ_MAP_EDITION:<판본>`으로 넘긴다. 운영 앱의 지도 판본은 새 워커 판이 열릴 때 함께 바뀐다. 올리기·DB 변경·main 병합·배포 가운데 어디서 멈춰도 운영 앱은 이전 판본의 목록을 읽고, 새로 올라간 해시 파일과 새 판본 경로는 쓰이지 않은 채 남는다. [올리기 시험](verification/check-map-store-upload.test.mjs) |
 | 운영 정지 때 | Vercel 프로젝트 일시 정지와 함께 버킷 Settings → Public Development URL → Disable로 r2.dev를 끈다. 다시 열 때 Enable(확인 입력 `allow`) |
 | GCP로 옮길 때 | 파일을 Google Cloud Storage로 그대로 복사하고 rewrite 대상 주소만 바꾼다 |
 
@@ -250,7 +266,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 - **CPU 한도.** 무료 워커는 요청마다 CPU 10ms이고, Durable Object는 요청마다 30초다. 화면 렌더와 비밀번호 확인이 10ms를 넘어서 앱 전체를 `AppServer`에 둔다. [워커 한도](https://developers.cloudflare.com/workers/platform/limits/) · [Durable Object 한도](https://developers.cloudflare.com/durable-objects/platform/limits/)
 - **하루 한도.** 워커 요청 100,000건, Durable Object 요청 100,000건과 13,000GB-초. 정적 파일 요청은 세지 않는다. 서울 지도와 그 목록을 바뀌었는지 묻는 요청(304)은 정적 파일이라 세지 않는다. 앞 배포에서 연 페이지가 옛 이름을 부를 때만 R2에서 읽고, 파일마다 워커 요청 한 건이다. 화면 HTML과 API 요청은 워커 요청이다. [정적 파일 요금](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
-- **방문 통계.** `AppServer`와 같은 클래스의 둘째 객체 `visits`가 SQLite에 [방문](OPERATOR-SECURITY-CANON.md#방문-통계)을 센다. 신호는 워커 진입점에서 바로 이 객체로 가고 앱 객체를 깨우지 않는다. 방문 한 번에 워커 요청, Durable Object 요청, 행 쓰기를 많아야 세 건씩 쓴다. 하루 방문 100·1,000·10,000에서 최대 300·3,000·30,000건이다. 90일이 지난 행을 지우는 것도 쓰기로 세며 하루 순 브라우저 수만큼이다. 무료 행 쓰기는 하루 100,000건이다. 하루 30,000건을 쓰면 그날은 더 세지 않는다. [요금과 무료 한도](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+- **방문 통계.** `AppServer`와 같은 클래스의 둘째 객체 `visits`가 SQLite에 [방문](OPERATOR-SECURITY-CANON.md#방문-통계)을 센다. 신호는 워커 진입점에서 바로 이 객체로 가고 앱 객체를 깨우지 않는다. 신호 하나에 워커 요청 한 건, Durable Object 요청과 행 쓰기는 각각 최대 한 건이다. 한 모드에서 4분 30초 활동하고 나가면 열기·입장·매분 네 번·나가기로 신호가 일곱 건이다. 같은 조건으로 하루 100·1,000·10,000회 방문하면 워커 요청은 700·7,000·70,000건이다. 90일 지난 기록을 지울 때도 기존 기록은 브라우저별로, 새 기록은 방문별로 한 줄씩 쓰기에 든다. 무료 행 쓰기는 하루 100,000건이다. 하루 30,000건을 쓰면 그날은 더 세지 않는다. [요금과 무료 한도](https://developers.cloudflare.com/durable-objects/platform/pricing/)
 - **크기.** 워커는 압축 전 64MiB까지다(2026-12-20 공식 문서). 정적 파일은 20,000개, 파일마다 25MiB까지이고 빌드가 넘으면 멈춘다. 저장소의 원본으로 센 [시험](cloudflare/static-count.test.mjs)은 15,000개를 넘으면 실패한다. 2026-12-26 어림은 9,800개(서울 1,073개)다. 빌드한 도시 폴더에서 모든 조각의 묶음이 낱개 파일과 바이트까지 같은지는 `node verification/check-tile-bundles.mjs public/game-map/cities/seoul`로 본다.
 - **DB 연결.** `AppServer`가 하나라서 연결 네 개를 요청끼리 나눠 쓴다. Hyperdrive는 쓰지 않는다.
 - **닫아 둔 것.** 로컬 시험 로그인과 약관 초안은 워커에서 항상 닫힌다. `/_next/image`는 404다.
@@ -262,17 +278,19 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 ## 개발·운영 배포 마감
 
+팀 릴리스는 [조정자 배포 순서](.agents/team/COORDINATOR.md#배포-순서와-작업-폴더)를 따른다. 고객 인계용 절차와 Worker 되돌리기 뒤 상태 확인은 [배포와 되돌리기](OPERATIONS-HANDOVER.md#배포와-되돌리기)에 있다. 운영 DB 판본과 실행 권한은 [운영 출시 정본](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)에 맞춘다.
+
 1. 개발 배포는 원격 develop 커밋과 개발 주소, 운영 배포는 원격 main 커밋과 실제 서비스 주소를 대조한다. 각 환경의 상태 응답과 변경한 화면을 확인한다. 병합만 했거나 배포가 보류되면 배포 완료로 기록하지 않는다.
 2. 검사나 배포를 시작할 때 실행별 임시 폴더를 만든다. 시험 프로필, 임시 DB, 복제한 빌드, 중간 캡처는 그 안에만 둔다. 최신 검증 증거와 필요한 실패 기록, 원본과 복구 파일은 밖에 보관한다. 성공·실패·취소 모두 직접 시작한 브라우저와 서버를 종료하고 점유와 잔류를 확인한다.
-3. [배포 명령](.agents/team/ship.sh)과 [보류 해제 명령](.agents/team/unhold.sh)은 [종료 처리](.agents/team/common.sh)에서 실행별 임시 파일을 정리한다. 배포용 사본은 커밋이 기본 작업 사본 또는 해당 역할의 작업 브랜치에 남아 있고 변경·점유·별도 보관 파일이 없을 때만 제거한다. 강제 종료 잔여분은 다음 배포 시작 때 같은 조건으로 검사한다. 제거하지 못한 사본은 상위 폴더와 함께 보존한다.
+3. [보류 해제 명령](.agents/team/unhold.sh)은 [종료 처리](.agents/team/common.sh)에서 실행별 임시 파일을 정리한다. 배포용 사본은 커밋이 기본 작업 사본 또는 해당 역할의 작업 브랜치에 남아 있고 변경·점유·별도 보관 파일이 없을 때만 제거한다. 강제 종료 잔여분은 다음 배포 시작 때 같은 조건으로 검사한다. 제거하지 못한 사본은 상위 폴더와 함께 보존한다.
 4. 작성자는 배포 중에도 쓸 수 있는 자기 작업 트리를 작업 종료 때 닫는다. 원격을 갱신하고 작업 커밋이 대상 브랜치에 포함됐는지 확인한다. 추적·미추적 변경과 무시된 파일, 다른 작업자의 사용 여부를 확인한다. 폴더 밖에서 `git worktree remove` 후 `git branch -d`로 해당 브랜치만 지운다. 원격 작업 브랜치도 같은 커밋에서 병합됐고 다른 작업자가 쓰지 않을 때만 지운다.
-5. develop에 머지한 직후와 main 배포가 끝난 직후에 [남은 것 검사](.agents/team/tools/leftovers.sh)를 돌린다. 미커밋, 보관(stash), 계획(`WORKTREE.md`) 없는 작업 사본, 원격에 없는 커밋, 머지가 끝난 작업 사본과 브랜치를 한 줄씩 출력한다. 보류 해제 명령은 하나라도 있으면 main 전에 멈추고, 배포 명령은 끝날 때 다시 출력한다. `git status`, `git branch --no-merged develop`, `git branch --no-merged main`, `git worktree list`, `git stash list`로 잔류를 확인한다. 팀 상태 폴더의 `close.log`에 기록한 경로와 삭제 전 용량(KiB), 잔류 여부를 확인한다. 보존 사유와 다음 처리 조건을 배포 결과에 남긴다.
+5. develop에 머지한 직후와 main 배포가 끝난 직후에 [남은 것 검사](.agents/team/tools/leftovers.sh)를 돌린다. 미커밋, 보관(stash), 계획(`WORKTREE.md`) 없는 작업 사본, 원격에 없는 커밋, 머지가 끝난 작업 사본과 브랜치, [앞선 빌드](#빌드-정리)를 한 줄씩 출력한다. 합친 판의 [문서와 코드의 연결 검사](CANONICAL.md#문서와-코드의-연결-검사)도 돌려 걸린 곳을 남은 것으로 센다. 보류 해제 명령은 하나라도 있으면 main 전에 멈추고, 배포 명령은 끝날 때 다시 출력한다. `git status`, `git branch --no-merged develop`, `git branch --no-merged main`, `git worktree list`, `git stash list`로 잔류를 확인한다. 팀 상태 폴더의 `close.log`에 기록한 경로와 삭제 전 용량(KiB), 잔류 여부를 확인한다. 보존 사유와 다음 처리 조건을 배포 결과에 남긴다.
 
 ## 로컬 산출물 보관
 
 2026-12-05 사용자 지시로 HeavyMach 1·2와 MachDefense의 규칙(허브의 `tools/maintenance`와 작업 지침의 로컬 산출물 보관 절)을 LocationQuest 팀 배포 도구에 적용했다. 분류마다 이 맥에 1GB까지 둔다. 분류는 리포트·검증 자료(실행 로그, 캡처, 측정)와 빌드(`.next`, game-map/dist, `public/game-map`)이고 기준 폴더와 모든 작업 폴더를 합산한다.
 
-- [배포 스크립트](.agents/team/ship.sh)와 [보류 해제 스크립트](.agents/team/unhold.sh)는 실행마다 `<팀 상태 폴더>/runs/<역할>-<시각>-<PID>/`를 만든다. 로그와 임시 파일(`TMPDIR`)이 여기 모인다. 브라우저 프로필, 일회용 DB, 빌드 중간물, 릴리스 스크립트의 임시 파일도 `TMPDIR`을 따른다.
+- [보류 해제 스크립트](.agents/team/unhold.sh)는 실행마다 `<팀 상태 폴더>/runs/<역할>-<시각>-<PID>/`를 만든다. 로그와 임시 파일(`TMPDIR`)이 여기 모인다. 브라우저 프로필, 일회용 DB, 빌드 중간물, 릴리스 스크립트의 임시 파일도 `TMPDIR`을 따른다.
 - 성공·실패·Ctrl-C·SIGTERM 뒤 로그는 역할의 `log-<역할>/last-success` 또는 `last-failure` 하나로 남고 이전 것을 대신한다. 실행 폴더는 위 마감 조건을 충족하면 지운다. 남아 있으면 PID를 출력하고 폴더를 둔다. SIGTERM은 진행 중인 단계가 끝난 뒤 처리한다.
 - 끝날 때 [보관 도구](.agents/team/tools/retention.py)가 두 분류의 바이트를 출력한다. 상한을 넘으면 다시 만들 수 있다고 알려진 것만 오래된 순서로 지운다. 빌드는 `.next/cache`, game-map/dist, `.next`, `public/game-map` 순서다. 리포트에서 지우는 것은 캡처(`.jpg`·`.png`·`.webp`·`.gif`·동영상)와 로그(`.log`·`.txt`, 배포 단계 로그)뿐이다. 작업 사본과 사용 중인 파일이 없고 임시 파일과 로그만 남은 종료 폴더를 지운다. 배포한 작업 폴더의 `.next/cache`가 300MB를 넘으면 지운다.
 - `log-<역할>` 아래는 첫 단계 폴더 하나를 한 묶음으로 판정한다. 그 안 어디에든 원천 자료로 보이는 파일(`.zip`·`.gz`·`.tif`·`.shp`·`.osm`·`.pbf`·`.json`·`.csv`·`.bin` 등)이나 `.keep-source` 파일이 있으면 묶음 전체를 남긴다. 스크립트·메모처럼 알려지지 않은 종류의 파일도 남긴다. 원천 자료는 `log-*`에 두지 말고 `<팀 상태 폴더>/graphics-sources`처럼 보관 도구가 보지 않는 폴더에 둔다.
@@ -284,6 +302,35 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 - 지우지 않는 것: 소스와 Git이 추적하는 파일, Git이 무시하지 않는 빌드 폴더, 미커밋 작업, `game-map/.terrain-cache` 원천 자료, DB, 다른 역할이 쓰는 중인 폴더, 역할마다 마지막 성공·실패 로그.
 
 [시험](verification/check_team_artifacts.py)은 일회용 저장소에서 성공·실패·Ctrl-C·SIGTERM과 프로세스가 남은 경우, 상한 초과 정리를 확인한다. 상한 초과 정리에서는 원천 자료가 든 폴더(`.json` 조각, 스크립트, 캡처), `.keep-source` 폴더, 방금 바뀐 파일이 있는 폴더, 다른 프로세스가 파일을 연 폴더, 인수로 쓰는 폴더의 캡처와, 프로세스가 일하는 작업 폴더의 빌드, 그 역할의 팀 포트에서 작업 폴더 밖으로부터 대기하는 서버·다른 팀 포트에서 작업 폴더 안으로부터 대기하는 서버·작업 폴더를 인수로 받은 프로세스가 있는 빌드가 모두 남고(시험은 포트를 47310부터 옮겨 쓴다), 다른 폴더의 캡처와 단계 로그만 지워져 `retention-log`에 크기와 함께 남는 것, 이미 없는 파일과 폴더를 건너뛰는 것을 본다.
+
+### 빌드 정리
+
+사용자 지시(2026-12-28): "헤비멕 1,2, 맥디펜스 보고 치트빌드나 정식빌드 만든거 -- 최신버전 말고는 주기적으로 특정 시점마다 날리는 거 -- 똑같이 도입해 용량 다 먹어서 날리지 말고."
+
+같은 날 사용자 지시로 치트·테스트·정식 빌드의 최신 정상판을 종류마다 하나만 둔다. 아래 세부 기준은 세션이 정했다. [빌드 정리 도구](scripts/clean-builds/README.md)가 저장소 본체와 모든 작업 사본의 따로 구운 빌드(`.local-data`, 안드로이드 출력, Xcode 공용 폴더)를 합쳐 센다. `.next`, game-map/dist, `public/game-map`은 위의 보관 도구가 맡는다.
+
+- **종류.** 플랫폼, 치트·테스트·정식, 앱 식별자, 출력 형식이 모두 같으면 한 종류다. 아이폰·아이패드 앱은 서명한 기기용, 서명 없는 기기용, 맥에서 아이패드 앱으로 켤 것, 시뮬레이터용을 따로 센다. 안드로이드의 apk와 aab도 따로 센다. 앱 식별자가 없는 웹 빌드는 쓰는 곳(게임, 데스크톱 앱, 아이폰 앱)으로 가른다. 앞 이름의 번들 ID로 만든 앱은 새 이름의 앞선 빌드로 친다.
+- **치트.** 치트 표식 `cheat-wall.js`가 든 빌드, 아이폰 시험판(`.local-data/ios/trial`의 `SBCheat`, 앞 이름 `LQCheat`), 이름에 `Validation`이 든 윈도 설치 파일이다.
+- **테스트.** 측정판(`Measure`), 치트 표식이 없는 `.validation` 앱, 치트 판이 없는 아이폰 묶음, 안드로이드의 debug 빌드다. 나머지는 정식이다.
+- **최신.** 실행 파일이나 `index.html` 같은 대표 파일이 쓰인 시각으로 정한다. 대표 파일이 없거나 빈 판은 앞선 판을 대신하지 못하고 지울 대상이 된다. 실험하려고 다시 서명하거나 옮긴 사본과 맥 회차가 재려고 복사해 둔 치트 앱은 원본이 없을 때만 최신이 된다.
+- **더 남기는 것.** 남긴 빌드가 링크로 쓰는 빌드와, 지금 비교 중이라 [보존 목록](scripts/clean-builds/README.md#하나를-더-남길-때)에 경로·까닭·지울 때를 적은 빌드다. 지울 때가 지난 줄은 효력이 없다. 운영 판과 소스가 같은 옛 빌드는 더 남기지 않는다.
+- **건너뛰는 것.** 한 시간 안에 바뀐 것, 열려 있거나 도는 프로그램의 명령에 적힌 것, 서버가 도는 작업 사본의 웹 빌드, 빌드가 도는 작업 사본의 모든 빌드, 깃이 추적하는 파일이 든 것이다. 다음 정리에서 다시 확인한다.
+- **출처를 모르는 것.** 다른 앱의 식별자, 대표 파일이 링크인 빌드, 표에 적힌 파일이 없는 아이폰 묶음은 최신으로 치지도 지우지도 않고 까닭을 미리보기의 표 아래에 적는다. 안드로이드 파일은 옆의 `output-metadata.json`에 이 저장소의 식별자와 그 파일 이름이 있을 때만 다룬다. 이 파일이 없는 aab는 남는다.
+- **지우기 직전.** 지울 판과 같은 종류의 남길 판이 찾았을 때와 같은지 다시 본다. 어느 쪽이든 바뀌었거나 남길 판의 대표 파일이 비었으면 지우지 않는다. 지우는 동안 새로 생긴 파일은 `.clean-builds-left.`로 시작하는 이름으로 남기고 그 경로를 알린다. 끝나면 남긴 빌드의 대표 파일 해시를 앞과 견준다.
+- **자리.** [자리 표](scripts/clean-builds/places.mjs)에 적힌 곳만 찾는다. 새 자리에 빌드를 만든 작업자가 표에 더한다. 소스와 원본, 저장 자료, `.secrets`, 측정값·사진·기록, 도구, 빌드 캐시, 타임머신의 복원 지점은 표에 없다. Xcode 보관용 묶음(확장자 xcarchive)도 디버그 기호와 배포 복구 자료가 들어 있어 표에 넣지 않고 지우지 않는다. 심볼릭 링크는 따라가지 않는다. 웹 빌드 폴더의 맨 위에 사람이 둔 파일은 남긴다. `game-map`처럼 빌드가 만든 폴더 안의 파일은 빌드와 함께 지운다.
+- **예상 절약량과 실제 빈 공간.** 예상 절약량은 지울 빌드의 크기로 센다. APFS 사본이 나눠 쓰는 내용은 마지막 사본을 지울 때 한 번만 센다. 실제 빈 공간은 정리 전후에 디스크에서 잰 값이고 따로 적는다. 지운 자리가 타임머신의 복원 지점에도 있으면 실제 빈 공간은 macOS가 그 지점을 지울 때 늘어난다.
+- **기록.** 지운 것, 남긴 것, 건너뛴 것과 까닭, 예상 절약량, 정리 전후의 실제 빈 공간을 `<팀 상태 폴더>/clean-builds`의 `last.json`과 `previous.json`에 남긴다. 지운 것이 있는 정리 두 번의 기록만 둔다.
+
+| 지우는 때 | 부르는 곳 |
+| --- | --- |
+| 새 치트 빌드가 돌아간 것을 확인한 뒤 | [치트 빌드의 무기 검사](verification/cheat/arsenal.mjs)(`npm run check:arsenal`), [치트 빌드 검사](verification/cheat/run.py)(`npm run check:cheat`) |
+| 새 맥 앱이 대본을 끝까지 돌린 뒤 | [데스크톱 실행 검사](desktop/tauri/scripts/play.mjs) |
+| 운영 배포가 끝나고 판 번호를 붙인 뒤 | [배포 명령](.agents/team/release.sh) |
+| 맥·시뮬레이터 회차가 합격하거나 번갈아 재기가 모두 성공하고, 켠 앱과 시뮬레이터를 끈 뒤 | [회차 도구](ios/scripts/round.mjs), [번갈아 재는 도구](ios/scripts/pair.mjs) |
+| 윈도, 안드로이드의 새 판이 돌아간 것과 위 두 도구를 쓰지 않은 아이폰·아이패드의 새 판이 돌아간 것을 확인한 뒤 | 작업자가 `npm run clean:builds -- --apply`를 돌린다 |
+| 작업을 마감할 때 | [남은 것 검사](.agents/team/tools/leftovers.sh)가 지울 빌드를 `남은 것`으로 센다. `npm run clean:builds -- --apply`로 지운다 |
+
+정리가 실패하면 까닭을 화면에 적고, 부른 검사와 배포의 결과는 그대로 둔다.
 
 ### Mac Storage Guardian 정리 목록
 
@@ -299,7 +346,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 | 지우면 안 됨 | 이유 |
 | --- | --- |
-| 기준 폴더의 `node_modules` | 커밋 검사 훅이 루비얀카의 `managed.mjs`를 실행한다. |
+| 기준 폴더의 `node_modules` | 웹 빌드와 [수동 통합 검사](verification/regression/README.md)에서 설치한 의존성을 사용한다. |
 | `game-map/.terrain-cache` | 지형 원천(약 5.5GB)이다. |
 | `evidence/`, `references/` | Git이 추적하는 기록과 비교용 사본이다. |
 | `<git 공통 폴더>/locationquest-workflow` | 설치된 훅과 정답지다. |
@@ -333,6 +380,8 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 ### 프레임 측정 미룸
 
+아래의 연기 절차는 과거 자동 배포 기록이다. 2026-12-29부터 커밋·병합·빌드로 프레임 검사나 배포를 시작하지 않는다. 사용자가 요청하면 [수동 절차](verification/regression/README.md)를 따른다.
+
 2026-12-13 사용자 승인("그렇게 바꾸고 계속 진행해"). 여러 프로젝트가 같은 맥을 쓰는 밤에 배포가 3D 지도 프레임을 재지 못해 연달아 멈췄다(12-12 22:06~23:52 server 배포 네 번, 다른 프로그램 GPU 0.89~0.98). 이제 [배포 스크립트](.agents/team/ship.sh)는 전체 시험이 프레임만 재지 못하고 75로 끝나면 병합을 이어 가고 `프레임 측정 미룸` 한 줄과 함께 그 커밋을 `.git/team/frames-pending/<커밋>`에 적는다. 다른 프레임 검사나 [GPU 측정 잠금](#gpu-측정-잠금)을 오래 기다리다 끝난 경우도 같다. 조용한 측정에서 기준(다른 프로그램 GPU 0.35·코어 11개 아래, 프레임 문턱)을 넘으면 지금처럼 실패한다. 기준값은 바꾸지 않았다.
 
 - **측정 중지(frames-off).** 2026-12-13 사용자 지시("내가 말 할때까진 프레임 재지마", "앞으로 48시간동안 프레임 재지 말고 배포해")로 2026-12-15 00:50 KST까지 프레임 측정을 멈췄다. `<팀 상태 폴더>/frames-off`가 있는 동안 전체 시험은 3D 지도 프레임 검사를 아예 돌리지 않고 잠금도 기다리지 않으며, 배포는 그 커밋을 `frames-pending`에 남기고 develop까지 간다. `measure-pending-frames.sh`도 돌지 않는다. 기한이 지나면 조정자가 파일을 지운다. [전체 시험](verification/check-web.py)
@@ -340,10 +389,10 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 ## 2. 첫 운영 방식과 공급사 의존성
 
-- **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 2026-12-12부터 예약 실행이 없다. 보관 기간이 지난 기록·미제출 사진·끝난 로그인 정리는 사진 접수, 미션 수락, 운영자 로그인, AI 앱 연결 뒤 서버마다 한 시간에 한 번까지 돈다([예약 작업 기록](OPERATOR-SECURITY-CANON.md#예약-작업-기록)). Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
+- **웹과 API.** Cloudflare 워커에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 2026-12-12부터 예약 실행이 없다. 보관 기간이 지난 기록·미제출 사진·끝난 로그인 정리는 사진 접수, 미션 수락, 운영자 로그인, AI 앱 연결 뒤 서버마다 한 시간에 한 번까지 돈다([예약 작업 기록](OPERATOR-SECURITY-CANON.md#예약-작업-기록)). 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [클라우드플레어 워커](#클라우드플레어-워커)
 - **DB.** 앱의 짧은 요청은 트랜잭션을 지원하는 Neon 풀 연결을 사용한다. 다단계 검사는 같은 트랜잭션 안에서 실행한다. DB가 끊은 연결로 보낸 쿼리는 아무것도 쓰지 않는 읽기(`read`·`readNamed`·방문자 조회)만 새 연결로 다시 보낸다. 쓰기와 기록 함수는 한 번만 보내고 오류를 호출자에게 돌린다: 답을 잃은 쓰기는 DB에 이미 들어갔을 수 있어, 2026-12-13 진단(C01)이 모든 쿼리를 다시 보내던 코드에서 한 번 부른 쓰기가 두 번 적용되는 것을 재현했다. 다시 보낼 수 있는 쓰기는 요청 키와 DB의 중복 방지로 같은 결과 한 건을 돌려준다(미션 수락·사진 접수). [연결](src/shared/server/postgres.ts) · [결함 시험](verification/check-server-faults.test.mjs) 마이그레이션·논리 백업·복원은 직접 연결과 별도 관리 역할을 쓴다. 웹 실행 역할과 사진 검사 역할의 허용·거절 범위는 [운영 DB 권한](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)을 따른다. 로컬과 첫 운영에서 같은 PostgreSQL 메이저 버전을 맞추고 버전 변경은 복원 검사 뒤 채택한다. API와 DB는 선택 가능한 인접 리전에서 실제 왕복 지연을 측정한다. [Neon 연결 풀과 직접 연결](https://neon.com/docs/connect/connection-pooling)
 - **권한 적용.** 전용 데이터베이스에 마이그레이션과 역할 권한을 적용한다. 로컬 통합 시험에서도 웹 실행 계정과 사진 검사 계정으로 각각 접속한다. 사진 검사기는 `LOCATIONQUEST_EVIDENCE_DATABASE_URL`을 사용한다. 사진을 접수하면 응답을 보낸 뒤 검사를 시작하고, 읽지 못하면 11초·21초 뒤 다시 검사한다. 그래도 남은 사진은 다음 사진을 접수할 때 함께 검사한다. 매시 재검사 예약 작업과 `CRON_SECRET`은 2026-12-12에 뺐다. DB 제한 시간은 연결 옵션 대신 실행 역할에 저장해 Neon 풀 연결에서도 적용한다. [DB 권한 적용 SQL](db/runtime-grants.sql)
-- **증빙 사진.** 브라우저가 같은 출처의 웹 서버로 사진을 보내고 서버가 소유권을 확인한 뒤 Vercel Blob 비공개 저장소(싱가포르)에 저장한다. 촬영본은 긴 변 1280px의 JPEG이고 파일당 4 MiB까지 받으므로 Vercel 요청 한도 4.5MB 안에 있다. 같은 경로에 다른 파일을 덮어쓰지 않는다. 더 큰 원본을 받게 되면 브라우저 직접 업로드로 바꾼다. 로컬에서는 `LOCATIONQUEST_LOCAL_FILES` 폴더를 쓴다. 검수 화면은 권한 검사 후 작은 미리보기를 제공한다. 큰 원본을 열람해야 하면 인증된 전송 경로와 Vercel 응답 한도를 함께 검증한다. DB에는 논리 객체 키, 실제 버전 또는 불변 파일 키, 해시와 접근 정책을 기록한다. 저장소 주소나 토큰은 서버가 필요할 때 만든다. 클라우드마다 다른 업로드·열람·삭제는 저장소 연결부에서 처리한다. [Vercel Blob 비공개 저장소](https://vercel.com/docs/vercel-blob/private-storage) · [Vercel 파일 전송 한도](https://vercel.com/docs/errors/function_payload_too_large)
+- **증빙 사진.** 브라우저가 같은 출처의 웹 서버로 사진을 보내고 서버가 소유권을 확인한 뒤 비공개 R2 버킷 `locationquest-evidence`에 저장한다. 촬영본은 긴 변 1280px의 JPEG이고 파일당 4 MiB까지 받는다. 같은 경로에 다른 파일을 덮어쓰지 않는다. 더 큰 원본을 받게 되면 브라우저 직접 업로드로 바꾼다. 로컬에서는 `LOCATIONQUEST_LOCAL_FILES` 폴더를 쓴다. 검수 화면은 권한 검사 후 작은 미리보기를 제공한다. 큰 원본을 열람해야 하면 인증된 전송 경로와 응답 한도를 함께 검증한다. DB에는 논리 객체 키, 실제 버전 또는 불변 파일 키, 해시와 접근 정책을 기록한다. 저장소 주소나 토큰은 서버가 필요할 때 만든다. 클라우드마다 다른 업로드·열람·삭제는 저장소 연결부에서 처리한다. [사진 저장소의 전환](#클라우드플레어-워커)
 - **환경과 배포.** 로컬·미리보기·운영은 서로 다른 연결·인증 비밀·저장 범위를 쓴다. 미리보기에는 합성 데이터를 사용한다. 스키마 변경은 버전이 붙은 SQL로 관리하고 Vercel 인스턴스 시작 때마다 실행하지 않는다. 운영 배포 전에 백업과 복원 경로를 확인한다. 배포를 되돌릴 때 직전 앱이 새 스키마를 읽고 쓸 수 있는지도 확인한다. 삭제가 필요한 스키마 정리는 이전 앱의 사용을 끝낸 뒤 실행한다.
 - **이전 가능한 데이터.** 퀘스트 의미 ID, 사용자 내부 ID, 발급·제출 기한, 문구 버전, 파일 기록, 심사·수령은 PostgreSQL에 남긴다. 인증 공급사의 계정은 내부 사용자와 연결한다. PostgreSQL 표준 제약과 트랜잭션을 우선 사용하고 확장은 목록과 버전을 기록한다. PostGIS가 필요해지면 로컬·Neon·Cloud SQL에서 함수와 인덱스 호환을 먼저 검사한다. 작업 큐는 DB의 작업 상태와 재시도 키로 관리하며 실행 환경을 교체해도 같은 일을 두 번 적용하지 않는다. [Neon PostGIS](https://neon.com/docs/extensions/postgis) · [Cloud SQL 지원 확장](https://docs.cloud.google.com/sql/docs/postgres/extensions)
 
@@ -353,7 +402,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | --- | --- |
 | 제안과 수락 | 제안 열람은 읽기만 한다. 참가자가 수락할 때 발급과 재전송 키를 기록한다. 새 제안을 보여 줘야 하는 경우 요청을 자동으로 다시 수락하지 않는다. |
 | 타이머와 화면 | 최초 조회 이후 타이머 표시만 바뀌는 동안 추가 API·DB 조회·쓰기는 0건이다. 마감 도달·재연결·화면 복귀는 별도 사건으로 처리한다. 조회는 상태 행을 갱신하지 않고 만료 쓰기는 유효한 발급이 실제로 만료될 때 한 번만 반영한다. 운영자 목록은 페이지 단위로 읽는다. |
-| 발급·업로드·접수·심사 | 실제 상태가 바뀔 때 필요한 행만 트랜잭션에 적재한다. 같은 요청 재전송으로 상태 이력·파일·작업을 추가하지 않는다. 사진 바이트는 비공개 객체 저장소로 직접 전송하고 DB에는 객체 참조·크기·해시·심사 근거만 둔다. 업로드 진행률과 연속 GPS는 저장하지 않는다. |
+| 발급·업로드·접수·심사 | 실제 상태가 바뀔 때 필요한 행만 트랜잭션에 적재한다. 같은 요청 재전송으로 상태 이력·파일·작업을 추가하지 않는다. 사진 바이트는 웹 서버를 거쳐 비공개 저장소에 두고 DB에는 객체 참조·크기·해시·심사 근거만 둔다. 업로드 진행률과 연속 GPS는 저장하지 않는다. |
 | 과부하와 작업 | 계정·발급별 사진 수, 크기·픽셀, 동시 작업 수, HTTP 재시도, DB 연결·잠금 대기의 상한을 설정한다. 요청이 몰리면 새 작업 접수를 줄이고, 이미 접수한 영수증과 판정은 보존한다. 일괄 만료·삭제·수집은 인덱스와 제한된 배치를 사용한다. 실패한 재시도는 간격을 늘리고 상한에 도달한 원인을 기록한다. |
 | 보관량 | 예상 사진 용량은 일일 접수 수 × 평균 사진 크기 × 보관 일수로 산정한다. 미리보기·미접수 파일·저장소 파일 버전·백업으로 늘어나는 양을 더한다. 미접수 업로드와 만료한 파일·원본 위치는 보관 정책에 따라 삭제한다. 감사에 필요한 상태·사유·영수증과 삭제 기록은 정해진 기간 동안 보존한다. |
 
@@ -361,7 +410,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 ### DB 크기 전망
 
-**참가자 1,000명이 8곳 코스를 하나씩 끝내면 DB가 약 30MB 늘고, 1만 명이면 약 0.3GB다. 참가자 한 명이 40곳(8곳 코스 다섯 개)을 하면 1,000명에 약 0.14GB, 1만 명에 약 1.4GB로 Neon 무료 한도 1GB를 넘는다.** 사진 바이트는 Blob에 있어 넣지 않았다.
+**참가자 1,000명이 8곳 코스를 하나씩 끝내면 DB가 약 30MB 늘고, 1만 명이면 약 0.3GB다. 참가자 한 명이 40곳(8곳 코스 다섯 개)을 하면 1,000명에 약 0.14GB, 1만 명에 약 1.4GB로 Neon 무료 한도 1GB를 넘는다.** 사진 바이트는 R2에 있어 넣지 않았다.
 
 2026-12-06 로컬 일회용 앱(PostgreSQL 18, 등록 코스 17개)에서 [측정 명령](verification/measure-db-growth.mjs)으로 참가자 1,000명이 실제 API로 코스에 참가하고, 미션 8,000건을 촬영 지점 15m 안의 사진 한 장씩으로 내 자동 승인받고, 점수를 받았다. 표마다 늘어난 행과 `pg_total_relation_size`(본문·인덱스·TOAST)를 쟀다. 미션 사이 이동 시간 보류를 피하려고 앞 카메라 시각을 두 시간 앞당겼다. `VACUUM ANALYZE` 뒤에도 합계는 0.1% 안에서 같았다.
 
@@ -388,13 +437,15 @@ PostgreSQL 16.13에서 완주 데이터의 논리 백업을 별도 로컬 DB에 
 
 ### 로컬 사진 백업과 복원
 
+운영 워커의 사진은 [R2 저장 코드](src/shared/server/evidence-store.mjs)가 요청 중 받은 바인딩으로 읽고 쓴다. [사진 복사 명령](scripts/copy-evidence.mjs)의 아래 Vercel Blob 절차는 Blob 환경에 적용한다. [#1064의 대역 검사](verification/check_evidence_snapshot.py) `--r2-local`은 저장·복원·재실행과 해시 불일치를 합성 R2로 확인했다. 독립 맥 CLI의 운영 R2 접근과 운영 사진 복원은 미확인이다. 복원 때 DB와 사진의 백업 시점, 실행 역할과 관리자 접근은 [운영 인수인계 절차](OPERATIONS-HANDOVER.md#백업과-복원)에서 대조한다.
+
 백업 파일은 30일 안에 지운다. 참가자가 지운 정보가 백업에 남지 않게 한다. DB를 먼저 백업하고 사진을 복사한다. 접수한 사진은 바뀌지 않으므로 서비스를 멈추지 않아도 백업한 행의 사진이 모두 남는다. 두 명령 모두 DB 소유자의 직접 연결을 `DATABASE_URL`로 받는다.
 
 | 할 일 | 명령 | 확인하는 값 |
 | --- | --- | --- |
 | DB 백업 | 운영: `vercel env run -e production -- python3 scripts/backup-database.py <저장소 밖의 파일.dump>`. 로컬: `DATABASE_URL=<소유자 직접 연결> python3 scripts/backup-database.py <파일.dump>`. 두 명령 모두 `LQ_NEON_DATABASE_URL_UNPOOLED`(Neon 통합의 소유자 직접 연결)가 있으면 그것을 쓰고 주소를 출력하지 않는다. `vercel env run` 아래에서 그 변수가 없으면 웹 실행 역할의 풀 연결인 `DATABASE_URL`로 떨어지지 않고 멈춘다. 로컬은 `DATABASE_URL`을 쓴다. | 백업한 시점의 행 수와 내용, 제약·인덱스·함수를 일회용 PostgreSQL에 복원해 대조한다. 같은 이름의 백업은 덮어쓰지 않는다. `DATABASE_URL` 없이 실행하면 있는 백업만 다시 복원해 본다. |
-| 사진 백업 | 운영: `vercel env run -e production -- node scripts/copy-evidence.mjs save <백업 폴더의 절대 경로>`(소유자 연결과 `BLOB_READ_WRITE_TOKEN`을 production 변수에서 받는다). 로컬: `DATABASE_URL=… LOCATIONQUEST_LOCAL_FILES=… node scripts/copy-evidence.mjs save <폴더>` | 참가자가 접수한 사진과 장소 관리자가 현장 확인에 찍은 사진(`place_feature_checks`, 052)의 원본과 미리보기를 해시로 확인하며 없는 파일만 복사한다. |
-| 사진 복원 | `node scripts/copy-evidence.mjs restore <백업 폴더>` | 복원한 DB가 가리키는 파일을 서비스 저장소에 되돌린다. |
+| 사진 백업 | Vercel Blob 환경: `vercel env run -e production -- node scripts/copy-evidence.mjs save <백업 폴더의 절대 경로>`(소유자 연결과 `BLOB_READ_WRITE_TOKEN`을 production 변수에서 받는다). 로컬: `DATABASE_URL=… LOCATIONQUEST_LOCAL_FILES=… node scripts/copy-evidence.mjs save <폴더>` | 참가자가 접수한 사진과 장소 관리자가 현장 확인에 찍은 사진(`place_feature_checks`, 052)의 원본과 미리보기를 해시로 확인하며 없는 파일만 복사한다. |
+| 사진 복원(로컬·Blob) | `node scripts/copy-evidence.mjs restore <백업 폴더>` | 복원한 DB가 가리키는 파일을 서비스 저장소에 되돌린다. |
 
 DB 백업에는 닉네임과 비밀번호 해시가 들어 있다. 파일은 소유자만 읽을 수 있게 저장한다. 참가자가 지운 사진은 다음 백업부터 빠진다. 이전 백업을 복원하면 그 뒤에 지운 사진이 다시 나타나므로 원본 DB의 `evidence_files.removed_at`을 보고 먼저 지운다. 백업 명령은 서버의 주 판본을 읽어 Homebrew `postgresql@<주 판본>`의 `pg_dump`·`psql`을 쓰고, 복원 확인은 백업 머리말의 원본 판본과 같은 주 판본으로 띄운 일회용 DB에서 한다. 그 판본의 도구가 없으면 `PostgreSQL <주 판본> 도구가 없습니다.`로 멈춘다. [PostgreSQL pg_dump](https://www.postgresql.org/docs/18/app-pgdump.html) · [열 판본](#열-판본-pg_attver)
 
@@ -402,8 +453,8 @@ DB 백업에는 닉네임과 비밀번호 해시가 들어 있다. 파일은 소
 
 1. **복원.** `DATABASE_URL=<빈 새 DB 소유자의 직접 연결> python3 scripts/backup-database.py --restore <파일.dump>`. 테이블·함수가 있는 DB에는 넣지 않는다. 행·제약·인덱스·함수와 드리즐 기록을 백업 시점 값과 대조하고, 백업에 따라온 실행 권한 주석을 지운다. 끝에 남은 순서와 판본을 출력한다.
 2. **드리즐 기준선.** 드리즐 기록이 없는 백업만 한다. `DATABASE_URL=… node scripts/apply-migrations.mjs --write-baseline <판본>`이 그 판본까지의 파일을 적용한 것으로 기록한다. 마이그레이션은 실행하지 않는다. 판본이 다르거나 기록이 이미 있으면 거절한다.
-3. **실행 역할.** 새 클러스터면 `lq_web`·`lq_inspector`를 SQL로 만든다([새 계정으로 옮기기](#새-계정으로-옮기기)의 2).
-4. **실행 권한.** `DATABASE_URL=… npm run db:migrate -- <판본>`. 남은 파일이 없으면 실행 권한만 적용하고 `admin`을 확인한다. 저장소가 더 새 판본이면 남은 파일을 시험 실행한 뒤 적용한다.
+3. **실행 역할.** 새 클러스터면 `lq_web_cf`·`lq_inspector_cf`를 SQL로 만든다([새 계정으로 옮기기](#새-계정으로-옮기기)의 2).
+4. **실행 권한.** `DATABASE_URL=… node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <판본>`. 남은 파일이 없으면 실행 권한만 적용하고 `admin`을 확인한다. 저장소가 더 새 판본이면 남은 파일을 시험 실행한 뒤 적용한다.
 5. **확인.** `DATABASE_URL=… node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`가 `확인: 판본 <N>, 드리즐 기록 <N>개, 남은 파일 0개`와 `db/runtime-grants.sql과 같음`을 보여야 한다. 4 전에는 실행 권한 주석이 `기록 없음`이다.
 
 [백업 검사](verification/check_backup.py)가 일회용 PostgreSQL 18에서 이 순서를 돈다. 2026-12-06 맥미니에서 백업을 빈 새 DB에 복원하고 실행 권한을 적용하면 `--check`가 판본 55, 드리즐 기록 55개, `db/runtime-grants.sql과 같음`으로 통과했다. 드리즐 기록을 뺀 이전 형식의 백업은 2의 기준선을 쓴 뒤 같은 결과였다. 4 전에는 웹 역할에 `public` 사용 권한과 테이블 읽기 권한이 없었다.
@@ -578,7 +629,7 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
 
 ## 새 계정으로 옮기기
 
-**납품할 때 사용자가 새 Vercel·Neon 계정을 만들고 운영을 옮긴다(2026-12-05 사용자 계획). 아래 순서를 차례로 실행한다.** 쓰기를 멈추는 동안 옮기는 것은 DB 행과 그 사이에 접수된 사진뿐이다. 스키마, 실행 권한, 사진 대부분, 새 프로젝트와 환경 변수는 서비스가 도는 동안 준비한다. 명령은 기준 폴더에서 실행한다.
+**납품할 때 사용자가 새 Vercel·Neon 계정을 만들고 운영을 옮긴다(2026-12-05 사용자 계획). 아래 순서를 차례로 실행한다.** 이 순서는 웹이 Vercel에 있던 2026-12-06에 만들었다. 지금 웹·사진·지도는 Cloudflare에 있으므로 Blob, 환경 변수, `vercel deploy`, 도메인 단계는 옮기기 전에 [워커](#클라우드플레어-워커) 기준으로 고친다. 쓰기를 멈추는 동안 옮기는 것은 DB 행과 그 사이에 접수된 사진뿐이다. 스키마, 실행 권한, 사진 대부분, 새 프로젝트와 환경 변수는 서비스가 도는 동안 준비한다. 명령은 기준 폴더에서 실행한다.
 
 비밀값은 실행하는 터미널의 환경 변수로만 넣고 파일·대화·로그에 남기지 않는다. 아래 `$OLD_OWNER`·`$NEW_OWNER`는 옛·새 Neon 프로젝트의 DB 소유자 **직접 연결**(호스트에 `-pooler` 없음)이다. 새 쪽은 1의 Neon 통합이 새 Vercel 프로젝트의 production 변수 `LQ_NEON_DATABASE_URL_UNPOOLED`에 넣는 값과 같다. `$OLD_BLOB`·`$NEW_BLOB`은 옛·새 Blob 저장소의 읽기·쓰기 토큰, `<폴더>`와 `<파일.dump>`는 저장소 밖의 경로다.
 
@@ -588,17 +639,17 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
    - Neon 콘솔에서 프로젝트를 따로 만들지 않는다. Vercel이 관리하는 통합은 설치할 때 새 Neon 프로젝트를 만들고, 기존 프로젝트를 잇는 방법은 문서에 없다. 기존 Neon 프로젝트를 잇는 Neon 관리형 통합은 `DATABASE_URL`·`DATABASE_URL_UNPOOLED`를 넣고 접두사 설정이 문서에 없어 웹 실행 역할의 `DATABASE_URL`과 겹친다. 두 통합은 한 Vercel 프로젝트에 함께 붙지 않는다. Neon의 프로젝트 이전도 Vercel이 관리하는 조직 안팎으로는 되지 않으므로 옛 DB는 8에서 행을 옮긴다. [Vercel 관리형 통합](https://neon.com/docs/guides/vercel-managed-integration) · [Neon 관리형 통합](https://neon.com/docs/guides/neon-managed-vercel-integration) · [통합 비교](https://neon.com/docs/guides/vercel-overview) (2026-12-06 확인)
 2. **실행 역할 두 개.** 1의 Neon 프로젝트의 SQL 편집기에서 만든다. 콘솔이나 API로 만든 역할은 `neon_superuser` 권한을 받으므로 실행 역할로 쓰지 않는다. SQL로 만든 역할은 기본 권한만 받는다. [Neon 역할](https://neon.com/docs/manage/roles)
    ```sql
-   CREATE ROLE lq_web WITH LOGIN PASSWORD '<새로 만든 긴 무작위 값>';
-   CREATE ROLE lq_inspector WITH LOGIN PASSWORD '<다른 긴 무작위 값>';
+   CREATE ROLE lq_web_cf WITH LOGIN PASSWORD '<새로 만든 긴 무작위 값>';
+   CREATE ROLE lq_inspector_cf WITH LOGIN PASSWORD '<다른 긴 무작위 값>';
    ```
-3. **스키마와 실행 권한.** `DATABASE_URL=$NEW_OWNER npm run db:migrate -- 0`. 드리즐이 빈 DB에 모든 마이그레이션을 적용하고 같은 연결에서 `db/runtime-grants.sql`을 적용한다. 출력의 `적용 후`에서 두 역할의 읽기·쓰기 테이블 수와 실행 함수 수를 본다. 적용 명령은 최고관리자 `admin`을 비밀번호 없이 만든다(`최고관리자 admin을 비밀번호 없이 만들었습니다`). 이 계정은 8에서 옛 DB의 행으로 바뀐다. `DATABASE_URL=$NEW_OWNER node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`의 `server`가 지금 운영과 같은 주 판본 18인지 본다. [운영 DB 마이그레이션](#운영-db-마이그레이션)
+3. **스키마와 실행 권한.** `DATABASE_URL=$NEW_OWNER node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf 0`. 드리즐이 빈 DB에 모든 마이그레이션을 적용하고 같은 연결에서 `db/runtime-grants.sql`을 적용한다. 출력의 `적용 후`에서 두 역할의 읽기·쓰기 테이블 수와 실행 함수 수를 본다. 적용 명령은 최고관리자 `admin`을 비밀번호 없이 만든다(`최고관리자 admin을 비밀번호 없이 만들었습니다`). 이 계정은 8에서 옛 DB의 행으로 바뀐다. `DATABASE_URL=$NEW_OWNER node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`의 `server`가 지금 운영과 같은 주 판본 18인지 본다. [운영 DB 마이그레이션](#운영-db-마이그레이션)
 4. **Blob.** 1의 Vercel 프로젝트의 Storage에서 비공개 Blob 저장소를 싱가포르에 만들어 연결하면 `BLOB_READ_WRITE_TOKEN`이 환경 변수로 들어간다. 함수 지역(`sin1`)과 Vercel 빌드 명령은 [`vercel.json`](vercel.json)이 정한다. 예약 작업은 없다.
 5. **환경 변수.** 아래 [표](#새-프로젝트의-환경-변수)의 값을 Production 환경에 넣는다.
 6. **사진 미리 복사.** `DATABASE_URL=$OLD_OWNER BLOB_READ_WRITE_TOKEN=$OLD_BLOB node scripts/copy-evidence.mjs save <폴더>`. 접수한 사진은 바뀌지 않으므로 이때 대부분이 옮겨진다. 없는 파일만 복사하고 해시를 확인한다.
 
 ### 전환 (쓰기를 멈춘 뒤 도메인까지)
 
-7. **옛 DB 쓰기 멈춤.** `DATABASE_URL=$OLD_OWNER node scripts/apply-migrations.mjs --freeze lq_web lq_inspector`. 두 실행 역할의 쓰기 권한과 함수 실행 권한을 거두고, 모든 테이블에 공유 잠금을 잡아 진행 중인 쓰기가 끝나기를 기다린다. 이때부터 옛 주소에서는 표를 바로 읽는 요청만 되고, 쓰기와 DB 함수를 거치는 요청(미션 제안·수락·사진 제출·심사 등)은 오류로 끝난다.
+7. **옛 DB 쓰기 멈춤.** `DATABASE_URL=$OLD_OWNER node scripts/apply-migrations.mjs --freeze lq_web_cf lq_inspector_cf`. 두 실행 역할의 쓰기 권한과 함수 실행 권한을 거두고, 모든 테이블에 공유 잠금을 잡아 진행 중인 쓰기가 끝나기를 기다린다. 이때부터 옛 주소에서는 표를 바로 읽는 요청만 되고, 쓰기와 DB 함수를 거치는 요청(미션 제안·수락·사진 제출·심사 등)은 오류로 끝난다.
 8. **DB 행 옮기기.**
    ```sh
    DATABASE_URL=$OLD_OWNER python3 scripts/backup-database.py <파일.dump>
@@ -621,23 +672,23 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
 
 - 8이 옛 DB의 운영자 계정·역할·비밀번호 해시와 기록을 그대로 옮긴다. 운영자는 같은 아이디·비밀번호로 로그인한다.
 - 최고관리자 `admin`을 만드는 때와 첫 비밀번호는 [최고관리자 계정](OPERATOR-SECURITY-CANON.md#최고관리자-계정)을 따른다. 옮긴 뒤 비밀번호를 다시 정할 때는 `vercel env run -e production -- node scripts/set-operator-password.mjs admin`을 쓴다. 이 명령은 production 변수에 `LQ_NEON_DATABASE_URL_UNPOOLED`가 없으면 웹 역할 연결로 실행하지 않고 멈춘다.
-- 055는 참가자 계정이 갖던 운영 역할을 운영자 계정으로 옮겼다. 닉네임이 없던 계정은 아이디가 `op-<계정 ID 앞 8자리>`이고 비밀번호가 없다. 2026-12-06 운영 DB에는 장소 관리·게시 역할을 가진 코스 등록 계정 `op-e0ec472a` 하나가 있다. 이 계정은 코스 등록 명령의 등록 계정으로 쓴다. 로그인이 필요하면 같은 비밀번호 명령으로 비밀번호를 정한다. [코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md)
+- 055는 참가자 계정이 갖던 운영 역할을 운영자 계정으로 옮겼다. 닉네임이 없던 계정은 아이디가 `op-<계정 ID 앞 8자리>`이고 비밀번호가 없다. 2026-12-06 운영 DB에는 장소 관리·게시 역할을 가진 코스 등록 계정 `op-e0ec472a` 하나가 있다. 이 계정은 코스 등록 명령의 등록 계정으로 쓴다. 역할은 2026-12-16에 거뒀다([Vercel이 관리하는 Neon](#vercel이-관리하는-neon)). 로그인이 필요하면 같은 비밀번호 명령으로 비밀번호를 정한다. [코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md)
 
 ### 되돌리기
 
-- **도메인을 옮기기 전, 8~10의 대조가 실패했을 때.** `DATABASE_URL=$OLD_OWNER npm run db:migrate -- <판본>`으로 옛 DB의 실행 권한을 다시 적용해 쓰기를 연다. 옛 주소를 그대로 쓴다. `--into`가 실패하면 그 트랜잭션이 되돌려져 새 DB가 비어 있으므로 원인을 고치고 8부터 다시 한다. 행을 넣은 뒤 대조가 어긋났으면 새 DB를 지우고 다시 만들어 3부터 한다.
+- **도메인을 옮기기 전, 8~10의 대조가 실패했을 때.** `DATABASE_URL=$OLD_OWNER node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <판본>`으로 옛 DB의 실행 권한을 다시 적용해 쓰기를 연다. 옛 주소를 그대로 쓴다. `--into`가 실패하면 그 트랜잭션이 되돌려져 새 DB가 비어 있으므로 원인을 고치고 8부터 다시 한다. 행을 넣은 뒤 대조가 어긋났으면 새 DB를 지우고 다시 만들어 3부터 한다.
 - **새 주소로 연 뒤, 새 DB에 쓰기가 생기기 전.** 도메인을 옛 프로젝트로 되돌리고 위 명령으로 옛 DB를 연다.
 - **새 DB에 쓰기가 생긴 뒤.** 새 DB를 7로 멈추고, 옛 계정에 만든 빈 DB에 3·8·9·10을 같은 방향으로 실행한 뒤 옛 프로젝트를 그 DB에 연결한다. 옛 DB에는 이미 행이 있어 `--into`가 거절한다.
 - 옛 Neon 프로젝트, Blob 저장소, Vercel 프로젝트와 백업 파일은 새 운영을 확인할 때까지 지우지 않는다. 백업 파일의 보관 기간은 [로컬 사진 백업과 복원](#로컬-사진-백업과-복원)을 따른다.
 
 ### 새 프로젝트의 환경 변수
 
-코드가 읽는 이름이다. 값은 Vercel 프로젝트의 Production 환경에만 넣는다.
+코드가 읽는 이름이다. 웹의 비밀값은 `wrangler secret`으로 워커에 넣는다([비밀값](#클라우드플레어-워커)). DB 소유자 연결만 Vercel production 변수에 있다.
 
 | 이름 | 뜻 | 새 계정에서 |
 | --- | --- | --- |
-| `DATABASE_URL` | 웹 실행 역할 `lq_web`의 풀 연결(호스트에 `-pooler`) | 새 값 |
-| `LOCATIONQUEST_EVIDENCE_DATABASE_URL` | 사진 검사 역할 `lq_inspector`의 풀 연결 | 새 값 |
+| `DATABASE_URL` | 웹 실행 역할 `lq_web_cf`의 풀 연결(호스트에 `-pooler`) | 새 값 |
+| `LOCATIONQUEST_EVIDENCE_DATABASE_URL` | 사진 검사 역할 `lq_inspector_cf`의 풀 연결 | 새 값 |
 | `BLOB_READ_WRITE_TOKEN` | 사진 저장소 | 새 Blob을 연결하면 Vercel이 넣는다 |
 | `LOCATIONQUEST_WEB_ORIGIN` | 게임 주소(`https://…`, 끝에 `/` 없음). 익명 참가·닉네임 로그인·방문자 첫 화면이 쓴다 | 같은 도메인이면 같은 값 |
 | `LOCATIONQUEST_OPERATOR_KEY` | 2026-12-06 전 인증 앱 비밀을 봉인한 키(무작위 32바이트, base64url). 로그인에는 쓰지 않는다 | 옛 값 그대로 둔다. 인증 앱 단계를 다시 켤 때 예전 등록을 연다 |
@@ -666,11 +717,11 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
 | --- | --- | --- |
 | 이 문서의 [현재 운영 후보](#현재-운영-후보), [후속 기록](AUDIT-FOLLOWUP.md)의 2026-12-04 운영 기록 | Vercel 프로젝트 이름 `locationquest`, Neon 조직 이름 `LocationQuest` | 현재 표만 새 이름으로 고친다. 날짜가 있는 기록은 그대로 둔다 |
 | [릴리스 스크립트](.agents/team/release.sh)의 `vercel deploy --prod` | 기준 폴더의 `.vercel/` 연결(팀과 프로젝트) | 11의 `vercel link`. 팀이 여럿이면 `--scope <팀>`을 붙인다. [Vercel CLI 연결](https://vercel.com/docs/cli/project-linking) |
-| [릴리스 스크립트](.agents/team/release.sh) · [소유자 연결](scripts/owner-connection.mjs) | 변수 이름 `LQ_NEON_DATABASE_URL_UNPOOLED`, 실행 역할 `lq_web`·`lq_inspector` | 새 통합도 접두사 `LQ_NEON`으로 만들면 그대로 |
+| [릴리스 스크립트](.agents/team/release.sh) · [소유자 연결](scripts/owner-connection.mjs) | 변수 이름 `LQ_NEON_DATABASE_URL_UNPOOLED`, 실행 역할 `lq_web_cf`·`lq_inspector_cf` | 새 통합도 접두사 `LQ_NEON`으로 만들면 그대로 |
 | [`vercel.json`](vercel.json) | 함수 지역 `sin1` | 새 Neon도 싱가포르면 그대로 |
 | [Android 빌드](android/app/build.gradle) | 게임 주소 기본값 `https://locationquest-preview.example` | 빌드할 때 게임 주소를 속성으로 넘긴다. [Android App Links](ANDROID-DELIVERY-CANON.md) |
 
-운영 도메인 `locationquest-self.vercel.app`은 2026-12-06 공개한 뒤 시연·운영 안내 문서([시연 순서](DEMO-SCRIPT.md), [운영자 안내](OPERATOR-GUIDE.md))와 이 문서에 적는다. 계정을 옮기면 그 문서들의 주소를 새 도메인으로 고친다. Neon 프로젝트·브랜치 ID, Vercel 프로젝트·팀 ID, Blob 저장소 ID와 배포마다 붙는 주소는 코드·스크립트·문서에 두지 않는다. SQL 편집기 주소(`LQ_NEON_EDITOR`)와 운영 주소(`LQ_LIVE_URL`)는 도구가 환경 변수로 받는다.
+운영 주소 `locationquest.rainmaker8492.workers.dev`는 시연·운영 안내 문서([시연 순서](DEMO-SCRIPT.md), [운영자 안내](OPERATOR-GUIDE.md))와 이 문서에 적는다. 옛 주소 `locationquest-self.vercel.app`은 새 주소로 넘기기만 한다. 계정을 옮기면 그 문서들의 주소를 새 도메인으로 고친다. Neon 프로젝트·브랜치 ID, Vercel 프로젝트·팀 ID, Blob 저장소 ID와 배포마다 붙는 주소는 코드·스크립트·문서에 두지 않는다. SQL 편집기 주소(`LQ_NEON_EDITOR`)와 운영 주소(`LQ_LIVE_URL`)는 도구가 환경 변수로 받는다.
 
 ## 3. GCP 이전 판단
 

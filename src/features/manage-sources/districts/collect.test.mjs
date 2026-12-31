@@ -68,6 +68,20 @@ test('목록이 비거나 절반 아래로 줄면 그 원천만 실패로 적고
   assert.match(said('x').message, /25건에서 4건/u);
 });
 
+test('운영자 확인이 필요한 목록의 오류 코드와 이유를 failed 글 0과 같은 줄에 기록한다', async t => {
+  const web = fakeSite();
+  t.after(() => web.store.close());
+  const code = 'HTTP_403', reason = 'HTTP 403';
+  web.pages[plainSource.list] = { outcome: 'http_error', status: 403, code, failed: reason, transient: false };
+  const logs = [];
+
+  await web.day('2026-12-30', { tell: line => logs.push(line) });
+
+  const task = web.store.get('SELECT status, last_error_code, last_error FROM tasks WHERE kind = ?', 'list');
+  assert.deepEqual({ ...task }, { status: 'needs_operator', last_error_code: code, last_error: reason });
+  assert.ok(logs.includes(`${plainSource.id.padEnd(20)} failed 글 0 · ${code}: ${reason}`), logs.join('\n'));
+});
+
 test('30초와 2분 뒤 다시 하고 세 번째 실패는 사람이 본다', async () => {
   assert.deepEqual([retryAt(1, true, 0, () => 0), retryAt(2, true, 0, () => 1), retryAt(3, true, 0), retryAt(1, false, 0)], [30_000, 144_000, null, null]);
   const web = fakeSite(); web.list(post(1, '겨울 정원 전시'));
@@ -107,6 +121,19 @@ test('살아 있는 실행이 있으면 시작하지 않고, 죽은 실행의 �
   const taken = store.lease(second.run.id, 's', () => 90).task; assert.equal(taken.id, task.id);
   assert.throws(() => store.atomic(() => store.finish(task, {})), /주인이 바뀜/u);
   assert.equal(store.get('SELECT outcome FROM attempts WHERE number = 1').outcome, 'lease_expired');
+});
+
+test('박동을 적을 때 자료 파일이 잠겨 있으면 한 번 거르고 끝까지 받는다. 주인이 바뀌면 멈춘다', async t => {
+  const locked = Object.assign(new Error('database is locked'), { errcode: 5 });
+  for (const [beats, status] of [[[locked, true], 'succeeded'], [[false], undefined]]) {
+    t.mock.timers.enable({ apis: ['setInterval'] });
+    const web = fakeSite(), { store } = web, said = []; web.list(post(1, '겨울 정원 전시'));
+    web.pages[view(1)] = () => { for (const _ of beats) t.mock.timers.tick(15_000); return detail('겨울 정원 전시', '2026.12.20 ~ 2027.03.10'); };
+    const left = beats.slice(), { beat } = store; store.beat = (...own) => { const next = left.shift(); if (next instanceof Error) throw next; return next ?? beat(...own); };
+    if (status) assert.equal((await web.day('2026-12-26', { tell: line => said.push(line) })).run.status, status); else await assert.rejects(web.day('2026-12-26'), /이어받음/u);
+    assert.deepEqual([left.length, said.filter(line => line.includes('잠겨')).length], [0, status ? 1 : 0]);
+    t.mock.timers.reset();
+  }
 });
 
 test('안 돎과 안 끝남과 실패를 나눈다', () => {

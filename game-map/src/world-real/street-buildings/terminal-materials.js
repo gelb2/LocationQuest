@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { sign, lettering } from './exterior-signs.js';
+import { drawSign, lettering, paintCanvas } from './exterior-signs.js';
+import { faraway, farawayWeathered } from './far-finish.js';
 import { onConcrete } from '../materials.js';
 
 const standard = (name, options) => new THREE.MeshStandardMaterial({ name, ...options });
@@ -11,22 +12,33 @@ const storeSigns = [
   ['emart', '#253138', '#ece5d2'],
 ];
 
+const shopSignSheet = {
+  width: 512,
+  height: 64 * storeSigns.length,
+  draw(paint, width = 512) {
+    paint.textAlign = 'center';
+    paint.textBaseline = 'middle';
+    paint.font = '700 38px sans-serif';
+    for (const [index, [label, background, ink]] of storeSigns.entries()) {
+      const y = index * 64;
+      paint.fillStyle = background;
+      paint.fillRect(0, y, width, 64);
+      paint.fillStyle = ink;
+      paint.fillText(label, width / 2, y + 33, width * .87);
+    }
+  },
+};
+
+export const terminalSigns = {
+  southSign: drawSign('emart', '#e9ad22', '#3b3526', '700 108px sans-serif'),
+  northSign: drawSign('이프라자', '#465d6b', '#e0dfd2', '700 82px sans-serif'),
+  plazaSign: drawSign('이프라자', '#d4d5cf', '#594340', '700 69px sans-serif', { width: 320, height: 416 }),
+  paleBanner: drawSign('e', '#dedbd1', '#bf9c53', '300 206px sans-serif', { width: 320, height: 416 }),
+  shopSigns: shopSignSheet,
+};
+
 function shopSignAtlas() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 64 * storeSigns.length;
-  const paint = canvas.getContext('2d');
-  paint.textAlign = 'center';
-  paint.textBaseline = 'middle';
-  paint.font = '700 38px sans-serif';
-  for (const [index, [label, background, ink]] of storeSigns.entries()) {
-    const y = index * 64;
-    paint.fillStyle = background;
-    paint.fillRect(0, y, canvas.width, 64);
-    paint.fillStyle = ink;
-    paint.fillText(label, canvas.width / 2, y + 33, canvas.width * .87);
-  }
-  return lettering('Terminal shop signs', canvas);
+  return lettering('Terminal shop signs', paintCanvas(shopSignSheet));
 }
 
 export function shopSignUV(index) {
@@ -52,11 +64,11 @@ function weathered(material, detail, paint) {
       float blot = smoothstep(.30, .75, texture2D(wallDetail, wallAt / vec2(17., 11.)).b);
       diffuseColor.rgb *= mix(.86, 1.05, blot) * (1. - .22 * runs) * (.94 + .12 * texture2D(wallDetail, wallAt / .6).r);`);
   };
-  return material;
+  return farawayWeathered(material, detail, paint);
 }
 
 export function terminalMaterials({ concrete, detail }) {
-  return {
+  return faraway({
     slab: weathered(standard('Terminal concrete', { map: concrete, color: onConcrete('#b3b2ab'), roughness: .9 }), detail, '#b3b2ab'),
     roof: standard('Terminal roof', { map: concrete, color: onConcrete('#63717b'), roughness: .88 }),
     liner: standard('Terminal fascia', { color: '#8d989e', roughness: .57, metalness: .23 }),
@@ -72,12 +84,10 @@ export function terminalMaterials({ concrete, detail }) {
     joint: standard('Terminal panel joints', { color: '#77766f', roughness: .92 }),
     board: standard('Terminal dark sign band', { color: '#25333a', roughness: .83 }),
     yellow: standard('Terminal yellow backing', { color: '#e0a91d', roughness: .63 }),
-    southSign: sign('Terminal south sign', 'emart', '#e9ad22', '#3b3526', '700 108px sans-serif'),
-    northSign: sign('Terminal north sign', '이프라자', '#465d6b', '#e0dfd2', '700 82px sans-serif'),
-    plazaSign: sign('Terminal plaza panel', '이프라자', '#d4d5cf', '#594340', '700 69px sans-serif',
-      { width: 320, height: 416 }),
-    paleBanner: sign('Terminal pale banner', 'e', '#dedbd1', '#bf9c53', '300 206px sans-serif',
-      { width: 320, height: 416 }),
+    southSign: lettering('Terminal south sign', paintCanvas(terminalSigns.southSign)),
+    northSign: lettering('Terminal north sign', paintCanvas(terminalSigns.northSign)),
+    plazaSign: lettering('Terminal plaza panel', paintCanvas(terminalSigns.plazaSign)),
+    paleBanner: lettering('Terminal pale banner', paintCanvas(terminalSigns.paleBanner)),
     shopSigns: shopSignAtlas(),
-  };
+  });
 }

@@ -116,7 +116,7 @@ flowchart LR
 
 ## 새 판본 비교
 
-같은 데이터셋과 지역의 새 파일은 바로 앞 판본과 원본 번호로 비교한다. [Candidate의 실패 폐쇄](research/CANDIDATE-CMS-PIPELINE-REVIEW.md#판본과-해시)를 따른다.
+같은 데이터셋과 지역의 새 파일은 바로 앞 판본과 원본 번호로 비교한다. 근거는 [Candidate의 실패 폐쇄](research/CANDIDATE-CMS-PIPELINE-REVIEW.md#판본과-해시)다.
 
 - 파싱은 모든 행이 후보나 제외 사유 하나로 끝나야 성공이다. 실패한 파일은 판본이 되지 않으므로 없어짐 판정은 성공한 판본끼리만 한다.
 - 직전 판본의 후보가 10곳 이상인데 새 파일의 후보가 그 절반보다 적으면 잘린 파일로 보고 저장하지 않는다(`SOURCE_SHRUNK`).
@@ -244,19 +244,18 @@ flowchart LR
 
 - **읽는 곳.** 구마다 [설정](src/features/manage-sources/districts/sources.json) 한 줄로 목록 주소와 글 주소의 모양을 적는다. 읽지 않는 누리집은 `closed`에 까닭을 적는다.
 - **예의.** 누리집마다 robots.txt를 먼저 읽고 막은 주소는 받지 않는다. 한 누리집에는 한 번에 하나, 1.2초 넘게 띄워 묻고, robots.txt가 더 긴 간격을 적었으면 그 간격을 따른다. 로그인이나 사람 확인을 요구하는 곳은 읽지 않는다. 요청에 사용자나 프로젝트를 알리는 값을 넣지 않는다.
-- **싣는 것.** 이름, 기간, 시각, 자리, 요금, 원래 주소만 화면에 싣는다. 구 누리집의 글은 대부분 공공누리 제4유형이라 본문과 그림을 옮기지 않는다. 받은 원문은 이 맥의 보관 파일에만 두고 공개하지 않는다. 그림과 첨부는 받지 않는다.
+- **싣는 것.** 이름, 기간, 시각, 자리, 요금, 원래 주소만 화면에 싣는다. 구 누리집의 글은 대부분 공공누리 제4유형이라 본문과 그림을 옮기지 않는다. 받은 원문은 비공개 R2 상태 버킷(`locationquest-districts-state`)의 SQLite 보관 파일에만 두고 공개하지 않는다. 그림과 첨부는 받지 않는다.
 - **실패.** 한 누리집을 받지 못하거나 목록이 비면 앞서 받은 것을 끝나는 날까지 쓰고, 언제부터 안 되는지 기록한다. 0건으로 덮어쓰지 않는다. 한 구가 막혀도 나머지는 간다.
-- **정기 실행.** 운영하는 맥의 launchd가 아래 여섯 가지를 [한 명령](src/features/manage-sources/districts/daily.mjs)으로 부른다. `zsh src/features/manage-sources/districts/schedule.sh install`이 코드를 `~/Library/Application Support/LocationQuest/districts`에 복사하고 예약을 넣는다. 코드를 고쳐 배포한 뒤 같은 명령을 다시 부른다. 맥이 자고 있었으면 깨어난 뒤 돌고, 밀린 일이 한꺼번에 시작하면 수집이 끝나기를 기다린다.
-- **감시.** 수집과 화면이 끝날 때마다 상태를 `/seoul-events/health.json`에 올린다. [깃허브 작업](.github/workflows/seoul-districts-watch.yml)이 07:00에 그 파일을 보고 안 돎·안 끝남·실패를 나눠 알린다. 맥이 꺼져 있어도 메일이 온다. 구마다 받은 건수와 실패는 운영 화면 `/admin/sources`의 `서울 자치구 소식`에 나온다.
+- **정기 실행.** GitHub Actions 서버 워크플로([일일 수집·게시](.github/workflows/seoul-districts-daily.yml), [되살리기](.github/workflows/seoul-districts-recover.yml), [주간 점검·백업](.github/workflows/seoul-districts-maintenance.yml))가 같은 직렬화 그룹(`seoul-districts-pipeline`)과 R2 분산 잠금([상태 동기화](src/features/manage-sources/districts/state-sync.mjs)) 아래에서 [일일 명령](src/features/manage-sources/districts/daily.mjs)을 실행한다. 실행기 시작 시 R2 비공개 버킷에서 SQLite와 주소록을 SHA-256 검증으로 내려받고, 끝나면 `VACUUM INTO`·해시 대조·단조 증가 검사를 통과한 판본을 CAS로 커밋한다. 공개 화면 업로드는 `wrangler` 없이 [R2 S3 클라이언트](src/features/manage-sources/districts/r2-s3.mjs)로 직접 올린다. 맥의 `schedule.sh` launchd 예약은 폐기 대상이며 로컬 디버깅용 `schedule.sh run`만 남긴다.
+- **감시.** 수집·화면·검색 점검·백업이 끝날 때마다 상태를 `/seoul-events/health.json`에 올린다. [감시 워크플로](.github/workflows/seoul-districts-watch.yml)가 매일 07:00 KST에 그 파일을 보고 안 돎·안 끝남·실패를 나눠 알린다. 지도가 받는 `/seoul-events/map.json`에 행사나 명소의 목록이 없거나 비어도 알린다. 실패 시 [운영 알림 전송기](src/features/manage-sources/districts/alert.mjs)가 설정된 HTTPS 웹훅으로 알린다. 구마다 받은 건수와 실패는 운영 화면 `/admin/sources`의 `서울 자치구 소식`에 나온다.
 
 | 시각(한국) | 일 |
 | --- | --- |
-| 날마다 03:00 | 수집과 적재 |
-| 날마다 04:30 | 번역, 화면, 올리기 |
-| 날마다 06:00 | 되살리기. 수집이나 화면이 온전하지 않을 때만 남은 것을 이어서 한다. |
-| 날마다 07:00 | 점검과 알림 |
-| 월요일 00:00 | 검색 점검. 올린 화면의 제목·주소·구조화 데이터와 공개 주소의 글을 대조한다. |
-| 일요일 09:00 | 백업과 복원 대조 |
+| 날마다 03:17 | 일일 수집·적재·번역·화면 생성·R2 게시([일일 워크플로](.github/workflows/seoul-districts-daily.yml)) |
+| 날마다 06:17 | 되살리기. 수집이나 화면이 온전하지 않을 때만 남은 것을 이어서 한다([되살리기 워크플로](.github/workflows/seoul-districts-recover.yml)). |
+| 날마다 07:00 | 공개 상태 감시와 알림([감시 워크플로](.github/workflows/seoul-districts-watch.yml)) |
+| 월요일 00:17 | 검색 점검. 올린 화면의 제목·주소·구조화 데이터와 공개 주소의 글을 대조한다([주간 워크플로](.github/workflows/seoul-districts-maintenance.yml)). |
+| 일요일 09:17 | R2 주간 백업과 복원 대조([주간 워크플로](.github/workflows/seoul-districts-maintenance.yml)) |
 
 ### 수집과 적재
 
@@ -267,9 +266,9 @@ flowchart LR
 - **요청 하나.** 12초 안에 답이 없거나 3MB를 넘으면 실패다. 자리를 옮기라는 답은 같은 누리집 안에서 두 번까지 따른다.
 - **다시 시도.** 408·429·5xx와 시간 초과는 30초, 2분 뒤에 다시 한다(20% 안에서 흔든다). 세 번째 실패는 사람이 볼 상태로 둔다. 형식·크기·주소를 어긴 답은 다시 받지 않는다. 연결 시간 초과가 세 번 이어지면 그날 그 누리집을 멈춘다.
 - **판정.** 새 글, 바뀐 글, 그대로인 글로 나눈다. 조회수와 남은 날은 내용으로 치지 않고, 내용이 같으면 수정일을 바꾸지 않는다. 그 원천을 끝까지 읽은 실행에서 두 번 이어 안 보인 글은 없어진 글이다. 목록이 0건이 되거나 직전 10건 이상에서 절반 아래로 줄면 그 원천은 실패로 적고 없어진 글을 세지 않는다.
-- **적재.** 이 맥의 SQLite 파일에 원천, 실행, 작업, 시도, 원문 쪽, 글, 판본, 본 자리를 적는다. 요청 하나의 결과는 한 트랜잭션이다. 판본과 원문은 덧붙이기만 하고, 원문은 압축해 내용이 같으면 한 번만 둔다. 서울시 자료의 표는 마지막 것만 파일로 둔다.
+- **적재.** SQLite 파일에 원천, 실행, 작업, 시도, 원문 쪽, 글, 판본, 본 자리, AI 호출 원장(`ai_calls`)을 적는다. 요청 하나의 결과는 한 트랜잭션이다. 판본, 원문, AI 호출 기록은 덧붙이기만 하고, 원문은 압축해 내용이 같으면 한 번만 둔다. 실행기는 비공개 R2 상태 버킷(`locationquest-districts-state`)에서 압축본과 매니페스트를 검증해 내려받고, 커밋 때 덧붙이기 전용 표의 행 수가 줄었으면 중단한다. 서울시·공공데이터 피드 JSON은 `state/feeds/`에 압축 보관한다.
 - **온전함.** 성공으로 끝났고, 끝난 시각이 있고, 모든 원천을 읽었고, 오류가 0건이다.
-- **백업.** 일요일마다 복사본을 뜨고 다시 열어 표마다 행 수와 해시를 대조한다. 최근 네 벌만 둔다. 실패하면 그날 30분, 2시간 뒤에 다시 한다. [코드](src/features/manage-sources/districts/backup.mjs)
+- **백업.** 일요일마다 `VACUUM INTO` 복사본을 뜨고 다시 열어 표마다 행 수와 해시를 대조한 뒤 R2 `backups/districts-YYYY-MM-DD.sqlite.gz`와 매니페스트로 보관한다. 최근 네 벌만 둔다. 실패하면 그날 30분, 2시간 뒤에 다시 한다. [코드](src/features/manage-sources/districts/backup.mjs) · [상태 동기화](src/features/manage-sources/districts/state-sync.mjs)
 
 ### 행사와 장소의 표
 
@@ -352,6 +351,14 @@ flowchart LR
 | OA-21051 | 서울 자연관광(한국어·영어·일본어) | 제한 없음 | 위와 같음 |
 | OA-21052 | 서울 문화관광(한국어·영어·일본어) | 제한 없음 | 위와 같음 |
 
+#### 관광 자료의 원문 주소
+
+서울 열린데이터광장의 `POST_URL`은 관광 상세 주소이고 `CMMN_HMPG_URL`은 원자료의 웹사이트 칸이다. `POST_SN`은 언어별 행 번호다. 언어를 묶을 때는 비짓서울 상세의 공통 항목 식별자를 쓴다. 원본 주소와 확인 결과는 각각 수집 자료와 [주소 확인 기록](src/features/manage-sources/districts/place-link-review.json)에 남긴다.
+
+공개 주소를 고를 때는 그 장소 ID의 현재 주소와 확인 기록을 대조한다. GET이 404 또는 410으로 끝난 주소는 공개 화면에서 뺀다. 접근 제한과 연결 시간 초과는 이 판정에 쓰지 않는다. 원자료 주소가 바뀌면 앞 주소의 결과를 적용하지 않는다. 같은 주소에서 그 장소의 상세가 다시 열리면 404 기록에서 뺀다.
+
+공식 상세는 제공 기관이나 운영처가 게시한 페이지에서 찾는다. 같은 언어의 이름과 주소를 확인한다. 비짓서울의 주소가 바뀌었어도 항목 식별자가 같으면 그 값을 함께 기록한다. 식별자가 바뀌거나 운영처의 다른 누리집을 쓸 때는 이름과 소재지 외에 시설 또는 행사 자체를 확인한다. 기관 첫 화면과 검색·목록 화면은 항목 원문을 대신하지 않는다. 확인한 대체 주소가 있으면 그 언어에서만 쓴다. 독일어에는 확인된 영어 주소를 이어 쓸 수 있다. 확인은 [공개 주소를 고르는 코드](src/features/manage-sources/districts/place-links.mjs)에 반영하며 원자료와 장소 기록은 보존한다.
+
 ### 박물관과 전통시장, 궁의 여는 시간
 
 관광 자료에 없는 곳과 비어 있는 칸을 다른 공공 원천으로 채운다. 날마다 수집할 때 함께 받는다. [표준데이터 코드](src/features/manage-sources/districts/standard.mjs) · [궁 코드](src/features/manage-sources/districts/royal.mjs) · [문형](src/features/manage-sources/districts/opening.mjs) · [시험](src/features/manage-sources/districts/standard.test.mjs)
@@ -390,17 +397,17 @@ flowchart LR
 
 행사 이름과 자리를 영어·일본어·독일어로, 가 볼 곳의 여는 시간·쉬는 날·가는 길을 영어에서 독일어로 옮긴다. 외국어 이름이 없는 박물관과 시장은 이름도 옮긴다([코드](src/features/manage-sources/districts/tongues.mjs)). 다른 데에는 LLM을 쓰지 않는다.
 
-- 운영하는 맥에 설치된 Claude를 도구와 설정 없이 부른다. API 키를 쓰지 않는다. 사용자의 요금제 사용량을 쓰므로 하루에 새 글 200개, 호출 다섯 번까지만 부른다.
+- 공식 Google Gemini REST HTTPS API(`gemini-3.5-flash-lite` 기본, `LQ_GEMINI_MODEL`로 변경, `^gemini-[a-z0-9.-]+$` 검증)를 `fetch()`로 직접 부른다. 인증 키 `GEMINI_API_KEY`는 요청 헤더 `x-goog-api-key`로만 전달하고 URL·로그·오류 메시지에 남기지 않는다. 하루(한국 시각 기준) 상한은 새 글 200개, 호출 8회(`LQ_GEMINI_MAX_DAILY_CALLS`), 토큰 100,000개(`LQ_GEMINI_MAX_DAILY_TOKENS`)이며 호출마다 `ai_calls` 표에 덧붙여 기록한다.
 - 한 번 옮긴 글은 원문의 해시로 기억해 다시 묻지 않는다.
 - 원문에 없는 숫자가 생기거나 세 자리가 넘는 숫자가 빠지거나 한글이 남거나 너무 길면 그 언어의 글을 버린다. 세 번 버린 글은 원문으로 둔다.
-- 한도에 닿거나 로그인이 풀리면 원문을 보이고 다음 날 다시 옮긴다. [시험](src/features/manage-sources/districts/daily.test.mjs)
+- 하루 한도에 닿거나 `GEMINI_API_KEY`가 없거나 일시 오류가 나면 원문을 보이고 다음 날 다시 옮긴다. `401`·`403` 응답은 남은 묶음을 즉시 중단한다. [시험](src/features/manage-sources/districts/daily.test.mjs) · [번역 시험](src/features/manage-sources/districts/tongues.test.mjs)
 - 전통시장 이름은 뜻으로 옮기지 않는다. 소리대로 적고 `Market`·`市場`·`Markt`를 붙인다(`Mangwon Market`, `望遠市場`, `Mangwon-Markt`). 이 꼴이 아니거나 영어·독일어 이름이 [로마자 표기법으로 적은 소리](src/features/manage-sources/districts/roman.mjs)로 시작하지 않으면 버리고 다시 묻는다.
 - 주최 쪽이 정한 영어·일본어 이름이 있으면 옮기지 않고 그대로 쓴다.
 - 화면은 외국어 이름 아래에 한국어 원문을 함께 적고, 공식 이름이 없는 것은 기계 번역임을 화면 아래에 적는다. 날짜·요금·좌표는 LLM에 보내지 않고 규칙으로 적는다.
 
 ## LLM
 
-장소 후보와 코스 파이프라인은 LLM을 쓰지 않는다. [자치구 소식의 이름과 짧은 안내](#자치구-소식-번역)만 LLM으로 옮긴다. 장소 이름, 찍을 것, 좌표, 제한 시간은 모두 규칙과 사람의 선택으로 정한다. 나중에 미션 문구나 장소 이야기를 LLM으로 만들려면 아래를 모두 갖춘 뒤 이 정본과 PRD를 먼저 고친다. [Candidate의 검사 방식](research/CANDIDATE-CMS-PIPELINE-REVIEW.md#4-llm이-들어가는-단계와-근거-추적)을 따른다.
+장소 후보와 코스 파이프라인은 LLM을 쓰지 않는다. [자치구 소식의 이름과 짧은 안내](#자치구-소식-번역)만 LLM으로 옮긴다. 장소 이름, 찍을 것, 좌표, 제한 시간은 모두 규칙과 사람의 선택으로 정한다. 나중에 미션 문구나 장소 이야기를 LLM으로 만들려면 아래를 모두 갖춘 뒤 이 정본과 PRD를 먼저 고친다. 근거는 [Candidate의 검사 방식](research/CANDIDATE-CMS-PIPELINE-REVIEW.md#4-llm이-들어가는-단계와-근거-추적)이다.
 
 - 입력은 원천 판본 ID와 후보의 원래 행만 담은 불변 묶음이고, 묶음 해시·모델·프롬프트 판본·원출력을 저장한다.
 - 출력은 문장마다 원천 판본 ID와 원래 값 발췌를 단다. 서버가 발췌가 원래 행에 글자 그대로 있는지, 숫자·고위험 표현이 원래 행에 있는지 확인하고 하나라도 없으면 버린다.

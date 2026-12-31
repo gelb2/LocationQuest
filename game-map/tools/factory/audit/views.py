@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """표본 건물마다 사진을 볼 자리와 방향을 정한다. 규칙은 하나다: 2024년 뒤에 찍은 자리 가운데 그 건물이 먼저 보이고 거리가 높이의 1.2배(10m 이상)에 가장 가까운 곳.
 
   views.py <원천 폴더> <sample.json> <near.json> <views.json>"""

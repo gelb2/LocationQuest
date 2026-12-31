@@ -5,7 +5,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { lanesOf } from './battle/driver-lanes.js';
 import { busRoutes } from './mapped/bus-routes.js';
-import { busModel, busSize } from './world-real/bus-model.js';
+import { busModel, busPaints, busSize } from './world-real/bus-model.js';
 import { drain } from './world-real/steps.js';
 import { busName, trafficSteps } from './world-real/traffic.js';
 import { sceneOf, settingsOf } from '../tools/ads/real-shapes.mjs';
@@ -85,19 +85,22 @@ test('전투는 버스를 준비된 차종으로 받고, 이웃한 번호의 두
   assert.ok(bus);
   const long = made.cars.flatMap((car, i) => car.long ? [i] : []);
   assert.equal(long.length, 6);
-  for (const i of long) assert.equal(made.kindOf(i), 'van');
+  for (const i of long) {
+    assert.equal(made.kindOf(i), 'bus');
+    assert.ok(busPaints.includes(made.cars[i].paint));
+  }
   assert.equal(made.routes.length % 2, 0);
   const lanes = lanesOf([0, 0], made.routes), way = ({ points }) => Math.sign(points.at(-1)[0] - points[0][0]) || Math.sign(points.at(-1)[1] - points[0][1]);
   for (const lane of lanes) assert.equal(way(lane), -way(lane.back));
 });
 
 test('버스 모형: 길이 11.6m, 폭 2.5m, 높이 3.3m 안이고 삼각형은 900개 안이다', () => {
-  for (const simple of [false, true]) {
-    const model = busModel(simple), size = new THREE.Vector3();
+  {
+    const model = busModel(), size = new THREE.Vector3();
     model.computeBoundingBox(); model.boundingBox.getSize(size);
     assert.ok(Math.abs(size.x - 11.6) < .1 && size.y < 3.4 && size.y > 3 && size.z < 3.1, size.toArray().join());
     const count = model.attributes.position.count / 3;
-    assert.ok(count < (simple ? 260 : 900), String(count));
+    assert.ok(count < 900, String(count));
     assert.deepEqual(Object.keys(model.attributes).sort(), ['color', 'normal', 'paint', 'position']);
   }
 });

@@ -1,6 +1,8 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
+import { stopWorker, trackWorker } from '../worker-count.js';
 import * as THREE from 'three';
+import './march-links.js';
 import { createFord, fordHeight, fordHold, fordLean, fordPace, mayFord, restFord, trackSeats, waterUnder } from './ford.js';
 import { orbit } from './camera-motion.js';
 import { deckReach, supportedHeight } from './bridge-route.js';
@@ -14,12 +16,14 @@ import { wireRecoil } from './recoil.js';
 import { wireRuins } from './ruins.js';
 import { wireStreets } from './streets.js';
 import { wireTally } from './tally.js';
-import { litTwin } from './merge.js';
+import { litTwin } from '../render/merge.js';
 import { camera, layer } from './scene.js';
+import { ownStages } from '../world-real/stage-paint.js';
 import { getEnemyAimPos } from '../../../game-mode/src/enemies/combat.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { motion } from '../../../game-mode/src/tank/state-port.js';
 
 const feet = [[2.75, 4.45], [-2.75, 4.45], [5.05, -2.05], [-5.05, -2.05]];
 
@@ -37,17 +41,27 @@ export function wireField(renderer, world, start, cars, lifetime) {
   };
   wireTally(world);
   wireGround(world);
-  wireRecoil();
+  wireRecoil({
+    motion,
+    steeringPolicy: late.steeringPolicy,
+    installFireShake: run => { field.fireShake = run; },
+    installRockUnit: run => { field.rockUnit = run; },
+    installQuake: run => { field.quake = run; },
+    installKick: run => { field.kick = run; },
+    offset: out => field.argos?.offset(out),
+  });
   wireRuins(renderer, world);
   wireDecks(renderer, world);
   const streets = wireStreets(renderer, world, cars, lifetime);
   wireDrivers();
   let worker;
-  const openRoads = () => { worker?.terminate(); return worker = new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' }); };
-  lifetime.defer(() => worker.terminate());
-  wireRoads(world, openRoads(), start, openRoads);
+  const openRoads = () => { stopWorker(worker); return worker = trackWorker(new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' })); };
+  lifetime.defer(() => stopWorker(worker));
+  wireRoads(world, openRoads(), start, openRoads,
+    () => document.body.hasAttribute('data-battle-lab'));
 
   const open = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.openStreets(tile); field.closeRoads(); field.mapOpened?.(tile); };
+  hooks.readySteps = field.buildingSteps;
   hooks.opened = tile => { open(tile); field.layRuins(tankRoot.position.x, tankRoot.position.z); };
   hooks.closed = tile => { if (field.tiles.get(tile.id) !== tile) return; field.closeBuildings(tile); field.closeDecks(tile); field.closeDrivers(tile); field.closeStreets(tile); field.tiles.delete(tile.id); field.closeRoads(); };
   // 조각의 물체는 서면 움직이지 않는다(차·사람·물은 인스턴스와 셰이더로 움직인다). 행렬을 프레임마다 다시 셈하지 않는다.
@@ -62,6 +76,8 @@ export function wireField(renderer, world, start, cars, lifetime) {
     const ways = used.get(material);
     if (!ways.has(way)) {
       const own = litTwin(material);
+      // 그리는 방식이 다르면 멀리서 그릴 재질도 따로 둔다.
+      ownStages(own, material);
       used.set(own, ways); ways.set(way, own);
       world.shareTwin(material, own);
     }
@@ -87,7 +103,18 @@ export function wireField(renderer, world, start, cars, lifetime) {
     return e.seen;
   };
 
-  field.restore = () => { const again = field.restoreDecks(); for (const id of field.restoreStreets()) again.add(id); field.restoreBuildings(); field.boards?.restore(); field.restoreDrivers(); field.navigation.restore(); for (const id of again) world.again(id); field.closeRoads(); };
+  /** 부서진 것을 모두 처음대로 돌리고, 다시 짓는 조각이 있으면 참을 준다. 여러 가지가 함께 부서진 조각도 한 번만 다시 짓는다. `leaving` 은 전투를 끝내는 길이라 가던 길을 다시 찾지 않는다. */
+  field.restore = (leaving = false) => {
+    const again = field.restoreDecks();
+    for (const id of field.restoreStreets()) again.add(id);
+    field.restoreBuildings(again);
+    field.boards?.restore();
+    field.restoreDrivers();
+    field.navigation.restore(!leaving);
+    for (const id of again) world.again(id);
+    field.closeRoads();
+    return again.size > 0;
+  };
 
   const before = new THREE.Vector3();
   const ford = field.ford = createFord();

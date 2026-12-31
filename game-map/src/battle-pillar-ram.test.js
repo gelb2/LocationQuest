@@ -24,7 +24,7 @@ const stubs = new Map(Object.entries({
 }).map(([end, source]) => [end, url(source)]));
 const fixture = registerHooks({
   resolve(id, context, next) {
-    const battle = context.parentURL?.includes('/src/battle/') || context.parentURL?.includes('/game-mode/src/tank/');
+    const battle = context.parentURL?.includes('/src/battle/') || context.parentURL?.includes('/game-mode/src/tank/') || context.parentURL?.includes('/game-mode/src/field/player-state.js');
     for (const [end, stub] of stubs) if (battle && (end.startsWith('.') ? id === end : ('/' + id).endsWith('/' + end) || end === 'src/late.js' && id.endsWith('/late.js'))) return { shortCircuit: true, url: stub };
     return next(id, context);
   },
@@ -37,6 +37,7 @@ const { wireGround } = await import('./battle/ground.js');
 const { holdOf } = await import('./battle/hold.js');
 const { wireNavigation } = await import('./battle/navigation.js');
 const { navigationPilot } = await import('./battle/navigation-pilot.js');
+await import('../../game-mode/src/field/player-state.js');
 const { steeringPolicy } = await import('../../game-mode/src/tank/steering.js');
 fixture.deregister();
 const { recoveryStart } = await import('./battle/recovery-start.js');
@@ -51,7 +52,7 @@ const { late } = await import(stubs.get('src/late.js'));
 const han = (await import('./battle/han.json', { with: { type: 'json' } })).default;
 
 const reach = 6.2, step = 1 / 60, drive = { linearVel: 1 };
-const material = new MeshBasicMaterial(), mats = { bridge: material, deck: material, laneWhite: material, laneYellow: material, darkMetal: material };
+const material = new MeshBasicMaterial(), mats = new Proxy({}, { get: () => material });
 const rectangle = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
 
 const manifest = { bounds: [0, 0, 0, 0], originWgs84: [127, 37] };
@@ -76,8 +77,14 @@ function bridge(sourceId, { offset, roads = [] } = {}) {
   ownership.on = false;
   return stand(data, group, offset);
 }
+/** 합친 메쉬마다 적힌 주인의 구간(battle/ruin-merged.js 의 `enroll` 과 같다). */
+function ownedBy(group) {
+  const owned = new Map();
+  for (const mesh of group.children) for (const [id, start, count] of mesh.geometry.userData.owners ?? []) owned.set(id, [...owned.get(id) ?? [], { mesh, at: mesh.geometry.attributes.position, start, count }]);
+  return owned;
+}
 function stand(data, group, offset = [0, 0]) {
-  const tile = { id: '1_1', offset, data, group: new Group().add(group) };
+  const tile = { id: '1_1', offset, data, group: new Group().add(group), owned: ownedBy(group) };
   field.openDecks(tile);
   field.joinDecks(tile, group);
   return { tile, group, spans: tile.decks[0].spans, piers: tile.piers };
@@ -91,7 +98,8 @@ function push(column, seconds) {
 }
 const settle = () => { for (let i = 0; i < 600; i++) field.updateDecks(step); };
 const states = spans => spans.map(b => b.state);
-const standing = group => group.children.filter(mesh => mesh.userData.support).flatMap(mesh => Array.from({ length: mesh.count }, (_, i) => { const m = new Matrix4(); mesh.getMatrixAt(i, m); return m.determinant() !== 0; }));
+/** 교각마다 그림이 남아 있는지. */
+const standing = group => { const { attributes: { position }, userData: { owners } } = group.getObjectByName('Bridge columns').geometry; return owners.map(([, start, count]) => position.array.subarray(start * 3, (start + count) * 3).some(value => value !== 0)); };
 
 test('부서지는 다리의 기둥을 밀면 버티는 시간이 닳는다', () => {
   battle();
@@ -116,7 +124,7 @@ test('버틸 시간이 지나면 그 기둥이 받치던 칸만 내려앉고 기
   assert.deepEqual(states(spans), ['ruined', 'ruined', 'intact']);
   assert.ok(piers[0].columns.every(c => c.state === 'ruined'));
   assert.ok(piers[1].columns.every(c => c.state === 'intact'));
-  assert.equal(standing(group).filter(Boolean).length, drawn - piers[0].columns.length - 1);
+  assert.equal(standing(group).filter(Boolean).length, drawn - 1);
   // 조각을 다시 열어도 무너진 채다. 도시 복구는 그 조각을 다시 짓게 한다.
   field.closeDecks(tile);
   field.openDecks(tile);
@@ -185,8 +193,7 @@ function viaduct(offset, roads = []) {
   ownership.on = true;
   drain(viaductSteps(group, data, () => 0, mats));
   ownership.on = false;
-  const tile = { id: '2_2', offset, data, group: new Group().add(group), owned: new Map() };
-  for (const mesh of group.children) for (const [id, start, count] of mesh.geometry.userData.owners ?? []) tile.owned.set(id, [...tile.owned.get(id) ?? [], { at: mesh.geometry.attributes.position, start, count }]);
+  const tile = { id: '2_2', offset, data, group: new Group().add(group), owned: ownedBy(group) };
   field.openDecks(tile);
   field.joinDecks(tile, group);
   return tile;

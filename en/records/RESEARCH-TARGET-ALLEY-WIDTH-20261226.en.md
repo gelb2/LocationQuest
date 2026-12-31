@@ -1,6 +1,6 @@
 # Alleys running through houses: source data and fix plan
 
-[기록](../../CANONICAL.md#문서-등급) · 2026-12-26 · [PRD](../../PRD.md) · [Terrain canon](../../design/TERRAIN-DATA-CANON.md#포장이-빠진-도로) · [Korean](../../records/RESEARCH-TARGET-ALLEY-WIDTH-20261226.md)
+[기록](../../CANONICAL.md#문서-등급) · 2026-12-26 · [PRD](../../PRD.md) · [Terrain canon](../../design/TERRAIN-DATA-CANON.md#포장이-빠진-도로) · English translation · [한국어 원문](../../records/RESEARCH-TARGET-ALLEY-WIDTH-20261226.md)
 
 The fix uses the road surface (A0010000) and road centrelines (A0020000) of the National Geographic Information Institute 1:5,000 continuous digital map. Both are already on this Mac, and the road surface is already painted on the map ground. The map paints a second band over it, the OpenStreetMap line widened to a fixed width (6 m residential, 4 m service), and that band covers houses. Where the line is off the real street, the street is not marked as recorded paving, so the band is painted.
 

@@ -1,5 +1,6 @@
 // 정본: [서울 랜드마크](../../../design/TERRAIN-DATA-CANON.md#도시)
 import * as THREE from 'three';
+import { drawRules } from '../shared/draw-rules.js';
 import { Parts } from './parts.js';
 import { crowd } from './scenery.js';
 
@@ -167,12 +168,12 @@ function worldCup(parts, { point, shells: [shell, pitch] }, close) {
 }
 
 export function assembleStadium(group, plan, material) {
-  const [x, z] = plan.point, matrix = new THREE.Matrix4().makeTranslation(x, plan.floor, z);
-  for (const [range, close] of [[[0, 260], true], [[260, 3000], false]]) {
+  const [x, z] = plan.point, matrix = new THREE.Matrix4().makeTranslation(x, plan.floor, z), { landmark } = drawRules();
+  for (const [range, close] of [[[0, landmark.plain.wide], true], [[landmark.plain.wide, landmark.end.m], false]]) {
     crowd(group, () => {
       const parts = new Parts();
       specs[plan.thing].model(parts, plan, close);
-      return parts.build();
+      return parts.build({ compact: true });
     }, material, [matrix], { range });
   }
 }

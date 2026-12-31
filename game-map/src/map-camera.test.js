@@ -1,4 +1,5 @@
 // 정본: [지도 조작](../../design/GRAPHICS-RENDERING-CANON.md#지도-조작)
+import * as rule from './world-real/camera/explore-zoom.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
@@ -11,7 +12,7 @@ Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800 });
 function overMap(reach = 5000, options) {
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {}, clientWidth: 1280, clientHeight: 800,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 800 }) });
-  const view = mappedCamera(canvas, [-reach, -reach, reach, reach], { narrow: false, reduced: true, ground: () => 11, changed() {}, ...options });
+  const view = mappedCamera(canvas, [-reach, -reach, reach, reach], { rule, narrow: false, reduced: true, ground: () => 11, changed() {}, ...options });
   view.resize(1280, 800);
   return { canvas, view };
 }
@@ -127,11 +128,12 @@ test('자유모드의 확대 규칙과 전투의 시점은 서로 가져다 쓰�
   const rules = new URL('game-map/src/world-real/camera/', root).pathname;
   const battle = [...files('game-mode/src/'), ...files('game-map/src/battle/')];
   assert.ok(battle.length > 100);
-  for (const file of battle) assert.ok(!imported(file).some(to => to.startsWith(rules)), `${file}이 자유모드의 카메라를 가져온다`);
+  for (const file of battle) assert.ok(!imported(file).some(to => to.startsWith(rules) && !to.endsWith('/base-rule.js')), `${file}이 자유모드의 카메라를 가져온다`);
   const explore = ['game-map/src/world-real/camera.js', ...files('game-map/src/world-real/camera/')];
   assert.ok(explore.some(file => file.endsWith('explore-zoom.js')));
   for (const file of explore) for (const to of imported(file)) assert.ok(!/\/game-map\/src\/battle\/|\/game-mode\/src\/(?!landscape\.js$)/.test(to), `${file}이 전투의 ${to}를 가져온다`);
-  assert.deepEqual(imported('game-map/src/world-real/camera/explore-zoom.js'), []);
+  assert.deepEqual(imported('game-map/src/world-real/camera/explore-zoom.js'), [rules + 'base-rule.js']);
+  assert.deepEqual(imported('game-map/src/world-real/camera/base-rule.js'), []);
 });
 
 const box = (x0, z0, x1, z1, top) => ({ x0, z0, x1, z1, top });
@@ -140,7 +142,7 @@ function amongRoofs(roofs, eye) {
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {}, clientWidth: 1280, clientHeight: 800,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 800 }) });
   const roofAt = (x, z) => Math.max(-Infinity, ...roofs.filter(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1).map(b => b.top));
-  const view = mappedCamera(canvas, [-400, -400, 400, 400], { narrow: false, reduced: true, free: true, ground: () => 15, roofAt, shot: () => ({ target: [0, 12.4, 0], eye }), changed() {} });
+  const view = mappedCamera(canvas, [-400, -400, 400, 400], { rule, narrow: false, reduced: true, free: true, ground: () => 15, roofAt, shot: () => ({ target: [0, 12.4, 0], eye }), changed() {} });
   view.resize(1280, 800);
   view.reset();
   view.detailView();

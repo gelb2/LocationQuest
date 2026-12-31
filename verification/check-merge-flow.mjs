@@ -1,12 +1,14 @@
 // 정본: [통합](../BRANCH-MANAGEMENT.md)
 // node verification/check-merge-flow.mjs <로컬 주소> <기록 폴더> [chrome desktop|webkit phone]. 휴대폰 WebKit은 묶음을 닫을 때 한 번 돌린다.
-// 브랜치를 묶음에 합칠 때마다 한 번 연다. 첫 화면 → 탐색 → 홍대 → 투입 5초 → 건물 무너뜨리기 → 뒤로 두 번 → 첫 화면.
+// 브랜치를 묶음에 합칠 때마다 한 번 연다. 첫 화면 → 둘러보기 → 홍대 → 메인화면으로 나가기 → 투입 5초 → 건물 무너뜨리기 → 뒤로 → 첫 화면 → 둘러보기에서 원형 확인.
 // 오류가 하나라도 나거나, "화면이 멈췄습니다"가 뜨거나, 뒤로 간 첫 화면이 28초 안에 열리지 않으면 실패한다.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { devices, webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
+import { checkHomeAddress, chooseBattle, chooseExplore, expectBuildings, goHome } from './mode-entry.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const [origin, out, engine = 'chrome', shape = 'desktop'] = process.argv.slice(2);
 assert.ok(['chrome desktop', 'webkit phone'].includes(engine + ' ' + shape));
@@ -40,6 +42,7 @@ try {
   page.on('console', line => { if (line.type() === 'error' && !line.text().startsWith('Failed to load resource')) report.errors.push(line.text().slice(0, 500)); });
   // 로컬 서버에는 운영 API가 없다.
   page.on('response', response => { if (response.status() >= 400 && !new URL(response.url()).pathname.startsWith('/api/')) report.errors.push(response.status() + ' ' + response.url()); });
+  await page.addInitScript(skipOpening);
   await page.addInitScript(() => document.addEventListener('lq:frame-stalled', event => console.error('화면이 멈췄다', String(event.detail?.error?.stack ?? '')), true));
   const still = () => page.locator('dialog.frame-stalled').count();
   /** 조건이 될 때까지 기다리되, 화면이 멈추면 바로 끝낸다. */
@@ -66,8 +69,9 @@ try {
   if (await close.isVisible()) await close.click();
   await page.waitForTimeout(1000);
   await step('3-홍대');
-  await page.locator('#mode-switch').click();
-  await page.locator('.argos-operation[open] [data-go]:enabled').click();
+  await goHome(page);
+  await step('3-나간첫화면');
+  await chooseBattle(page);
   await until(() => document.body.hasAttribute('data-battle') && window.__battle?.field.clock > 5, '투입');
   report.battle = await page.evaluate(() => ({ clock: +window.__battle.field.clock.toFixed(1), errors: [...window.__battle.field.stats.errors].map(String) }));
   await step('4-투입5초');
@@ -85,16 +89,19 @@ try {
   await step('5-무너뜨림');
   // 전투 쪽 객체는 떠난 뒤 사라지므로 오류 목록을 먼저 읽는다.
   report.battle.errors = await page.evaluate(() => [...window.__battle.field.stats.errors].map(String));
-  await page.goBack({ waitUntil: 'commit' });
-  await until(() => !document.body.hasAttribute('data-battle') && !document.querySelector('[aria-busy="true"]#mode-switch'), '뒤로 → 탐색');
-  await step('6-뒤로탐색');
+  const fell = await page.evaluate(() => window.felled.filter(house => house.state === 'ruined').map(house => house.key));
   const back = Date.now();
   await page.goBack({ waitUntil: 'commit' });
   await page.waitForFunction(() => document.querySelector('dialog.frame-stalled, #boot[data-error]') || document.querySelector('#boot:not([hidden]):not([data-loading]) [data-entry=battle]')?.checkVisibility(), null, { timeout: 28000 })
     .catch(() => { throw Error('뒤로 간 첫 화면이 28초 안에 열리지 않았다'); });
   report.backSeconds = +((Date.now() - back) / 1000).toFixed(1);
   assert.equal(await page.locator('#boot[data-error]').count(), 0, '뒤로 간 첫 화면이 열리지 않았다');
-  await step('7-뒤로첫화면');
+  checkHomeAddress(page.url());
+  await step('6-뒤로첫화면');
+  assert.equal(await still(), 0, '화면이 멈췄습니다');
+  await chooseExplore(page);
+  report.restored = await expectBuildings(page, fell, '원형', '뒤로 나온 뒤의 둘러보기');
+  await step('7-둘러보기원형');
   assert.equal(await still(), 0, '화면이 멈췄습니다');
   assert.deepEqual([...report.errors, ...report.battle.errors], []);
   report.passed = true;

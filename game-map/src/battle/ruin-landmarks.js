@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 지도가 벽 대신 자기 모형을 세운 건물. 층을 나눌 높이와 부술 부품을 모형에서 읽는다. 읽은 것은 건물 기록의 `model` 에 적는다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { modelled, modelParts } from './models.js';
@@ -14,7 +14,14 @@ export function raise(tile, group) {
   if (!special.length) return;
   for (const b of special) if (b.model === null) { b.model = undefined; free(b); }
   const lift = (x, z, top) => {
-    const [b] = special.filter(each => field.gap(each, x, z) < 6).sort((p, q) => field.gap(p, x, z) - field.gap(q, x, z));
+    // 상자에서 6m 넘게 떨어진 건물은 윤곽까지 재지 않는다.
+    let b, nearest = 6;
+    for (const each of special) {
+      const [w, n, e, s] = each.box;
+      if (w - x >= nearest || x - e >= nearest || n - z >= nearest || z - s >= nearest) continue;
+      const away = field.gap(each, x, z);
+      if (away < nearest) { nearest = away; b = each; }
+    }
     if (b && top - b.baseY > b.h) { b.h = top - b.baseY; b.isTall = b.h > 16; }
   };
   group.traverse(({ geometry, position, isInstancedMesh, userData }) => {

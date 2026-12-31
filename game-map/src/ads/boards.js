@@ -160,8 +160,8 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
       }
       return count;
     },
-    /** 떨어지는 판과 다시 걸 판을 한 걸음 옮긴다. `x`·`z`는 보는 사람(전차)의 자리다. */
-    step(dt, x, z, landed) {
+    /** 떨어지는 판과 다시 걸 판을 한 걸음 옮긴다. `x`·`z`는 보는 사람(전차)의 자리다. 땅에 닿은 판은 `landed`, 다시 건 판은 `hung` 에 알린다. */
+    step(dt, x, z, landed, hung) {
       clock += dt;
       for (let k = active.length - 1; k >= 0; k--) {
         const item = active[k];
@@ -178,6 +178,7 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
         restoreOne(i);
         broken[k] = broken[--brokenCount];
         version++;
+        hung?.(i);
       }
     },
     /** 떨어지는 판의 지금 행렬(크기 없음). 벽에서 떨어져 나와 앞으로 넘어간다. */
@@ -230,6 +231,7 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
     held: (i, now) => since[i] < 0 ? 0 : now - since[i],
     token: i => `test-${home[i] === layer[i] ? i : lender[i]}-${issue[i]}`,
     moved: i => partner[i],
+    creativeSite: i => lender[i] >= 0 ? lender[i] : i,
     pools: () => pool.counts(),
   };
   return field;

@@ -2,7 +2,11 @@
 
 [정본](CANONICAL.md#문서-등급) · [PRD LQ-02·LQ-07](PRD.md#첫-시험-범위)
 
-[PRD의 LQ-02](PRD.md#첫-시험-범위)를 따른다. 앱 안에서 받는 서버 과제가 기본이다. 참가자 AI는 별도 연결과 동의를 갖춘 뒤 제공할 선택 기능이다. 읽기 전용에서 참가자의 받기 제안, 운영자의 초안 작성으로 넓히는 기획안은 [참가자·운영자 AI 기획안](research/USER-LLM-QUEST-REVIEW.md)에 있다. 인가 서버를 계정 DB로 직접 만드는 것, 개인 코스, 운영 MCP는 정해졌다. MCP로 연결한 AI 앱의 대화는 참가자·운영자 자기 AI 앱의 요금제로 처리되고, 이때 서버는 LLM을 부르지 않는다(2026-12-06 조정자 결정). 서버가 LLM을 부르는 곳은 웹 채팅(`/chat`)의 엔진 하나로, 서버 키로 Claude API를 부른다(2026-12-07 사용자 지시, [웹 안 채팅](#웹-안-채팅)). 운영 주소에서 MCP가 켜져 있다(`LOCATIONQUEST_MCP=on`). 실제 AI 앱 계정 시험 결과는 [참가자 AI 기록](records/USER-LLM-RECORD-20261207.md#실제-ai-앱-계정-시험)에 있다. [AI 앱 연결 조건](#ai-앱-연결-조건)
+참가자는 Claude·ChatGPT에서 장소를 찾고 개인 코스를 만든다. 운영자는 별도 운영 MCP에서 코스 초안을 작성한다. 서버는 계정 DB를 쓰는 인가 서버에서 연결을 승인한다. 운영 주소는 `LOCATIONQUEST_MCP=on`으로 MCP를 연다. [참가자 AI 연결](AI-CONNECT-GUIDE.md) · [AI 앱 연결 조건](#ai-앱-연결-조건)
+
+전체 게임 시험에서는 서버가 과제를 발급하고 사진을 받는다. MCP 연결 대화는 참가자·운영자의 AI 앱 요금제로 처리하며 LocationQuest 서버는 LLM을 부르지 않는다(2026-12-06 결정). 별도 웹 채팅(`/chat`)은 서버 키로 Claude API를 부른다(2026-12-07 사용자 지시). [서비스 방향](PRD.md#서비스-방향) · [전체 게임 시험](PRD.md#첫-시험-범위) · [웹 안 채팅](#웹-안-채팅)
+
+[참가자·운영자 AI 기획안](research/USER-LLM-QUEST-REVIEW.md) · [2026-12-07 AI 앱 계정 시험](records/USER-LLM-RECORD-20261207.md#실제-ai-앱-계정-시험)
 
 ## 참가자가 받는 과제
 
@@ -35,7 +39,7 @@
 
 ## 권한과 도구
 
-2026-12-06 조정자가 정한 방향에 따라 [PRD LQ-02·LQ-07](PRD.md#첫-시험-범위)의 권한을 넓혔다. 참가자 리소스의 도구와 [운영 MCP](#운영-mcp)를 구현했다([도구](src/features/quest-mcp/server/course-tools.ts) · [조회](src/entities/quest/server/mcp-course-repository.ts) · [검사](verification/check_mcp_courses.py)). 운영 리소스는 아래 순서로 만든다. [기획안 3·4절](research/USER-LLM-QUEST-REVIEW.md#3-참가자-내-ai로-퀘스트-받기)
+2026-12-06 조정자가 정한 방향에 따라 [PRD LQ-02·LQ-07](PRD.md#첫-시험-범위)의 권한을 넓혔다. 참가자 리소스의 도구와 [운영 MCP](#운영-mcp)를 구현했다([도구](src/features/quest-mcp/server/course-tools.ts) · [조회](src/entities/quest/server/mcp-course-repository.ts) · [검사](verification/check_mcp_courses.py)). [기획안 3·4절](research/USER-LLM-QUEST-REVIEW.md#3-참가자-내-ai로-퀘스트-받기)
 
 | 리소스 | 받는 토큰의 권한 | 도구 |
 | --- | --- | --- |
@@ -107,13 +111,13 @@
 
 ## 연결 화면과 내 기록
 
-AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/connect`를 연다. 화면은 돌아갈 주소의 호스트를 맨 위에, 앱 이름(앱이 등록할 때 밝힌 이름, 확인하지 않음)과 `허락하는 일`을 보여 주고 `연결하기`와 `거절`을 둔다. `허락하는 일`에서 `quest:read`(`읽기: 진행 중인 미션·공개 코스·내 진행`)는 늘 포함하고, 앱이 청한 `quest:join`(`코스 참가`)과 `course:personal`(`나만 보는 코스 만들기`)은 켜진 스위치로 보여 참가자가 끌 수 있다. `연결하기`는 켜 둔 것만 `POST /api/oauth/consent`의 `scopes`로 보내고, 답에 있는 주소로 이동한다. 게임 세션이 없으면 닉네임 로그인과(설정한 경우) SNS 로그인을 보여 주고, 로그인하면 같은 질의로 돌아온다. 닉네임·SNS 로그인이 없는 익명 계정이면 `휴대폰 게임에서 먼저 회원가입한 뒤 연결하세요. 가입했으면 그 닉네임으로 로그인합니다.`와 로그인 양식을 보여 주고 `연결하기`는 두지 않는다. 익명 계정은 이 브라우저를 떠나면 다시 열 수 없어 AI 앱이 빈 기록에 묶이기 때문이다. 서버도 막는다: 익명 계정이 `POST /api/oauth/consent`로 `allow: true`를 보내면 `403`과 `{ code: 'SIGNUP_REQUIRED', message: <위 문장> }`으로 거절하고 승인을 만들지 않는다. `allow: false`는 그대로 앱에 `access_denied`를 돌려준다. [익명 판정](src/entities/quest/server/reopenable-account.ts) · [승인](src/features/quest-mcp/server/authorization.ts) 잘못된 요청은 모두 이 화면에 `연결 요청을 확인하지 못했습니다. AI 앱에서 다시 연결하세요.`로 보이고 돌아갈 주소로 보내지 않는다. MCP가 꺼져 있으면 404다. [화면](src/app/account/connect/page.tsx) · [권한 스위치](src/features/quest-mcp/ui/ConnectAnswer.tsx)
+AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/connect`를 연다. 화면은 돌아갈 주소의 호스트를 맨 위에, 앱 이름(앱이 등록할 때 밝힌 이름, 확인하지 않음)과 `허락하는 일`을 보여 주고 `연결하기`와 `거절`을 둔다. `허락하는 일`에서 `quest:read`(`읽기: 진행 중인 미션·공개 코스·내 진행`)는 늘 포함하고, 앱이 청한 `quest:join`(`코스 참가`), `course:personal`(`나만 보는 코스 만들기`), `quest:play`(`미션 수락·사진 제출`)는 켜진 스위치로 보여 참가자가 끌 수 있다. `연결하기`는 켜 둔 것만 `POST /api/oauth/consent`의 `scopes`로 보내고, 답에 있는 주소로 이동한다. 게임 세션이 없으면 닉네임 로그인과(설정한 경우) SNS 로그인을 보여 주고, 로그인하면 같은 질의로 돌아온다. 닉네임·SNS 로그인이 없는 익명 계정이면 `휴대폰 게임에서 먼저 회원가입한 뒤 연결하세요. 가입했으면 그 닉네임으로 로그인합니다.`와 로그인 양식을 보여 주고 `연결하기`는 두지 않는다. 익명 계정은 이 브라우저를 떠나면 다시 열 수 없어 AI 앱이 빈 기록에 묶이기 때문이다. 서버도 막는다: 익명 계정이 `POST /api/oauth/consent`로 `allow: true`를 보내면 `403`과 `{ code: 'SIGNUP_REQUIRED', message: <위 문장> }`으로 거절하고 승인을 만들지 않는다. `allow: false`는 그대로 앱에 `access_denied`를 돌려준다. [익명 판정](src/entities/quest/server/reopenable-account.ts) · [승인](src/features/quest-mcp/server/authorization.ts) 잘못된 요청은 모두 이 화면에 `연결 요청을 확인하지 못했습니다. AI 앱에서 다시 연결하세요.`로 보이고 돌아갈 주소로 보내지 않는다. MCP가 꺼져 있으면 404다. [화면](src/app/account/connect/page.tsx) · [권한 스위치](src/features/quest-mcp/ui/ConnectAnswer.tsx)
 
-내 기록의 SNS 연동 아래 `AI 연결`은 MCP가 켜져 있을 때 나온다. 끊지 않은 연결마다 앱 이름, 허락한 일(권한마다 한 줄: `읽기: 진행 중인 미션·공개 코스·내 진행`, `코스 참가`, `나만 보는 코스 만들기`), 연결한 날과 `끊기`를 보여 준다. 읽기 이름에 `참가`를 넣지 않아 참가 권한으로 읽히지 않게 한다. 참가 권한이 없는 연결에서 AI가 참가를 부르면 도구가 돌기 전에 권한 부족으로 거절되고, AI 앱이 연결 화면을 다시 열어 참가를 허락받으면 그 권한이 기존 권한에 더해져 이 목록에 `코스 참가`가 한 줄 늘어난다. `끊기`는 `DELETE /api/me/ai-connections?id=`로 그 연결의 토큰을 모두 멈춘다. 연결이 없으면 `연결한 AI 앱이 없습니다.` [목록](src/features/quest-mcp/ui/AiConnections.tsx) · [검사](verification/check_ai_connect_screen.py)
+내 기록의 SNS 연동 아래 `AI 연결`은 MCP가 켜져 있을 때 나온다. 끊지 않은 연결마다 앱 이름, 허락한 일(권한마다 한 줄: `읽기: 진행 중인 미션·공개 코스·내 진행`, `코스 참가`, `나만 보는 코스 만들기`, `미션 수락·사진 제출`), 연결한 날과 `끊기`를 보여 준다. 읽기 이름에 `참가`를 넣지 않아 참가 권한으로 읽히지 않게 한다. 참가 권한이 없는 연결에서 AI가 참가를 부르면 도구가 돌기 전에 권한 부족으로 거절되고, AI 앱이 연결 화면을 다시 열어 참가를 허락받으면 그 권한이 기존 권한에 더해져 이 목록에 `코스 참가`가 한 줄 늘어난다. `끊기`는 `DELETE /api/me/ai-connections?id=`로 그 연결의 토큰을 모두 멈춘다. 연결이 없으면 `연결한 AI 앱이 없습니다.` [목록](src/features/quest-mcp/ui/AiConnections.tsx) · [검사](verification/check_ai_connect_screen.py)
 
 ### 연결 안내
 
-`AI 연결` 맨 아래 `Claude·ChatGPT에 연결하는 방법`이 `/account/ai`를 연다. 로그인 없이 열리고 검색에는 내놓지 않는다. 화면은 MCP 리소스 주소(`mcpConfig().resource`, 운영에서는 `https://locationquest.rainmaker8492.workers.dev/mcp`)와 `주소 복사`, 닉네임을 등록한 계정이어야 한다는 것, 대화는 참가자의 AI 요금제로 처리되고 서버는 AI를 부르지 않는다는 것, Claude와 ChatGPT에 붙이는 순서와 요금제 조건, 허락하는 일 세 가지(연결 화면과 같은 문구), 게임에서만 하는 일, 끊는 법을 보여 준다. 단계 이름은 각 회사의 공식 문서를 따르고, 바뀌면 [참가자 AI 연결 안내](AI-CONNECT-GUIDE.md)의 출처를 다시 읽어 화면과 문서를 함께 고친다. MCP가 꺼져 있으면 `내 기록`에 `AI 연결`이 없고 `/account/ai`는 주소 없이 `AI 연결은 준비 중입니다.`다. 요청마다 설정을 읽어 MCP를 켜면 다시 빌드하지 않아도 바로 보인다. [안내 화면](src/app/account/ai/page.tsx) · [검사](verification/check_ai_guide.py)
+`AI 연결` 맨 아래 `Claude·ChatGPT에 연결하는 방법`이 `/account/ai`를 연다. 로그인 없이 열리고 검색에는 내놓지 않는다. 화면은 MCP 리소스 주소(`mcpConfig().resource`, 운영에서는 `https://locationquest.rainmaker8492.workers.dev/mcp`)와 `주소 복사`, 닉네임을 등록한 계정이어야 한다는 것, 대화는 참가자의 AI 요금제로 처리되고 서버는 AI를 부르지 않는다는 것, Claude와 ChatGPT에 붙이는 순서와 요금제 조건, 허락하는 일 네 가지(연결 화면과 같은 문구), 게임에서만 하는 일, 끊는 법을 보여 준다. 단계 이름은 각 회사의 공식 문서를 따르고, 바뀌면 [참가자 AI 연결 안내](AI-CONNECT-GUIDE.md)의 출처를 다시 읽어 화면과 문서를 함께 고친다. MCP가 꺼져 있으면 `내 기록`에 `AI 연결`이 없고 `/account/ai`는 주소 없이 `AI 연결은 준비 중입니다.`다. 요청마다 설정을 읽어 MCP를 켜면 다시 빌드하지 않아도 바로 보인다. [안내 화면](src/app/account/ai/page.tsx) · [검사](verification/check_ai_guide.py)
 
 전체 코스 화면 바닥(설치 단추 아래), `/chat` 맨 위, `/account/ai`는 같은 안내 묶음 `Claude 앱·ChatGPT 앱에서 쓰기`를 쓴다. Claude와 ChatGPT마다 연결 단추와 4줄 순서를 두고, 아래에 대화 예시 세 개(`곤지암 쪽 1시간 코스 찾아줘`, `경안천 한 바퀴 참가해 줘`, `내 진행 중인 미션 알려줘`)를 둔다. `Claude에 연결`은 주소를 복사하고 `https://claude.ai/customize/connectors`를 연다. 순서는 2026-12-07 아이폰 실계정에서 연결과 조회가 동작한 그대로다(claude.ai → `Customize` → `Connectors` → `Add custom connector` → 주소 → `Add` → 게임 닉네임 로그인 → `연결하기`). ChatGPT는 컴퓨터에서 주소를 복사하고 `https://chatgpt.com/`을 열며, 휴대폰에서는 주소 복사만 둔다. 연결 추가는 브라우저의 chatgpt.com에서만 되기 때문이다. 요금제마다 쓰기 기능이 다르고 Pro는 읽기만 된다는 것을 한 줄로 적는다([OpenAI 도움말](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt), 2026-12-07 읽음). 닉네임이 없는 사람에게는 `먼저 회원가입`을 보이고, 가입한 뒤 그 화면으로 돌아온다. MCP가 꺼져 있으면 전체 코스 화면과 `/chat`에는 묶음이 없다. 서울 상공 첫 화면의 `AI 연결`은 `/connect`를 열고, 개인 코스 연결 안내는 그 주소에 둔다. [안내 묶음](src/features/quest-mcp/ui/AiApps.tsx)
 
@@ -192,12 +196,12 @@ AI 앱이 승인을 요청하면 인가 서버가 같은 질의로 `/account/con
 
 운영에서 MCP를 켜고 Claude·ChatGPT를 붙일 때 조정자가 이 순서로 한다. 켜는 결정은 조정자가 한다. [배포 검사](scripts/check-mcp-deployment.mjs) · [검사의 시험](verification/check-mcp-deployment.mjs) · [운영과 같은 설정의 시험](verification/check_hosted_server.py)
 
-1. **켜기 전.** 기준 폴더(main)에서 지금 운영 배포를 적어 둔다: `vercel inspect locationquest.rainmaker8492.workers.dev`. 같은 폴더에서 `node scripts/check-mcp-deployment.mjs https://locationquest.rainmaker8492.workers.dev`를 돌리면 MCP가 꺼져 있어 `참가자 보호 리소스 문서가 404입니다. MCP가 꺼져 있습니다(LOCATIONQUEST_MCP).`와 종료 코드 1이 나온다.
-2. **켜기.** `vercel env add LOCATIONQUEST_MCP production --value on -y` 뒤 main을 다시 배포한다(`vercel deploy --prod`). 환경 변수는 새 배포부터 적용된다.
+1. **켜기 전.** 기준 폴더(main)에서 지금 운영 배포를 적어 둔다: `npx wrangler deployments list`. 같은 폴더에서 `node scripts/check-mcp-deployment.mjs https://locationquest.rainmaker8492.workers.dev`를 돌리면 MCP가 꺼져 있어 `참가자 보호 리소스 문서가 404입니다. MCP가 꺼져 있습니다(LOCATIONQUEST_MCP).`와 종료 코드 1이 나온다.
+2. **켜기.** `npx wrangler secret put LOCATIONQUEST_MCP`에 `on`을 넣는다. 비밀값이 바뀌면 워커의 새 판이 바로 열린다.
 3. **검사.** `node scripts/check-mcp-deployment.mjs https://locationquest.rainmaker8492.workers.dev`. 기대 출력은 한 줄이다.
    `{"resource":"https://locationquest.rainmaker8492.workers.dev/mcp","operatorResource":"https://locationquest.rainmaker8492.workers.dev/mcp/operator","issuer":"https://locationquest.rainmaker8492.workers.dev","registration":"CIMD+DCR","toolStatus":"untested"}`
-   참가자·운영 리소스의 보호 리소스 문서(대상, 인가 서버 하나, 권한 `quest:read`와 `cms:draft` 하나), 루트 문서, 토큰 없는 요청의 401과 문서 안내, 인가 서버 발견 문서(PKCE S256, 공개 클라이언트 `none`, 권한 목록, 같은 출처의 승인·토큰·철회·등록 주소, 클라이언트 정보 문서 지원)를 본다. 하나라도 어긋나면 이유 한 줄과 종료 코드 1이다. 시험 계정의 참가자 토큰을 `LOCATIONQUEST_MCP_QA_BEARER`로 주면 `toolStatus`가 `{"tools":7,"brief":"no_active_quest"}`처럼 도구 수와 진행 중 미션 상태가 된다.
-4. **실패하면 끄기.** `vercel env rm LOCATIONQUEST_MCP production -y` 뒤 main을 다시 배포한다. 배포를 기다릴 수 없으면 1에서 적은 배포로 `vercel rollback <그 배포 주소> -y`를 먼저 한다. 되돌리기를 하면 Vercel이 다음 운영 배포를 운영 도메인에 자동으로 붙이지 않으므로, 다음 릴리스 뒤 `vercel promote <새 배포 주소>`로 다시 붙인다. 꺼졌는지는 `curl -s -o /dev/null -w '%{http_code}\n' https://locationquest.rainmaker8492.workers.dev/.well-known/oauth-protected-resource/mcp`가 404인지로 본다. [되돌리기](https://vercel.com/docs/instant-rollback)
+   참가자·운영 리소스의 보호 리소스 문서(대상, 인가 서버 하나, 권한 `quest:read`와 `cms:draft` 하나), 루트 문서, 토큰 없는 요청의 401과 문서 안내, 인가 서버 발견 문서(PKCE S256, 공개 클라이언트 `none`, 권한 목록, 같은 출처의 승인·토큰·철회·등록 주소, 클라이언트 정보 문서 지원)를 본다. 하나라도 어긋나면 이유 한 줄과 종료 코드 1이다. 시험 계정의 참가자 토큰을 `LOCATIONQUEST_MCP_QA_BEARER`로 주면 `toolStatus`가 `{"tools":9,"brief":"no_active_quest"}`처럼 도구 수와 진행 중 미션 상태가 된다.
+4. **실패하면 끄기.** `npx wrangler secret delete LOCATIONQUEST_MCP`. 앞 판으로 바로 돌아가야 하면 1에서 적은 판으로 `npx wrangler rollback <Version ID>`를 한다. 꺼졌는지는 `curl -s -o /dev/null -w '%{http_code}\n' https://locationquest.rainmaker8492.workers.dev/.well-known/oauth-protected-resource/mcp`가 404인지로 본다.
 5. **Claude 커넥터(참가자).** Claude의 Customize > Connectors에서 `+ Add` > `Add custom connector`, 주소 `https://locationquest.rainmaker8492.workers.dev/mcp`, Sign-in method `OAuth`의 `Claude's OAuth client (CIMD)`를 고른다. 연결하면 게임의 연결 화면이 열린다. 닉네임으로 로그인하고(익명 계정은 연결하지 않는다) `돌아갈 곳`이 `claude.ai`이고 `앱 정보를 받은 곳`에 Claude 문서의 호스트가 있는지 본 뒤 `연결하기`를 누른다. Claude 대화에서 진행 중인 미션과 누구나 참가하는 코스를 물어 `get_current_quest_brief`·`find_courses`가 답하는지 본다. 게임 `내 기록`의 `AI 연결`에 Claude가 보이고, `끊기` 뒤 Claude가 도구를 부르면 다시 연결을 청하는지 본다. 커넥터를 지우고(⋯ > `Remove`) `Automatic registration (DCR)`로 한 번 더 한다. [Claude 커스텀 커넥터](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp) · [참가자 연결 안내](AI-CONNECT-GUIDE.md)
 6. **Claude 커넥터(운영).** 편집 역할이 있는 운영자 계정으로 `/admin/login`에 로그인한 상태에서 주소 `https://locationquest.rainmaker8492.workers.dev/mcp/operator`로 커넥터를 더한다. 연결 화면에 `연결 기간 12시간 뒤 끝납니다`가 보인다. 대화에서 `list_places` → `preview_draft` → `save_draft` 순서로 초안을 만들고, 답의 CMS 주소(`/admin/quests/<초안>`)에서 출처와 앱 이름을 확인한다. 게시는 CMS에서 한다. 시험이 끝나면 커넥터를 지우고 운영 메뉴의 `AI 연결`(`/admin/connect`)에서 연결을 끊는다.
 7. ChatGPT도 같은 두 주소로 붙여 5·6을 한다. ChatGPT는 클라이언트 정보 문서(`https://chatgpt.com/oauth/client.json` 모양)로 온다.
@@ -280,7 +284,7 @@ ChatGPT 계정에 로그인된 Codex에서 별도 모델 API 키 없이 로컬�
 | 화면 | 보이는 것 |
 | --- | --- |
 | 운영 `AI 사용 기록`(`/admin/ai-usage`, 최고관리자만) | 최근 7·30·90일의 채팅 질문·대화·도구 호출 수, 쓴 회원 수, 로그인하지 않은 방문자의 질문 수, 도구별 호출·거절·실패·회원 수, 회원별 질문·호출·연결 앱·마지막 사용(많이 쓴 50명), 최근 대화 30개와 각 답의 답 검사 결과, 미션 수락(`accept_mission`)·사진 제출(`submit_photo`) 호출 50개. 회원을 고르면 그 회원의 대화와 도구 호출을 100개씩 보인다. 회원 상세에 이 화면으로 가는 링크가 있다. 연 기록은 운영자 접속 기록에 남는다. [화면](src/app/admin/%28dash%29/ai-usage/page.tsx) · [조회](src/features/operator-ai-usage/web.server.ts) |
-| 참가자 `내 기록`의 `AI 사용 기록` | 채팅 질문 수, 도구 호출 수, 마지막 사용, 최근 질문 5개, `AI 사용 기록 지우기`(한 번 더 확인). [화면](src/features/quest-mcp/ui/AiHistory.tsx) · [삭제 API](src/app/api/me/ai-history/route.ts) |
+| 참가자 `AI 사용 기록` | 게임을 멈춘 동안에는 `내 코스 → 저장된 내 정보`, 전체 게임에서는 `내 기록`에서 연다. 채팅 질문 수, 도구 호출 수, 마지막 사용, 최근 질문 5개를 보여 준다. `AI 사용 기록 지우기`를 누르면 한 번 더 확인한다. [저장된 내 정보](src/app/account/data/page.tsx) · [기록과 확인 화면](src/features/quest-mcp/ui/AiHistory.tsx) · [삭제 API](src/app/api/me/ai-history/route.ts) |
 | `/privacy` | 항목·목적·보관 기간·지우는 방법, 엔진을 켰을 때 맡기는 곳(Anthropic) |
 
 ### API 약관의 보관 조건

@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 import assert from 'node:assert/strict';
 
 // 같은 자리를 읽는 뷰나 그림자도 버퍼별로 한 번만 등록한다. Three가 실제 전달한 구간을 센다.
@@ -116,6 +116,8 @@ export async function drive(expected) {
     }
   };
   if ((!L.ext && !L.cpuOnly) || L.md) throw Error('GPU 질의 또는 일괄 그리기 오류 ' + L.md);
+  const metered = when => { if (document.querySelector('#battle-meter')?.hidden !== false) throw Error('FPS 표시가 꺼져 있음: ' + when); };
+  metered('재기 전');
   let controls = 0;
   L.disjoint = false;
   L.rows = [];
@@ -151,6 +153,7 @@ export async function drive(expected) {
     L.rows = undefined;
     await wait(() => !L.wait.length);
     if (L.disjoint) throw Error('GPU 질의 도중 시계가 바뀜');
+    metered('재는 동안');
     const frames = all.filter(row => row.ms >= 0 && row.ms < duration);
     const wanted = new Set(window.__fell.slice(0, expected).map(b => b.key));
     const keys = Object.entries(field.ruinsLeft().tiles).flatMap(([tile, ids]) => ids.map(id => tile + '|' + id));

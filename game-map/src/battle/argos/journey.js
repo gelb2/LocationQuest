@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#아르고스-기록)
 // 길 위의 일. 장소에 들르고, 을지로3가에서 다음 바퀴의 길을 받고, 신림동에서 화면을 다시 켠다. 행정동과 물을 지난 기록도 여기서 낸다.
 import rules from './rules.json' with { type: 'json' };
 import { argosCopy, argosLine } from '../copy/argos.js';
@@ -22,6 +22,11 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
         sequence.logged();
         log.read(aside(() => argosCopy().echoes[id], { urgent: true, bare: true, ready: sequence.ready, read: sequence.release }));
       } });
+  }
+  /** 운영 화면에서 더한 장소. 말풍선과 티커 가운데 넣은 것만 내고, 둘 다 비었으면 아무것도 올리지 않는다. */
+  function blockOwn(id, node) {
+    const said = radio.tie(node.radio);
+    if (said || argosCopy().places[id]?.length) block(() => argosCopy().places[id] ?? [], node, undefined, said);
   }
   function enterEuljiro(node, count) {
     here.add(euljiro);
@@ -85,6 +90,9 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
       const count = Math.max(state.loops, state.pendingReturn, Number(state.awaitingEuljiro));
       if ((phase === 'enter' || !count) && (!here.has(id) || euljiroRound !== count)) enterEuljiro(node, count);
       else if (phase === 'enter' || state.scanned.has(id)) return;
+    } else if (node.own && !here.has(id)) {
+      here.add(id);
+      blockOwn(id, node);
     } else if (!here.has(id)) {
       here.add(id);
       if (node.sequence) blockWithEcho(id, node); else block(() => argosCopy().places[id], node);

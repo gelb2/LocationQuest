@@ -2,7 +2,7 @@
 // 조각의 물과 젖은 물가, 물가의 물건과 빛.
 import * as THREE from 'three';
 import { shoreDetailSteps } from '../mapped/shore-details.js';
-import { hanRiver, isBrook, isWide } from '../mapped/water-level.js';
+import { hanRiver, isBrook, isLake, isWide } from '../mapped/water-level.js';
 import { bankJoinSteps } from './bank-join.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { shoreHighlightSteps } from './shore.js';
@@ -16,18 +16,28 @@ import { mappedWaterSteps } from './water.js';
 // 같은 지도의 이웃끼리 공유하는 조각 변. 한쪽을 내리면 다른 쪽은 자기 물가 거리를 다시 쓴다.
 const boundaries = new WeakMap();
 
+/** 지도 좌표에서 수면을 찾는다. 한강은 이웃 조각과 공유하는 동서 방향 수위를 따른다. */
+export function tileWaterHeight(tile, x, z) {
+  if (!tile) return -Infinity;
+  const localX = x - tile.offset[0], localZ = z - tile.offset[1];
+  const water = tile.wet(localX, localZ);
+  if (!water) return -Infinity;
+  if (water.sourceId === hanRiver) return tile.water(localX);
+  return tile.waterAt?.(localX, localZ) ?? water.level ?? tile.riverLevel(localX, localZ);
+}
+
 // build_tiles.py는 조각의 흐름선을 첫 물에 모은다. 물을 나눠 그릴 때도 흐름선이 없는 묶음에 한 번씩 넘긴다.
 function shareCurrents(data) {
   const { water } = data.surface;
   if (water.length < 2) return data;
   const lines = water.flatMap(w => w.flows ?? []);
   if (!lines.length) return data;
-  const kind = w => w.sourceId === hanRiver ? 'han' : isWide(w) ? 'wide' : isBrook(w) ? 'brook' : 'river';
+  const kind = w => w.sourceId === hanRiver ? 'han' : isLake(w) ? 'lake' : isWide(w) ? 'wide' : isBrook(w) ? 'brook' : 'river';
   const supplied = new Set(water.filter(w => w.flows?.length).map(kind));
   let copy;
   for (const [i, item] of water.entries()) {
     const group = kind(item);
-    if (group === 'han' || supplied.has(group)) continue;
+    if (group === 'han' || group === 'lake' || supplied.has(group)) continue;
     supplied.add(group);
     copy ??= water.slice();
     copy[i] = { ...item, flows: lines };
@@ -187,6 +197,7 @@ export function* tileWaterSteps(group, tile, { level, mats, mirror, watch, seoul
   if (!waters.length) return;
   // Wide water lies at the city's level, which runs down with the river from tile to tile.
   const water = yield* mappedWaterSteps(data, { reflection: false, mirror, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail, riverLevel: level, hanLevel: tile.water, tiled: true, seoul });
+  tile.waterAt = water.heightAt;
   tile.lifetime.push(() => water.dispose());
   const channels = water.meshes.filter(mesh => mesh.material.uniforms.channel.value);
   if (channels.length) {
@@ -219,6 +230,8 @@ export function* tileWaterSteps(group, tile, { level, mats, mirror, watch, seoul
     tile.waterBoxes = waterCells(rivers).map(([x0, z0, x1, z1]) => ({ area: (x1 - x0) * (z1 - z0), box: box([ox + x0, y - 12, oz + z0], [ox + x1, y + 12, oz + z1]) }));
     for (const mesh of water.meshes) if (mesh.userData.readsMirror) watch(mesh);
   }
+  // 물도 땅처럼 32m 칸으로 나눠, 화면 밖이거나 건물에 가린 칸은 보내지 않는다(part-spans.js).
+  for (const mesh of water.meshes) mesh.userData.laid = true;
   group.add(...water.meshes.map(markMoving));
   const relight = () => { tile.waterLight = profile(); water.light(tile.waterLight); };
   relight();
@@ -229,7 +242,7 @@ export function* tileWaterSteps(group, tile, { level, mats, mirror, watch, seoul
   yield;
   // The wet bank reads the slot's plan like the ground, so this group too joins after the plan's pictures have gone up.
   yield* planDrawn();
-  yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall, tile.water, level, seoul);
+  yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.brookWall, tile.water, level, seoul);
   yield;
   const details = yield* shoreDetailSteps(data);
   yield;

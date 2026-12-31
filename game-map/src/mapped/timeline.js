@@ -35,15 +35,21 @@ import './timeline.css';
 /** 1초에 흐르는 분과 단추에 적는 말. */
 export const speeds = [[1, '1분/초'], [10, '10분/초'], [60, '1시간/초'], [240, '4시간/초']];
 const kept = 'lq-time-speed';
+const mapLayout = {
+  positionKey: 'lq-clock-position',
+  blockers: '#go-home, .stage-title, .tools, .modes, .trail-panel, #course-now',
+  watched: '.trail-panel',
+  attributes: ['data-boot', 'data-places-open', 'data-course-open'],
+};
 const steps = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }, hours = { PageUp: 60, PageDown: -60 };
 const icons = { play: ownIcon('resume'), pause: ownIcon('pause') };
 const ticks = Array.from({ length: 12 }, (_, hour) => `<path d="M60 10v${hour % 3 ? 3 : 6}" transform="rotate(${hour * 30} 60 60)"/>`).join('');
 
 /** 시계를 `home` 에 단다. 시각({ day, minute })을 옮기거나 흐를 때마다 `change` 가 받는다.
  * 전투에서는 스페이스가 주포이고, 손가락으로 하는 전투에서는 작은 시계로 접는다(battle.css). */
-export function mountTimeline(home, { battle, clock: first, change }) {
+export function mountTimeline(home, { battle, clock: first, change, storageKey = kept, layout = mapLayout, spaceToPlay = !battle }) {
   let clock = first, playing = false, last, ticket, written = -1, dayDrawn, halfDrawn, speed = 1;
-  try { speed = Math.max(0, speeds.findIndex(([minutes]) => String(minutes) === (localStorage.getItem(kept) ?? '10'))); } catch { /* 저장소를 못 쓰면 10분/초로 시작한다 */ }
+  try { speed = Math.max(0, speeds.findIndex(([minutes]) => String(minutes) === (localStorage.getItem(storageKey) ?? '10'))); } catch { /* 저장소를 못 쓰면 10분/초로 시작한다 */ }
   const watch = document.createElement('div');
   watch.id = 'timeline'; watch.hidden = true; watch.setAttribute('role', 'group');
   watch.innerHTML = `<button type="button" class="time-play"></button>
@@ -66,7 +72,7 @@ export function mountTimeline(home, { battle, clock: first, change }) {
   }
   home.append(watch);
   // 접힌 시계(.time-key)와 편 시계의 꼭지(.time-play)를 끌어 옮긴다. 아래 누르기보다 먼저 들어야 끌고 난 누름을 막는다.
-  const mover = movableClock(watch, [key, play], () => battle);
+  const mover = movableClock(watch, [key, play], layout);
 
   function draw() {
     const { day, minute: now } = clock, minute = Math.floor(now + 1e-6);
@@ -125,7 +131,7 @@ export function mountTimeline(home, { battle, clock: first, change }) {
   }
 
   play.addEventListener('click', () => run(!playing));
-  pace.addEventListener('click', () => { speed = (speed + 1) % speeds.length; nameKeys(); try { localStorage.setItem(kept, speeds[speed][0]); } catch { /* 기억하지 못해도 속도는 바뀐다 */ } });
+  pace.addEventListener('click', () => { speed = (speed + 1) % speeds.length; nameKeys(); try { localStorage.setItem(storageKey, speeds[speed][0]); } catch { /* 기억하지 못해도 속도는 바뀐다 */ } });
   key.addEventListener('click', event => { open(true); if (!event.detail) dial.focus({ preventScroll: true }); });
   // 전투에서 누른 단추에 초점이 남으면 다음 스페이스가 주포 대신 그 단추를 누른다.
   watch.addEventListener('click', event => { if (battle && event.detail) document.activeElement?.blur?.(); });
@@ -179,32 +185,34 @@ export function mountTimeline(home, { battle, clock: first, change }) {
   for (const type of ['pointerdown', 'dblclick', 'contextmenu', 'touchstart']) watch.addEventListener(type, event => event.stopPropagation(), { passive: true });
 
   // 지도를 눌렀다 떼면 접는다. 지도를 끄는 조준과 스틱·조작 단추는 편 채로 쓴다.
+  const life = new AbortController(), { signal } = life;
   const outside = { id: undefined, x: 0, y: 0 };
   addEventListener('pointerdown', event => {
     if (!folds() || grip.held || mover.dragging || !watch.hasAttribute('data-open')) return;
     outside.id = event.target.closest?.('#timeline, #touch-ui, button, a') ? undefined : event.pointerId;
     outside.x = event.clientX; outside.y = event.clientY;
-  }, { capture: true, passive: true });
+  }, { capture: true, passive: true, signal });
   addEventListener('pointerup', event => {
     if (event.pointerId !== outside.id) return;
     outside.id = undefined;
     if (!grip.held && !mover.dragging && Math.hypot(event.clientX - outside.x, event.clientY - outside.y) < 8) open(false);
-  }, { capture: true, passive: true });
+  }, { capture: true, passive: true, signal });
   addEventListener('keydown', event => {
     const { target } = event;
-    if (battle || document.body.hasAttribute('data-boot') || event.code !== 'Space' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || watch.hidden) return;
+    if (!spaceToPlay || document.body.hasAttribute('data-boot') || event.code !== 'Space' || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || watch.hidden) return;
     // 글을 쓰는 칸과 Tab 으로 고른 단추는 제 스페이스를 쓴다.
     if (target.isContentEditable || target.matches?.('textarea, select, input:not([type=range]), :is(button, a, summary):focus-visible')) return;
     event.preventDefault();
     if (!event.repeat) run(!playing);
-  });
-  addEventListener('lq:language', speech);
+  }, { signal });
+  addEventListener('lq:language', speech, { signal });
   setMode(battle); run(false);
 
   return {
     /** 다른 곳(2D 지도의 빛 단추)에서 시각을 옮겼다. */
     set(next) { clock = next; draw(); },
     setMode,
+    close() { life.abort(); run(false); mover.close(); watch.remove(); },
     show(on) { watch.hidden = !on; if (!on) run(false); else mover.later(); },
   };
 }

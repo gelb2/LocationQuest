@@ -40,6 +40,17 @@ export async function loadGame(search = '?battle&seed=7') {
     return { shortCircuit: true, format: 'module', source: readFileSync(new URL(url), 'utf8').replace(/import\.meta\.glob\([^)]*\)/, () => JSON.stringify(files)) };
   } });
   const mode = path => import('../../game-mode/src/' + path);
-  const game = Object.assign({}, ...await Promise.all(['frame.js', 'field/hook.js', 'late.js', 'scene.js', 'tank/hull.js', 'tank/steering.js', 'tank/modules.js', 'enemies/assets.js', 'enemies/meshes.js', 'enemies/jets.js', 'enemies/combat.js', 'effects/spawn.js', 'effects/update.js', 'weapons/guns.js', 'weapons/projectile-pool.js', 'enemies/wrecks.js', 'world/buildings.js'].map(mode)));
-  return { game, mode, done: () => hook.deregister(), send: (type, event = {}) => { for (const run of heard[type] ?? []) run(event); } };
+  let releaseEnemySession;
+  try {
+    await mode('frame.js');
+    const { openEnemySession } = await mode('field/enemy-session.js');
+    releaseEnemySession = openEnemySession();
+    const game = Object.assign({}, ...await Promise.all(['frame.js', 'field/hook.js', 'late.js', 'scene.js', 'tank/hull.js', 'tank/steering.js', 'tank/modules.js', 'enemies/assets.js', 'enemies/meshes.js', 'enemies/jets.js', 'enemies/jet-art.js', 'enemies/combat.js', 'field/secondary.js', 'effects/spawn.js', 'effects/update.js', 'weapons/guns.js', 'weapons/projectile-pool.js', 'enemies/wrecks.js', 'world/buildings.js'].map(mode)));
+    let closed = false;
+    const closeEnemySession = () => { if (closed) return; closed = true; releaseEnemySession(); };
+    return { game, mode, closeEnemySession, done: () => hook.deregister(), send: (type, event = {}) => { for (const run of heard[type] ?? []) run(event); } };
+  } catch (error) {
+    try { releaseEnemySession?.(); } finally { hook.deregister(); }
+    throw error;
+  }
 }

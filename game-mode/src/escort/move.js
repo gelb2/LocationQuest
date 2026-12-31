@@ -1,6 +1,6 @@
 // 정본: [호위전차](../../../design/BATTLE-CANON.md#호위전차)
 // 호위전차의 이동. 우리 전차 둘레의 자리를 지키고, 자리가 없으면 지나온 길을, 멀어지면 도로를 따라온다.
-import { fordPace, waterUnder } from '../../../game-map/src/battle/ford.js';
+import { escortRoads } from './march/road-port.js';
 import { marchBump } from './march/bump.js';
 import { marchGround } from './march/ground.js';
 import { marchPosts } from './march/posts.js';
@@ -30,10 +30,10 @@ export function createMarch({ field, tank, enemies, units, policy }) {
       unit.vx = (p.x - fromX) / dt; unit.vz = (p.z - fromZ) / dt; unit.thinkAt = 0;
       return;
     }
-    unit.ford.ahead = waterUnder(field, feet, p.x, p.z, p.y, root.rotation.y);
+    unit.ford.ahead = escortRoads.waterUnder(field, feet, p.x, p.z, p.y, root.rotation.y);
     regroup(unit, dt);
     if (field.clock >= unit.thinkAt) think(unit);
-    const away = Math.hypot(p.x - tank.position.x, p.z - tank.position.z), top = policy.maxFwd * fordPace(unit.ford);
+    const away = Math.hypot(p.x - tank.position.x, p.z - tank.position.z), top = policy.maxFwd * escortRoads.fordPace(unit.ford);
     if (away > march.chaseFrom || unit.apart) unit.chasing = true; else if (away < march.chaseTo) unit.chasing = false;
     steer(unit);
     let want = 0;

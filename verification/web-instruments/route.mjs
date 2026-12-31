@@ -1,6 +1,10 @@
-// The production game ignores 'at' on some releases. Record actual cells via
-// the debug view. Use the public timeline button to change the sun's clock.
+// The battle starts at the place pressed on the operation map: the start of the
+// region nearest to 'at'. Record actual cells via the debug view. Use the public timeline button to change the sun's clock.
 // Never set pose, navigation, simulation speed or battle state.
+import { checkHomeAddress, chooseBattle, goHome, homeReady, openPlace } from '../mode-entry.mjs';
+import { skipOpening } from '../skip-opening.mjs';
+import { song } from './song.mjs';
+
 export const production = 'https://locationquest.rainmaker8492.workers.dev';
 export const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 export function destination(origin, route) {
@@ -21,29 +25,28 @@ export function destination(origin, route) {
 export async function enter(page, config, log) {
   const url = destination(config.origin, config.route);
   const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  log('document', { status: response?.status(), direct: config.route !== 'home' });
+  log('document', { status: response?.status(), direct: false });
   if (!response?.ok()) throw Error('Map document unavailable');
-  if (config.route === 'home') {
-    const choice = page.locator('[data-entry=battle]');
-    await choice.waitFor({ state: 'visible', timeout: 90000 });
-    await page.waitForFunction(() => {
-      const item = document.querySelector('[data-entry=battle]');
-      return !!item && !item.closest('[inert], [data-loading]') && !item.matches(':disabled');
-    }, null, { timeout: 90000 });
-    log('home-ready', await page.evaluate(() => ({
-      time: performance.now(),
-      marks: performance.getEntriesByType('mark')
-        .filter(e => /^(서울 비행|첫 화면 준비|서울 진입 준비)/u.test(e.name)).map(e => [e.name, e.startTime])
-    })));
-    await choice.click();
+  // Every address opens the first screen. A battle starts only from its button.
+  await homeReady(page);
+  checkHomeAddress(page.url());
+  const wanted = new URL(url).searchParams, at = wanted.get('at');
+  if (wanted.has('clock')) {
+    // The clock comes from a received place link, and the battle keeps it.
+    wanted.delete('battle');
+    await openPlace(page, new URL(url).origin, wanted);
+    await page.mouse.move(400, 300);
+    await goHome(page);
   }
-  if (config.route === 'argos' || config.route === 'home') {
-    const box = page.locator('.argos-operation');
-    const plan = config.plan ?? 'short';
-    await box.locator('[data-plan="' + plan + '"]').click({ timeout: 90000 });
-    await box.locator('[data-go]').click({ timeout: 90000 });
-    log('plan', { plan });
-  }
+  log('home-ready', await page.evaluate(() => ({
+    time: performance.now(),
+    marks: performance.getEntriesByType('mark')
+      .filter(e => /^(서울 비행|첫 화면 준비|서울 진입 준비)/u.test(e.name)).map(e => [e.name, e.startTime])
+  })));
+  await page.evaluate(skipOpening);
+  const plan = config.route === 'argos' || config.route === 'home' ? config.plan ?? 'short' : undefined;
+  await chooseBattle(page, { plan, origin: at?.split(',').map(Number) });
+  if (plan) log('plan', { plan });
   await page.waitForFunction(() => window.__battle?.field?.clock > 0, null, { timeout: 90000 });
   if (config.timelapse) {
     await page.locator('#timeline[data-playing=false] .time-play').click();
@@ -62,7 +65,9 @@ export async function enter(page, config, log) {
 // A repeat is a new, ordinary click. Keep the initial error and its last
 // observed time in the log, and never synthesize messages or touch provider state.
 export async function retryMusic(page, number, log) {
-  const clicked = page.locator('.music-player [data-do=play][aria-label="재생"]');
+  // A song added by address is played by YouTube's own controls in the video box.
+  const own = page.locator('.music-player [data-do=play][aria-label="재생"]');
+  const clicked = await own.isVisible() ? own : page.locator('.music-player .music-video iframe');
   if (!await clicked.isVisible()) return false;
   log('music-retry', { retry: number });
   try {
@@ -80,11 +85,15 @@ export async function play(page, log) {
   const click = button => button.click({ timeout: 3500 });
   try {
     if (!await dock.isVisible()) await click(page.locator('.music-key'));
-    await click(dock.locator('.music-title'));
-    await click(dock.locator('.music-list button').filter({ hasText: 'Machinery Force' }));
+    // The video box hides the player's own controls, so the repeat mode is chosen first.
     const mode = dock.locator('[data-do=mode]');
     for (let i = 0; i < 3 && await mode.getAttribute('aria-label') !== '이어 듣기: 한 곡 반복'; i++) await click(mode);
-    log('track-chosen', { repeating: await mode.getAttribute('aria-label') === '이어 듣기: 한 곡 반복' });
+    const repeating = await mode.getAttribute('aria-label') === '이어 듣기: 한 곡 반복';
+    await click(dock.locator('.music-title'));
+    await click(dock.locator('.music-add-video'));
+    await dock.locator('.music-address input').fill(song.address, { timeout: 3500 });
+    await click(dock.locator('.music-address button'));
+    log('track-chosen', { repeating });
   } finally {
     // Tab opens the game's command panel, so only release the player's focus.
     await page.evaluate(() => { if (document.activeElement?.closest('.music-player')) document.activeElement.blur(); });

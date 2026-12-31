@@ -20,10 +20,11 @@ export function wireNavigation({ index, region, base, city }) {
   const pending = new Map(), breaks = new Map();
   let id = 0, tail, mapPending = false, retryAt = -Infinity;
   const destination = () => nav.stops[0];
+  const roadStops = stops => stops.map(({ at, tier, radiusM }) => [at[0] - grid[0], at[1] - grid[1], tier && tier !== 'CORE' ? radiusM : 0]);
   function ask(stops, callback, bans) {
     const request = ++id;
     pending.set(request, callback);
-    roads.request({ from: origin(), stops: stops.map(({ at, tier, radiusM }) => [at[0] - grid[0], at[1] - grid[1], tier && tier !== 'CORE' ? radiusM : 0]), bans, breaks: [...breaks.values()] })
+    roads.request({ from: origin(), stops: roadStops(stops), bans, breaks: [...breaks.values()] })
       .then(data => answer(request, data.paths), () => answer(request, []));
     return request;
   }
@@ -39,9 +40,11 @@ export function wireNavigation({ index, region, base, city }) {
     roads.picture().then(map => {
       if (disposed) return;
       mapPending = false;
-      nav.map = map; nav.onMap?.(map);
+      nav.map = map;
     }, () => { mapPending = false; });
   };
+  nav.showLargeMap = (draw, failed) => roads.largePicture().then(draw, failed);
+  nav.releaseLargePicture = roads.releaseLargePicture;
   nav.preview = (stops, draw, fromFirst = false) => {
     const from = [position.x, position.z];
     ask(stops, paths => {
@@ -55,6 +58,14 @@ export function wireNavigation({ index, region, base, city }) {
       }
       draw(lines, lines.length === stops.length ? metres : undefined);
     }, nav.bans);
+  };
+  nav.previewDistance = (stops, draw, signal) => {
+    if (!stops.length) { draw(0); return; }
+    const from = [position.x, position.z];
+    roads.request({
+      from: origin(), stops: roadStops(stops), distance: { grid, from },
+      bans: nav.bans.slice(), breaks: [...breaks.values()],
+    }, signal).then(({ metres }) => draw(metres), () => draw(undefined));
   };
   function toScene(path) {
     return path.map(([x, z]) => [x + grid[0], z + grid[1]]);
@@ -92,7 +103,7 @@ export function wireNavigation({ index, region, base, city }) {
     const route = nav.paths[0];
     for (let i = Math.max(1, nav.cursor); i < (route?.length ?? 0); i++) if (overRing(route[i - 1], route[i], ring)) { nav.replan(); break; }
   };
-  nav.restore = () => { breaks.clear(); nav.replan(); };
+  nav.restore = (replan = true) => { breaks.clear(); if (replan) nav.replan(); };
   function clearPath() {
     nav.paths = []; nav.cursor = 0; nav.followingMetres = 0;
     const next = destination();

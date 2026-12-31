@@ -1,6 +1,7 @@
 #!/bin/zsh
 # 정본: [자치구 소식 받기](../../../../SOURCE-PIPELINE-CANON.md#자치구-소식-받기)
-# 이 맥에서 자치구 소식을 받고 올리는 예약 여섯. 작업 사본이 바뀌거나 지워져도 돌도록 코드를 보관 폴더에 복사해 쓴다.
+# [DEPRECATED] 운영 정기 실행은 GitHub Actions 서버 워크플로(.github/workflows/seoul-districts-*.yml)로 이전했다.
+# 맥 launchd 예약(install/status)은 폐기 예정이며, 로컬 디버깅용 `schedule.sh run <일>`만 유지한다.
 # 사용: schedule.sh install | remove | run <일> [선택 …] | status
 set -euo pipefail
 here=${0:A:h}; base=com.locationquest.districts; home=${LQ_DISTRICTS_HOME:-$HOME/Library/Application Support/LocationQuest/districts}
@@ -23,16 +24,16 @@ book() {
 copy() {
   mkdir -p $home/code $home/data
   rm -f $home/code/*.(mjs|json)(N)
-  for file in $here/*.mjs $here/sources.json; do [[ $file == *.test.mjs ]] || cp $file $home/code/; done
+  for file in $here/*.mjs $here/sources.json $here/place-link-review.json; do [[ $file == *.test.mjs ]] || cp $file $home/code/; done
 }
 # 하루 한 번 받던 옛 예약도 함께 뺀다.
 drop() { for label in $base $base.${^${(k)at}}; do launchctl bootout $me/$label 2>/dev/null || true; rm -f $agents/$label.plist; done }
 case ${1:-} in
   install)
     book; drop; copy; mkdir -p $agents
-    node=$(whence -p node); claude=$(whence -p claude)
+    node=$(whence -p node)
     # zsh의 path 는 PATH 자체라 다른 이름을 쓴다.
-    search=${node:h}:${claude:h}:/usr/bin:/bin:/usr/sbin:/sbin
+    search=${node:h}:/usr/bin:/bin:/usr/sbin:/sbin
     for name in ${(k)at}; do
       plist=$agents/$base.$name.plist; plutil -create xml1 $plist
       plutil -insert Label -string $base.$name $plist
@@ -47,6 +48,10 @@ case ${1:-} in
     print "03:00 수집, 04:30 화면, 06:00 되살리기, 07:00 점검, 월 00:00 검색 점검, 일 09:00 백업. 기록: $home/<일>.log" ;;
   remove) drop; print "예약을 뺐다. 받은 자료는 $home 에 남아 있다" ;;
   run) copy; shift; name=${1:?할 일을 적으세요}; shift; node --no-warnings $home/code/daily.mjs $name $home/data "$@" ;;
-  status) for name in ${(k)at}; do print "$name: $(launchctl print $me/$base.$name 2>/dev/null | grep -E 'last exit|runs' | tr -s '\t\n' ' ' || true)"; tail -n 2 $home/$name.log 2>/dev/null || true; done ;;
+  status)
+    # 예약은 설치할 때 복사한 코드로 돈다. 저장소를 고친 뒤 다시 설치하지 않으면 옛 코드가 화면을 만든다.
+    old=(); for file in $here/*.mjs $here/sources.json $here/place-link-review.json; do [[ $file == *.test.mjs ]] || cmp -s $file $home/code/${file:t} || old+=${file:t}; done
+    (( $#old )) && print "예약이 쓰는 코드가 이 저장소와 다르다. schedule.sh install로 다시 설치한다: $old" || print "예약이 쓰는 코드는 이 저장소와 같다"
+    for name in ${(k)at}; do print "$name: $(launchctl print $me/$base.$name 2>/dev/null | grep -E 'last exit|runs' | tr -s '\t\n' ' ' || true)"; tail -n 2 $home/$name.log 2>/dev/null || true; done ;;
   *) print -u2 "사용: schedule.sh install | remove | run <일> | status"; exit 2 ;;
 esac

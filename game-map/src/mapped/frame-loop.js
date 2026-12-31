@@ -1,3 +1,5 @@
+import { sample } from '../shared/frame-sample.js';
+
 export function runFrames(draw, page = document, request = requestAnimationFrame, cancel = cancelAnimationFrame, onError) {
   let ticket = null;
   let previous;
@@ -35,10 +37,16 @@ export function runFrames(draw, page = document, request = requestAnimationFrame
     ticket = null;
     if (stopped || page.hidden || retry) return;
     // 브라우저가 앞 장보다 이른 시각을 주면 흐른 시간은 0이다. 음수로 흐르면 전투의 모든 유닛이 땅에서 튀어 나간다.
-    if (previous !== undefined) elapsed += Math.max(0, now - previous);
+    const interval = previous === undefined ? 0 : Math.max(0, now - previous);
+    elapsed += interval;
     previous = now;
     try {
       draw(elapsed);
+      if (sample && interval > 0) {
+        sample.frames++;
+        sample.ms += interval;
+        if (interval > 25) sample.slow++;
+      }
       failures = 0;
     } catch (error) {
       if (++failures >= 3 && !stopped) pause();

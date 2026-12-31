@@ -1,3 +1,4 @@
+import * as rule from './world-real/camera/explore-zoom.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
@@ -135,6 +136,7 @@ test('changing place after a close view preserves the overview angle and clears 
   canvas.ownerDocument = new EventTarget();
   canvas.style = {};
   const view = mappedCamera(canvas, [-500, -400, 500, 400], {
+    rule,
     narrow: false, reduced: true, ground: () => 35, changed() {},
   });
   try {
@@ -334,6 +336,7 @@ test('sunlight projects from upper left in the default 3D cameras', async () => 
   const { mappedCamera } = await import('./world-real/camera.js');
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
   const cameras = mappedCamera(canvas, [-150, -150, 150, 150], {
+    rule,
     narrow: false, reduced: true, ground: () => 0, changed() {},
   });
   try {
@@ -440,14 +443,39 @@ test('2D input distinguishes picking from panning and detaches on close', async 
   event('pointerdown', 10, 10);
   event('pointermove', 11, 10);
   event('pointerup', 11, 11);
+  // Eight pixels are still a tap, as on the pins of the 3D map.
   event('pointerdown', 10, 10);
-  event('pointermove', 16, 11);
-  event('pointerup', 16, 11);
+  event('pointermove', 18, 10);
+  event('pointerup', 18, 10);
+  event('pointerdown', 10, 10);
+  event('pointermove', 19, 11);
+  event('pointermove', 21, 11);
+  event('pointerup', 21, 11);
   event('pointerdown', 20, 20);
   close();
   event('pointerup', 20, 20);
-  assert.deepEqual(picks, [[11, 11]]);
-  assert.deepEqual(moves, [[6, 1]]);
+  assert.deepEqual(picks, [[11, 11], [18, 10]]);
+  assert.deepEqual(moves, [[9, 1], [2, 0]]);
+});
+
+test('2D pins ignore a long press and the other mouse buttons, as the 3D map does', async t => {
+  const { pixelPointer } = await import('./pixel-real/pointer.js');
+  const canvas = Object.assign(new EventTarget(), { setPointerCapture() {} }), picks = [];
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const close = pixelPointer(canvas, () => {}, (...value) => picks.push(value));
+  const tap = (held, button) => {
+    const event = name => canvas.dispatchEvent(Object.assign(new Event(name), { pointerId: 1, clientX: 5, clientY: 5, button }));
+    event('pointerdown');
+    now += held;
+    event('pointerup');
+  };
+  tap(601, 0);
+  tap(20, 2);
+  assert.deepEqual(picks, []);
+  tap(600, 0);
+  assert.deepEqual(picks, [[5, 5]]);
+  close();
 });
 
 test('the bank falls away under the Songjeong deck and leaves the river bed alone', async () => {
@@ -535,6 +563,7 @@ test('street camera and trees use the terminal frontage without changing the reg
   canvas.ownerDocument = new EventTarget();
   canvas.style = {};
   const view = mappedCamera(canvas, data.manifest.bounds, {
+    rule,
     narrow: false, reduced: true, ground, changed() {},
   });
   try {
@@ -693,7 +722,7 @@ test('street glass captures facing buildings once per frame and reuses the resul
 test('Gwangjudaero uses the city curb positions, continuous sidewalks and six lanes in the street scene', async () => {
   const { DoubleSide, Group, MeshBasicMaterial, Raycaster, Vector3 } = await import('three');
   const { containsPoint } = await import('./mapped/polygon-coverage.js');
-  const { assembleRoads, paintLift } = await import('./world-real/roads.js');
+  const [{ assembleRoads }, { paintLift }] = await Promise.all([import('./world-real/road-edges.js'), import('./world-real/roads.js')]);
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
   const roads = data.mobility.roads;
   const { carriageway, west_sidewalk: west, east_sidewalk: east, terminal_paving: apron } =
@@ -725,9 +754,9 @@ test('Gwangjudaero uses the city curb positions, continuous sidewalks and six la
     assert.ok(Math.abs(hit.point.y - (10 + paintLift)) < .001);
     assert.ok(group.children.some(mesh => mesh.name === 'Road kerbs'));
     // A tile makes its kerbs and median rails square by square as the eye comes near; the squares together make each stone once.
-    const { roadEdges } = await import('./world-real/roads.js');
+    const { roadEdges } = await import('./world-real/road-edges.js');
     const { drain } = await import('./world-real/steps.js');
-    const triangles = parts => Object.fromEntries(['Road kerbs', 'Guard fences'].map(name => [name, parts.filter(mesh => mesh.name === name).reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count / 3, 0)]));
+    const triangles = parts => Object.fromEntries(['Road kerbs', 'Guard fences'].map(name => [name, parts.filter(mesh => mesh.name === name).reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count / 3 * (mesh.userData.only ? 0 : mesh.count ?? 1), 0)]));
     const whole = triangles(group.children), edges = roadEdges(data, () => 10), squares = new Group();
     for (const [x0, x1] of [[-Infinity, 120], [120, Infinity]]) for (const [z0, z1] of [[-Infinity, 240], [240, Infinity]]) drain(edges(squares, mats, [x0, z0, x1, z1]));
     assert.ok(whole['Road kerbs'] > 0 && whole['Guard fences'] > 0);

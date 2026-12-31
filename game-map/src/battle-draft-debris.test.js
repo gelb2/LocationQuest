@@ -1,4 +1,4 @@
-// 정본: [네 가지 붕괴](../../game-mode/README.md#파괴)
+// 정본: [네 가지 붕괴](../../design/BATTLE-CANON.md#파괴)
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';

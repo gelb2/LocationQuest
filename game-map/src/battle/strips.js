@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 서울의 고가도로와 다리(world-real/viaducts.js). 윤곽과 높이가 단면 목록으로 들어 있어, 단면을 이어 약 32m 마다 한 칸으로 나눈다. 칸의 체력과 떨어지는 움직임은 deck-spans.js 와 deck-fall.js 가 맡는다.
 // 칸이 끊기면 그 고가만 합친 메쉬에서 지우고, 남은 구간과 끊긴 칸의 두 조각을 지도가 고가를 지을 때 쓴 함수로 다시 짓는다.
 import * as THREE from 'three';

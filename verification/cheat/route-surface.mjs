@@ -31,11 +31,12 @@ export function watchSurface(page = window) {
     if (!tile?.planned || !tile.group.visible) return id;
     if (uniforms === null) return null;
     if (!uniforms) return '';
-    const aim = uniforms.farAim.value, size = uniforms.farCellSize.value, corner = uniforms.farCellCorner.value;
+    const aim = uniforms.farAim.value, size = uniforms.farCellSize.value, corner = uniforms.farCellCorner.value, ring = uniforms.standRing?.value;
     const distance = Math.hypot(x - aim.x, z - aim.y);
     if (distance > uniforms.farOuter.value) return '';
     const i = Math.floor((x - corner.x) / size), j = Math.floor((z - corner.y) / size);
-    if (distance >= uniforms.farInner.value || i < 0 || i > 4 || j < 0 || j > 4) return id;
+    // 땅에서는 카메라 둘레의 원 안이 조각의 자리다(stand-ring.js).
+    if ((ring?.y ? Math.hypot(x - ring.x, z - ring.z) >= ring.y : distance >= uniforms.farInner.value) || i < 0 || i > 4 || j < 0 || j > 4) return id;
     return uniforms.farCells.value & (1 << (j * 5 + i)) ? '' : id;
   }
 

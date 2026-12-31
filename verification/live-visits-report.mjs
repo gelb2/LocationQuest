@@ -1,6 +1,8 @@
 // 정본: [방문 통계](../OPERATOR-SECURITY-CANON.md#방문-통계)
 // 방문 통계 화면과 공개 API에서 읽은 값을 판정한다. 브라우저와 서버는 check-live-visits.mjs 가 다룬다.
 
+import { snapshotKeys, validSnapshot } from '../src/shared/server/visits/snapshot.mjs';
+
 const sum = values => values.reduce((total, value) => total + value, 0);
 const day = (at, back = 0) => new Date(at + 9 * 3_600_000 - back * 86_400_000).toISOString().slice(0, 10);
 export const seoulDays = (at, count) => Array.from({ length: count }, (_, i) => day(at, i));
@@ -63,7 +65,9 @@ const signal = { id: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u, step: /^(op
 /** 지도가 보내는 신호에 정한 칸만 있는지 본다. */
 export function wrongSignal(text) {
   const sent = JSON.parse(text);
-  return Object.entries(sent).filter(([key, value]) => !signal[key]?.test(String(value))).map(([key]) => `방문 신호의 ${key} 칸이 정한 값이 아니다`)
+  const extra = snapshotKeys.some(key => key in sent);
+  if (extra && !validSnapshot(sent)) return ['방문별 누적값의 형식이나 범위가 맞지 않는다'];
+  return Object.entries(sent).filter(([key, value]) => !snapshotKeys.includes(key) && !signal[key]?.test(String(value))).map(([key]) => `방문 신호의 ${key} 칸이 정한 값이 아니다`)
     .concat(Object.keys(signal).filter(key => !(key in sent)).map(key => `방문 신호에 ${key} 칸이 없다`));
 }
 
@@ -72,9 +76,33 @@ const banned = [['접속 주소(IPv4)', /(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\
 /** 저장하지 않기로 한 값의 이름. 찾은 값은 돌려주지 않는다. */
 export const bannedValues = text => banned.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
 
-const fields = { argos: ['origin', 'autoPlan', 'autoSeconds', 'plans', 'waves'], tours: ['tours'] };
-/** 게임이 읽는 코스 파일에 판본과 코스 값만 있는지 본다. */
+const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const text = value => typeof value === 'string';
+const names = value => Array.isArray(value) && value.every(text);
+const rows = value => Array.isArray(value) && value.every(record);
+const legs = value => record(value) && Object.values(value).every(metres => Array.isArray(metres) && metres.every(Number.isFinite));
+
+// 지도 코스 조절 정본에 따라 공개 파일에 실제로 실리는 칸만 검사한다.
+const fields = {
+  argos: { origin: text, autoPlan: text, autoSeconds: Number.isInteger, plans: record, waves: rows,
+    places: rows, courses: rows, hidden: names, legs },
+  tours: { tours: rows, removed: names },
+  sights: { events: rows, places: rows },
+};
+
+/** 게임이 읽는 코스 파일의 판본과 값의 형식을 확인한다. 비어 있거나 오래된 발행본은 선택 칸이 없어도 된다. */
 export function wrongCourse(name, body) {
-  const extra = Object.keys(body ?? {}).filter(key => !['v', 'revision', 'content'].includes(key)), inside = Object.keys(body?.content ?? {}).filter(key => !fields[name].includes(key));
-  return [...(body?.v === 1 && Number.isInteger(body.revision) && body.content && typeof body.content === 'object' ? [] : ['판본과 값이 없다']), ...[...extra, ...inside].map(key => `모르는 칸 ${key}이 있다`)].map(text => `${name}: ${text}`);
+  if (!Object.hasOwn(fields, name)) return [`${name}: 모르는 코스다`];
+  const wrong = [], content = body?.content, allowed = fields[name];
+  if (!record(body) || body.v !== 1 || !Number.isSafeInteger(body.revision) || body.revision < 0 || !record(content)) {
+    wrong.push('판본과 값이 없다');
+  }
+  if (record(body)) for (const key of Object.keys(body)) {
+    if (!['v', 'revision', 'content'].includes(key)) wrong.push(`모르는 칸 ${key}이 있다`);
+  }
+  if (record(content)) for (const [key, value] of Object.entries(content)) {
+    if (!Object.hasOwn(allowed, key)) wrong.push(`모르는 칸 ${key}이 있다`);
+    else if (!allowed[key](value)) wrong.push(`${key} 칸의 형식이 다르다`);
+  }
+  return wrong.map(message => `${name}: ${message}`);
 }

@@ -2,7 +2,7 @@
 
 [정본](../CANONICAL.md#문서-등급) · [PRD LQ-05](../PRD.md#첫-시험-범위) · [지형 자료](TERRAIN-DATA-CANON.md#서울-조각-검사) · [에셋 제작](ASSET-BUILD-CANON.md#모델-적층-순서) · [지도 전투](BATTLE-CANON.md#적-기종과-3면도)
 
-**서울 구역은 [건물 제작기](#서울-건물-제작기), 개별 건물은 [명소 모형](#명소-모형), 게임 유닛은 [유닛 제작기](#유닛-제작기)에서 시작한다.** [사진 출처와 복구](#사진-출처와-복구), [전투기 3면도 대조](#전투기-3면도-대조)는 각각 원본을 찾고 제작 결과를 검사할 때 쓴다.
+서울 구역을 만들려면 [건물 제작기](#서울-건물-제작기), 명소 한 곳은 [명소 모형](#명소-모형), 게임 유닛은 [유닛 제작기](#유닛-제작기)를 연다. 원본 사진을 복구하거나 전투기 외곽과 3면도를 대조하는 절차도 있다. [사진 출처와 복구](#사진-출처와-복구) · [전투기 3면도 대조](#전투기-3면도-대조)
 
 명령은 LocationQuest 저장소 맨 위에서 실행한다. 명령 안의 `<구역>`, `<기종>`, `<결과폴더>` 등은 실제 이름이나 경로로 바꾼다. 구역 예시는 `cheongnyangni`다. 구역 제작 절차는 [지도 자료 만들기](../.agents/skills/build-locationquest-region/SKILL.md), 화면 대조는 [환경 그래픽](../.agents/skills/render-locationquest-environments/SKILL.md)을 따른다.
 
@@ -17,7 +17,7 @@
 | 원자료로 다시 만들기 | `npm run factory -- run --zone <구역> --fresh` · [조각 제작](../game-map/tools/factory/run/tiles.py) | 원자료와 구역의 조각 번호 | 기존 조각도 다시 만든다. 기본 실행에서는 이미 지도에 있는 조각을 재사용한다. |
 | 일곱 단계 검사 | `npm run factory -- run --zone <구역> --modules real` · [단계별 검사](../game-map/tools/factory/run/runner.py) | 실제 자료와 [검사 항목](../game-map/tools/factory/run/checks.json) | `run/evidence/<실행번호>/`의 근거와 `run/result/<구역>.json`의 판정을 읽는다. `--modules fixture`는 시험 자료를 쓴다. [결과 묶기](../game-map/tools/factory/run/report.py)는 `npm run factory -- report --zone <구역>`이며 출력은 `run/report/<구역>/`이다. |
 
-일곱 단계 검사는 구역 경계, 조각과 대조표, 건물 생성과 검증, 명소, 장소 그림, 성능, 기준판 비교와 기록을 다룬다. 일반 실행의 단계 이름과 번호는 [실행 순서](../game-map/tools/factory/run/modules.json)의 `line`에서 찾는다. 다음 표의 번호는 그 순서다.
+구역 경계부터 조각·대조표, 건물 생성·검증, 명소, 장소 그림, 성능, 기준판 비교와 기록까지 일곱 단계로 검사한다. 표의 단계 번호는 실행 순서의 `line` 값이다. [제작기 실행 순서](../game-map/tools/factory/run/modules.json)
 
 | 단계 | 호출하는 도구 | 입력 | 출력과 확인 방법 |
 | --- | --- | --- | --- |
@@ -62,6 +62,18 @@
 | 부지와 모형 맞추기 | [항공사진](../game-map/tools/factory/models/aerial.py) · [바닥 대조](../game-map/tools/factory/models/fit.py) · [두 명령의 인자](../game-map/tools/factory/models/README.md) | 대조표 조각, 건물 번호와 `game-map/tools/factory/models/foot/`의 바닥 윤곽 | 위치와 회전 결과를 `game-map/tools/factory/models/json/`의 해당 모형 값과 대조한다. |
 | 구역 모형 만들기 | `node game-map/tools/factory/landmarks/instances.mjs --zone <구역> --check` · [모형 기록](../game-map/tools/factory/landmarks/write-models.mjs) | 건물 명단, 외벽 설정, 전용 모형과 사진 판정 | 통과하면 `--check`를 붙여도 `landmarks/models/<구역>/`과 `landmarks/models/links-<구역>.json`을 쓴다. [연결 검사](../game-map/tools/factory/landmarks/ownership.test.mjs)에서 명소와 건물의 관계를 확인한다. |
 | 배포용 모형 확인 | `npm run build:map` · [지도 빌드](../game-map/vite.config.js) · [모형 미리 만들기](../game-map/tools/bake-landmarks.mjs) | 작업 사본의 서울 지도와 `buildings/current.json`에 연결된 모형 | 빌드 출력 `public/game-map/cities/seoul/buildings/meshes/`와 같은 빌드의 `buildings/current.json`에서 조각 번호와 모형 파일을 대조한다. |
+
+### 명소 명단과 참고자료
+
+- **명단이 먼저다.** 서울 40구역의 [명소 근거표](../records/SEOUL-SOURCES-20261212.md#랜드마크-근거)와 사용자가 준 자료에서 [명단](../game-map/tools/factory/landmarks/roster.py)을 만든다. 명단에서 빼는 일은 사용자만 정한다.
+- **만든 담당과 판정하는 담당을 나눈다.** 완성 판정에는 실물 사진과 우리 화면을 같은 방향에서 나란히 놓은 그림이 있어야 한다.
+- **받은 자료를 쓰지 않았으면 이유를 적는다.** 이유가 빈 명소는 완성이 되지 않는다.
+- **필요한 면을 먼저 적는다.** [면](../game-map/tools/factory/landmarks/faces.py)은 정면, 왼쪽, 오른쪽, 뒤, 지붕, 입구, 특징 부위다. 자료가 모자라는지는 어느 면이 비었는지로 정한다.
+- **빈 면은 정한 순서로 찾는다.** 사용자가 준 자료 → 건축물대장과 건물 윤곽·높이 → 국가유산청·서울시·시설 공식 누리집 → 설계사무소와 건축 매체 → 위키미디어 공용 같은 공개 사진 → 거리와 항공 사진 → 드론과 답사 영상이다. 한국어 이름으로 나오지 않으면 영어 이름, 옛 이름, 주소, 설계자 이름으로 다시 찾는다. [장부](../game-map/tools/factory/landmarks/ledger.py)는 앞 단계의 기록이 없으면 다음 단계의 자료를 받지 않는다.
+- **같은 건물인지 두 가지로 확인한다.** 간판, 주소, 길 모양, 옆 건물 가운데 둘이 맞은 사진만 면을 채운 것으로 센다. 고쳐 짓기 전 사진은 최근 사진과 대조해 거른다.
+- **일곱 단계를 다 찾은 기록이 있어야 `자료 없음`으로 적는다.** 그 면만 윤곽과 높이에 맞춰 만들고 기록에 추정으로 적는다. 화면에는 `미완성`이나 `추정` 표시를 넣지 않는다.
+
+2026-12-19에 정한 [서울 명소 규칙](../records/SEOUL-LANDMARK-RULES-20261219.md)에서 지금 도구가 지키는 것을 옮겼다.
 
 ## 사진 출처와 복구
 

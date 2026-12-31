@@ -1,4 +1,4 @@
-// 정본: [네 언어](../../../../game-mode/README.md#네-언어)
+// 정본: [네 언어](../../../../design/BATTLE-CANON.md#네-언어)
 export const tongues = { ko: '한국어', en: 'English', ja: '日本語', de: 'Deutsch' };
 export const key = 'lq-language';
 

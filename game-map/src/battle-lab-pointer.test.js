@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 /* global __lqPointer */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,8 +6,11 @@ import test from 'node:test';
 import { tankSpot } from './battle/tank-spot.js';
 import { loadGame } from './battle-game.fixture.mjs';
 
-const { game, mode, done, send } = await loadGame('?battle&seed=7&debug');
-const { applyLoadout, mountAllSecondaryModules, setAimMode, updateSlotVisuals } = await mode('input/pointer.js');
+const { game, mode, done, send, closeEnemySession } = await loadGame('?battle&seed=7&debug');
+test.after(closeEnemySession);
+const { applyLoadout, bindPointer, mountAllSecondaryModules, setAimMode, updateSlotVisuals } = await mode('input/pointer.js');
+const closePointer = bindPointer(game.canvas, { battle: true });
+test.after(closePointer);
 done();
 const { hardpoints, late } = game;
 const mounted = () => Object.fromEntries(hardpoints.map(({ id, occupiedBy }) => [id, occupiedBy?.userData.id ?? null]));

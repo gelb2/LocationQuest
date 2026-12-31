@@ -10,6 +10,7 @@ import { partsHash } from '../mapped/building-settings.js';
 import { frameOf } from '../mapped/frame.js';
 import { scenePoint } from '../mapped/live-places.js';
 import { Parts } from './parts.js';
+import { compactPartSteps } from './small-attributes.js';
 import { assembleBongeunsa, bongeunsaKind, bongeunsaPlan, bongeunsaShells, jinyeomun, jinyeomunPlaque, mireuk } from './bongeunsa.js';
 import { hanokFrame, hanokRoof } from './hanok.js';
 import { assembleDongdaemunPlaza, ddpPaved } from './dongdaemun-plaza.js';
@@ -355,7 +356,7 @@ export function civicLandmarks(plans) {
 export const assembleSeoulBuildings = (...args) => drain(seoulBuildingSteps(...args));
 
 export function* seoulBuildingSteps(group, plans, manifest, ground, material) {
-  const local = localPoint(manifest);
+  const local = localPoint(manifest), start = group.children.length;
   for (const plan of plans) {
     const { kind } = plan, first = group.children.length;
     if (plan.modelled) continue;
@@ -374,6 +375,8 @@ export function* seoulBuildingSteps(group, plans, manifest, ground, material) {
     }
     yield;
   }
+  const compacted = new Set();
+  for (const child of group.children.slice(start)) if (child.geometry && !compacted.has(child.geometry)) { compacted.add(child.geometry); yield* compactPartSteps(child.geometry); }
   const jongno = plans.filter(({ kind }) => kind === jongnoBuildingKind);
   if (jongno.length) yield* jongnoBuildingSteps(group, jongno, ground, material);
 }
@@ -406,7 +409,7 @@ export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoul
       else if (plan.kind === samseongKind) drawSamseongFixture(parts, plan);
       else if (plan.thing === '박자혜 산파 터') southMarker(parts);
       else if (plan.kind === '거리입구') northBrush(parts);
-      const geometry = parts.build();
+      const geometry = parts.build({ compact: true });
       return summit ? geometry.translate(0, plan.floor, 0) : geometry;
     }, solid, matrix, { range });
     // 거리 단계가 instanceMatrix 를 다시 채우므로 처음 놓은 자리를 따로 적는다.

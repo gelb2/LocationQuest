@@ -43,5 +43,17 @@ const playing = () => body.dataset.battle !== undefined || document.documentElem
 document.addEventListener('click', e => { const b = playing() && e.target.closest?.('button'); if (b && e.detail) b.blur(); });
 // iOS Safari 는 두 손가락 확대·더블탭 확대를 페이지에 적용한다. 조작과 겹치므로 막는다.
 for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => e.preventDefault());
+// 맥의 Safari 와 맥 앱은 트랙패드로 벌리고 오므리는 것을 휠이 아니라 gesturechange 로 알린다. Chrome 처럼 `ctrlKey` 를 켠 휠로 바꿔 줌을 다루는 곳들이 함께 쓰게 한다.
+// 화면을 짚은 손가락의 벌리기도 gesturechange 로 오지만, 그것은 손가락의 자리로 이미 읽는다.
+let fingers = 0, spread = 1;
+document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') fingers = e.isPrimary ? 1 : fingers + 1; }, true);
+for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, e => { if (e.pointerType === 'touch') fingers = Math.max(0, fingers - 1); }, true);
+document.addEventListener('gesturestart', () => { spread = 1; });
+document.addEventListener('gesturechange', e => {
+  const before = spread;
+  spread = e.scale;
+  if (fingers || !(before > 0 && spread > 0)) return;
+  e.target.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 * Math.log(spread / before), ctrlKey: true, clientX: e.clientX, clientY: e.clientY, bubbles: true, cancelable: true }));
+});
 
 export const inputMode = { get kind() { return body.dataset.input; }, get device() { return body.dataset.device; }, onChange: fn => listeners.add(fn) };

@@ -65,6 +65,10 @@ Object.defineProperty(late, 'camShake', { get: () => camShake, set: v => { camSh
 // TODO(MediaRoom): 무기 이펙트(포구 화염, 착탄 폭발, 화염방사기, 연기 등)는 추후 미디어룸 프로젝트 파이프라인을 통해
 // 플립북(Flipbook) 스프라이트 시트 및 전용 GLSL 셰이더 기반으로 고도화할 것. 현재는 프리뷰용 임시 파티클 구현.
 const MAX_VFX_PARTICLES = 260;
+// 6연장 로켓의 발사 연기와 공중폭발은 자기 칸을 쓴다. 다섯 문이 쉬지 않고 쏴도 다른 무기의 연기와 불꽃이 먼저 사라지지 않는다.
+// 꼬리는 남는 칸만 쓴다. 발사 연기와 폭발을 위해 오래 남는 연기부터 줄인다.
+const tailSmokeReserve = 185, tailFlameReserve = 112;
+const MAX_ROCKET_PARTICLES = 360;
 const CASINGS_PER_BATCH = 256; // 지도에서 재질과 그림자별로 예약한 수
 const MAX_FLAME_STREAMS = 64; // 사거리 끝까지 0.6초 / 간격 0.052초면 한 문에 12줄기, 다섯 문에 60줄기
 const owner = Symbol('effects');
@@ -92,7 +96,7 @@ function prepareSprite(run) {
     run.sprites.push(sp);
     run.layer.add(sp, false);
   }
-  return { [owner]: run, sp, vel: new THREE.Vector3(), drift: new THREE.Vector3(),
+  return { [owner]: run, pool: null, trailRank: 0, sp, vel: new THREE.Vector3(), drift: new THREE.Vector3(),
     from: new THREE.Color(), to: new THREE.Color(), wind: null, colorStart: null, colorEnd: null,
     age: 0, life: 0, size0: 0, size1: 0, drag: 0, grav: 0, opacity: 0, rotVel: 0, peakSize: null, peakT: 0, delay: 0 };
 }
@@ -107,12 +111,22 @@ function prepareCasings(run, mat, isHeavy) {
   }, oldest => releaseCasingAt(shellCasings.indexOf(oldest)));
 }
 
-function finishEffects(run) {
-  if (session === run) session = undefined;
+function clearEffects(run) {
+  if (!run) return;
   for (let i = vfxParticles.length - 1; i >= 0; i--) if (vfxParticles[i][owner] === run) releaseSpriteAt(i);
   for (let i = shellCasings.length - 1; i >= 0; i--) if (shellCasings[i][owner] === run) releaseCasingAt(i);
   for (let i = flameStreams.length - 1; i >= 0; i--) if (flameStreams[i][owner] === run) releaseFlameAt(i);
   for (let i = groundFires.length - 1; i >= 0; i--) if (groundFires[i][owner] === run) releaseFireAt(i);
+}
+
+/** 전투를 잠시 접을 때 남은 파티클·탄피·화염·바닥 불씨를 풀로 돌려보낸다. 준비한 풀은 그대로 둔다. */
+export function clearBattleEffects() {
+  clearEffects(session);
+}
+
+function finishEffects(run) {
+  if (session === run) session = undefined;
+  clearEffects(run);
   for (const sprite of run.sprites) run.layer.remove(sprite);
   run.sprites.length = 0;
   for (const object of run.stock) {
@@ -124,14 +138,20 @@ function finishEffects(run) {
   }
   run.stock.length = 0;
   run.bins.clear();
-  run.layer = run.particles = run.streams = run.fires = run.impact = null;
+  run.layer = run.particles = run.rockets = run.streams = run.fires = run.impact = null;
 }
 
 // 임시 전투 중단과 복귀는 등록한 자리를 그대로 쓴다. 지도를 닫거나 준비에 실패할 때만 해제한다.
 export function prepareBattleEffects(sprites, apart = false) {
   const run = { layer: apart ? null : sprites, sprites: [], stock: [], bins: new Map(), casings: 0, peakCasings: 0 };
   try {
-    run.particles = new ReusePool(MAX_VFX_PARTICLES, () => prepareSprite(run), oldest => releaseSpriteAt(vfxParticles.indexOf(oldest)));
+    const spriteStock = size => {
+      const pool = new ReusePool(size, () => prepareSprite(run), oldest => releaseSpriteAt(vfxParticles.indexOf(oldest)));
+      for (const particle of pool.items) particle.pool = pool;
+      return pool;
+    };
+    run.particles = spriteStock(MAX_VFX_PARTICLES);
+    run.rockets = spriteStock(MAX_ROCKET_PARTICLES);
     for (const mat of [brassCasingMat, steelCasingMat]) {
       run.bins.set(mat, [prepareCasings(run, mat, false), prepareCasings(run, mat, true)]);
     }
@@ -163,12 +183,12 @@ export function effectPoolCounts() {
     const stats = counts(pool);
     for (const key of ['size', 'active', 'acquire', 'release', 'overflow', 'capacity', 'free']) casings[key] += stats[key];
   }
-  return { sprites: counts(session.particles), casings, flameStreams: counts(session.streams),
+  return { sprites: counts(session.particles), rocketSprites: counts(session.rockets), casings, flameStreams: counts(session.streams),
     groundFires: counts(session.fires), impact: counts(session.impact) };
 }
 
-export function releaseSpriteAt(index) {
-  const p = vfxParticles[index], run = p[owner];
+function stopSprite(p) {
+  const run = p[owner];
   p.sp.visible = false;
   if (run.layer) {
     run.layer.stop(p.sp);
@@ -176,8 +196,36 @@ export function releaseSpriteAt(index) {
     p.sp.material.map = null;
   }
   p.wind = p.colorStart = p.colorEnd = null;
+  p.trailRank = 0;
+}
+export function releaseSpriteAt(index) {
+  const p = vfxParticles[index];
+  stopSprite(p);
   removeAt(vfxParticles, index);
-  run.particles.release(p);
+  p.pool.release(p);
+}
+
+/** 새 입자부터 갱신하고, 남는 입자의 발사 순서와 사라지는 입자의 반납 순서를 지킨다. */
+export function sweepSprites(advance, dt) {
+  const list = vfxParticles;
+  let i = list.length - 1, to = list.length;
+  try {
+    for (; i >= 0; i--) {
+      const p = list[i];
+      if (advance(p, dt)) {
+        if (--to !== i) list[to] = p;
+      } else {
+        stopSprite(p);
+        p.pool.release(p);
+      }
+    }
+  } finally {
+    const first = i + 1;
+    if (to !== first) {
+      list.copyWithin(first, to);
+      list.length -= to - first;
+    }
+  }
 }
 
 export function releaseCasingAt(index) {
@@ -215,16 +263,32 @@ export function releaseFireAt(index) {
   fire[owner].fires.release(fire);
 }
 
-export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, grav = 0, additive = false, opacity = 0.78, useCloud = false, rotVel = 0, peakSize = null, peakT = 0.28, delay = 0, wind = null, colorEnd = null }) {
+// 예약분까지 찬 순간에만 찾는다. 연기부터 양보하고 같은 종류에서는 먼저 생긴 순서를 따른다.
+function yieldTrail(pool) {
+  let flame = -1;
+  for (let i = 0; i < vfxParticles.length; i++) {
+    const p = vfxParticles[i];
+    if (p.pool !== pool || !p.trailRank) continue;
+    if (p.trailRank === 2) return releaseSpriteAt(i);
+    if (flame === -1) flame = i;
+  }
+  if (flame !== -1) releaseSpriteAt(flame);
+}
+
+export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, grav = 0, additive = false, opacity = 0.78, useCloud = false, rotVel = 0, peakSize = null, peakT = 0.28, delay = 0, wind = null, colorEnd = null, rocket = false, rocketTrail = false }) {
   if (field.smokeless) return;
   const map = useCloud ? cloudTex : softTex, alpha = delay > 0 ? 0 : opacity;
-  const p = session.particles.dequeue(), sp = p.sp;
+  const pool = rocket || rocketTrail ? session.rockets : session.particles;
+  if (rocketTrail && pool.items.length - pool.active <= (useCloud ? tailSmokeReserve : tailFlameReserve)) return;
+  if (rocket && !rocketTrail && pool.active === pool.items.length) yieldTrail(pool);
+  const p = pool.dequeue(), sp = p.sp;
+  p.trailRank = rocketTrail ? (useCloud ? 2 : 1) : 0;
   if (session.layer) {
     session.layer.start(sp, map, color, alpha, additive);
     sp.vel = p.vel; // 지도는 불꽃을 날아가는 쪽으로 뾰족하게 그린다
   } else {
     // 기존 개별 Sprite와 SpriteMaterial의 UUID가 각각 소비하던 난수 네 번을 지킨다.
-    if (field.seeded) for (let i = 0; i < 8; i++) Math.random();
+    if (field.seeded && !rocketTrail) for (let i = 0; i < 8; i++) Math.random();
     sp.material.map = map;
     sp.material.color.set(color);
     sp.material.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending;
@@ -235,7 +299,7 @@ export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, 
   p.wind = wind ? p.drift.copy(wind) : null;
   p.colorStart = colorEnd !== null ? p.from.set(color) : null;
   p.colorEnd = colorEnd !== null ? p.to.set(colorEnd) : null;
-  if (useCloud) sp.material.rotation = Math.random() * Math.PI * 2;
+  if (useCloud) sp.material.rotation = rocketTrail ? Math.atan2(vel.z, vel.x) : Math.random() * Math.PI * 2;
   sp.position.copy(pos);
   sp.scale.setScalar(size0);
   sp.visible = delay <= 0;

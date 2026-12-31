@@ -2,13 +2,12 @@ import Link from '@/shared/ui/Link'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
-import youtube from '../../../game-mode/src/ui/youtube-account.json'
 import { engineOn } from '@/features/quest-mcp/server/chat-engine-list'
 import { mcpConfig } from '@/features/quest-mcp/web.server'
 import { legalDraft, serviceProvider } from '@/shared/server/provider'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 
-// 정본: [개인정보와 위치정보](../../../PRIVACY-CANON.md) · [처리방침 초안](../../../PRIVACY-TERMS-DRAFT.md)
+// 정본: [개인정보와 위치정보](../../../PRIVACY-CANON.md) · 안내: [처리방침 초안](../../../PRIVACY-TERMS-DRAFT.md)
 export async function generateMetadata(): Promise<Metadata> {
   await connection()
   return { title: '개인정보 처리방침', description: 'LocationQuest가 저장하는 정보와 보관 기간, 지우는 방법입니다.', ...!serviceProvider() && { robots: { index: false } } }
@@ -38,16 +37,12 @@ export default async function Privacy() {
       <li><strong>장소 제보</strong> · 장소 이름, 입구 위치와 설명. 계정을 지워도 장소 정보로 남습니다.</li>
       <li><strong>로그인</strong> · 로그인을 유지하는 쿠키 한 개. 마지막으로 미션을 받은 날부터 90일 동안 씁니다. 브라우저에서 쿠키를 막으면 참가할 수 없습니다.</li>
       <li><strong>과도한 요청 차단</strong> · 원래 값을 알 수 없게 바꾼 접속 주소. 쓰는 기간(최대 1시간)이 끝나면 다음 보관 정리 때 지웁니다.</li>
-      <li><strong>방문 통계</strong> · 브라우저가 만든 무작위 번호를 원래 값을 알 수 없게 바꾼 값, 날짜, 지도를 연 횟수와 들어간 모드, 기기 종류, 유입 갈래, 국가. 계정과 연결하지 않고 90일 뒤 지웁니다.</li>
+      <li><strong>방문 통계</strong> · 브라우저와 방문을 구분하는 무작위 번호를 원래 값을 알 수 없게 바꾼 값, 날짜, 지도를 연 횟수와 들어간 모드, 활동 시간, 2D 환경·3D 환경·무장고 단추를 누른 횟수, 프레임 수와 측정 시간, 프레임 간격이 25밀리초를 넘은 횟수, 기기와 브라우저 종류, 유입 갈래, 국가. 계정과 연결하지 않고 90일 뒤 지웁니다.</li>
       <li><strong>오류 확인</strong> · 오류 종류, 화면 이름, 브라우저 종류, 앱 판본과 시각. 누구의 것인지 저장하지 않고 30일 뒤 지웁니다.{ai && ' 거절하거나 실패한 AI 도구 호출은 도구 이름, 사유, 앱과 시각만 1년 보관합니다.'}</li>
       <li><strong>접속 기록</strong> · 접속 시각, 연 화면, 접속 주소와 브라우저 종류. Vercel이 요금제에 따라 1시간에서 30일까지 보관합니다.</li>
       <li><strong>운영자</strong> · 운영 화면을 연 계정, 화면, 접속 주소와 시각, 운영 로그인 실패. 1년 뒤 지웁니다.</li>
     </ul>
     <p>AI 사용 기록에는 위치 좌표를 저장하지 않습니다. 위치 확인은 동의를 받습니다. 요청 차단, 접속 기록, AI 사용 기록은 서비스를 안전하게 운영하고 고치는 데 쓰고(「개인정보 보호법」 제15조 제1항 제6호), 나머지는 미션을 제공하는 데 씁니다(같은 항 제4호).</p>
-    {youtube.clientId && <>
-      <h2>유튜브 계정 연결</h2>
-      <p>음악 플레이어에서 Google 계정을 연결하면 YouTube API 서비스로 내 재생목록과 좋아요 표시한 영상을 읽습니다(읽기 전용). 접근 토큰은 열어 둔 화면에만 두고 서버로 보내지 않습니다. 고른 목록의 이름과 영상 번호는 이 기기에 30일 동안 저장하고, 플레이어의 연결 끊기를 누르면 바로 지웁니다(주소로 직접 더한 목록의 주소는 남습니다). 화면을 새로 연 뒤에는 연결 끊기가 저장한 것만 지우므로 권한은 <a href="https://myaccount.google.com/permissions">Google 계정의 권한 관리</a>에서 거둡니다. Google의 처리는 <a href="https://policies.google.com/privacy">Google 개인정보처리방침</a>을 따릅니다.</p>
-    </>}
     <h2>지우는 방법</h2>
     <p><Link href="/account/data">저장된 내 정보</Link>에서 동의를 거두거나 계정을 지우고, <Link href="/account">내 기록</Link>에서 사진을 지웁니다.{ai && ' AI 앱 연결은 내 기록의 AI 연결에서 끊습니다.'} AI 채팅과 도구 호출 기록은 내 기록의 AI 사용 기록에서 지웁니다. 지운 정보는 되살릴 수 없고 복구용 이력과 백업에서는 30일 안에 사라집니다.</p>
     <h2>공개하거나 맡기는 정보</h2>

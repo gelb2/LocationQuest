@@ -1,6 +1,8 @@
 import { astcPicture } from '../../../game-mode/src/enemies/factory/astc.js';
 import { astcLevels } from '../pictures/astc-rgba.js';
 import { modelParts, paintModel } from '../../../game-mode/src/enemies/factory/model.js';
+// 단계마다 그릴 삼각형을 미리 구운 목록(game-mode/README.md#줄인-모형). 크므로 모형을 짓는 작업자만 읽는다.
+import slims from '../../../game-mode/src/enemies/slim.json' with { type: 'json' };
 
 self.onmessage = ({ data: { spec, sizes, compress } }) => {
   const transfer = [];
@@ -38,9 +40,10 @@ self.onmessage = ({ data: { spec, sizes, compress } }) => {
       }
       // 다 그린 그림과, 넘긴 자리에 다시 생기는 같은 크기의 빈 그림을 바로 비운다.
       flipped.width = flipped.height = canvas.width = canvas.height = 0;
+      delete art[name];
     }
     const tiers = [0, 1, 2].map(tier => {
-      const { meshes, shape } = modelParts(spec, tier, sheet, tier ? undefined : yard);
+      const { meshes, shape } = modelParts(spec, tier, sheet, tier ? undefined : yard, slims[spec.id]?.[tier]);
       if (shape.bands) shape.bands = shape.bands.map(pack);
       if (shape.track) shape.track = { ...shape.track, shoe: pack(shape.track.shoe) };
       return { meshes: meshes.map(mesh => ({ ...mesh, geometry: pack(mesh.geometry) })), shape };

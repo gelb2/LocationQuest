@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 // RESULTS=... node verification/battle-ruins/summary.mjs
 // 한 회의 여섯 방향은 같은 비중으로 평균하고 여섯 회의 중앙값으로 판정한다. 16.7ms 초과 장 수는 원본에서 다시 센다.
 import assert from 'node:assert/strict';

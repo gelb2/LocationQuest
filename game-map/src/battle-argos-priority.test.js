@@ -1,7 +1,7 @@
-// 정본: [아르고스 문구](../../game-mode/README.md#아르고스-문구). 티커의 순위와 새 문건 알림.
+// 정본: [아르고스 문구](../../design/BATTLE-CANON.md#아르고스-문구). 티커의 순위와 새 문건 알림.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
 import more from './battle/copy/more/list.json' with { type: 'json' };
 import { argos as ko } from './shared/copy/ko.js';

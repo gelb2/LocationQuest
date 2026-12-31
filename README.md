@@ -1,18 +1,14 @@
 <p><b>한국어</b> | <a href="README.en.md">English</a></p>
 
-**현황** · 신규 모드 및 최적화 진행 중
-
-> 자유롭게 서울 전역을 둘러보거나, 다 부숴보는 프로젝트입니다. 1인 개발로 PoC 수준은 넘었고, 지금은 디버깅과 최적화를 진행하고 있습니다.
-
-<div align="center">
-
 # LocationQuest
 
-[안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [문서 관계도](CANONICAL.md)
+[안내](CANONICAL.md#문서-등급) · [PRD](PRD.md)
 
-<p><b>연락처</b> <a href="https://sass.studio">sass.studio</a> · <a href="mailto:contact@sass.studio">contact@sass.studio</a> · <a href="tel:+82-10-6211-3163">+82-10-6211-3163</a></p>
+브라우저에서 서울과 경기도 광주시의 3D 지도를 탐색한다. ARGOS 전투에서는 같은 지도에서 전차를 몬다. 두 모드 모두 설치와 로그인 없이 열린다.
 
-<p><b>자유롭게 서울 전역을 둘러보거나, 다 부숴보는 브라우저 3D 프로젝트</b></p>
+[게임 열기](https://locationquest.rainmaker8492.workers.dev/)
+
+<div align="center">
 
 <p>
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white">
@@ -24,45 +20,34 @@
   <img alt="Cloudflare Workers hosting" src="https://img.shields.io/badge/Cloudflare_Workers-hosting-F38020?style=flat-square&logo=cloudflareworkers&logoColor=white">
 </p>
 
-<p>
-  <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><b>광주시 3D 지도 열기</b></a> ·
-  <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><b>서울시 3D 지도 열기</b></a> ·
-  <a href="https://locationquest.rainmaker8492.workers.dev/">첫 화면</a>
-</p>
-
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><img src="records/screens-20261216/gwangju.jpg" alt="경안천 양쪽의 도로와 건물, 송정교와 청석공원이 보이는 광주시 3D 지도" width="860"></a>
 
-<p><sub>경기도 광주시 · 경안천 수변. 2026년 12월 16일 운영 화면</sub></p>
+<p><sub>광주시 경안천과 송정교. 2026년 12월 16일 운영 화면</sub></p>
 
 </div>
 
-2026년 12월 2일에 시작했고, 지금은 신규 모드 및 최적화를 진행하고 있다. 로그인 없이 두 도시의 지도를 볼 수 있다. 공개 코스와 사진 미션은 멈췄고 서울에는 코스가 없다.
+2026년 12월 2일에 시작했다. 공개 퀘스트 코스와 사진 미션은 12월 12일부터 중지 상태다. 서울 2D·3D 탐색에서 걷기 코스와 서울 25개 구 행사·가 볼 곳을 보고, AI 앱을 연결해 개인 코스를 만든다. [서비스 방향](PRD.md#서비스-방향) · [서울 관광코스](QUEST-COURSE-CANON.md#서울-관광코스) · [서울 행사](design/UI-CANON.md#지도의-서울-행사) · [개인 코스 만들기](AI-CONNECT-GUIDE.md)
 
-[소개 영상](#소개-영상) · [첫 화면](#첫-화면) · [ARGOS 전투](#argos-전투) · [게임 화면](#게임-화면) · [운영 화면](#운영-화면) · [서울 지도](#서울-지도) · [웹 구조](#웹-구조) · [CMS](#cms가-움직이는-순서) · [원천자료](#원천자료-수) · [실행](#실행) · [남산 검사 결과](#남산-검사-결과) · [문서](#문서) · [개발자의 변](#개발자의-변) · [라이선스](#라이선스)
+[소개 영상](#소개-영상) · [첫 화면](#첫-화면) · [ARGOS 전투](#argos-전투) · [게임 화면](#게임-화면) · [운영 화면](#운영-화면) · [서울 지도](#서울-지도) · [웹 구조](#웹-구조) · [CMS](#cms가-움직이는-순서) · [원천자료](#원천자료-수) · [실행](#실행) · [남산 검사 결과](#남산-검사-결과) · [문서](#문서) · [개발 현황](#개발-현황) · [만든 이유](#이-프로젝트를-만든-이유) · [개발자의 변](#개발자의-변) · [라이선스](#라이선스)
 
 ## 소개 영상
 
 <a href="https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4"><img src="records/screens-20261224/argos-intro-ko.webp" alt="ARGOS 소개 영상 미리보기. 전차가 기갑 종대와 헬기를 부수고 건물이 무너진다" width="860"></a>
 
-[영상 재생](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4) · 1분 6초, 1920×1080, 배경음악 EDLISE 〈Machinery Force〉. 게임의 서울 지도, 전차, 적, 건물 붕괴를 써서 만들었다.
+[영상 재생](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4) · 서울 전투, 1분 6초, 1920×1080. 배경음악 EDLISE 〈Machinery Force〉.
 
 ## 첫 화면
 
-[첫 화면](https://locationquest.rainmaker8492.workers.dev/)은 서울시청 앞을 비스듬히 내려다보는 3D 지도 위에 `서울 탐색`과 `ARGOS 투입`을 띄운다. 카메라는 5분에 한 번 천천히 오가며 서울광장과 시청, 덕수궁, 세종대로를 노을빛 속에 비춘다.
+개발판은 첫 화면(`/game-map/index.html`)에서 서울이나 경기도 광주시를 고른다. `둘러보기`는 독립 문서(`/game-map/explore.html`)로 일반모드 지도를, `아르고스 투입`은 독립 문서(`/game-map/battle.html`)로 고른 도시의 전투를 연다. 다른 모드를 하려면 `메인화면으로 나가기`를 누르고 첫 화면에서 다시 고른다. 둘러보기의 2D·3D 지도 오른쪽 위와 전투의 멈춤 화면에 이 단추가 있다. 주소와 방문 기록만으로 전투를 시작하지 않는다. [첫 화면과 모드 진입](design/UI-CANON.md#첫-화면의-도시-고르기) · [공용 지도와 두 모드](WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드)
 
-<img src="records/screens-20261224/home.jpg" alt="노을빛 서울시청과 덕수궁 위에 서울 탐색과 ARGOS 투입이 놓인 첫 화면" width="860">
-
-- `서울 탐색`: 카메라가 땅 가까이 내려가며 서울 3D 지도를 연다.
-- `ARGOS 투입`: 첫 화면 위에 작전 지도를 연다.
-
-`서울 탐색` 밑의 단추를 누르면 글이 위로 넘어가며 `경기도 광주시 탐색`으로 바뀐다.
+<img src="records/screens-20261224/home.jpg" alt="2026년 12월 24일 운영판 첫 화면. 노을빛 서울시청과 덕수궁 위에 서울 탐색과 ARGOS 투입이 보인다" width="860">
 
 ## ARGOS 전투
 
-탐색에 쓰는 지도가 그대로 전장이 된다. 탱크는 스스로 달리고 조준하고 쏘며 다음 적 무리를 부른다. 방향키·WASD나 화면의 조종 원판을 잡으면 직접 몰고, 손을 놓은 지 3초가 지나면 다시 스스로 몬다.
+탐색에서 본 도로와 건물 사이에서 전차가 자동으로 달리고 조준하고 쏜다. 방향키·WASD나 화면의 조종 원판으로 직접 몰 수 있다. 조작을 멈추면 3초 뒤 자동으로 전환한다.
 
 <img src="records/screens-20261224/euljiro-ko.jpg" alt="을지로 도로를 달리며 포를 쏘는 전차와 왼쪽 전투 로그, 작은 지도, 건카메라" width="860">
-<p><sub>을지로 전투. 2026년 12월 24일 화면</sub></p>
+<p><sub>을지로에서 주포를 쏘는 전차. 2026년 12월 24일 화면</sub></p>
 
 <table>
 <tr>
@@ -77,35 +62,37 @@
 - **화면.** 작은 지도와 건카메라, 지금 지나는 법정동, 왼쪽 로그와 위쪽 무전, 전차 위 말풍선이 함께 나온다.
 - **언어.** 전투 문구는 한국어·영어·일본어·독일어로 바꿔 본다.
 
-[서울에서 작전 고르기](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [경기 광주 전투](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d&battle=1)
+개발판의 일반모드와 게임모드 모두 2D·3D 지도에서 광고를 표시한다. 서울에는 전광판·광고판·버스·트럭·하늘 광고가 나오고, 경기 광주는 트럭과 하늘 광고를 쓴다. [지도 광고](SKY-ADS-CANON.md)
 
 ### 조작
 
-<https://locationquest.rainmaker8492.workers.dev> 에서 `ARGOS 투입`을 누른다. 설치와 로그인 없이 브라우저에서 열린다. 게임은 가로 화면으로 그린다.
+첫 화면에서 도시를 고르고 `아르고스 투입`을 누른다. 서울의 새 작전은 출발지와 경로를 고른 뒤 시작한다. 게임은 가로 화면으로 그린다.
 
 | 할 일 | 키보드 | 휴대폰·태블릿 |
 | --- | --- | --- |
 | 직접 몰기 | 방향키·WASD | 왼쪽 조종 원판 |
 | 주포 · 미사일 | Space · Q | 오른쪽 주포·미사일 단추. 누르지 않아도 전차가 스스로 쏜다 |
 | 표적 전환 | R | 표적 단추 |
-| 전략 타격 | 1 · 2 · 4 | 타격 단추 |
+| 전략 타격 | 1 · 2 · 3 · 4 · 5 | 도구 단추를 펼쳐 타격 단추 선택 |
 | 명령 메뉴 | Tab | 명령 단추 |
 | 기록 | H | 기록 단추 |
 | 멈춤 | Esc | 멈춤 단추 |
 
-휴대폰과 태블릿의 전투 단추는 그림이고, 시각은 회중시계로 본다.
+휴대폰과 태블릿에서는 조종 원판으로 전차를 몰고 회중시계로 지도 시각을 바꾼다.
 
 <img src="records/screens-20261224/phone-ko.jpg" alt="휴대폰 가로 화면의 전투. 조종 원판, 회중시계, 그림으로 된 전투 단추" width="640">
 
 ### 전략 타격
 
-적을 격파하고 피해를 주고 장소를 스캔하면 `Breach` 게이지가 찬다. 게이지를 써서 타격을 직접 부르며, 자동 조종 중에도 저절로 나가지 않는다.
+적을 격파하고 피해를 주고 장소를 스캔하면 `Breach` 게이지가 찬다. 게이지를 써서 다섯 가지 타격을 직접 부르며, 자동 조종 중에도 저절로 나가지 않는다. [수동 전술 지정 타격](design/BATTLE-CANON.md#수동-전술-지정-타격)
 
-| 타격 | 게이지 | 하는 일 |
-| --- | ---: | --- |
-| 호위전차 투입 | 35% | 무인 호위전차 HT-01 네 대가 내려와 부서질 때까지 함께 싸운다 |
-| 피아식별 반전 | 50% | 45초 동안 적 전투기가 적 지상군을 공격한다 |
-| 신의 지팡이 | 100% | 고른 지면에 백열 기둥이 떨어지고 버섯구름이 선다. 충격파가 닿는 건물이 무너진다 |
+| 키 | 타격 | 게이지 | 하는 일 |
+| --- | --- | ---: | --- |
+| 1 | 호위전차 투입 | 35% | 무인 호위전차 HT-01 네 대가 내려와 부서질 때까지 함께 싸운다 |
+| 2 | 피아식별 반전 | 50% | 45초 동안 적 전투기가 적 지상군을 공격한다 |
+| 3 | 순항 미사일 살보 | 25% | 순항 미사일 여덟 발이 적 전차와 장갑차를 골라 나눠 맞힌다 |
+| 4 | 신의 지팡이 | 25% | 고른 지면에 백열 기둥이 떨어지고 버섯구름이 선다. 충격파가 닿는 건물이 무너진다 |
+| 5 | 정밀공습 | 15% | 고른 지면의 직선 경로를 무인기 AS-03이 기총과 로켓으로 훑는다 |
 
 <table>
 <tr>
@@ -116,19 +103,19 @@
 
 ### 결산 판
 
-작전 한 회차가 신림동 도착이나 작전 중단으로 끝나면 결산 판이 뜬다. 소요 시간, 주행 거리, 기종별 격파 수, 무너진 건물 수, 전략 타격을 쓴 횟수를 보인다. `재출격`으로 을지로3가에서 다시 시작하고 `무장고 이동`으로 무장고를 연다. 멈춤 화면의 `자유모드로 둘러보기`, `재출격`, `메인화면으로 나가기`로 전투를 끝낸다.
+서울 작전은 신림동에 닿거나 중단하면 소요 시간, 거리, 격파·파괴·타격 횟수를 보여 준다. `재출격`으로 을지로3가에서 다음 회차를 열고 `무장고 이동`으로 무장고를 연다. `메인화면으로 나가기`로 종료한 전투의 파괴 상태는 둘러보기에서 보이지 않는다.
 
 <img src="records/screens-20261224/debrief-ko.jpg" alt="시간, 거리, 격파 수를 보이는 결산 판" width="860">
 
 ### 무장고
 
-작전 지도의 `무장고` 탭과 멈춤 화면의 `무장고` 단추로 연다. 전차를 돌려 보며 부포 다섯 자리에 부포를 끼우고 빼고, 무기마다 지상·공중·양용 가운데 교전 규칙을 고른다. 장착과 교전 규칙은 기기에 저장한다.
+작전 지도의 `무장고` 탭과 멈춤 화면의 `무장고` 단추로 연다. 전차를 돌려 보며 부포 다섯 자리에 부포를 끼우고 빼고, 주포·미사일포드와 부포 자리 다섯마다 지상·공중·양용 가운데 교전 규칙을 고른다. 장착과 교전 규칙은 기기에 저장한다.
 
 <img src="records/screens-20261224/armory-ko.jpg" alt="무장고 화면. 왼쪽에 전차, 오른쪽에 장착 목록과 무기 값" width="860">
 
 ## 게임 화면
 
-시험용 기록으로 2026년 12월 6일에 찍었다. 초록색 사진은 시험 카메라가 만든 화면이다.
+2026년 12월 6일 광주시 코스 시연. 초록색 사진은 시험 카메라의 영상이다. [시연 순서](DEMO-SCRIPT.md)
 
 <table>
 <tr>
@@ -171,9 +158,7 @@
 
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&spot=37.5512,126.9882&name=N%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C"><img src="records/screens-20261216/tower.jpg" alt="운영 지도에서 연 N서울타워와 남산 숲" width="860"></a>
 
-아래 그림의 왼쪽이 수정 전, 오른쪽이 수정 후다.
-
-<img src="evidence/namsan-tower-1215.webp" alt="N서울타워 전망대와 안테나를 같은 각도에서 비교한 네 장면" width="860">
+<img src="evidence/namsan-tower-1215.webp" alt="N서울타워 전망대 외벽과 안테나 철골. 왼쪽이 수정 전, 오른쪽이 수정 후" width="860">
 
 ### 삼각지 일대가 부정확한 이유
 
@@ -191,13 +176,13 @@ Next.js 16 App Router와 React 19, TypeScript로 화면과 API를 한 앱에 두
 
 ```mermaid
 flowchart LR
-  User["참가자 브라우저"] --> Web["Next.js · Vercel"]
+  User["참가자 브라우저"] --> Web["Next.js · Cloudflare 워커"]
   Admin["운영자 · /admin"] --> Web
   AI["참가자 AI 앱 · OAuth · MCP"] --> Web
   Web --> DB["PostgreSQL · Neon<br/>코스 · 미션 · 판정 · 원천 판본"]
-  Web --> Blob["Vercel Blob · 비공개<br/>증빙 사진"]
-  Web --> Map["지도 번들과 광주시 조각<br/>정적 파일"]
-  Web --> R2["Cloudflare R2<br/>서울 지도 조각"]
+  Web --> Photo["Cloudflare R2 · 비공개<br/>증빙 사진"]
+  Web --> Map["지도 번들과 광주시·서울 조각<br/>정적 파일"]
+  Web --> R2["Cloudflare R2<br/>앞 배포의 서울 조각"]
 ```
 
 | 폴더 | 맡은 일 |
@@ -208,6 +193,7 @@ flowchart LR
 | [src/shared](src/shared/) | DB 연결, 인증 세션, 사진 저장소, 공통 화면 |
 | [db/migrations](db/migrations/) | PostgreSQL 스키마 변경 SQL |
 | [game-map](game-map/) | 2D·3D 지도와 원천자료 가공 코드 |
+| [game-mode](game-mode/) | 전차·무기·적·오디오·조작 엔진 (`/game-mode/` 독립 빌드 및 지도 전투 연동) |
 
 참조 방향은 `app → features → entities → shared`다. 쓰기 요청은 서버에서 출처, 세션, 역할을 확인한 뒤 트랜잭션으로 처리한다. [웹 구조 정본](WEB-ARCHITECTURE-CANON.md) · [인프라 정본](INFRASTRUCTURE-MIGRATION-CANON.md)
 
@@ -215,14 +201,14 @@ flowchart LR
 
 운영자는 `/admin`에서 공공데이터를 올려 장소를 만들고 코스를 게시한다. 장소 후보를 뽑는 단계에는 LLM을 쓰지 않는다.
 
-장소를 만드는 순서:
+### 장소 등록
 
 ```mermaid
 flowchart LR
   File["공공데이터 파일"] --> Snap["원천 판본"] --> Cand["장소 후보"] --> Review["관리자 검수"] --> Place["공개 장소"]
 ```
 
-코스를 열고 사진을 심사하는 순서:
+### 코스 게시와 사진 심사
 
 ```mermaid
 flowchart LR
@@ -242,7 +228,7 @@ flowchart LR
 | 퀘스트 게시자 | 미리보기, 게시, 새 발급 중지 |
 | 사진 심사자 | 사진 판정과 재검사 |
 
-공개 코스와 사진 제출은 2026년 12월 12일 결정으로 멈췄다. 코드는 저장소에 남아 있다. [파이프라인 정본](SOURCE-PIPELINE-CANON.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [운영 보안 정본](OPERATOR-SECURITY-CANON.md)
+공개 코스와 사진 제출을 확인하려면 전체 게임을 켠 시험 환경을 연다. [전체 게임 설정](PRD.md#서비스-방향) · [파이프라인 정본](SOURCE-PIPELINE-CANON.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [운영 보안 정본](OPERATOR-SECURITY-CANON.md)
 
 ## 원천자료 수
 
@@ -281,16 +267,17 @@ npm ci
 npm run dev
 ```
 
-- 광주시 지도: `http://127.0.0.1:3000/game-map/index.html?city=gwangju&view=3d`
-- 서울시 지도: `http://127.0.0.1:3000/game-map/index.html?city=seoul&view=3d`
+[로컬 첫 화면](http://127.0.0.1:3000/)에서 도시와 모드를 고른다.
 
 개발용 [치트 검증판](design/BATTLE-CANON.md#치트-검증판)은 `npm run check:cheat`로 실행한다. 별도 사본과 임시 DB에서 탐색, 광주 전투, 서울 아르고스, 유닛 32종, 지도, 퀘스트와 사진 접수를 검사한다. 실행 기록과 화면은 `.local-data/validation/`에 남는다. [광주와 서울을 실행한 결과](records/CHEAT-20261221.md)
+
+자동 테스트(4,856개)는 `npm test`로, 문서·링크·글쓰기 검사는 `npm run check:docs`로, 모듈 경계 검사는 `npm run check:fsd`로 실행한다.
 
 코스, 로그인과 운영 화면에는 PostgreSQL이 필요하다. [환경 구성](INFRASTRUCTURE-MIGRATION-CANON.md#1-환경별-구성과-검증-범위) · [지도 제작 명령](game-map/README.md)
 
 ## 남산 검사 결과
 
-2026년 12월 16일 기준으로 남산 건물 5,103건 중 5건이 종합 검사를 통과했고 5,098건이 실패했다. 같은 날 프로젝트 책임자의 결정으로 이 상태의 지도를 운영에 배포했다.
+2026년 12월 16일 남산 건물 5,103건을 검사했다. 5건 통과, 5,098건 실패였다. 프로젝트 책임자는 같은 날 이 지도를 운영에 배포하기로 결정했고, 운영 주소에 올렸다.
 
 남산 장소 후보 523곳을 지도 자료에 등록했지만, 개별 건물의 모양과 높이, 실제 사진까지 대조하는 작업은 남아 있다. [건물별 검사 결과와 미완성 범위](records/PROJECT-20261216.md#남산에서-확인한-한계)
 
@@ -306,11 +293,13 @@ npm run dev
 | 고장의 원인과 고친 방법 찾기 | [트러블슈팅](TROUBLESHOOTING.md) |
 | 홍대입구 다음 대흥동 경로와 원고 복구 | [경위서](records/INCIDENT-DAEHEUNG-20261227.md) |
 | 에이전트가 하지 않은 업무지시와 거부한 곳 찾기 | [업무지시 거부](업무지시-거부.md) |
+| 게임 개발 중 Codex CLI 계정 비활성화(「폭력 행위」 통보) 경위 보기 | [Codex 계정 비활성화 기록](records/CODEX-DEACTIVATION-20270101.md) |
 | 운영 화면 사용 | [운영자 안내서](OPERATOR-GUIDE.md) |
+| AI 앱에서 개인 코스 만들기 | [참가자 AI 연결](AI-CONNECT-GUIDE.md) |
 | 원천자료의 제공처와 판본 | [지형 자료 목록](design/TERRAIN-DATA-CANON.md#원천-자료) · [서울 수집 기록](records/SEOUL-SOURCES-20261212.md) |
 | 조사와 시험 기록 | [안내와 기록 문서](CANONICAL.md#안내와-기록-문서) · [후속 실행 기록](AUDIT-FOLLOWUP.md) |
 | 초기 요구와 시험 근거 | [SaaS 인계 자료](sass/README.md) |
-| 에이전트·개발자 작업 규칙 | [작업 진입](AGENTS.md) |
+| 저장소에 기여하기 | [작업 진입](AGENTS.md) · [브랜치 관리](BRANCH-MANAGEMENT.md) · [문서 변경 확인](verification/README.md#문서-변경-확인) |
 | 다른 저장소에서 가져온 비교용 사본 | [자료 색인](SOURCE-INDEX.md) |
 
 <details>
@@ -320,9 +309,38 @@ npm run dev
 
 </details>
 
+## 개발 현황
+
+v1.0.73에 오프닝, 음악 플레이어, 작전 무전과 말풍선, 전략 타격 단추를 넣었다. 이후 개발 브랜치에서는 홈·둘러보기·전투를 독립 문서(`index.html`·`explore.html`·`battle.html`)로 나누고, 지도·전투 코드를 10개 모듈 경계(위반 0건)로 분리했으며 iOS 앱 메모리·복구 수정을 반영했다. [v1.0.73](https://github.com/gelb2/LocationQuest/releases/tag/v1.0.73) · [진입 문서 분리](https://github.com/gelb2/LocationQuest/pull/1121) · [10개 모듈 분리 완료](https://github.com/gelb2/LocationQuest/pull/1125) · [10개 모듈 경계 기록](records/TEN-MODULE-ARCHITECTURE-20261231.md)
+
+2026년 12월 28일 기록에서 아이폰 에어 앱의 120초 전투는 평균 26.2fps, 가장 느린 시점 18.3fps였다. 휴대폰·태블릿의 하한은 40fps, 맥·윈도우는 60fps다. [프레임 측정 기록](records/FRAME-HANDOVER-20261228.md) · [기기별 통과 조건](design/RENDERING-STRATEGY-CANON.md#프레임-절대-방어선)
+
+## 이 프로젝트를 만든 이유
+
+강남의 한 사업가 모임에서 시작됐다. 누군가 다가와서 "개발자님 이거저거 많이 하셨네요, 뭐 좀 만들어 줄 수 있나요?"라고 물었다. 상대가 챗GPT로 깔짝거리고 있길래, 차라리 제대로 된 3D 포켓몬고 같은 걸로 경기도 광주시부터 깎아 줬다.
+
+국내 견적에 맞춰 1,000만 원을 제시했더니 돌아온 답은 이랬다.
+
+- "100만 원 안짝일 줄 알았어요."
+- "100~300만 원 생각해요."
+- 나: "그럼 300만 원에 소스코드 다 드릴 테니 백엔드부터는 알아서 하세요."
+- "사실 자본이 없는 상태에서 해달라고 한 거라..."
+
+그래서 "그럼 내가 혼자 만들어서 내가 쓸 테니 가세요" 하고 끝냈다. 상대가 가면서 마지막으로 남긴 한마디가 이것이다.
+
+> "그래도 이런 거 만드는 거 다 경험이 될 거예요."
+
+그 말에 열받아서 경기도 광주시에서 멈추지 않고 **서울시 전체를 통째로 3D로 박아버렸다.**
+
+도시를 올려 놓고 보니 문득 그런 생각이 들었다. 도시만 만들어서 뭔 의미가 있지? 다 때려부수자. 내가 써 둔 단편소설 《사슴악마 — 이름 없는 괴물》 모티브를 얹어, 그 서울 3D 지도 위로 전차를 굴려 건물이랑 다리를 죄다 때려부수는 게임모드를 넣었다.
+
+그 뒤로 죽어라고 디버깅하고 토큰을 태워 지금의 LocationQuest(실측 서울·경기도 광주시 3D 관광지도, 도심 파괴 전차 전투, 4,856개 자동 테스트)까지 왔다.
+
+내가 사실 강남에서 놀아본 게 열 번도 안 되는데, 굳이 강남을 게임모드에 넣은 이유? 그 클라이언트를 강남 사업가 모임에서 만났거든.
+
 ## 개발자의 변
 
-경기도 3D 지도 브라우저 구현을 100만 원에 해달라길래 접고, 300에 소스코드 다 넘긴다고 했는데, 사실 자본금이 없는 상태에서 만들어 달라고 했던 거라고 실토하더라. 그래서 그냥 가라고 하고 아예 끝장 볼 생각으로 서울시 데이터 집어넣어서 깎고 자유관람 모드와 전투모드를 붙여서 올린 프로젝트입니다. poc 수준은 넘었고, 디버깅과 최적화의 레벨에 올랐다고 판단하여 공개합니다.
+> 자유롭게 서울 전역을 둘러보거나, 다 부숴보는 프로젝트입니다. 1인 개발로 PoC 수준은 넘었고, 지금은 디버깅과 최적화를 진행하고 있습니다.
 
 CRUD든, MSA든, 클린 아키텍처든, 헥사고날 아키텍처든—웹·iOS·Android·서버까지 한 번에 딸깍이면 끝난다는 시대다. 요즘 개발을 한다는 건 미국에서 얼굴에 문신을, 일본에서 등짝에 이레즈미를 새기는 것과 다를 바 없다는 말을 어디서 들었다. 그래서 차라리 웹에서 제일 빡세다는 3D로 가보기로 했다. 모바일 브라우저 메모리가 터져나가는 한계선까지, 대체 뭘 어디까지 손봐야 돌아가는지 끝장을 보고 싶었다. 이 프로젝트에는 도시 전체를 브라우저에 올려보고 싶다는 욕심, 처음부터 끝까지 직접 구상한 게임을 완성해 보고 싶다는 고집, 그리고 웹에서 가장 어렵다는 영역을 끝까지 밀어붙여 보겠다는 발악이 녹아 있다.
 
@@ -372,6 +390,8 @@ CRUD든, MSA든, 클린 아키텍처든, 헥사고날 아키텍처든—웹·iOS
 레딧에 공개한 다음 날, fifteenmania(Magpie Labs)가 이 저장소의 서울 지도로 [LQM 뷰어](https://lqm.magpielabs.co.kr/)를 만들어 [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer)에 공개했다. 커밋 기록까지 옮긴 사본은 [gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer)에 있다. [기록과 분석 계획](records/LQM-VIEWER-20261218.md) · [최적화 분석](records/LQM-ANALYSIS-20261219.md) · [게임 모드 계획](records/GAME-MODE-PLAN-20261219.md)
 
 해당 깃랩 오너에게 감사드린다. 내가 내년에도 살아있으면 고도화 꼭 하겠다.
+
+연락처 · [sass.studio](https://sass.studio) · [contact@sass.studio](mailto:contact@sass.studio) · [+82-10-6211-3163](tel:+82-10-6211-3163)
 
 ## 라이선스
 

@@ -2,120 +2,144 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { coverLoading, keepLoadingScreen, mountBoot } from './boot.js';
+import { mountBoot } from './boot.js';
+import { coverLoading } from './shared/loading-cover.js';
+import { openDocument } from '../../verification/explore-page/dom.mjs';
 import { prepareAmbience } from './sound/ambience-synth.js';
+import { ui as en } from './shared/copy/common/en.js';
+import { ui as ja } from './shared/copy/common/ja.js';
+import { ui as de } from './shared/copy/common/de.js';
 
-function fixture(t, still = false) {
-  t.mock.method(globalThis, 'setInterval', () => 0);
-  const tags = new Set(), menu = { querySelector: () => null }, steps = {};
-  const retry = new EventTarget(), entry = new EventTarget(), counts = {};
-  retry.hidden = counts.hidden = true;
-  const names = ['models', 'effects'];
-  counts.querySelectorAll = () => names.map(work => {
-    const elements = steps[work] = { span: {}, progress: {} };
-    return { dataset: { work }, querySelector: name => elements[name] };
-  });
-  const nodes = {
-    '.boot-counts': counts, '.boot-retry': retry, '.boot-phase': { dataset: {} }, '.boot-stalled': {}, '.boot-loading strong': { dataset: {} },
-    img: { decode: () => Promise.resolve() }, nav: menu,
+const origin = 'https://quest.test';
+const markup = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+
+function page(t, { state = null, storage = new Map(), stopped = false, decode = () => Promise.resolve(), standalone } = {}) {
+  const document = openDocument('<html><head><title></title></head><body>' + markup('./boot.inc') + '</body></html>');
+  document.querySelector('img').decode = decode;
+  const create = document.createElement;
+  document.createElement = tag => Object.assign(create(tag), { animate: () => ({ finished: Promise.resolve(), cancel() {} }) });
+  const went = [], put = (name, value) => {
+    const old = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+    t.after(() => old ? Object.defineProperty(globalThis, name, old) : delete globalThis[name]);
   };
-  entry.dataset = { entry: 'battle' };
-  const screen = {
-    dataset: {}, isConnected: true, hidden: false, querySelector: name => nodes[name],
-    querySelectorAll: () => [entry],
-    hasAttribute: name => tags.has(name), toggleAttribute: (name, on) => on ? tags.add(name) : tags.delete(name),
-  };
-  globalThis.document = { body: { dataset: {} }, getElementById: id => id === 'boot' ? screen : null };
-  globalThis.matchMedia = () => ({ matches: still });
-  t.after(() => { delete globalThis.document; delete globalThis.matchMedia; delete globalThis.location; });
-  let flights = 0, opens = 0;
-  const boot = mountBoot(), scene = { flyingOver: true, mode: { battleReady: true }, startFlight() { flights++; } };
-  boot.choose = key => { assert.equal(key, 'battle'); opens++; };
-  return { screen, nodes, boot, entry, menu, retry, scene, steps,
-    click() { entry.dispatchEvent(new Event('click', { cancelable: true })); return opens; },
-    flights() { return flights; },
-    fill() {
-      boot.phase('models', { done: 32, total: 32 });
-      boot.phase('effects', { done: 163, total: 163 });
-    },
-  };
+  put('document', document);
+  put('matchMedia', () => ({ matches: stopped }));
+  put('navigator', { connection: {} });
+  put('history', { state, replaceState(next) { this.state = next; } });
+  const location = standalone ? new URL('tauri://localhost/game-map/home.html') : { href: origin + '/', pathname: '/', search: '', assign: href => went.push(href) };
+  put('location', location);
+  put('fetch', async () => new Response());
+  put('sessionStorage', { getItem: key => storage?.get(key) ?? null, setItem(key, value) {
+    if (!storage) throw new Error('Storage blocked');
+    storage.set(key, value);
+  }, removeItem: key => storage?.delete(key) });
+  const window = { location, history, sessionStorage };
+  window.top = window;
+  if (standalone) {
+    Object.defineProperty(window, '__LQ_ENTRY_MODE__', { value: standalone });
+    window.fetch = async (_path, request) => { went.push(JSON.parse(request.body).url); return { ok: true }; };
+  }
+  put('window', window);
+  const boot = mountBoot(), press = entry => document.querySelector('[data-entry=' + entry + ']').click();
+  t.after(boot.close);
+  const menu = document.querySelector('nav');
+  return { boot, document, menu, went, press, storage };
 }
 
-test('첫 HTML부터 로딩을 표시하고 메뉴를 잠근다', () => {
-  const source = readFileSync(new URL('./boot.inc', import.meta.url), 'utf8');
-  assert.match(source, /<section id="boot"[^>]* data-loading>/);
-  assert.match(source, /NOW LOADING/);
-  assert.equal(source.match(/<nav [^>]* inert>/g)?.length, 1);
-  assert.equal(source.match(/<nav /g).length, 1);
-  for (const key of ['models', 'effects']) assert.match(source, new RegExp('data-work="' + key + '"'));
-});
-
-test('모형·효과음·음악·화면이 모두 준비되면 첫 장면과 두 선택지를 함께 연다', async t => {
-  const f = fixture(t), { boot, menu, scene } = f;
+test('첫 HTML 로딩은 선택을 잠그고 비행의 첫 그림이 준비되면 연다', async t => {
+  const image = Promise.withResolvers(), { boot, menu, went, press } = page(t, { decode: () => image.promise });
+  assert.match(markup('./boot.inc'), /<section id="boot"[^>]* data-loading>/);
+  assert.match(markup('./boot.inc'), /NOW LOADING/);
   assert.ok(boot.loading && menu.inert);
-  assert.equal(f.click(), 0);
-  boot.phase('models', { done: 32, total: 32 });
-  boot.phase('effects', { done: 44, total: 163 });
-  assert.equal(f.steps.effects.span.textContent, '44 / 163');
-  await assert.rejects(boot.ready(scene), /효과음/);
-  f.fill();
-  await assert.rejects(boot.ready({ ...scene, mode: { battleReady: false } }), /장면/);
-  const audio = Promise.withResolvers();
-  boot.audioReady = audio.promise;
-  const open = boot.ready(scene);
-  await new Promise(resolve => setImmediate(resolve));
-  assert.ok(boot.loading && menu.inert);
-  assert.equal(f.flights(), 0);
-  audio.resolve();
-  await open;
-  assert.equal(f.flights(), 1);
-  assert.ok(!boot.loading && !menu.inert);
-  assert.equal(f.click(), 1);
-  boot.leave();
-  assert.equal(boot.onScreen, false);
-  boot.returning();
-  assert.ok(boot.loading && boot.looking && boot.onScreen);
-  await boot.ready(scene);
-  assert.equal(f.flights(), 2);
+  press('battle');
+  assert.deepEqual(went, []);
+  let flights = 0;
+  const ready = boot.ready({ flyingOver: true, startFlight() { flights++; } });
+  assert.equal(flights, 0);
+  image.resolve();
+  await ready;
+  assert.equal(flights, 1);
+  assert.equal(menu.inert, false);
+  assert.deepEqual(went, [], '준비하는 동안 누른 투입은 실행하지 않는다');
 });
 
-test('동작 줄이기는 준비 후에도 비행을 재생하지 않는다', async t => {
-  const f = fixture(t, true);
-  f.fill();
-  await f.boot.ready(f.scene);
-  assert.equal(f.flights(), 0);
-  assert.equal(f.click(), 1);
+test('고른 도시에 따라 새 문서를 열고 출발 중의 누름은 듣지 않는다', async t => {
+  const { boot, document, went, press } = page(t);
+  await boot.ready();
+  document.querySelector('.boot-turn').click();
+  press('explore');
+  press('battle');
+  assert.equal(went.length, 1);
+  assert.equal(went[0], origin + '/game-map/explore.html?city=gwangju&view=3d');
+  assert.equal(boot.loading, true);
 });
 
-test('준비 실패는 뒤늦게 온 완료 알림으로 사라지지 않고 다시 시도만 허용한다', async t => {
-  const f = fixture(t), told = [];
-  let retries = 0;
-  globalThis.location = { search: '', reload: () => retries++ };
-  t.mock.method(globalThis, 'fetch', async (url, { body }) => { told.push([url, JSON.parse(body).failures]); });
-  f.boot.failed();
-  assert.deepEqual(told, [['/api/failures', ['map_failed game-map']]]);
-  const before = f.nodes['.boot-phase'].textContent;
-  f.fill();
-  await f.boot.ready(f.scene);
-  assert.equal(f.nodes['.boot-phase'].textContent, before);
-  assert.equal(f.click(), 0);
-  assert.ok(f.boot.loading && !f.retry.hidden);
-  f.retry.dispatchEvent(new Event('click'));
-  assert.equal(retries, 1);
+for (const [standalone, description] of [
+  ['explore', '서울과 경기도 광주시를 둘러봅니다.'],
+  ['battle', '서울과 경기도 광주시에서 아르고스 전투를 시작합니다.'],
+]) test(`${standalone} keeps its own launch button, city selector, settings and live flyover`, async t => {
+  const { boot, document, menu, press, storage, went } = page(t, { standalone });
+  assert.deepEqual(menu.querySelectorAll('[data-entry]').map(button => button.dataset.entry), [standalone]);
+  const help = document.querySelector('.boot-description');
+  assert.equal(help.dataset.say, description);
+  assert.equal(help.textContent, description);
+  for (const copy of [en, ja, de]) assert.ok(copy[description]?.trim());
+  assert.ok(document.querySelector('.boot-settings').disabled);
+  let flights = 0;
+  await boot.ready({ flyingOver: true, startFlight() { flights++; } });
+  assert.equal(flights, 1);
+  assert.ok(document.getElementById('boot').hasAttribute('data-live'));
+  assert.equal(document.querySelector('.boot-settings').disabled, false);
+  document.querySelector('.boot-turn').click();
+  press(standalone);
+  const query = 'city=gwangju&view=3d' + (standalone === 'battle' ? '&battle=1' : '');
+  const address = `tauri://localhost/game-map/${standalone}.html?${query}`;
+  assert.deepEqual(went, [address]);
+  const pass = JSON.parse(storage.get('lq:entry-pass'));
+  assert.equal(pass.href, address);
+  assert.equal(pass.mode, standalone);
+  assert.equal(pass.homeBehind, true);
 });
 
-test('서 있는 지도 위에 메뉴를 띄우면 로딩 막 없이 바로 눌리고, 고르면 표지를 거둔다', async t => {
-  const f = fixture(t), { boot, menu, screen } = f;
-  f.fill();
-  await boot.ready(f.scene);
-  boot.leave();
-  assert.ok(screen.hidden && !boot.onScreen);
-  boot.rest();
-  assert.deepEqual([screen.hidden, boot.loading, menu.inert, boot.onScreen, boot.looking, screen.dataset.rest], [false, false, false, true, true, '']);
-  assert.ok(f.nodes['.boot-counts'].hidden);
-  assert.equal(f.click(), 1);
-  boot.leave();
-  assert.ok(screen.hidden && !('rest' in screen.dataset) && !boot.looking);
+test('받은 링크는 둘러보기에서만 쓰고 읽은 뒤에 지운다', async t => {
+  const place = '/game-map/index.html?view=3d&spot=37.41%2C127.25&name=x', state = { entryPlace: place };
+  const { boot, went, press } = page(t, { state });
+  await boot.ready();
+  press('explore');
+  assert.deepEqual(went, [origin + place.replace('index', 'explore')]);
+  assert.equal(history.state, null);
+});
+
+test('서울·광주 투입은 누른 뒤 통행증을 발급하고 저장이 막히면 홈에 남는다', async t => {
+  for (const city of ['seoul', 'gwangju']) await t.test(city, async t => {
+    const { boot, document, press, went, storage } = page(t);
+    await boot.ready();
+    if (city === 'gwangju') document.querySelector('.boot-turn').click();
+    assert.equal(storage.size, 0);
+    press('battle');
+    assert.deepEqual(went, [origin + '/game-map/battle.html?city=' + city + '&view=3d&battle=1']);
+    assert.equal(JSON.parse(storage.get('lq:entry-pass')).href, went[0]);
+  });
+  await t.test('저장 거부', async t => {
+    const { boot, document, press, went } = page(t, { storage: null });
+    await boot.ready();
+    press('explore'); press('battle');
+    assert.deepEqual(went, []);
+    assert.equal(boot.loading, false);
+    assert.match(document.querySelector('.boot-entry-error').textContent, /탭 저장소/);
+  });
+});
+
+test('움직임 줄이기는 정지 포스터로 열고 실패 뒤에 도착한 준비는 화면을 열지 않는다', async t => {
+  const { boot, document, press, went } = page(t, { stopped: true });
+  assert.equal(boot.still, true);
+  boot.failed();
+  await boot.ready({ get flyingOver() { assert.fail('이미 실패한 화면'); } });
+  assert.equal(document.querySelector('#boot').hasAttribute('data-error'), true);
+  assert.equal(document.querySelector('.boot-retry').hidden, false);
+  press('battle');
+  assert.deepEqual(went, []);
 });
 
 test('첫 입력으로 소리를 내기 전에 바람의 표본을 만들고 다음 시간대도 재사용한다', t => {
@@ -132,61 +156,20 @@ test('첫 입력으로 소리를 내기 전에 바람의 표본을 만들고 다
   assert.equal(created, 1);
 });
 
-test('모드를 새로 여는 동안 같은 로딩 막으로 덮고 닫으면 걷는다', t => {
-  const phase = { dataset: {} }, tags = new Set(), calls = [];
-  const copy = {
-    querySelector: name => name === '.boot-phase' ? phase : name === '.boot-retry' ? new EventTarget() : { remove: () => calls.push(name) },
-    setAttribute: name => tags.add(name), remove: () => calls.push('screen'), querySelectorAll: () => [],
-  };
-  let template;
-  globalThis.document = { body: { dataset: {}, append: node => calls.push(node === copy) }, getElementById: id => id === 'boot-template' ? template : null };
+
+test('새 문서의 로딩 막을 두 번 닫아도 한 번 걷고 다시 덮을 수 있다', t => {
+  const markup = readFileSync(new URL('./shared/loading.inc', import.meta.url), 'utf8');
+  globalThis.document = openDocument('<html><body>' + markup + '<template id="loading-template">' + markup + '</template></body></html>');
   t.after(() => { delete globalThis.document; });
-  assert.equal(coverLoading(true), undefined);
-  template = { content: { firstElementChild: { cloneNode: () => copy } } };
   const cover = coverLoading(true);
-  assert.match(phase.textContent, /전투/);
-  assert.ok(tags.has('data-loading') && 'boot' in document.body.dataset);
-  cover.close();
-  assert.deepEqual(calls, ['#boot-poster', true, 'screen']);
+  assert.match(document.querySelector('.boot-phase').textContent, /전투/);
+  assert.equal(document.querySelector('#boot-poster'), null);
+  cover.phase('models', { total: 32, done: 12 });
+  assert.equal(document.querySelector('[data-work=models] span').textContent, '12 / 32');
+  cover.close(); cover.close();
+  assert.equal(document.querySelector('#boot'), null);
   assert.ok(!('boot' in document.body.dataset));
-  // 열린 지도 위에 덮은 막은 화면 배치를 바꾸지 않고, 두 번 닫아도 한 번만 걷는다.
-  calls.length = 0;
-  const over = coverLoading(true, true);
+  const next = coverLoading(true, true);
   assert.ok(!('boot' in document.body.dataset));
-  over.close();
-  over.close();
-  assert.equal(calls.filter(call => call === 'screen').length, 1);
-});
-
-test('터치 기기는 첫 화면 위에 전투 준비 막을 한 문구로 덮고 걷은 뒤 되돌린다', t => {
-  const page = fixture(t), boot = mountBoot();
-  boot.leave();
-  const cover = boot.cover();
-  assert.ok(boot.loading && boot.onScreen && boot.lent, '빌려 쓴 막이라 지도 실패를 첫 화면의 실패로 알리지 않는다');
-  assert.match(page.nodes['.boot-phase'].textContent, /전투와 효과음/);
-  cover.count('models', { done: 3, total: 32 });
-  assert.match(page.nodes['.boot-phase'].textContent, /전투와 효과음/);
-  assert.equal(page.steps.models.span.textContent, '3 / 32');
-  cover.close();
-  cover.close();
-  assert.ok(!boot.loading && !boot.onScreen && !boot.lent);
-  assert.ok(page.nodes['.boot-counts'].hidden);
-});
-
-test('첫 화면을 띄우지 않는 페이지는 그 화면을 로딩 막의 원본으로 남기고, 원본이 이미 있으면 지운다', t => {
-  t.after(() => { delete globalThis.document; });
-  let removed = 0;
-  const kept = [], screen = { remove() { removed++; } }, ids = { boot: screen };
-  globalThis.document = {
-    getElementById: id => ids[id] ?? null,
-    createElement: () => ({ content: { append: node => kept.push(node) } }),
-    body: { append(node) { ids[node.id] = node; } },
-  };
-  keepLoadingScreen();
-  assert.deepEqual(kept, [screen]);
-  assert.ok(ids['boot-template']);
-  assert.equal(removed, 0);
-  keepLoadingScreen();
-  assert.equal(removed, 1);
-  assert.equal(kept.length, 1);
+  next.close();
 });

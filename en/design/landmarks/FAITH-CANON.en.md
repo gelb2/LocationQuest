@@ -165,6 +165,8 @@ Photos and reading: [Seoul Shinmun 2006-04-17](https://m.seoul.co.kr/news/life/2
 | Main door | Double wooden doors under a semicircular mosaic. St. Nicholas is shown half length with a halo on a gold ground. The small lettering in the mosaic is left out | Wood, gold mosaic | Main door photo |
 | Belfry | 3m wide, arches on four sides with crowns at 7.8m, a small red dome at 9.3m, five bells | White walls, red tiles | Seoul Shinmun, northeast photo |
 
+The white wall is painted `#b5b4b1`, 46% reflectance. That reflectance comes from the sunlit white wall in the [daytime photograph of L7 Myeongdong](HOTEL4-CANON.en.md). The northeast photo was taken on an overcast day and shows no sunlit wall to measure. When the wall was painted `#fbfaf6`, the evening sun bleached the west apse and the walls. The white trim, the door surround and the mosaic are lowered with the wall and keep their brightness relative to it.
+
 Faces without a photo: The south gable and its side door (same as the north, with no cross on the gable), the west apse (no windows), the leaves of the side doors (wooden doors and a semicircular window from the interior photo), and the top of the belfry (hidden by a tree, no cross)
 
 Photos and reading: [Seoul Shinmun 2007-05-30](https://m.seoul.co.kr/news/2007/05/30/20070530023003), [Northeast photo](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral.jpg), [Main door photo](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral_Front.jpg), [Dome interior photo](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral_Dome.jpg), [Interior photo](https://commons.wikimedia.org/wiki/File:St._Nicholas_Cathedral_%28Seoul%29_7.jpg)

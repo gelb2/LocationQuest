@@ -33,7 +33,12 @@ export function measuringHooks({ stage, renderer, world, data, tiles, ground, pl
   };
   window.__ground = (x, z) => ground(x, z);
   window.__blocked = sightLine(world.scene, { ground, space: places.space });
-  window.__view = () => ({ position: cameras.camera.position.toArray(), target: cameras.target.toArray(), zoom: cameras.camera.zoom, ...world.count?.() });
+  window.__view = () => {
+    const counts = world.count?.(), visibleTiles = Object.entries(counts?.made ?? {})
+      .filter(([, tile]) => tile.state === 'built' && tile.visible).map(([id]) => world.frame.middle(id));
+    return { position: cameras.camera.position.toArray(), target: cameras.target.toArray(), zoom: cameras.camera.zoom,
+      samples: world.film.picture.samples, tileSize: world.frame?.size, visibleTiles, ...counts };
+  };
   sample.label();
   lifetime.defer(measure.destroy);
 }

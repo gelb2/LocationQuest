@@ -4,7 +4,7 @@
 
 [Canonical spec](CANONICAL.en.md#document-tiers) · [PRD LQ-05·LQ-06](PRD.en.md#first-trial-scope)
 
-**The web UI and API share one app built with Next.js App Router and TypeScript. React uses four layers based on a simplified FSD structure.** The server reads quest, submission, and review status. The browser handles only the camera, location, timers, and uploads. Location collection in the current web version is deferred. The first implementation follows the [Timed Quests and Photo Verification Implementation Canonical Spec](TIMED-QUEST-EVIDENCE-CANON.en.md). Local, Vercel, Neon, and GCP deployment is covered in the [Infrastructure and Migration Canonical Spec](INFRASTRUCTURE-MIGRATION-CANON.en.md).
+**The web UI and API share one app built with Next.js App Router and TypeScript. React uses four layers based on a simplified FSD structure.** The server reads quest, submission, and review status. The browser handles only the camera, location, timers, and uploads. The first implementation follows the [Timed Quests and Photo Verification Implementation Canonical Spec](TIMED-QUEST-EVIDENCE-CANON.en.md). Local, Cloudflare, Neon, and GCP deployment is covered in the [Infrastructure and Migration Canonical Spec](INFRASTRUCTURE-MIGRATION-CANON.en.md).
 
 The course screen shows a task the server has selected for the participant to accept or a task the participant has already accepted. When the participant clicks Accept, the server issues the task and opens the mission screen. Participant AI apps connect through the [Participant MCP](USER-LLM-CANON.en.md#scopes-and-tools). The tools for joining, creating a personal course, accepting a mission, and submitting a photo update game state through the same server functions as the game API. Participants end local test sessions from the home screen. The server clears the session cookie only on same-origin requests.
 
@@ -50,6 +50,8 @@ The names match the limit names in the code.
 | `mcp_read` | 20 per minute | Account (network for AI chat when logged out) | AI app tool calls and AI chat tools |
 | `mcp_plan` | 60 per hour | Account (network for AI chat when logged out) | `check_plan`, `create_personal_course`, and `submit_photo`, previewing and saving operator drafts, and AI chat responses |
 | `mcp_client` | 300 per hour | Network | AI app registration |
+| `mcp_document` | 60 per hour | Network | Outbound requests the server makes to read an AI app's metadata document. Documents read within the last 10 minutes and registered apps are not counted |
+| `mcp_documents` | 1,000 per hour | Global | The same requests as above |
 | `mcp_token` | 3,000 per hour | AI app (network if no app is identified) | Issuing AI connection tokens |
 | `mcp_unauthorized` | 3,000 per hour | Network | MCP requests without a token |
 
@@ -65,7 +67,7 @@ Unless `LOCATIONQUEST_FULL_GAME=on`, the first line of each handler reads the [p
 | Rankings and scores | `rankings`, `me/record`, `rewards/[awardId]/claim` |
 | AI chat and phone check | `chat/answer`, `chat/tools`, `check` |
 
-The map calls `me/next` and `me/places`, so they stay open and answer with only the participant's personal course and an empty list. The map also uses `visits` to report visits and `map/argos-course` and `map/tours` to read the courses saved by operators, so these stay open. AI app connections, personal courses, place reports, stored personal information and its deletion, and operator APIs also stay open. While the game is paused, small photo previews are made only for operators.
+The map calls `me/next` and `me/places`, so they stay open and answer with only the participant's personal course and an empty list. The map also uses `visits` to report visits and `map/argos-course`, `map/tours` and `map/sights` to read the courses and the event and place edits saved by operators, so these stay open. AI app connections, personal courses, place reports, stored personal information and its deletion, and operator APIs also stay open. While the game is paused, small photo previews are made only for operators.
 
 ## Participant Login in the Production Candidate
 
@@ -112,16 +114,19 @@ These boundaries come from the HeavyMach 1 code. Its game rules know nothing abo
 
 ### The Shared Map and the Two Modes
 
-There is one map, and exploration mode and game mode each add their own parts on top of it. The two modes do different work, so they do not call each other. The map does not call either mode.
+There is one map, and exploration mode and game mode each add their own parts on top of it. The two modes do different work, so they do not call each other. The map does not call either mode. The reasoning is in [Separating the shared map and the two modes](research/MAP-MODES-DESIGN-20261224.en.md).
 
 | Group | Work | Location | May call |
 | --- | --- | --- | --- |
 | Shared map | Tile loading, drawing, camera, light, time of day, storage, languages, icons | `mapped/`, `world-real/`, `pixel-real/`, `shared/` | Shared map |
 | Exploration mode | Choosing regions and places, sightseeing courses, walking routes, the next place | One folder per task in `explore/` | Shared map |
 | Game mode | Start and waypoints, operation routes, deployment, battle, debriefing | `battle/`, `game-mode/src` | Shared map |
-| Entry files | Choosing and switching modes | `main.js`, `boot.js`, `mapped/explorer.js`, `mapped/change-mode.js` | Every group |
+| Home and compatible links | Seoul flyover, city selection, settings | `home.html`, `index.html` → `main.js` | Shared map, platform, and ads |
+| Explore entry | 2D and 3D, places, courses, and events | `explore.html` → `explore-entry.js` | Exploration, shared map, platform, and ads |
+| Battle entry | Operation selection, deployment, recovery, and debrief | `battle.html` → `battle-entry.js` | Battle, shared map, platform, and ads |
 
 - **Openings in the map.** The map offers named functions as the places where a mode plugs in. An entry file creates the mode's module and puts it there. The map does not ask what was plugged in. For game mode, [`battle/on-map/index.js`](../game-map/src/battle/on-map/index.js) goes into the `mode` opening of the [map screen](../game-map/src/world-real/map.js), and the screen starts a deployment or a new sortie only through the `mode` that the map returns.
+- **Entry conditions.** [Server map routing](../src/shared/server/map-entry.mjs) selects the HTML document. The browser opens the mode chosen on the home screen. The same tab passes a one-use admission token for the selected document and exact URL. Back, Forward, and shared battle links cannot start a new deployment. Place and course links open their destination after the player chooses Explore in the same city. [Browser entry](../game-map/src/shared/entry-pass.js)
 - **What a mode receives.** A mode's module receives only the functions it uses, never the whole map object.
 - **Remaining dependencies.** No dependency crosses a mode. `npm run check:fsd` blocks new ones.
 
@@ -165,6 +170,7 @@ The map screen and the connected map are split into one file per task. Use the t
 
 | Task | Old name | File now | Name now |
 | --- | --- | --- | --- |
+| Looking up tile file names, fetching and canceling transfers, and rereading layers for fine ground plans | `requestNamed`, `requestLayers`, the file request in `draw` passed to `finePlans` | [`world-real/tile-request.js`](../game-map/src/world-real/tile-request.js) | `requestLayers` and `requestFineLayers` of `tileRequest` |
 | Position and view of the eye | `inView`, `closeEnough`, `pieceNear`, `watch` | `world-real/tile-sight.js` | `tileSight` |
 | Hiding and showing groups | `shownParts` | `world-real/tile-shown.js` | `shownParts` |
 | Compiling shaders while running | `weaveQueue` | `world-real/tile-weave.js` | `weaveQueue` |
@@ -230,7 +236,7 @@ Keep small amounts of code in one file. Create separate files as distinct respon
 
 ## Exploration Map
 
-Select **Map** on the web home or course screen to open the browser renderer. The [Map Guide](game-map/README.en.md#regions) lists the URLs for selecting a region. The Next.js production build deploys the map bundle at `/game-map/` on the same service. The map bundle assembles the 2D and 3D views and handles their controls. Next.js provides links and serves static files. The map runs separately from the course and photo verification APIs. Opening the map by itself requires no authentication, DB, or LLM. When the game server responds, the map adds visited places, remaining photo locations for the current course, and a button for the next mission. [`GET /api/me/places`](../src/app/api/me/places/route.ts) returns one record per visited place (`name`, `latitude`, `longitude`, and the name and entry point of the most recently completed mission there). A place appears once even if it has two missions or is updated and completed again in a new course version. The response omits visit counts and dates because nothing uses them. The [Terrain Canonical Spec](design/TERRAIN-DATA-CANON.en.md) describes the scene sources and the coordinate format in meters.
+Select **Map** on the web home or course screen to open the home screen. Confirm the city and select **Explore** to open the browser renderer. The Next.js production build deploys the map bundle at `/game-map/` on the same service. The map bundle assembles the 2D and 3D views and handles their controls. Next.js provides links and serves static files. The map runs separately from the course and photo verification APIs. Opening the map by itself requires no authentication, DB, or LLM. When the game server responds, the map adds visited places, remaining photo locations for the current course, and a button for the next mission. [`GET /api/me/places`](../src/app/api/me/places/route.ts) returns one record per visited place (`name`, `latitude`, `longitude`, and the name and entry point of the most recently completed mission there). A place appears once even if it has two missions or is updated and completed again in a new course version. The response omits visit counts and dates because nothing uses them. The [Terrain Canonical Spec](design/TERRAIN-DATA-CANON.en.md) describes the scene sources and the coordinate format in meters.
 
 To verify a local candidate map build, start the combined server on a separate port after building. From that same address, check the file formats and bytes of the scripts and styles referenced by the static HTML and the chunks referenced by static modules. A stale server on the same port can still serve the HTML while returning 404 for files that changed in the rebuild. In Safari, check that the map renders and the controls work in each mode. [Visual Verification Record](evidence/verification.en.md)
 
@@ -244,12 +250,12 @@ The photo submission [Route Handler](../src/app/api/quests/[issueId]/submissions
 
 - **Server components** read initial state directly from server query functions. They make no HTTP requests to their own internal API. They pass DTOs to browser components after checking authorization.
 - **Client components** handle browser events where needed, as in `QuestOfferPanel`, `QuestTimer`, `CaptureAndSubmit`, and `ReviewForm`. The view model tracks capture, upload, and submission progress. The UI fetches the state again from the API to display the final result. The timer uses the server time and deadline to calculate the remaining time in the browser. It makes no per-second API calls and sends neither the location nor the remaining time. When the user returns to the screen or reconnects, the UI fetches the state if time remains. When the display reaches 0, it sends one POST to check expiration. The DB clock and stored state determine whether to transition to the expired state.
-- **Photo handling** shows each step of requesting permission, taking a photo, previewing it, uploading it directly, and finalizing the submission. When leaving or re-entering the capture screen, the UI releases the camera stream and revokes the image preview URL. After a refresh, it reloads the existing mission issuance and submission status. It keeps photos and coordinates out of persistent browser storage.
+- **Photo handling** shows each step of requesting permission, taking a photo, previewing it, uploading it to the server, and finalizing the submission. When leaving or re-entering the capture screen, the UI releases the camera stream and revokes the image preview URL. After a refresh, it reloads the existing mission issuance and submission status. It keeps photos and coordinates out of persistent browser storage.
 - **Review** shows the specified criteria, file processing status, and photo previews the reviewer is authorized to access. It shows the distance to the capture location alongside the location accuracy, using the values saved by the server. It does not classify the location by adding or subtracting the accuracy from the distance ([Decision Criteria](QUEST-SYSTEM-CANON.en.md#4-photo-location-and-deadline-checks)). The decision request includes the version of the mission issuance record that the UI loaded and the reason for the decision. If another operator has already saved a decision, the UI loads the latest state.
 
 ## Search and share previews
 
-Only the home page and courses open to everyone are available to search engines. Personal participant pages and pages that display participant names are excluded. The production URL `https://locationquest.rainmaker8492.workers.dev` has been accessible without signing in since 2026-12-06. The coordinator reported that deployment-specific URLs and previews require a Vercel login, which prevents search engines and messaging apps from reading them. On the same day, requests to the production site using the User-Agents of browsers, Googlebot, KakaoTalk, and Slack confirmed that all 18 URLs in the sitemap returned HTTP 200 and served the titles, descriptions, canonical URLs, images, and structured data listed below. [Verification record](AUDIT-FOLLOWUP.en.md#ai-app-connection-guide-and-search-and-share-previews-for-the-public-url) · [PRD LQ-05](PRD.en.md#first-trial-scope)
+Only the home page and courses open to everyone are available to search engines. Personal participant pages and pages that display participant names are excluded. The production URL `https://locationquest.rainmaker8492.workers.dev` has been accessible without signing in since 2026-12-06. On the same day, requests to the production site using the User-Agents of browsers, Googlebot, KakaoTalk, and Slack confirmed that all 18 URLs in the sitemap returned HTTP 200 and served the titles, descriptions, canonical URLs, images, and structured data listed below. [Verification record](AUDIT-FOLLOWUP.en.md#ai-app-connection-guide-and-search-and-share-previews-for-the-public-url) · [PRD LQ-05](PRD.en.md#first-trial-scope)
 
 | Page | Search | Share preview |
 | --- | --- | --- |
@@ -262,6 +268,8 @@ Only the home page and courses open to everyone are available to search engines.
 [`/sitemap.xml`](../src/app/sitemap.ts) lists the home page and, while the game is not paused, courses open to everyone. robots.txt also names the sitemap of the [district pages](#district-pages). While the game is paused, course pages are noindex and stay out of the sitemap. If business operator information is available, it also lists the privacy policy and the terms for location services. `LOCATIONQUEST_WEB_ORIGIN` supplies the base URL for sitemap entries and the Sitemap line in [`/robots.txt`](../src/app/robots.ts). If the variable is unset, the sitemap is empty. The course list shares the 30-minute cache used by visitor lookups. The [share image generator](../db/places/build_share.mjs) creates course images from the course maps and photo locations. Structured data includes only facts visible on the page. It omits place names because the page does not show them before a player joins. [Verification script](../verification/check-search-meta.mjs)
 
 ## District pages
+
+The app bundles four public indexes, 100 district pages and `/seoul-events/map.json` together. Mac, Windows, iPhone and iPad use this set for the directory and map pins. The app window accepts only local map and district pages. Source records and editorial tools stay outside the bundle.
 
 Events and places to visit in Seoul's 25 districts are shown in Korean, English, Japanese and German. The first readers are visitors from abroad and people viewing the portfolio (user instruction, 2026-12-26). The data comes from [Collecting district news](SOURCE-PIPELINE-CANON.en.md#collecting-district-news).
 
@@ -277,12 +285,22 @@ Events and places to visit in Seoul's 25 districts are shown in Korean, English,
 - **Readable without scripts.** All text and links are in the HTML. The script hides events that have ended by the Korean date, moves events that have begun to `On now`, and carries the chosen language to the map.
 - **Search.** Every page has a title, a description, its canonical address, and its pairs in four languages and `x-default` (English). A district page's structured data has an `Event` for each event with a known venue (dates, venue, any price we could read, and whether it was cancelled, postponed or moved) and a `TouristAttraction` for each place to visit (coordinates and whether it is free; `Place` for luggage storage). The first page lists the addresses of the 25 districts. Descriptions leave out counts of zero. The [search check](../src/features/manage-sources/districts/search.mjs) compares the 104 pages and the sitemap with the text on the pages. The daily job runs it before uploading and adds what is wrong to the problem list on the operator screen. To check a built folder, run `node src/features/manage-sources/districts/search.mjs <folder>`.
 - **Dates.** A permanent exhibition or tour that runs for more than a year shows only its last day.
-- **Date received.** The bottom of a page always shows the day event data was last received. After more than three days a line asks readers to check the organiser's page before going.
+- **Collection.** The publishing checks and operations records use the collection date.
 - **Look.** Pages use the colours and rules of the [service screens](design/UI-CANON.en.md#service-screens). They have no card boxes or pictures.
+
+### Event and place sources
+
+The map and district lists open the same [source reader](design/UI-CANON.en.md#source-reader). The public item address is `/{language}/seoul/{district}#{item ID}`. The city index and nearby lists share the item's own district address. Annual festivals show the last recorded dates. Opening an item address on the web finds that item and opens the reader. Past events follow the district directory's date rules.
+
+The web module renders the public title, venue, dates and details and builds the share address. The original opens in a new tab on the web. [Original addresses in tourism data](SOURCE-PIPELINE-CANON.en.md#original-addresses-in-tourism-data) defines which addresses are published. Mac, iPhone and iPad open HTTPS originals in a browser isolated from the game and offer a control to open the external browser. The embedded browser has no connection to the game's data, app commands or app cookies. When an embedded page fails to open, the reader returns to the item details and offers the external browser.
+
+The map and district pages use the same event address for each language. Use the address for the selected language first. When Japanese or German has no dedicated address, use English. Use the default address if neither is available. Keep the default field for earlier map files and app versions. When an operator changes or clears the map address, the map uses that change.
+
+Sharing uses the public item address. Visitors can choose an installed app from the device's share sheet or copy the address. Web and app visitors can also open LINE's share screen where its share URL is supported. [Map data](#district-pages)
 
 ## Implementation checks
 
-`npm run check:fsd` reads static and dynamic imports and re-exports in the TypeScript source to check the simplified FSD rules and client dependencies. `npm run build` checks Next.js bundling and types. Local checks use only loopback connections, a temporary PostgreSQL instance, and test accounts. The current test courses use synthetic data.
+`npm run check:fsd` reads static and dynamic imports and re-exports in the TypeScript source to check the simplified FSD rules and client dependencies. `npm run build` checks Next.js bundling and types. Local checks use only loopback connections, a temporary PostgreSQL instance, and test accounts. The current test courses use synthetic data. The same command also checks that iOS, Android, and desktop files stay in [their own folders](AGENTS.en.md#platform-folders).
 
 `npm run check:fsd` also reads the map and game code. It fails when a new import goes against the [layers](#layers-of-the-map-and-game-code), a new circular dependency appears, or a function grows past its ceiling. Existing cases are listed, and a fixed case must also be removed from the list. After shortening a function, run `node verification/map-structure/check.mjs --tighten` to lower its ceiling.
 

@@ -5,6 +5,8 @@ import { besideDeck, bigDeck, deckRails, deckThickness, openRails, railTop } fro
 import { railContactSteps } from './bridge-contacts.js';
 import { beam, hanBridge, medianStrip, onFootway, towerAndCables } from './han-bridges.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
+import { box } from './detail-range/boxes.js';
+import { thinInShadow } from './shadow-area.js';
 
 /** 다리의 긴 면을 자르는 길이(m). 그리는 끝을 넘은 꼭짓점이 하나라도 있으면 그 삼각형은 거의 통째로 사라진다(draw-reach.js). 한강 다리의 상판은 한 변이 1,222m다. */
 export const longestFace = 64;
@@ -23,21 +25,12 @@ export function shortened(line) {
   return out;
 }
 
-const railCell = 240;
-/** 긴 다리의 난간 살은 수천 개다. 240m 칸마다 묶음을 나눠 시야 밖의 칸은 그리지 않는다. */
-function boxesBetween(group, positions, material, name) {
+const railName = 'Bridge rails';
+/** 두 점을 잇는 상자들. 난간 살은 긴 다리 하나에 수천 개다. 64m 칸으로 나눠 가까운 것만 세우고, 먼 것은 상자 묶음에 적는다(detail-range/crowds.js). 고르는 셰이더가 재질에 붙으므로 `material` 은 이 상자들만 쓴다. */
+function boxesBetween(group, positions, material, name, far) {
   if (!positions.length)return;
   if (group.addCutBoxes) return group.addCutBoxes(positions, material);
-  const geometry = new THREE.BoxGeometry(1,1,1), cells = new Map();
-  for (const position of positions) {
-    const [a, b] = position, key = Math.floor((a[0] + b[0]) / 2 / railCell) + ',' + Math.floor((a[2] + b[2]) / 2 / railCell);
-    if (!cells.has(key)) cells.set(key, []);
-    cells.get(key).push(position);
-  }
-  for (const own of cells.values()) boxRow(group, geometry, own, material, name);
-}
-function boxRow(group, geometry, positions, material, name) {
-  const mesh=new THREE.InstancedMesh(geometry,material,positions.length);
+  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,positions.length);
   const unit=new THREE.Vector3(1,0,0);
   const helper=new THREE.Object3D();
   positions.forEach(([a,b,width,height],index)=>{
@@ -48,7 +41,10 @@ function boxRow(group, geometry, positions, material, name) {
     mesh.setMatrixAt(index,helper.matrix);
   });
   mesh.name=name;
+  if(far)mesh.userData.far={ lod: [], impostor: [box([1, 1, 1], [0, 0, 0], ...far)] };
   if(ownership.on)mesh.userData.rails=true;
+  // 난간은 강 거울에서 빠지고, 물 위에 놓인 징검돌은 비친다.
+  if(name===railName)thinInShadow(mesh);else mesh.userData.mirrored=true;
   mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
 }
 
@@ -80,7 +76,7 @@ function footway(batch, deck, { start, end, normal }, y, record) {
 export const assembleBridges = (...args) => drain(bridgeSteps(...args));
 
 export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () => false, lines = []) {
-  const roads = new GeometryBatch(), paths = new GeometryBatch(), footways = new GeometryBatch(), sides = new GeometryBatch(), rails = [], curbs = [], stones = [];
+  const roads = new GeometryBatch(), paths = new GeometryBatch(), footways = new GeometryBatch(), sides = new GeometryBatch(), rails = [], stones = [];
   for (const item of bridges) {
     yield;
     ownership.id = item.id;
@@ -114,9 +110,8 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
       if (own(item, run)) continue;
       for (let i = 1; i < line.length; i++) {
         const from = line[i - 1], to = line[i];
-        // 큰 다리의 연석은 옆면과 한 묶음에 넣어 드로우콜을 줄인다.
-        if (big) beam(sides, at(from, .045), at(to, .045), .38, .19);
-        else curbs.push([at(from, .045), at(to, .045), .38, .19]);
+        // 연석은 옆면과 한 묶음에 넣어 드로우콜을 줄인다.
+        beam(sides, at(from, .045), at(to, .045), .38, .19);
         rails.push([at(from, railTop - .055), at(to, railTop - .055), .18, .11]);
         rails.push([at(from, .56), at(to, .56), .12, .09]);
       }
@@ -126,10 +121,9 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
   yield;
   const add = (batch, material, name, options) => { const mesh = addBatch(group, batch, material, options); if (mesh) mesh.name = name; };
   add(roads, mats.deck, 'Bridge decks', { cast: true });
-  add(paths, mats.bridge, 'Bridge paths', { cast: true });
+  add(paths, mats.span, 'Bridge paths', { cast: true });
   add(footways, mats.footway, 'Bridge footways');
-  add(sides, mats.bridge, 'Bridge sides', { cast: true });
-  boxesBetween(group, curbs, mats.bridge, 'Bridge curbs');
-  boxesBetween(group, stones, mats.bridge, 'Stepping stones');
-  boxesBetween(group, rails, mats.darkMetal, 'Bridge rails');
+  add(sides, mats.span, 'Bridge sides', { cast: true });
+  boxesBetween(group, stones, mats.stone, 'Stepping stones', ['#a9aba6', { rough: .7 }]);
+  boxesBetween(group, rails, mats.darkMetal, railName, ['#53645d', { rough: .52, metal: .44 }]);
 }

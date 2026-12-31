@@ -77,6 +77,35 @@ test('로딩 끝에서는 전체 수거를 한 번 불러내고 끝날 때까지
   assert.equal(frames, 6, '수거가 오지 않으면 정한 프레임 뒤에 연다');
 });
 
+test('투입한 뒤 256장 동안 수거 통지가 없어도 요청 한 번 뒤에는 배열을 더 잡지 않는다', () => {
+  const { watch, sizes, whole, frames } = world({ most: 64, every: 4 });
+  assert.equal(watch.requestWhole(), undefined);
+  frames(256);
+  assert.deepEqual([sizes, watch.counts.wholeCalls, watch.counts.whole], [[100], 1, 0]);
+  whole();
+  assert.equal(watch.counts.whole, 1, '늦은 통지도 기록한다');
+  watch.requestWhole();
+  assert.deepEqual(sizes, [100, 100], '재출격도 한 번만 요청한다');
+  watch.dispose();
+  watch.requestWhole();
+  assert.equal(sizes.length, 2);
+});
+
+test('이미 조각 정리 중이면 전투 진입 때 수거 호출의 간격과 상한을 유지한다', () => {
+  for (const n of [3, 8]) {
+    const { watch, sizes, leave, frames } = world({ every: 4 });
+    leave(n);
+    frames(1);
+    watch.requestWhole();
+    frames(3);
+    assert.equal(sizes.length, 1);
+    frames(1);
+    assert.equal(sizes.length, 2);
+    frames(12);
+    assert.equal(sizes.length, 3);
+  }
+});
+
 test('빈 배열은 정한 프레임마다 하나만 잡아, 수거가 끝날 때 살아 있는 배열을 늘리지 않는다', () => {
   const { watch, sizes } = world({ every: 4 });
   for (let i = 0; i < 3; i++) watch.left();
@@ -84,4 +113,28 @@ test('빈 배열은 정한 프레임마다 하나만 잡아, 수거가 끝날 �
   assert.equal(sizes.length, 1);
   watch.advance();
   assert.equal(sizes.length, 2);
+});
+
+test('기본 설정은 거대 ArrayBuffer.transfer(0) 할당 없이 FinalizationRegistry 감시와 정리 콜백만 유지한다', async t => {
+  const marks = [];
+  let collected, reclaimed = 0, transfers = 0;
+  class Registry { constructor(done) { collected = done; } register(target, mark) { marks.push(mark); } }
+  const origTransfer = ArrayBuffer.prototype.transfer;
+  t.after(() => { ArrayBuffer.prototype.transfer = origTransfer; });
+  ArrayBuffer.prototype.transfer = function (...args) { transfers++; return origTransfer.apply(this, args); };
+
+  const watch = collectionWatch({ short: 2, wait: 50, whole: 4, settle: 1, Registry, reclaim: () => reclaimed++ });
+  for (let i = 0; i < 4; i++) watch.left();
+  for (let i = 0; i < 16; i++) watch.advance(i * 20);
+  watch.requestWhole();
+  let frames = 0;
+  await watch.whole(async () => { frames++; });
+  collected(marks.at(-1));
+  assert.equal(transfers, 0);
+  assert.equal(watch.counts.allocated, 0);
+  assert.ok(watch.counts.shortCalls >= 1);
+  assert.ok(watch.counts.wholeCalls >= 1);
+  assert.ok(watch.counts.whole >= 1);
+  assert.ok(reclaimed >= 1);
+  assert.ok(frames <= 4, '대기 프레임이 짧게 제한된다');
 });

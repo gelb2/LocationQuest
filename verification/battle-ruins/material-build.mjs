@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 재질만 바꿔 재는 검사판에서만 사용한다. 같은 Vite 결과물에서 옛 재질과 현재 재질을 고른다.
 // v1.0.66과 비교 기준의 mapped/spatial.js는 같다. 1층이 뚫린 구조와 붕괴·배치·계절 처리는 비교 기준을 따른다.
 import assert from 'node:assert/strict';

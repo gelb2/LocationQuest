@@ -3,6 +3,9 @@
 // 진행 중인 전환이 끝나면 브라우저가 마지막으로 선택한 주소를 적용한다.
 // 전환 중에 누른 모드 단추도 같은 차례에 넣어, 주소와 단추 가운데 마지막에 고른 것만 따른다.
 // `rested()` 는 전환이 끝나고 더 적용할 주소가 없을 때 부른다.
+import { homePage } from '../../../src/shared/server/map-entry.mjs';
+import { firstScreen, standaloneMode } from '../shared/entry-pass.js';
+
 export function modeHistory(busy, restore, onError, rested = () => {}) {
   let pending, running = false;
   async function resume() {
@@ -35,19 +38,21 @@ export function modeHistory(busy, restore, onError, rested = () => {}) {
       pending = run;
       return resume();
     },
-    /** 하던 전환을 다시 골랐다. 그 뒤로 미룬 것을 버린다. */
-    forget() { pending = undefined; },
     resume,
   };
 }
 
-/** 바꾼 모드의 주소를 방문 기록에 적는다. 나온 전투의 칸에는 탐색의 주소를 바꿔 끼운다. 남기면 뒤로 갈 때 전투가 다시 시작된다.
- * `history.back()` 으로 되감지 않는다. 되감기는 나중에 끝나서 새로 여는 페이지나 진행 중인 전환과 엇갈린다.
- * `exploreBehind` 는 바로 앞 칸이 탐색이라는 표지다. 그런 탐색에서 다시 투입하면 그 칸을 바꿔 끼워 되풀이해도 기록이 늘지 않는다.
- * `home` 은 지금 칸이 첫 화면이라는 뜻이다. */
-export function recordMode(battle, url, { home, operation } = {}) {
-  const fought = new URLSearchParams(location.search).has('battle'), marked = Boolean(history.state?.exploreBehind);
-  const exploreBehind = marked && (battle || fought) || battle && !fought && !home;
-  const state = { ...(operation && { argosOperation: operation }), ...(exploreBehind && { exploreBehind }) };
-  history[fought || battle && marked ? 'replaceState' : 'pushState'](Object.keys(state).length ? state : null, '', url);
+/** 바로 앞 칸이 첫 화면이라는 표지. 첫 화면에서 들어간 모드의 칸에 적고, 그 칸이 첫 화면으로 바뀐 뒤에도 남긴다. */
+export const homeMark = () => history.state?.homeBehind ? { homeBehind: true } : null;
+
+/** 첫 화면에서 고른 모드의 주소를 방문 기록에 적는다. 앞 칸도 첫 화면이면 지금 칸을 바꿔 끼워, 들어가고 나오기를 되풀이해도 기록이 늘지 않는다.
+ * `history.back()` 으로 되감지 않는다. 되감기는 나중에 끝나서 새로 여는 페이지나 진행 중인 전환과 엇갈린다. */
+export function recordMode(url, operation) {
+  history[homeMark() ? 'replaceState' : 'pushState']({ ...(operation && { argosOperation: operation }), homeBehind: true }, '', url);
+}
+
+/** 지금 칸을 첫 화면의 주소로 바꿔 끼운다. 모드의 주소를 남기면 첫 화면에서 뒤로 갈 때 고르지 않은 모드의 주소가 나온다. */
+export function takeHomePlace() {
+  const path = standaloneMode() || !firstScreen(location.pathname, new URLSearchParams()) ? homePage : location.pathname;
+  history.replaceState(homeMark(), '', path);
 }

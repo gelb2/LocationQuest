@@ -5,18 +5,23 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { battleStart } from './battle/entry.js';
 import { centerOf, mapModeAddress, readCenter } from './mapped/mode-address.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { descentMs, flightDescent, flightTiles, makeFlyover, openingScene, openingTiles, landingArea } from './world-real/flyover.js';
-import { hasMapEntry, mapEntry } from '../../src/shared/server/map-entry.mjs';
+import { descentMs, flightDescent, flightTiles, makeFlyover, openingTiles, landingArea } from './world-real/flyover.js';
+import { hasMapEntry, homePage, mapEntry, standaloneEntry } from '../../src/shared/server/map-entry.mjs';
+import { pageEntry } from './shared/page-entry.js';
 
 const local = name => new URL(name, import.meta.url);
 const seoul = JSON.parse(readFileSync(local('../public/cities/seoul/tiles/index.json')));
 const starts = JSON.parse(readFileSync(local('./battle/starts.json')));
 
-test('시작 그림은 크기 예산 안에 있고 시작 선택은 직접 열리는 주소를 갖는다', () => {
-  const html = readFileSync(local('./boot.inc'), 'utf8');
+test('시작 그림은 크기 예산 안에 있고 시작 선택은 주소 없는 단추다', () => {
+  const html = readFileSync(local('./boot.inc'), 'utf8'), menu = html.slice(html.indexOf('<nav '), html.indexOf('</nav>'));
   assert.match(html, /<h1[^>]*>LocationQuest<\/h1>/);
-  assert.match(html, /href="\/game-map\/index.html\?city=seoul&amp;view=3d" data-entry="explore"/);
-  assert.match(html, /href="\/game-map\/index.html\?city=seoul&amp;view=3d&amp;operation=1" data-entry="battle"/);
+  assert.deepEqual([...menu.matchAll(/<button type="button" data-entry="([^"]+)"/g)].map(([, name]) => name), ['explore', 'battle']);
+  assert.match(menu, /<button type="button" data-entry="explore" data-say="둘러보기">둘러보기<\/button>/);
+  assert.match(menu, /<button type="button" data-entry="battle" data-say="아르고스 투입">아르고스 투입<\/button>/);
+  assert.equal(menu.match(/<button /g).length, 3, '두 시작 단추와 도시를 넘기는 단추뿐이다');
+  assert.match(menu, /<button class="boot-turn" type="button" data-city="seoul" aria-labelledby="boot-turn-label boot-turn-city">[\s\S]*id="boot-turn-label" data-say="도시 지도" hidden>[\s\S]*id="boot-turn-city">[\s\S]*data-name="seoul" data-say="서울">[\s\S]*data-name="gwangju" data-say="경기도 광주시" data-off>/);
+  assert.doesNotMatch(menu, /<a\b|<form\b|href=|index\.html/, '새 탭으로 열거나 복사할 주소가 없다');
   assert.ok(readFileSync(local('../public/entry/seoul.webp')).byteLength <= 400_000);
   for (const phone of ['seoul-phone', 'seoul-mobile']) assert.ok(readFileSync(local(`../public/entry/${phone}.webp`)).byteLength <= 180_000);
 });
@@ -46,25 +51,37 @@ test('서울의 기존 도로 시작 자리 중 지도 중심과 가장 가까�
   }
 });
 
-test('첫 화면은 초속 9m보다 느리게 미끄러지고, 한 번 오가면 같은 자리로 돌아온다', () => {
-  const flight = makeFlyover(tileFrame(seoul, 'yongsan')), { camera, target } = flight, before = new Vector3(), start = camera.position.clone();
-  for (let seconds = 0; seconds <= openingScene.period; seconds += .25) {
-    before.copy(camera.position);
-    flight.at(seconds);
-    const speed = camera.position.distanceTo(before) / .25;
-    assert.ok(speed < 9 && Math.abs(camera.position.y - start.y) < 1e-6, `${seconds}초: ${speed.toFixed(2)}m/s`);
-    assert.ok(Math.abs(camera.position.distanceTo(target) - openingScene.reach) < 1e-6);
-  }
-  assert.ok(camera.position.distanceTo(start) < 1e-6);
-});
-
-test('첫 화면과 직접 연 지도는 같은 문서를 쓰고 주소가 시작 모드를 정한다', () => {
+test('주소는 서버가 보낼 문서만 고른다. 모드는 entry-pass.js 가 정한다', () => {
   const home = new URLSearchParams('debug'), battle = new URLSearchParams('operation=1');
   assert.equal(hasMapEntry(home), false);
   assert.equal(hasMapEntry(battle), true);
   assert.equal(mapEntry(home, false), '/game-map/home.html');
   assert.equal(mapEntry(battle, true), '/game-map/index.html');
   assert.equal(mapEntry(home, true), null);
+});
+
+test('mode entry starts at home and gates direct mode documents for both standalone and legacy apps', () => {
+  for (const mode of ['explore', 'battle']) for (const native of [true, false]) for (const address of [homePage, standaloneEntry(mode)]) {
+    const place = new URL(address, 'tauri://localhost/');
+    const win = { location: place, history: { state: null }, fetch: async () => ({ ok: true }) };
+    win.top = win;
+    if (native) Object.defineProperty(win, '__LQ_ENTRY_MODE__', { value: mode });
+    const old = [Object.getOwnPropertyDescriptor(globalThis, 'window'), Object.getOwnPropertyDescriptor(globalThis, 'location')];
+    try {
+      Object.defineProperty(globalThis, 'window', { configurable: true, value: win });
+      Object.defineProperty(globalThis, 'location', { configurable: true, value: place });
+      const entry = pageEntry();
+      assert.equal(entry.entered, 'home');
+      assert.equal(entry.configuration.get('city'), address === homePage ? null : 'seoul');
+      assert.equal(entry.standalone, native ? mode : undefined);
+      assert.equal(entry.tool, false);
+    } finally {
+      for (const [i, key] of ['window', 'location'].entries()) {
+        if (old[i]) Object.defineProperty(globalThis, key, old[i]);
+        else delete globalThis[key];
+      }
+    }
+  }
 });
 
 test('하강은 현재 비행 시점에서 시작해 같은 카메라로 도착한다', () => {
@@ -81,7 +98,7 @@ test('하강은 현재 비행 시점에서 시작해 같은 카메라로 도착�
   assert.equal(camera.fov, end.fov);
 });
 
-test('첫 화면이 오가는 동안 어느 화면 크기에서도 지평선과 도시 밖이 들지 않고, 드는 조각은 데스크톱의 칸에 출발지와 함께 다 선다', () => {
+test('첫 화면이 구도를 다 훑는 동안 어느 화면 크기에서도 지평선과 도시 밖이 들지 않고, 드는 조각은 데스크톱의 칸에 출발지와 함께 다 선다', () => {
   const frame = tileFrame(seoul, 'yongsan'), [x, z] = frame.point(126.990997, 37.566344), start = landingArea(frame, { x, z });
   for (const [width, height] of [[1920, 1080], [2560, 1080], [1024, 768], [1180, 820], [844, 390], [390, 844]]) {
     const flight = makeFlyover(frame);

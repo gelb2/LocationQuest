@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 조각의 건물 자료 → 전투가 쓰는 건물 기록. 체력, 떼어 낸 층, 밀린 시간, 잔해가 모두 이 기록 하나에 적힌다.
 import { boxOf } from '../mapped/area-index.js';
 import { upright } from './wall-damage.js';
@@ -26,6 +26,7 @@ export function record(tile, item) {
     collapseMode: h >= 40 ? 'topple' : ['cake', 'shatter', 'scatter'][Math.abs(Math.round(box.x * 5 + box.z * 3)) % 3],
     hp, maxHp: hp, damageStage: 0, state: 'intact', leanAngle: 0, targetLean: 0, leanAxis: upright,
     shake: 0, hitCooldown: 0, smokeAcc: 0, rubbleMesh: null, craters: [], ruinH: isTall ? 1.1 : .7, pushed: 0, fellAt: -99, cleared: null, push: null,
+    large: undefined, ahead: null, // 큰 전용 모형인지, 작업 스레드에 맡긴 조각(cut-ahead.js)
   };
 }
 

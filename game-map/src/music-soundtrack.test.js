@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../game-mode/README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../design/BATTLE-CANON.md#음악-플레이어)
 // 정식 사운드트랙(사용자 지시 2026-12-26): 납품한 파일 그대로, 곡마다 한 번만 받아 기기에 두고 통째로 튼다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,14 +58,16 @@ test('곡마다 한 번만 받고, 그 뒤로는 기기에 둔 파일을 읽는�
   assert.equal(asked.length, songs.length);
 });
 
-test('주소로 바로 연 지도와 전투도 곡을 로딩 막 안에서 받는다', async () => {
+test('전투 문서만 로딩 막을 걷기 전에 게임 음악을 받는다', async () => {
   const { soundtrack } = await import('../../game-mode/src/ui/soundtrack.js');
   assert.equal(typeof soundtrack, 'function');
   const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
   assert.match(read('../../game-mode/src/ui/music-player.js'), /export \{ soundtrack \};/);
-  // 지도는 넷째 값이 끝난 뒤에 막을 걷는다. 첫 화면은 boot.audioReady 가 같은 곡을 기다린다.
-  assert.match(read('./main.js'), /startMappedExplorer\(configuration, boot, cover, playerCode && playerCode\.then\(\(\{ soundtrack \}\) => boot \? undefined : soundtrack\(\)\)/);
-  assert.match(read('./mapped/explorer.js'), /await Promise\.all\(\[together\.starts, together\.flat, music\]\)/);
+  assert.match(read('./battle/on-page/music.js'), /ready: player\.soundtrack\(\)/);
+  const battle = read('./battle/on-page/page.js');
+  assert.match(battle, /preparing = Promise\.all\(\[[\s\S]*?music\.ready/);
+  assert.match(battle, /async prepare\(\) \{\s+await preparing;/);
+  for (const file of ['./main.js', './explore-entry.js', './explore/page.js']) assert.doesNotMatch(read(file), /soundtrack|music-player|battleMusic/);
 });
 
 test('저장소가 막힌 기기는 화면을 닫을 때까지 메모리에 두고, 못 받은 곡은 다음에 다시 받는다', async t => {
@@ -98,10 +100,10 @@ test('넣었다고 답하고 남기지 않는 저장소에서도 한 화면에�
   assert.equal(asked.length, songs.length);
 });
 
-test('전투의 처음 곡은 1번이고 탐색의 처음 곡은 그대로이며, 고른 곡은 화면마다 따로 기억한다', async t => {
+test('탐색과 전투의 처음 곡은 1번이고, 고른 곡은 화면마다 따로 기억한다', async t => {
   device(t);
   const { title, rows, enter, press, storage } = await battle(t);
-  assert.equal(title.textContent, 'lofi hip hop radio — Lofi Girl');
+  assert.equal(title.textContent, 'Concrete and Caliber');
   await enter(true);
   assert.equal(title.textContent, 'Concrete and Caliber');
   assert.deepEqual(rows().slice(0, songs.length).map(row => row.children[0].textContent), songs.map(song => song.title));
@@ -112,7 +114,7 @@ test('전투의 처음 곡은 1번이고 탐색의 처음 곡은 그대로이며
   assert.equal(title.textContent, 'Piston Assembly');
   assert.deepEqual([storage.values.get('lq-music-track-battle'), storage.values.get('lq-music-track')], [songs[2].audio, undefined]);
   await enter(false);
-  assert.equal(title.textContent, 'lofi hip hop radio — Lofi Girl');
+  assert.equal(title.textContent, 'Concrete and Caliber');
   await enter(true);
   assert.equal(title.textContent, 'Piston Assembly');
 });
@@ -156,19 +158,26 @@ test('고르면 통째로 받은 파일을 틀고, 옮기고 되풀이하고 다
   assert.equal(new Set(asked).size, asked.length);
 });
 
-test('마지막 곡 다음에는 끝이 없는 방송을 건너뛴다', async t => {
+test('목록에서 뺀 곡이 골라져 있던 저장은 오류 없이 처음 곡으로 넘어간다', async t => {
   device(t);
-  const { audios, title, rows, enter, press, tell } = await battle(t);
-  await enter(true);
-  click(rows()[songs.length - 1].children[0]);
-  await rest();
-  audios[0].dispatchEvent(new Event('ended'));
-  await rest();
-  assert.equal(title.textContent, 'Machinery Force — EDLISE (Dust Front OST)');
-  tell('onReady'); tell('onStateChange', 1); tell('onStateChange', 0);
-  await rest();
-  assert.equal(title.textContent, 'Concrete and Caliber');
+  const removed = { 'lq-music-track': 'rFZHOHl-L8A', 'lq-music-track-battle': 'tDetWO0yhhQ', 'lq-music-mode': 'one' };
+  const { audios, title, rows, enter, press, dock, frames, note, storage, snapshot } = await battle(t, { saved: removed,
+    recovery: { videoId: 'rFZHOHl-L8A', seconds: 40, playing: true, live: true, duration: 0 } });
+  assert.equal(title.textContent, songs[0].title);
+  assert.equal(rows().length, songs.length);
+  // 지도를 다시 열기 전에 듣던 곡이 없어졌으면 저절로 틀지 않는다.
+  assert.deepEqual([frames.length, audios.length, snapshot()], [0, 0, undefined]);
   press('play');
+  await rest();
+  audios[0].dispatchEvent(new Event('playing'));
+  assert.deepEqual([dock.dataset.playing, note.textContent], ['true', '']);
+  // 다른 곡을 고르면 옛 값 대신 그 곡을 적는다.
+  click(rows()[1].children[0]);
+  assert.equal(storage.values.get('lq-music-track'), songs[1].audio);
+  press('play');
+  await enter(true);
+  assert.equal(title.textContent, songs[0].title);
+  assert.equal(storage.values.get('lq-music-mode'), 'one');
 });
 
 test('받는 동안 멈추고 옮기면 그 자리에서 틀고, 받지 못하면 알린 뒤 다시 누를 때 받는다', async t => {

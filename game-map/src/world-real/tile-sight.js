@@ -1,12 +1,14 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) · [웹 구조](../../../WEB-ARCHITECTURE-CANON.md)
 // 눈의 자리와 시야를 혼자 갖는다. 조각과 네모 칸이 눈에 가까운지, 보이는지 답한다.
 import * as THREE from 'three';
+import { drawRules, hold } from '../shared/draw-rules.js';
+import { touch } from './picture-size.js';
 
 // Milliseconds the camera stays still before the near work of what it sees goes on.
 const stillFor = 400;
-// What shows only within 320 m of a close camera (building trims, shop fronts, fixtures, stops, cars and people) is made
-// only for tiles that come this near the eye: a close camera, or where an enlarged view from above looks.
-const nearDetail = 330;
+// What shows only around a close camera (building trims, shop fronts, fixtures, stops, cars) is made only for tiles that
+// come this near the eye: a close camera, or where an enlarged view from above looks. The farthest of their ends decides.
+const [atRest, fought] = [false, true].map(battle => { const { trim, lamp, parkedCar, busStop } = drawRules({ battle, touch }); return Math.max(...[trim, lamp, parkedCar, busStop].map(({ end }) => end.m)) * (1 + hold); });
 const nowhere = [Infinity, 0, Infinity];
 
 const fromAbove = camera => !camera.isPerspectiveCamera || camera.userData.mapAerial === true;
@@ -26,6 +28,14 @@ export function tileSight(half, fighting) {
     eye: () => eye,
     standing: () => eye.x !== Infinity,
     fight(on) { inBattle = on; },
+    /** 보던 모드의 눈과 시야를 놓는다. 다음 `look` 이 새 카메라로 처음부터 정한다. */
+    leave() {
+      this.stand();
+      frustum = undefined;
+      inBattle = false;
+      movedAt = 0;
+      lastEye.set(Infinity, 0, 0);
+    },
     /** 이 카메라의 눈과 시야로 답한다. 막 뒤의 카메라는 움직이지 않으므로 `still` 이면 멈추기를 기다리지 않는다. 위에서 보는 카메라인지 돌려준다. */
     look(camera, target, still = false) {
       this.stand(camera.isPerspectiveCamera ? camera.userData.mapHigh ? undefined : camera.position : camera.zoom > 2 ? target : undefined);
@@ -52,8 +62,8 @@ export function tileSight(half, fighting) {
     },
     /** 조각까지의 거리. */
     away,
-    closeEnough: tile => away(tile) < nearDetail,
-    pieceNear: (tile, [x0, z0, x1, z1]) => Math.hypot(Math.max(0, x0 - (eye.x - tile.offset[0]), (eye.x - tile.offset[0]) - x1), Math.max(0, z0 - (eye.z - tile.offset[1]), (eye.z - tile.offset[1]) - z1)) < nearDetail,
+    closeEnough: tile => away(tile) < (inBattle ? fought : atRest),
+    pieceNear: (tile, [x0, z0, x1, z1]) => Math.hypot(Math.max(0, x0 - (eye.x - tile.offset[0]), (eye.x - tile.offset[0]) - x1), Math.max(0, z0 - (eye.z - tile.offset[1]), (eye.z - tile.offset[1]) - z1)) < (inBattle ? fought : atRest),
     /** 전투가 시작될 카메라로 보는 눈. 돌려준 함수에 건넨 일을 하는 동안만 그 눈으로 답하고 되돌린다. */
     through(camera) {
       camera.updateMatrixWorld();

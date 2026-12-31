@@ -1,0 +1,83 @@
+# 정본: [자치구 소식 받기](../../SOURCE-PIPELINE-CANON.md#자치구-소식-받기)
+# 매일 06:17 KST(21:17 UTC)에 오늘 수집이나 게시가 온전하지 않을 때만 남은 작업을 이어서 마친다.
+name: 자치구 소식 되살리기
+on:
+  schedule:
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: seoul-districts-pipeline
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LQ_SERVER_MODE: '1'
+      LQ_DATA_DIR: /tmp/lq-districts
+      LQ_LOCK_OWNER: gha-recover-${{ github.run_id }}-${{ github.run_attempt }}
+      LQ_R2_ACCOUNT_ID: ${{ secrets.LQ_R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      LQ_R2_STATE_BUCKET: ${{ vars.LQ_R2_STATE_BUCKET || 'locationquest-districts-state' }}
+      LQ_GEMINI_MODEL: ${{ vars.LQ_GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+      LQ_GEMINI_MAX_DAILY_CALLS: ${{ vars.LQ_GEMINI_MAX_DAILY_CALLS || '8' }}
+      LQ_GEMINI_MAX_DAILY_TOKENS: ${{ vars.LQ_GEMINI_MAX_DAILY_TOKENS || '100000' }}
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v5
+
+      - name: Node 22 준비
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: 주소록 매니페스트 해시 확인
+        id: book_hash
+        run: |
+          mkdir -p "$LQ_DATA_DIR"
+          sha=$(node --no-warnings src/features/manage-sources/districts/state-sync.mjs address-book-hash)
+          echo "sha=${sha:-none}" >> "$GITHUB_OUTPUT"
+
+      - name: 주소록 캐시 복원
+        uses: actions/cache@v5
+        with:
+          path: /tmp/lq-districts/address-book.sqlite
+          key: seoul-address-book-${{ steps.book_hash.outputs.sha }}
+
+      - name: R2 분산 잠금 획득
+        id: lock
+        run: node --no-warnings src/features/manage-sources/districts/state-sync.mjs lock "$LQ_DATA_DIR" --owner "$LQ_LOCK_OWNER"
+
+      - name: R2 상태·주소록·피드 내려받기
+        run: |
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs pull "$LQ_DATA_DIR"
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs pull-feeds "$LQ_DATA_DIR"
+
+      - name: 미완료 수집·게시 되살리기
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node --no-warnings src/features/manage-sources/districts/daily.mjs recover "$LQ_DATA_DIR"
+
+      - name: 상태 커밋 및 피드 갱신
+        run: |
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs commit "$LQ_DATA_DIR"
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs push-feeds "$LQ_DATA_DIR"
+
+      - name: 실패 시 운영 알림 전송
+        if: ${{ failure() }}
+        env:
+          LQ_OPS_ALERT_WEBHOOK_URL: ${{ secrets.LQ_OPS_ALERT_WEBHOOK_URL }}
+          LQ_OPS_ALERT_WEBHOOK_KIND: ${{ vars.LQ_OPS_ALERT_WEBHOOK_KIND || 'generic' }}
+          LQ_OPS_ALERT_WEBHOOK_TOKEN: ${{ secrets.LQ_OPS_ALERT_WEBHOOK_TOKEN }}
+        run: |
+          node --no-warnings src/features/manage-sources/districts/alert.mjs \
+            "LocationQuest 자치구 소식 되살리기 실패" \
+            "워크플로: ${GITHUB_WORKFLOW} · 실행: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            "error" \
+            "gha-recover-${GITHUB_RUN_ID}"
+
+      - name: R2 분산 잠금 해제
+        if: ${{ always() && steps.lock.outcome == 'success' }}
+        run: node --no-warnings src/features/manage-sources/districts/state-sync.mjs unlock "$LQ_DATA_DIR" --owner "$LQ_LOCK_OWNER"

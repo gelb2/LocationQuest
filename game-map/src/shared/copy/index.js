@@ -1,23 +1,25 @@
-// 정본: [네 언어](../../../../game-mode/README.md#네-언어)
+// 정본: [네 언어](../../../../design/BATTLE-CANON.md#네-언어)
 // 저장과 계산에는 한국어 이름을 그대로 쓰고, 화면에 적는 순간에만 고른 언어로 바꾼다.
 import { isOwn, own } from './own.js';
 import { spellName } from './names.js';
+import { givenName } from './given-names.js';
 import { pickList } from '../../pick-list.js';
 import { battleTongue, key, tongues } from './tongue.js';
 
 export { browserTongue, tongues } from './tongue.js';
 
-// 전투 문구와 탐색 문구를 따로 두고, 받은 뒤에 하나로 합친다.
-const joined = async (battle, explore) => {
-  const [base, more] = await Promise.all([battle, explore]);
-  return { ...base, ui: { ...more.ui, ...base.ui }, names: { ...more.names, ...base.names } };
-};
-const load = {
-  en: () => joined(import('./en.js'), import('./explore/en.js')),
-  ja: () => joined(import('./ja.js'), import('./explore/ja.js')),
-  de: () => joined(import('./de.js'), import('./explore/de.js')),
-};
 const korean = { ui: {}, names: {} };
+const registered = {}, load = {};
+
+export function registerLanguageLoaders(kind, loaders) {
+  registered[kind] = loaders;
+  for (const name of Object.keys(loaders)) {
+    load[name] = async () => {
+      const [common, explore, battle] = await Promise.all(['common', 'explore', 'battle'].map(kind => registered[kind]?.[name]?.() ?? korean));
+      return { ...battle, ui: { ...common.ui, ...explore.ui, ...battle.ui }, names: { ...common.names, ...explore.names, ...battle.names } };
+    };
+  }
+}
 /** 외국어 문구. 받은 것은 남기고 못 받은 것은 잊어 다음에 다시 받는다. */
 export function languagePacks(load, wait, report = console.error) {
   const kept = {};
@@ -53,6 +55,8 @@ export const stopCount = count => count === 1 ? say('1곳') : say('{N}곳', { N:
 /** 장소·동·다리 이름. 정해 둔 이름이 없으면 소리대로 옮겨 적는다. */
 export function placeName(name) {
   if (tongue === 'ko' || !name) return name;
+  const given = givenName(name, tongue);
+  if (given) return given;
   let text = pack.ui[name] ?? pack.names[name] ?? spelled.get(name);
   if (text === undefined) spelled.set(name, text = spellName(name, tongue));
   return text;

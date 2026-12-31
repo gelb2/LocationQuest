@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { registerHooks } from 'node:module';
+import { withFrames } from '../../verification/music-player/page.mjs';
 import { musicErrorRecovery, saveMapMusic, takeMapMusic } from '../../game-mode/src/ui/music-recovery.mjs';
 import { musicClockStep, musicRequestFailure } from '../../verification/check-music-recovery.mjs';
 
@@ -10,14 +11,15 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const tracks = JSON.parse(read('../../game-mode/src/ui/music-tracks.json')), filed = { title: '시험 곡', file: 'Sample', seconds: 291.2, parts: 28, gain: 1.08 };
 
 test('음악 플레이어의 곡은 제목과 함께 사운드트랙 파일, 유튜브 영상 ID, 조각 파일 이름 중 하나를 갖는다', () => {
-  assert.deepEqual(tracks.filter(track => track.videoId).map(track => track.videoId), ['tDetWO0yhhQ', 'rFZHOHl-L8A']);
   for (const { title, videoId, file, audio } of tracks) {
     assert.ok(title.trim());
     assert.equal([videoId, file, audio].filter(Boolean).length, 1, title);
     if (videoId) assert.match(videoId, /^[\w-]{11}$/);
   }
   assert.equal(new Set(tracks.map(track => track.videoId ?? track.audio ?? track.file)).size, tracks.length);
-  assert.deepEqual(['battle', 'explore'].map(where => tracks.find(track => track.first === where).title), ['Concrete and Caliber', 'lofi hip hop radio — Lofi Girl']);
+  // 기본 곡은 정식 사운드트랙뿐이다. 유튜브 곡은 사용자가 주소로 더한다(사용자 지시 2026-12-27).
+  assert.ok(tracks.length && tracks.every(track => track.audio));
+  assert.equal(tracks[0].title, 'Concrete and Caliber');
 });
 
 test('파일 곡은 조각마다 두 형식이 있고 원본 WAV는 두지 않는다', () => {
@@ -159,7 +161,8 @@ test('지도 재로드는 진행을 기다리던 상태를 보존하고 이전 �
   assert.equal(musicErrorRecovery(takeMapMusic(state).recovering).begin(5), true);
 });
 
-// 실제 플레이어의 타이머와 메시지 처리를 실행한다. 화면 요소와 유튜브 응답만 대신한다.
+// 실제 플레이어의 타이머와 메시지 처리를 실행한다. 화면 요소와 유튜브 응답만 대신하고, 지금 목록에 없는 유튜브 곡을 더해 액자의 재생을 본다.
+withFrames(tracks);
 async function manualPlayer(t) {
   const hook = registerHooks({ resolve(id, context, next) {
     if (id === './music-player.css') return { shortCircuit: true, url: 'data:text/javascript,export {}' };

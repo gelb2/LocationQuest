@@ -11,6 +11,7 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 from urllib.parse import urlsplit
@@ -319,18 +320,29 @@ def home_evidence(out, engine, audible=False):
             engine + ' 로딩 중 메뉴 노출 또는 입력 허용')
     require(len(data['ready']) == 2 and data['operation']['reused'] and data['operation']['painted'] == 1
             and not data['after'] and not data['afterTiming'], engine + ' 준비 뒤 추가 요청 또는 작전 화면 재생성')
-    previous = 0
+    first, back = data['ready']
+    require(first['rest'] is False and first['poster'] == 'hidden'
+            and back['rest'] is True and back['poster'] == 'visible' and back['sameCanvas'] is True
+            and first['marks']['첫 화면 준비 완료'] < data['backAt'] <= back['marks']['첫 화면 메뉴'],
+            engine + ' 2D에서 돌아올 때 기존 지도로 메뉴를 열지 못함')
+    require(first['loaded'] == back['loaded'] and first['previews'] == back['previews']
+            and all(first['marks'][key] == back['marks'][key] for key in
+                    ('작전 화면 첫 그림', '서울 비행 화면 제출', '서울 진입 준비 완료', '서울 비행 첫 장면', '첫 화면 준비 완료')),
+            engine + ' 메뉴 복귀 중 비행을 다시 준비함')
     for ready in data['ready']:
         end = ready['marks']['첫 화면 준비 완료']
         previews = ready.get('previews') or []
-        require(len(previews) == 3 and previous < previews[0] < previews[1] < previews[2]
+        require(len(previews) == 3 and 0 < previews[0] < previews[1] < previews[2]
                 <= ready['marks']['서울 비행 화면 제출'] <= ready['marks']['서울 진입 준비 완료'],
-                engine + ' 로딩 중 첫 장면 제출이 빠졌거나 이전 화면의 기록을 재사용함')
-        require(not ready['error'] and not ready['inert'] and ready['canvas'] and ready['loaded'] == [[32, 32], [EFFECTS, EFFECTS]]
-                and all(previous < ready['marks'][mark] <= end for mark in
+                engine + ' 로딩 중 첫 장면 제출 누락·순서 오류')
+        require(ready['work'] == ['tiles', 'models', 'effects'], engine + ' 준비 항목 누락·순서 변경')
+        mb = ready['loaded'][0][1]
+        require(type(mb) is int and mb > 0 and ready['loaded'] == [[mb, mb], [32, 32], [EFFECTS, EFFECTS]],
+                engine + ' 지도·모형·효과음 미완료')
+        require(not ready['error'] and not ready['inert'] and ready['canvas']
+                and all(0 < ready['marks'][mark] <= end for mark in
                         ('서울 진입 준비 완료', '작전 화면 첫 그림', '서울 비행 첫 장면')),
-                engine + ' 미완성 상태로 진입 또는 이전 준비 기록 재사용')
-        previous = end
+                engine + ' 첫 화면 준비 누락')
     require(len(data['captures']) == len(HOME_SHOTS), engine + ' 첫 화면 장면 누락')
     for label, shot in zip(HOME_SHOTS, data['captures']):
         image = out / f'{engine}-{label}.jpg'
@@ -527,6 +539,7 @@ def report(out, summary):
                 parts.append('<figure><img loading="lazy" alt="' + esc(shot['label']) + '" src="' +
                              esc(Path(shot['file']).name) + '"></figure>')
             parts.append('<pre class="failed">' + esc('\n'.join(row['errors'])) + '</pre>')
+            parts.extend(f'<p>통지 {count}번 · {esc(text)}</p>' for text, count in row.get('notices', {}).items())
             parts.append('<details><summary>실제 관측값</summary><pre>' +
                          esc(json.dumps(row['evidence'], ensure_ascii=False, indent=2)) + '</pre></details>')
     for engine in BROWSERS:
@@ -618,4 +631,12 @@ if __name__ == '__main__':
     def stopped(_signal, _frame):
         raise KeyboardInterrupt()
     signal.signal(signal.SIGTERM, stopped)
-    raise SystemExit(main())
+    code = main()
+    if code == 0:
+        # 새 치트 빌드가 돌아간 것을 확인했으므로 앞선 빌드를 치운다. 정리가 실패해도 검사 결과는 그대로다.
+        # 정본: [빌드 정리](../../INFRASTRUCTURE-MIGRATION-CANON.md#빌드-정리)
+        try:
+            subprocess.run(['node', str(ROOT / 'scripts/clean-builds.mjs'), '--apply', '--why=치트 빌드 검사'], stdout=sys.stderr, timeout=600, check=True)
+        except (OSError, subprocess.SubprocessError) as error:
+            print('빌드 정리를 끝내지 못했다. 검사 결과는 그대로다:', error, file=sys.stderr)
+    raise SystemExit(code)

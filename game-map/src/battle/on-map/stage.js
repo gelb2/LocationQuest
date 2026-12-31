@@ -1,26 +1,21 @@
 // 정본: [서비스 화면](../../../../design/UI-CANON.md#서비스-화면)
 import { Vector3 } from 'three';
 import { waitWithShelf } from '../../mapped/shelf-wait.js';
+import { touch } from '../../world-real/picture-size.js';
+import { emptyPools } from '../../world-real/plan-textures.js';
 
 /** 탐색이나 비행에서 전투로 들어가기 직전까지 준비한다. */
-export function battleStage({ world, tiles, signal, prepare, ground, cameras, flight, light, warm, veil, hold, models, session, spots, warmth, starts }) {
-  const untilReady = waitWithShelf(tiles.shelf), place = new Vector3(), above = { position: new Vector3(), fov: 48 };
-  /** 하늘에서 내려앉는다. 막이 걷힌 뒤 전차 뒤 150m에서 전투 시점까지 두 번에 나눠 내려간다. */
-  async function descend(start, focus) {
-    const { prepared } = session;
-    await world.prepareBattleDetails(prepared.view.tank, prepare);
-    await world.prepareBattlePlans(prepared.camera, prepared.target, prepare);
-    prepared.previewLights(true);
-    await warm.hold(async () => {
-      try { await world.warmBattleScene(prepared.camera, warm.output, prepare); }
-      finally { prepared.previewLights(false); }
-    });
-    world.film.prepareBattle();
-    await warm.uploads();
-    above.position.set(focus.x - 160 * Math.sin(start.yaw), focus.y + 150, focus.z - 160 * Math.cos(start.yaw));
-    await flight.descend(above, focus, undefined, true, light.landed.session, .8);
-    await flight.descend(prepared.camera, prepared.target, 550, false, light.landed.session);
-    performance.mark('서울 하강 완료');
+export function battleStage({ world, tiles, signal, prepare, cameras, flight, warm, veil, hold, models, session, spots, warmth, starts, rebuilt }) {
+  const untilReady = waitWithShelf(tiles.shelf), place = new Vector3();
+  let settleEntry = touch && tiles.deferOpening;
+  /** 첫 화면의 비행을 가린 채 끝내고 전투 시점의 첫 그림을 준비한다. 도시를 가까이 당겨 보이는 연출은 없다(2026-12-27 결정). */
+  async function arrive(beat, until) {
+    // 하늘에서 보던 조각을 땅에서 보는 조각으로 바꾼다. 남은 도로와 소품, 평면도는 `staged` 가 마저 짓는다.
+    flight.end();
+    world.approach();
+    await prepare(() => { until?.throwIfAborted(); warmth.stand(); });
+    await warmth.staged(beat, until);
+    performance.mark('서울 비행 끝');
   }
   /** 기다림이 끝나면 하던 준비도 멈추는 `untilReady`. 늦게 온 응답이 뒤에 전투를 만들지 않게 한다. */
   async function haltable(work, limit) {
@@ -34,28 +29,29 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
   async function landingReady(start, cover, beat) {
     const [x, z] = start.at, focus = flight.lock(place.set(x, 0, z));
     if (!session.prepared) {
-      // 출발지 조각을 전투와 함께 만든다. 막이 걷힌 뒤 하강 앞에서 기다리는 시간이 준다.
-      if (cover) world.reserveLandingView(focus);
-      await warmth.behindCover(start, cover, beat);
+      // 출발지 조각을 전투와 함께 만든다.
+      world.reserveLandingView(focus);
+      await warmth.load(start, cover, beat);
     }
     await warm.landingView(focus, flight.now.camera, beat);
-    cover?.close();
-    focus.y = ground(x, z);
-    return focus;
   }
-  /** `cover` 는 덮어 둔 로딩 막이다. 전투로 바뀔 때까지 지도를 그리지 않고 조각과 셰이더를 준비한다(warm.js behind). */
+  /** `cover` 는 덮어 둔 로딩 막이다. 전투로 바뀔 때까지 지도를 그리지 않고 조각과 셰이더를 준비한다(warm.js behind). `cover.calm` 은 움직이는 로딩 화면(battle/opening)이라 한 장에 조금씩 짓는다. */
   async function to(center, progress, operation, cover) {
     const start = operation ? spots.planned(operation) : spots.site(center);
     const pose = flight.now ? undefined : cameras.state;
-    let focus;
     // 나아가는 일이 30초 동안 없으면 멈춘 것으로 보고 끝낸다. 부른 쪽이 막을 걷고 다시 열 단추를 낸다.
     await warmth.behind(() => haltable(async (beat, until) => {
       let reached;
       const heard = at => { if (at === undefined || at !== reached) { reached = at; beat(); } };
-      await starts.take(start, heard);
+      const kept = await starts.take(operation ? { ...start, fresh: operation.fresh } : start, heard);
       until.throwIfAborted();
-      if (flight.now) focus = await landingReady(start, cover, beat);
-      else {
+      // 작전 화면에서 준비하지 못한 경우 여기서 상태를 맞춘다. 그만두면 `hideMap(false)` 가 다시 거둔다.
+      const recalled = session.recall(operation?.fresh);
+      if (recalled) rebuilt();
+      const flown = Boolean(flight.now);
+      const staged = !flown && kept && !recalled && Boolean(session.prepared);
+      if (flown) await landingReady(start, cover, beat);
+      else if (!staged) {
         if (!session.prepared) models()?.catch(() => {});
         await world.prepareBattle(start.at, at => { heard(at); progress(at); }, until, warmth.covered);
       }
@@ -65,9 +61,17 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
       until.throwIfAborted();
       session.prepared.position(start, pose);
       if (operation) session.prepared.deploy(operation);
-      if (!focus) await warmth.staged(beat, until);
-    }));
-    if (focus) await descend(start, focus);
+      if (flown) await arrive(beat, until);
+      else if (staged) await world.prepareBattlePlans(session.prepared.camera, session.prepared.target, work => prepare(() => { until?.throwIfAborted(); return work(); }), beat);
+      else await warmth.staged(beat, until);
+      until.throwIfAborted();
+      await world.settleBattle();
+      if (settleEntry) {
+        emptyPools();
+        await world.settleMemory();
+        settleEntry = false;
+      }
+    }), cover ? () => Boolean(cover.calm) : false);
     progress(1);
   }
   return {

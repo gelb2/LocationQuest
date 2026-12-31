@@ -25,12 +25,11 @@ test('준비에 실패하거나 멈춰도 탐색 지도를 막지 않고, 하던
   assert.deepEqual(reports, ['도로', '자료 준비가 멈췄습니다.']);
 });
 
-test('탐색 주소는 전투와 함께 작전 지도를 로딩에서 준비한다', () => {
-  const source = name => readFileSync(new URL(name, import.meta.url), 'utf8'), explorer = source('./mapped/explorer.js');
-  assert.match(explorer, /if \(first && next === '3d' && !modes\.battle\) return prepareBattle\(candidate, signal, left\);/);
-  const [direct] = explorer.match(/async function prepareBattle\([\s\S]*?\n  \}/);
-  assert.match(explorer, /operation: tiled && seoul \? plan\.ready\(index, signal\)/, '작전 지도는 지도를 짓는 동안 준비한다');
-  assert.match(direct, /together\.operation, together\.files/);
-  assert.match(direct, /scene\.mode\?\.prepareBattle\(\(\) => standing\.chosen\)/);
-  assert.match(source('./battle/on-page/plan.js'), /async ready\(index, signal\) \{\s+const made = await readyOperation\(/);
+test('전투 문서에서 3D 지도를 짓는 동안 작전 자료와 전투를 준비한다', () => {
+  const source = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+  const page = source('./battle/on-page/page.js'), explorer = source('./explore/page.js');
+  assert.match(page, /coming\(\{ index, signal \}\) \{[\s\S]*?!direct && plan\.ready\(index, signal\), prefetch\.battle\(signal\)/);
+  assert.match(page, /async prepare\(\) \{\s+await preparing;\s+field\.guard\.ready\(\);/);
+  assert.doesNotMatch(explorer, /prefetch|prepareBattle|operationPlan/);
+  assert.match(source('./battle/on-page/plan.js'), /async ready\(index, signal\) \{\s+const active = AbortSignal\.any\(\[signal, lifetime\.signal\]\);\s+const made = await readyOperation\(/);
 });

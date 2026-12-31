@@ -180,10 +180,11 @@ test('준비가 끝난 뒤 등록하지 않은 파편은 고정 행렬이나 활
   assert.deepEqual(batches.inventory(), before);
   assert.equal(a.scraps[0], held);
   assert.equal(ground.counts().overflow, 0);
-  assert.equal(draws.length, 2);
+  // 움직이는 묶음과 그 그림자, 멈춘 묶음이다.
+  assert.equal(draws.length, 3);
   batches.beginPreparation();
   batches.reserve(geometry, other, 1, true);
-  assert.equal(draws.length, 4);
+  assert.equal(draws.length, 6);
 });
 
 test('큰 잔해 묶음은 넘치는 몫만 여분 묶음을 빌리고, 가장 많은 때에도 모든 잔해를 한 번씩 그린다', () => {
@@ -194,9 +195,9 @@ test('큰 잔해 묶음은 넘치는 몫만 여분 묶음을 빌리고, 가장 �
   batches.preparePages(4);
   batches.finishPreparation();
   const made = draws.length, places = draws.reduce((sum, mesh) => sum + mesh.instanceMatrix.count, 0);
-  assert.equal(places, 3 * (48 + 256) + 4 * 256);
+  assert.equal(places, 3 * (48 * 2 + 256) + 4 * 256);
   const source = new Mesh(geometry), pile = { scraps: [], points: [] };
-  const shown = material => draws.filter(mesh => mesh.visible && material.isPrototypeOf(mesh.material))
+  const shown = material => draws.filter(mesh => mesh.visible && mesh.material.id === material.id)
     .flatMap(mesh => Array.from({ length: mesh.count }, (_, i) => mesh.instanceMatrix.array[i * 16 + 12])).sort((a, b) => a - b);
   for (const material of looks) {
     for (let i = 0; i < most; i++) { source.position.x = i; ground.put(pile, geometry, material, source); }

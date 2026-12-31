@@ -1,5 +1,6 @@
 // 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지) · 전차 위 말풍선(game-mode/README.md#전차-위-말풍선)
 // 홍대입구 다음은 언제나 대흥동이다. 길의 차례, 도로, 방문 판정, 말풍선과 티커를 본다.
+import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -11,7 +12,7 @@ import { daeheung, hongdae, hongdaeFirst } from '../../src/shared/argos-course/o
 import { argosPlans, editStops, withFinal } from './battle/argos-plans.js';
 import { argosRun } from './battle/argos-run.js';
 import { euljiro, sillim } from './battle/argos-order.js';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { layPages } from './battle/argos/talk.js';
 import more from './battle/copy/more/list.json' with { type: 'json' };
 import { decodeRoads } from './battle/navigation-data.js';

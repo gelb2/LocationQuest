@@ -1,10 +1,11 @@
-// 정본: [전투 해상도와 거리 단계](../../design/BATTLE-CANON.md#60프레임) · [깜박임 검사 실행](../../game-mode/README.md#깜박임과-카메라-거리-측정)
+// 정본: [전투 해상도와 거리 단계](../../design/BATTLE-CANON.md#60프레임) · 안내: [깜박임 검사 실행](../../game-mode/README.md#깜박임과-카메라-거리-측정)
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright-core';
+import { needFps, showFps } from '../../verification/fps-meter.mjs';
 
 const { values } = parseArgs({ options: {
   root: { type: 'string', default: 'public' }, out: { type: 'string' },
@@ -65,6 +66,7 @@ try {
   });
   stop.signal.throwIfAborted();
   const page = browser.pages()[0], errors = [];
+  await page.addInitScript(showFps);
   if (values.fresh) await page.addInitScript(() => {
     localStorage.removeItem('battle-sharp:' + devicePixelRatio + ':' + Math.round(innerWidth * innerHeight / 500_000));
   });
@@ -79,6 +81,7 @@ try {
     if (position) query.set('at', position.slice().reverse().join(','));
     await untilStopped(page.goto(origin + '/game-map/index.html?' + query, { waitUntil: 'domcontentloaded' }));
     await untilStopped(page.waitForFunction(() => window.__battle?.field.ready && document.querySelector('#overlay').hidden, null, { timeout: 150_000 }));
+    await needFps(page, name + ' 재기 전');
     const record = values.video && ['sejong', 'gangnam'].includes(name);
     const results = await untilStopped(page.evaluate(async ({ seconds, position, yaw, record, inspect, timingOnly, fixedRatio }) => {
       const b = window.__battle, { renderer, world, camera, target, field } = b;
@@ -272,6 +275,7 @@ try {
       return { frames: draws.length, duration: (previous-started)/1000, p95: p95(frames.slice(1)), rafP95: p95(raf), viewCost, sight,
         flickers, causes, transient, gunWrites, samples, flashes, flashesAt, zoom, peaks, ratios, cameraTrace, timing, strips, field: field.report() };
     }, { seconds, position, yaw, record, inspect: values.inspect ?? values.video, timingOnly: values.timing, fixedRatio }));
+    await needFps(page, name + ' 재는 동안');
     const { strips } = results;
     delete results.strips;
     for (const [index, strip] of strips.entries()) await writeFile(join(out, name + '-flash-' + (index + 1) + '.png'), Buffer.from(strip, 'base64'));

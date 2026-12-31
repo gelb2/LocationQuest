@@ -14,7 +14,7 @@ from secrets import token_urlsafe
 import socket
 import subprocess
 import time
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from check_web_oidc import HOST, ORIGIN
 
@@ -83,17 +83,19 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
                 time.sleep(0.2)
         status, text, _ = call("GET", "/")
         assert status == 200 and '<h1 id="boot-title">LocationQuest</h1>' in text, status
-        assert 'data-entry="explore" data-say="서울 탐색">서울 탐색' in text
-        assert 'href="/game-map/index.html?city=seoul&view=3d&operation=1" data-entry="battle" data-say="ARGOS 투입">ARGOS 투입' in text
-        assert 'href="/game-map/index.html?city=gwangju&view=3d" data-say="경기도 광주시 탐색"' in text
         # The header of the map behind the first screen has its own links; only the first screen's own part is asked.
         boot = text[text.index('<section id="boot"'):text.index('<header class="bar"')]
-        assert 'data-entry="battle"' in boot
+        # Both modes start from a button only. A link would open one without the choice.
+        assert re.findall(r'<(\w+)[^>]*\bdata-entry="(\w+)"[^>]*>([^<]*)', boot) == [("button", "explore", "둘러보기"), ("button", "battle", "아르고스 투입")]
+        assert 'class="boot-turn" type="button" data-city="seoul"' in boot and 'data-name="gwangju" data-say="경기도 광주시"' in boot
+        assert not re.search(r'href="[^"]*(?:city|battle|operation|view)=', boot), "the first screen links straight into a mode"
+        assert 'id="go-home" hidden data-say="메인화면으로 나가기"' in text and 'id="mode-switch"' not in text
         assert not any(f'href="{url}"' in boot for url in ('/account', '/connect', '/game-mode', '/licenses')) and '경기 광주 전투' not in boot
         assert 'Claude·ChatGPT에서 개인 코스 만들기' not in text
         assert call("GET", "/game-map/entry/seoul.webp", binary=True)[0] == 200
         for route in ('/?city=seoul&view=2d', '/?battle=1', '/?light=dusk', '/?clock=13:51', '/?date=12-13'):
             status, linked, _ = call("GET", route)
+            # The server still answers with the map page; its script puts the first screen up (check-entry-modes.mjs opens these in a browser).
             # The map page keeps the loading screen's markup inside a <template>; only what the page shows tells it from the home.
             shown = re.sub(r'<template\b.*?</template>', '', linked, flags=re.S)
             assert status == 200 and 'id="boot-title"' not in shown and 'id="scene"' in shown, (route, status)
@@ -110,6 +112,27 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
         # A course that is not one's own, an old shared address among them, goes to the first screen.
         assert call("GET", "/runs/" + AREA["course"]["runId"])[0] in (303, 307), "a public course opened while paused"
         closed("")
+
+        # The paused participant route leaves the operator's course list and draft APIs available.
+        local = urlsplit(env["LOCATIONQUEST_LOCAL_ORIGIN"])
+        operator_headers = {"Host": local.netloc, "Origin": local.geturl()}
+        status, _, operator_cookie = call("POST", "/api/local-session", **operator_headers,
+                                          Authorization="Bearer " + env["LOCATIONQUEST_LOCAL_SECRET"])
+        assert status == 200 and operator_cookie
+        operator = env["LOCATIONQUEST_LOCAL_ACCOUNT"]
+        granted = query(f"""INSERT INTO account_roles VALUES ('{operator}', 'quest_editor')
+                             ON CONFLICT DO NOTHING RETURNING role""")
+        try:
+            editor_cookie = operator_cookie.split(";", 1)[0]
+            status, list_html, _ = call("GET", "/admin/quests", cookie=editor_cookie, **operator_headers)
+            assert status == 200 and "참가자에게 공개 코스가 닫혀 있습니다." in list_html
+            assert 'href="/runs/' not in list_html and 'href="/admin/quests/compose"' in list_html
+            assert call("GET", "/admin/quests/compose", cookie=editor_cookie, **operator_headers)[0] == 200
+            assert call("GET", "/admin/sights", cookie=editor_cookie, **operator_headers)[0] == 404
+        finally:
+            if granted:
+                query(f"DELETE FROM account_roles WHERE account_id = '{operator}' AND role = 'quest_editor'")
+
         status, text, _ = call("GET", "/account")
         assert status == 200 and "AI 연결" not in text and "연결하는 방법" in text
 
@@ -133,6 +156,8 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
         closed(session)
         status, text, _ = call("GET", "/account", cookie=session)
         assert status == 200 and "멈춤 시험 앱" in text and "아직 만든 코스가 없습니다" in text and "로그아웃" in text
+        assert call("GET", "/api/me/photos", cookie=session)[0] == 200
+        assert call("DELETE", "/api/me/ai-history", cookie=session)[0] == 200
         # The connect answer is a public address, so the accounts it makes are counted by network like every other start (`join`): with the
         # hour's count used up the next one is refused and nothing is made. [보안 시험 기록](../records/SECURITY-PROBE-20261213.md)
         bucket = hmac.new(app_env["LOCATIONQUEST_OFFER_KEY"].encode(), b"limit:join:203.0.113.77", sha256).hexdigest()

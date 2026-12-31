@@ -1,8 +1,10 @@
 // 정본: design/landmarks/DONGDAEMUN-CANON.md — 광장·둑·앞길
 import * as THREE from 'three';
+import { drawRules } from '../shared/draw-rules.js';
 import { openingLight } from '../mapped/flight-clock.js';
 import { dayTimeOf } from '../sun-path.js';
 import { Parts } from './parts.js';
+import { compactParts } from './small-attributes.js';
 import { bakeVerticalAO, chiseled, seeded, turnedProfile } from './mesh-utils.js';
 import { crowd, dress, seat } from './scenery.js';
 import { addPerson } from './people.js';
@@ -49,7 +51,7 @@ function tree(willow) {
       p.skin(strand, i % 3 ? '#648d42' : '#86a958', finish);
     }
   }
-  return p.build();
+  return p.build({ compact: true });
 }
 
 function walker(look) {
@@ -64,7 +66,7 @@ function walker(look) {
     at.setZ(i, at.getZ(i) + Math.sign(x) * stride);
   }
   g.computeVertexNormals();
-  return g;
+  return compactParts(g);
 }
 
 // Follow the exact grade at each paving vertex. Furniture stays upright.
@@ -152,7 +154,7 @@ function apron({ shells: [{ ring }] }, ground, put) {
       if (up < 0) grid = grid.map(row => row.reverse());
       p.skin(grid, granite[(i * 5 + r) % 3], { rough: .86 });
     }
-    return p.build();
+    return p.build({ compact: true });
   }, [new THREE.Matrix4().makeTranslation(middle[0], 0, middle[1])], middle);
 }
 
@@ -176,7 +178,7 @@ function plazas({ point: [ox, oz], shells: [{ ring }] }, ground, put, people) {
         at.setY(j, at.getY(j) + ground(w.x, w.z));
       }
       g.computeVertexNormals();
-      return g;
+      return compactParts(g);
     }, [frame]);
     for (let u = -16; u <= 16; u += 8) {
       const w = world(u, 16);
@@ -205,7 +207,7 @@ function stall(tint, south) {
     const x = (i - 2.5) * .46;
     for (let j = 0; j <= i % 3; j++) p.box([.45, .125, .84], [x, .86 + .12 * j, 0], j % 2 ? cream : canvas[i % 3], { soft: .06, ...cloth });
   }
-  const g = p.build();
+  const g = p.build({ compact: true });
   return south ? g.scale(1, 1, .84 / 1.5) : g;
 }
 
@@ -224,7 +226,7 @@ function cart() {
     p.box([.08, .54, .7], [side * .326, .8, 0], cream, { soft: .025, ...cloth });
   }
   p.bar([-1.1, 1, -.43], [-1.1, 1, .43], .038, steel, iron);
-  return p.build();
+  return p.build({ compact: true });
 }
 
 function market({ ring }, south, ground, put, people) {
@@ -273,7 +275,7 @@ function bank(west, ground, put) {
       if (last) rails.forEach((point, j) => p.bar(last[j], point, j === 2 ? .055 : .03, steel, iron));
       last = rails;
     }
-    return p.build();
+    return p.build({ compact: true });
   }, [new THREE.Matrix4().makeTranslation(start, 0, edge(start))], [start, edge(start)]);
   const trees = [], seats = [];
   for (let x = start + 8; x < end - 4; x += 16) {
@@ -290,13 +292,13 @@ function bank(west, ground, put) {
     const p = new Parts();
     p.add(chiseled(2.2, .32, .8, 22), [0, -.16, 0], '#a9a498', stone);
     bench(p, [0, 0, 0], 0);
-    return p.build();
+    return p.build({ compact: true });
   }, seats);
 }
 
 export function assembleDongdaemunPlaza(group, plans, ground, solid) {
   const people = [], seen = new Set();
-  const put = (make, matrices, origin) => crowd(group, origin ? () => make().translate(-origin[0], 0, -origin[1]) : make, solid, matrices, { range: [0, 300] });
+  const put = (make, matrices, origin) => crowd(group, origin ? () => make().translate(-origin[0], 0, -origin[1]) : make, solid, matrices, { range: [0, drawRules().landmark.plain.wide] });
   for (const plan of plans) {
     if (plan.kind === '디디피') {
       apron(plan, ground, put);

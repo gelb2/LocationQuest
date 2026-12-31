@@ -1,29 +1,27 @@
 // 정본: [60프레임](../../../design/BATTLE-CANON.md#60프레임)
-import { field } from '../../../game-mode/src/field/hook.js';
+import { stopWorker, trackWorker } from '../worker-count.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
-import { waveRoster } from './waves.js';
 import { sizes as pictureSizes, touch } from '../world-real/picture-size.js';
-import { modelDelivery, modelQueue, whileLoading, workerLanes } from './loading.js';
 
 /** 지도 조각을 읽는 동안 첫 무리의 그림과 지오메트리를 만든다. 작업자가 모형 하나를 보낼 때마다 `arrived`를 부른다. */
-export function prepareUnits(start, renderer, arrived) {
+export function prepareUnits(start, renderer, arrived, { seed, waveRoster, modelDelivery, modelQueue, whileLoading, workerLanes }) {
   // 터치 기기는 한 번에 하나씩 만든다. 셋이 함께 만들면 로딩 중 탭 메모리가 1GB 넘게 치솟는다.
   const sizes = pictureSizes.unit;
   // 터치 기기의 그림은 작업 스레드가 ASTC 4×4 로 담아 보낸다.
   const compress = Boolean(touch && renderer?.extensions.has('WEBGL_compressed_texture_astc'));
   const crew = [], stop = new AbortController();
-  const wave = start?.wave || 1, first = waveRoster(fleet, start?.seed ?? field.seed, wave);
+  const wave = start?.wave || 1, first = waveRoster(fleet, start?.seed ?? seed, wave);
   const models = new Map();
-  // 작업자가 하나인 터치 기기는 지도를 읽는 동안 다음 기종까지 미리 만든다. 다 만든 모형은 하나에 몇 MB다.
-  const queued = touch ? 12 : 3;
+  // 작업자가 하나인 터치 기기는 미리 쌓아 두는 모형 수를 2개로 제한해 작업자 대기 간격을 없애면서도 버퍼 피크를 낮춘다.
+  const queued = touch ? 2 : 3;
   function dispose() {
     stop.abort();
-    for (const worker of crew.splice(0)) worker.terminate();
+    for (const worker of crew.splice(0)) stopWorker(worker);
     models.clear();
   }
   function open() {
     stop.signal.throwIfAborted();
-    const worker = new Worker(new URL('./unit-worker.js', import.meta.url), { type: 'module' });
+    const worker = trackWorker(new Worker(new URL('./unit-worker.js', import.meta.url), { type: 'module' }));
     crew.push(worker);
     return worker;
   }
@@ -48,7 +46,10 @@ export function prepareUnits(start, renderer, arrived) {
     pending.catch(() => {});
     models.set(spec.id, pending);
   }
-  for (const { spec } of first[0]) reserve(spec);
+  for (const { spec } of first[0]) {
+    if (touch && models.size >= queued) break;
+    reserve(spec);
+  }
   return {
     first, wave,
     sizes, lanes: lanes.length,

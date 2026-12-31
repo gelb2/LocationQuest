@@ -1172,7 +1172,7 @@ WebKit에서만 나온 두 가지는 화면이 아니라 엔진과 검사 방법
 
 - **지도 자료.** [지형 데이터 정본](design/TERRAIN-DATA-CANON.md)의 원천 표에 적힌 제공처와 이용 조건을 옮겼다. 광주시 공간정보·국토교통부 버스정류장·소상공인 상가정보는 공공데이터포털의 `이용허락범위 제한 없음`, 국토교통부 GIS건물통합정보는 CC BY, 행정동 경계는 CC BY 4.0(원 경계 공공누리 제1유형), OpenStreetMap은 ODbL 1.0이다. ESA WorldCover는 ESA 자료 안내 화면이 요구하는 출처 문장(`© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium`)으로 바꿨다. Copernicus 영문 고지는 첫 화면에 있던 원문 그대로다.
 - **오픈소스.** 웹과 3D 지도의 실제 의존성을 판과 함께 적었다. 판은 화면이 `package.json`과 `game-map/package.json`에서 읽으므로 의존성을 올리면 함께 바뀐다. 라이선스 이름은 `node_modules`의 각 패키지 정보에서 확인했다(sharp가 함께 배포하는 libvips는 LGPL-3.0-or-later). 숫자 글꼴 Barlow Condensed는 SIL OFL 1.1이다.
-- **3D 지도.** 접힌 `지도 자료 출처`와 완주 카드의 한 줄 출처는 OpenStreetMap이 지도 화면에 출처를 보이라고 하므로 그대로 두고, 출처 목록 끝에 `/licenses` 링크를 더했다([지도 탐색](game-map/src/mapped/explorer.js)).
+- **3D 지도.** 접힌 `지도 자료 출처`와 완주 카드의 한 줄 출처는 OpenStreetMap이 지도 화면에 출처를 보이라고 하므로 그대로 두고, 출처 목록 끝에 `/licenses` 링크를 더했다([지도 탐색](https://github.com/gelb2/LocationQuest/blob/40cd8990d/game-map/src/mapped/explorer.js)).
 - **확인.** 로컬 운영 빌드, Playwright Chromium 390px(배율 2)·1280px: 첫 화면에 `지도 자료`와 영문 고지가 없고 바닥글에 `라이선스` 하나, 라이선스 화면은 지도 자료 9줄·오픈소스 16줄이 가로 넘침 없이 보였다(처음 판은 긴 영문 출처가 줄을 넘쳐 390px에서 570px 넘쳤고 목록 모양을 바꿔 고쳤다). 3D 지도 출처를 펼치면 마지막 줄이 `/licenses`로 간다.
 
 ## 참가자 회원가입·로그인 화면
@@ -1267,3 +1267,7 @@ WebKit에서만 나온 두 가지는 화면이 아니라 엔진과 검사 방법
 ## 첫 화면 서울 구역 이름을 지도 목록에서 읽기
 
 2026-12-13 graphics의 강남·동대문 배포가 [서비스 화면 검사](verification/check_service_screens.py)에서 실패했다. 첫 화면의 서울 구역 이름을 [도시 지도 주소](src/shared/ui/city-maps.ts)에 손으로 적어 두어서 지도의 구역 목록과 달라졌기 때문이다. 이제 이 파일이 사이트 빌드 때 `game-map/geodata/cities/seoul/regions.json`을 읽는다. 구역 이름을 모두 보인다(서울 구역은 40곳까지 늘어날 예정). [의존성 검사](verification/check-fsd.mjs)는 `game-map/geodata` 아래 JSON 읽기를 자료로 본다. 검사는 같은 규칙으로 만든 줄이 첫 화면에 있는지 본다. 홍대를 더한 develop과 합친 뒤 390×844 Chrome 첫 화면에 다섯 구역이 모두 나왔다. 2026-12-20에 develop에 합쳤다. 손으로 적은 줄에서 빠져 있던 청량리와 새로 들어온 잠실까지 여덟 구역이 첫 화면에 나온다.
+
+## 2026-12-31 큰 지도와 자원 집계
+
+지도와 전투를 여는 범위와 경로 규칙은 기존 [PRD](PRD.md)를 따른다. 전투 중 큰 지도 그림을 받지 못하면 같은 창에서 다시 요청할 수 있다. 작업자가 종료되면 그 작업자의 풀 집계를 빼고, 자원 로그를 읽어도 정점 배열의 마지막 사용 시각은 바뀌지 않는다. 국문에 정한 작업자 종료와 재생성 조건을 영문에도 반영했다. [큰 지도](design/BATTLE-CANON.md#목적지와-경유지) · [자원 로그](design/BATTLE-CANON.md#치트-검증판) · [작업자 수명](en/design/RENDERING-STRATEGY-CANON.en.md#memory-and-stutter)

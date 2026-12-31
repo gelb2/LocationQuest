@@ -16,7 +16,7 @@
 모두 있는 구역 짓기 16 | civicPlans(구역, 함수(2.15,0.2))
 모두 있는 구역 짓기 17 | facedBy([{kind:역,id:c1},{kind:구청,id:c2}])
 모두 있는 구역 짓기 18 | assembleBuildings(Group4, [{point:[10,10],id:h1,roof:hanok},{point:[20,10],id:g1,role:greenhouse},{point:[480,0],id:far},{point:[-485,0],id:out}], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, 모음{T,H,G,h1,g1})
-모두 있는 구역 짓기 19 | assembleFoundations(Group4, [{point:[10,10],id:h1,roof:hanok},{point:[20,10],id:g1,role:greenhouse},{point:[480,0],id:far},{point:[-485,0],id:out}], 함수(1.95,0), 재질.bridge, 모음{T,H,G,h1,g1})
+모두 있는 구역 짓기 19 | assembleFoundations(Group4, [{point:[10,10],id:h1,roof:hanok},{point:[20,10],id:g1,role:greenhouse},{point:[480,0],id:far},{point:[-485,0],id:out}], 함수(1.95,0), 재질.foundation, 모음{T,H,G,h1,g1})
 모두 있는 구역 짓기 20 | assembleBuildingDetails(Group4, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…,id:t1},{point:…,id:t2}]},surface:{water:[강],soil:[흙]},mobility:{roads:[{point:…,id:r1,ring:…,role:terminal_paving},{point:…,id:r3,role:foot}],bridges:[{sourceId:bridges/9,id:b9}],bikePaths:[{id:k1}]},structures:{buildings:[{point:…,id:h1,roof:hanok},{point:…,id:g1,role:greenhouse},{point:…,id:far},{point:…,id:out}]},street:{roadSurfaces:[{point:…}],parkingLots:[{point:…},{point:…}],lamps:[{point:…}],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 모음{T,H,G,h1,g1}, facedBy(), false)
 모두 있는 구역 짓기 21 | assembleGroundFloors(Group4, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…,id:t1},{point:…,id:t2}]},surface:{water:[강],soil:[흙]},mobility:{roads:[{point:…,id:r1,ring:…,role:terminal_paving},{point:…,id:r3,role:foot}],bridges:[{sourceId:bridges/9,id:b9}],bikePaths:[{id:k1}]},structures:{buildings:[{point:…,id:h1,roof:hanok},{point:…,id:g1,role:greenhouse},{point:…,id:far},{point:…,id:out}]},street:{roadSurfaces:[{point:…}],parkingLots:[{point:…},{point:…}],lamps:[{point:…}],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(1.95,0), 모음{T,H,G,h1,g1}, facedBy())
 모두 있는 구역 짓기 22 | makeFacadeProps()
@@ -84,57 +84,66 @@
 모두 있는 구역 짓기 84 | clearGlass()
 모두 있는 구역 짓기 85 | partsMaterial(Bus stops, 재질.detail, [1.8,2.44,-1.28])
 모두 있는 구역 짓기 86 | assembleBusStops(Group3, [{point:[4,4],id:정류장}], 함수(2.15,0.2), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
-모두 있는 구역 짓기 87 | assembleCivicFronts(Group3, [{kind:역,id:c1},{kind:구청,id:c2}], 함수(2.15,0.2), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial(),time:9})
-모두 있는 구역 짓기 88 | assembleHanok(Group3, [{id:h1}], 함수(1.95,0), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
-모두 있는 구역 짓기 89 | assembleGrounds(Group3, groundsPlans(), 함수(1.95,0), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
-모두 있는 구역 짓기 90 | assembleGonjiam(Group3, [{id:바위}], [{kind:역,id:c1}], 함수(1.95,0), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
-모두 있는 구역 짓기 91 | assemblePocketParks(Group3, pocketPlans(), 함수(1.95,0), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
-모두 있는 구역 짓기 92 | assembleCrossings(Group3, 구역, {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
-모두 있는 구역 짓기 93 | assembleFixtures(Group3, 구역, 함수(2.15,0.2), 함수(true,true,false))
-모두 있는 구역 짓기 94 | shoreDetails(구역)
-모두 있는 구역 짓기 95 | assembleShoreDetails(Group3, [{x:1,z:1},{x:40,z:40}], 함수(1.95,0))
-모두 있는 구역 짓기 96 | assembleBankJoin(Group3, 구역, 함수(1.95,0), 재질.wetBank, 재질.gardenWall)
-모두 있는 구역 짓기 97 | makeDetailRange(Group3)
-모두 있는 구역 짓기 98 | keepOnGpuOnly(Group3)
-모두 있는 구역 짓기 99 | makeMappedWater(구역, {reflection:반사,resolution:640,bedColor:재질.riverbed,materialLayers:재질.detail})
-모두 있는 구역 짓기 100 | 나중에 치울 것 4
-모두 있는 구역 짓기 101 | sceneResources().useTextures([makeMappedWater().물.법선])
-모두 있는 구역 짓기 102 | sceneResources().externalMaterial(MeshBasicMaterial7)
-모두 있는 구역 짓기 103 | sceneResources().useTextures([makeMappedWater().거울.법선])
-모두 있는 구역 짓기 104 | makeShoreHighlights(구역)
-모두 있는 구역 짓기 105 | riverSky()
-모두 있는 구역 짓기 106 | limitReach(Scene1)
-모두 있는 구역 짓기 107 | streetReflection(그리개, [Group4,Group5], Mesh8'riverSky().mesh', {point:서@24.8,14,0.8,groundY:3.4,glazing:[terminalMaterials().glass]})
-모두 있는 구역 짓기 108 | streetReflection(그리개, [Group4,Group6], Mesh8'riverSky().mesh', {point:동@20.8,17,0.8,groundY:4.6,glazing:[gaTowerMaterials().glass,gaTowerMaterials().reflectiveGlass]})
-모두 있는 구역 짓기 109 | 나중에 치울 것 5
-모두 있는 구역 짓기 110 | makeObjectReflections(구역, 2, 모음{T,H,G,h1,g1})
-모두 있는 구역 짓기 111 | mappedLighting(Scene1, 그리개, [-100,-80,100,80], 함수(2,0.05))
-모두 있는 구역 짓기 112 | 나중에 치울 것 6
-모두 있는 구역 짓기 113 | makeFilm(그리개, {sun:mappedLighting().sun,detail:재질.detail,river:재질.controls.texture,riverArea:재질.controls.area})
-모두 있는 구역 짓기 114 | 나중에 치울 것 7
-모두 있는 구역 짓기 115 | regionLight(9, {above:true})
-모두 있는 구역 짓기 116 | mappedLighting().apply(9, {key:처음,glow:0.2,lamps:1}, {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, makeMappedWater(), riverSky())
-모두 있는 구역 짓기 117 | makeFilm().light({key:처음,glow:0.2,lamps:1}, 0, -3)
-모두 있는 구역 짓기 118 | terminalMaterials().shop.emissiveIntensity = 0.08
-모두 있는 구역 짓기 119 | assembleStreetObjects().light(0.2)
-모두 있는 구역 짓기 120 | indoors({key:처음,glow:0.2,lamps:1})
-모두 있는 구역 짓기 121 | PrintSheet.prototype.material().emissiveIntensity = 0.3
-모두 있는 구역 짓기 122 | assembleGroundFloors()(0.2)
-모두 있는 구역 짓기 123 | streetReflection().light({key:처음,glow:0.2,lamps:1}, 1)
-모두 있는 구역 짓기 124 | streetReflection().light({key:처음,glow:0.2,lamps:1}, 1)
-모두 있는 구역 짓기 125 | makeObjectReflections().light({key:처음,glow:0.2,lamps:1})
-모두 있는 구역 짓기 126 | makeShoreHighlights().light(0.2)
-모두 있는 구역 짓기 127 | 나중에 치울 것 8
-모두 있는 구역 짓기 128 | 멈췄는지
-모두 있는 구역 짓기 129 | crownIndex([{x:0,z:0,height:10,spread:5},{x:77,z:0,height:4.96,spread:2.88}])
-모두 있는 구역 짓기 130 | stopSubjects([{point:[4,4],id:정류장}])
-모두 있는 구역 짓기 131 | civicSubjects([{kind:역,id:c1},{kind:구청,id:c2}])
-모두 있는 구역 짓기 132 | hanokSubjects([{id:h1}])
-모두 있는 구역 짓기 133 | groundsSubjects(groundsPlans())
-모두 있는 구역 짓기 134 | pocketSubjects(pocketPlans())
-모두 있는 구역 짓기 135 | crossingSubjects(구역)
-모두 있는 구역 짓기 136 | gonjiamSubjects([{id:바위}], [{kind:역,id:c1}])
-모두 있는 구역 짓기 137 | areaIndex([강])
+모두 있는 구역 짓기 87 | civicWallSteps(Group3, [{kind:역,id:c1},{kind:구청,id:c2}], 재질.detail)
+모두 있는 구역 짓기 88 | drain(civicWallSteps())
+모두 있는 구역 짓기 89 | assembleCivicFronts(Group3, [{kind:역,id:c1},{kind:구청,id:c2}], 함수(2.15,0.2), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial(),time:9})
+모두 있는 구역 짓기 90 | assembleHanok(Group3, [{id:h1}], 함수(1.95,0), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
+모두 있는 구역 짓기 91 | assembleGrounds(Group3, groundsPlans(), 함수(1.95,0), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
+모두 있는 구역 짓기 92 | assembleGonjiam(Group3, [{id:바위}], [{kind:역,id:c1}], 함수(1.95,0), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
+모두 있는 구역 짓기 93 | assemblePocketParks(Group3, pocketPlans(), 함수(1.95,0), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
+모두 있는 구역 짓기 94 | assembleCrossings(Group3, 구역, {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:hanokPrints(),places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:gonjiamPrints(),sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
+모두 있는 구역 짓기 95 | assembleFixtures(Group3, 구역, 함수(2.15,0.2), 함수(true,true,false))
+모두 있는 구역 짓기 96 | shoreDetails(구역)
+모두 있는 구역 짓기 97 | assembleShoreDetails(Group3, [{x:1,z:1},{x:40,z:40}], 함수(1.95,0))
+모두 있는 구역 짓기 98 | assembleBankJoin(Group3, 구역, 함수(1.95,0), 재질.wetBank, 재질.brookWall)
+모두 있는 구역 짓기 99 | makeDetailRange(Group3)
+모두 있는 구역 짓기 100 | packGroupSteps(Group3, 함수(undefined,undefined,undefined))
+모두 있는 구역 짓기 101 | drain(packGroupSteps())
+모두 있는 구역 짓기 102 | keepOnGpuOnly(Group3)
+모두 있는 구역 짓기 103 | makeMappedWater(구역, {reflection:반사,resolution:640,bedColor:재질.riverbed,materialLayers:재질.detail})
+모두 있는 구역 짓기 104 | 나중에 치울 것 4
+모두 있는 구역 짓기 105 | sceneResources().useTextures([makeMappedWater().물.법선])
+모두 있는 구역 짓기 106 | sceneResources().externalMaterial(MeshBasicMaterial7)
+모두 있는 구역 짓기 107 | sceneResources().useTextures([makeMappedWater().거울.법선])
+모두 있는 구역 짓기 108 | makeShoreHighlights(구역)
+모두 있는 구역 짓기 109 | riverSky(그리개)
+모두 있는 구역 짓기 110 | 나중에 치울 것 5
+모두 있는 구역 짓기 111 | limitReach(Scene1)
+모두 있는 구역 짓기 112 | spanSender(그리개, limitReach().intersects)
+모두 있는 구역 짓기 113 | 나중에 치울 것 6
+모두 있는 구역 짓기 114 | stagesOf(MeshBasicMaterial8)
+모두 있는 구역 짓기 115 | spanSender().attach(Mesh9'땅')
+모두 있는 구역 짓기 116 | streetReflection(그리개, [Group4,Group5], Mesh10'riverSky().mesh', {point:서@24.8,14,0.8,groundY:3.4,glazing:[terminalMaterials().glass]})
+모두 있는 구역 짓기 117 | streetReflection(그리개, [Group4,Group6], Mesh10'riverSky().mesh', {point:동@20.8,17,0.8,groundY:4.6,glazing:[gaTowerMaterials().glass,gaTowerMaterials().reflectiveGlass]})
+모두 있는 구역 짓기 118 | 나중에 치울 것 7
+모두 있는 구역 짓기 119 | makeObjectReflections(구역, 2, 모음{T,H,G,h1,g1})
+모두 있는 구역 짓기 120 | mappedLighting(Scene1, 그리개, [-100,-80,100,80], 함수(2,0.05))
+모두 있는 구역 짓기 121 | 나중에 치울 것 8
+모두 있는 구역 짓기 122 | makeFilm(그리개, {sun:mappedLighting().sun,detail:재질.detail,river:재질.controls.texture,riverArea:재질.controls.area})
+모두 있는 구역 짓기 123 | 나중에 치울 것 9
+모두 있는 구역 짓기 124 | regionLight(9, {above:true})
+모두 있는 구역 짓기 125 | mappedLighting().apply(9, {key:처음,glow:0.2,lamps:1}, {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, makeMappedWater(), riverSky())
+모두 있는 구역 짓기 126 | makeFilm().light({key:처음,glow:0.2,lamps:1}, 0, -3)
+모두 있는 구역 짓기 127 | terminalMaterials().shop.emissiveIntensity = 0.08
+모두 있는 구역 짓기 128 | assembleStreetObjects().light(0.2)
+모두 있는 구역 짓기 129 | indoors({key:처음,glow:0.2,lamps:1})
+모두 있는 구역 짓기 130 | PrintSheet.prototype.material().emissiveIntensity = 0.3
+모두 있는 구역 짓기 131 | assembleGroundFloors()(0.2)
+모두 있는 구역 짓기 132 | streetReflection().light({key:처음,glow:0.2,lamps:1}, 1)
+모두 있는 구역 짓기 133 | streetReflection().light({key:처음,glow:0.2,lamps:1}, 1)
+모두 있는 구역 짓기 134 | makeObjectReflections().light({key:처음,glow:0.2,lamps:1})
+모두 있는 구역 짓기 135 | makeShoreHighlights().light(0.2)
+모두 있는 구역 짓기 136 | 나중에 치울 것 10
+모두 있는 구역 짓기 137 | 멈췄는지
+모두 있는 구역 짓기 138 | crownIndex([{x:0,z:0,height:10,spread:5},{x:77,z:0,height:4.96,spread:2.88}])
+모두 있는 구역 짓기 139 | stopSubjects([{point:[4,4],id:정류장}])
+모두 있는 구역 짓기 140 | civicSubjects([{kind:역,id:c1},{kind:구청,id:c2}])
+모두 있는 구역 짓기 141 | hanokSubjects([{id:h1}])
+모두 있는 구역 짓기 142 | groundsSubjects(groundsPlans())
+모두 있는 구역 짓기 143 | pocketSubjects(pocketPlans())
+모두 있는 구역 짓기 144 | crossingSubjects(구역)
+모두 있는 구역 짓기 145 | gonjiamSubjects([{id:바위}], [{kind:역,id:c1}])
+모두 있는 구역 짓기 146 | areaIndex([강])
 모두 있는 구역 내준 것 1 | scene=Scene1 film=makeFilm() roadAt=함수 travelAt=함수 leafAt=crownIndex() posts=[[1,1],[2,2],[3,3],[50,50],[4,4]] subjects=[stopSubjects,civicSubjects,hanokSubjects,groundsSubjects,pocketSubjects,crossingSubjects,gonjiamSubjects] keepClear=함수 wet=areaIndex() walls=[[성벽]] tops=표{T:15,H:33,G:88} streetViews={터미널:1,hospital:병원 눈,가동:2} compile=함수 update=함수 light=함수 beforePicture=함수 addRing=함수 grow=함수 lower=함수
 모두 있는 구역 내준 것 2 | 함수(2.15,0.2),함수(2.45,0.5)
 모두 있는 구역 비우기 1 | makeDetailRange().keepClear({x:1,y:2,z:3}, {x:4,y:5,z:6})
@@ -143,114 +152,147 @@
 모두 있는 구역 비우기 4 | makeTrees().keepClear(undefined)
 모두 있는 구역 자라기 전 1 | 자랄 것 true
 모두 있는 구역 자라기 1 1 | roadHeight({manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…,id:t1},{point:…,id:t2}]},surface:{water:[강],soil:[흙]},mobility:{roads:[{point:…,id:r1,ring:…,role:terminal_paving},{point:…,id:r3,role:foot}],bridges:[{sourceId:bridges/9,id:b9}],bikePaths:[{id:k1}]},structures:{buildings:[{point:…,id:h1,roof:hanok},{point:…,id:g1,role:greenhouse},{point:…,id:far},{point:…,id:out}]},street:{roadSurfaces:[{point:…}],parkingLots:[{point:…},{point:…}],lamps:[{point:…}],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(2.15,0.2))
-모두 있는 구역 자라기 1 2 | trafficSteps(Group9, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…,id:t1},{point:…,id:t2}]},surface:{water:[강],soil:[흙]},mobility:{roads:[{point:…,id:r1,ring:…,role:terminal_paving},{point:…,id:r3,role:foot}],bridges:[{sourceId:bridges/9,id:b9}],bikePaths:[{id:k1}]},structures:{buildings:[{point:…,id:h1,roof:hanok},{point:…,id:g1,role:greenhouse},{point:…,id:far},{point:…,id:out}]},street:{roadSurfaces:[{point:…}],parkingLots:[{point:…},{point:…}],lamps:[{point:…}],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(2.45,0.5))
+모두 있는 구역 자라기 1 2 | trafficSteps(Group11, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…,id:t1},{point:…,id:t2}]},surface:{water:[강],soil:[흙]},mobility:{roads:[{point:…,id:r1,ring:…,role:terminal_paving},{point:…,id:r3,role:foot}],bridges:[{sourceId:bridges/9,id:b9}],bikePaths:[{id:k1}]},structures:{buildings:[{point:…,id:h1,roof:hanok},{point:…,id:g1,role:greenhouse},{point:…,id:far},{point:…,id:out}]},street:{roadSurfaces:[{point:…}],parkingLots:[{point:…},{point:…}],lamps:[{point:…}],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(2.45,0.5))
 모두 있는 구역 자라기 1 3 | trafficSteps() 한 걸음
 모두 있는 구역 자라기 1 4 | trafficSteps()의 값.light(0.2)
 모두 있는 구역 자라기 1 5 | trafficSteps()의 값.keepClear(undefined, {x:4,y:5,z:6})
-모두 있는 구역 자라기 1 6 | makeDetailRange().addSteps(Group9)
+모두 있는 구역 자라기 1 6 | makeDetailRange().addSteps(Group11)
 모두 있는 구역 자라기 1 7 | makeDetailRange().addSteps() 한 걸음
 모두 있는 구역 자라기 1 8 | 더 있음 true
-모두 있는 구역 자라기 2 1 | makeWalkers(Group10, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…,id:t1},{point:…,id:t2}]},surface:{water:[강],soil:[흙]},mobility:{roads:[{point:…,id:r1,ring:…,role:terminal_paving},{point:…,id:r3,role:foot}],bridges:[{sourceId:bridges/9,id:b9}],bikePaths:[{id:k1}]},structures:{buildings:[{point:…,id:h1,roof:hanok},{point:…,id:g1,role:greenhouse},{point:…,id:far},{point:…,id:out}]},street:{roadSurfaces:[{point:…}],parkingLots:[{point:…},{point:…}],lamps:[{point:…}],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(2.15,0.2))
-모두 있는 구역 자라기 2 2 | makeDetailRange().addSteps(Group10)
-모두 있는 구역 자라기 2 3 | makeDetailRange().addSteps() 한 걸음
-모두 있는 구역 자라기 2 4 | 더 있음 true
-모두 있는 구역 자라기 3 1 | makeBirds(Group11, 구역)
+모두 있는 구역 자라기 2 1 | packGroupSteps(Group11, 함수(undefined,undefined,undefined))
+모두 있는 구역 자라기 2 2 | packGroupSteps() 한 걸음
+모두 있는 구역 자라기 2 3 | 더 있음 true
+모두 있는 구역 자라기 3 1 | makeBirds(Group12, 구역)
 모두 있는 구역 자라기 3 2 | pocketFloors(pocketPlans())
 모두 있는 구역 자라기 3 3 | makeGroundCover(구역, 함수(1.95,0), pocketFloors())
-모두 있는 구역 자라기 3 4 | makeDetailRange().addSteps(Group11)
+모두 있는 구역 자라기 3 4 | makeDetailRange().addSteps(Group12)
 모두 있는 구역 자라기 3 5 | makeDetailRange().addSteps() 한 걸음
 모두 있는 구역 자라기 3 6 | 더 있음 true
-모두 있는 구역 자라기 4 1 | limitReach().add(Group11)
-모두 있는 구역 자라기 4 2 | keepOnGpuOnly(Group3)
-모두 있는 구역 자라기 4 3 | assembleGroundFloors()(0.2)
-모두 있는 구역 자라기 4 4 | 더 있음 false
+모두 있는 구역 자라기 4 1 | packGroupSteps(Group12, 함수(undefined,undefined,undefined))
+모두 있는 구역 자라기 4 2 | packGroupSteps() 한 걸음
+모두 있는 구역 자라기 4 3 | limitReach().add(Group12)
+모두 있는 구역 자라기 4 4 | stagesOf(MeshBasicMaterial13)
+모두 있는 구역 자라기 4 5 | spanSender().attach(Mesh14'makeGroundCover().물')
+모두 있는 구역 자라기 4 6 | stagesOf(MeshBasicMaterial15)
+모두 있는 구역 자라기 4 7 | spanSender().attach(Mesh16'makeGroundCover().거울')
+모두 있는 구역 자라기 4 8 | keepOnGpuOnly(Group3)
+모두 있는 구역 자라기 4 9 | assembleGroundFloors()(0.2)
+모두 있는 구역 자라기 4 10 | 더 있음 false
 모두 있는 구역 둘레 1 | 재질.widen(구역, 둘레 자료)
 모두 있는 구역 둘레 2 | reachAround([-600,-500,600,500], {x:4,y:5,z:6})
 모두 있는 구역 둘레 3 | limitReach().aim({x:4,y:5,z:6}, reachAround())
 모두 있는 구역 둘레 4 | makeFilm().reach(reachAround())
-모두 있는 구역 둘레 5 | updateStreetReflections([streetReflection(),streetReflection()], OrthographicCamera12)
-모두 있는 구역 둘레 6 | makeMappedWater().tick(0.1, 2)
-모두 있는 구역 둘레 7 | makeShoreHighlights().tick(0.1)
-모두 있는 구역 둘레 8 | trafficSteps()의 값.update(0.1)
-모두 있는 구역 둘레 9 | makeWalkers()(0.1, OrthographicCamera12)
-모두 있는 구역 둘레 10 | makeBirds()(0.1)
-모두 있는 구역 둘레 11 | makeObjectReflections().tick(0.1, OrthographicCamera12)
-모두 있는 구역 둘레 12 | makeTrees().update(OrthographicCamera12, 0.1)
-모두 있는 구역 둘레 13 | makeGroundCover().update(OrthographicCamera12)
-모두 있는 구역 둘레 14 | makeDetailRange().update(OrthographicCamera12, {x:4,y:5,z:6})
-모두 있는 구역 둘레 15 | makeFacadeProps().update(OrthographicCamera12)
-모두 있는 구역 둘레 16 | riverSky().follow(OrthographicCamera12)
-모두 있는 구역 둘레 17 | mappedLighting().follow(OrthographicCamera12, true)
+모두 있는 구역 둘레 5 | spanSender().stand(OrthographicCamera17, {touch:touch,alone:true})
+모두 있는 구역 둘레 6 | updateStreetReflections([streetReflection(),streetReflection()], OrthographicCamera17)
+모두 있는 구역 둘레 7 | makeMappedWater().tick(0.1, 2)
+모두 있는 구역 둘레 8 | makeShoreHighlights().tick(0.1)
+모두 있는 구역 둘레 9 | trafficSteps()의 값.update(0.1, OrthographicCamera17)
+모두 있는 구역 둘레 10 | makeBirds()(0.1, OrthographicCamera17, makeFilm().picture.height)
+모두 있는 구역 둘레 11 | makeObjectReflections().tick(0.1, OrthographicCamera17)
+모두 있는 구역 둘레 12 | makeTrees().update(OrthographicCamera17, 0.1)
+모두 있는 구역 둘레 13 | makeGroundCover().update(OrthographicCamera17)
+모두 있는 구역 둘레 14 | makeDetailRange().update(OrthographicCamera17, {x:4,y:5,z:6})
+모두 있는 구역 둘레 15 | makeFacadeProps().update(OrthographicCamera17)
+모두 있는 구역 둘레 16 | riverSky().follow(OrthographicCamera17)
+모두 있는 구역 둘레 17 | mappedLighting().follow(OrthographicCamera17, true)
 모두 있는 구역 둘레 자라기 1 1 | terrainSteps({waterY:-3}, 재질.terrain, {surface:함수(1.95,0),boxes:[경사],streetPatches:[앞마당]}, undefined, 함수(true,false))
-모두 있는 구역 둘레 자라기 1 2 | makeDetailRange().addSteps(Group13)
+모두 있는 구역 둘레 자라기 1 2 | makeDetailRange().addSteps(Group18)
 모두 있는 구역 둘레 자라기 1 3 | makeDetailRange().addSteps() 한 걸음
-모두 있는 구역 둘레 자라기 1 4 | limitReach().add(Group13)
-모두 있는 구역 둘레 자라기 1 5 | keepOnGpuOnly(Group3)
-모두 있는 구역 둘레 자라기 1 6 | assembleGroundFloors()(0.2)
-모두 있는 구역 둘레 자라기 1 7 | buildingSteps(Group14, [{point:[30,30],id:q3}], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, 모음{T,H,G,h1,g1})
-모두 있는 구역 둘레 자라기 1 8 | buildingSteps() 한 걸음
-모두 있는 구역 둘레 자라기 1 9 | foundationSteps(Group14, [{point:[30,30],id:q3}], 함수(1.95,0), 재질.bridge, 모음{T,H,G,h1,g1})
-모두 있는 구역 둘레 자라기 1 10 | foundationSteps() 한 걸음
-모두 있는 구역 둘레 자라기 1 11 | assembleGreenhouses(Group14, [{point:[30,30],id:q3}])
-모두 있는 구역 둘레 자라기 1 12 | makeDetailRange().addSteps(Group14)
-모두 있는 구역 둘레 자라기 1 13 | makeDetailRange().addSteps() 한 걸음
-모두 있는 구역 둘레 자라기 1 14 | ownRail({manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}})
-모두 있는 구역 둘레 자라기 1 15 | drivingLines([{point:[20,20],id:q1,role:foot},{point:[800,0],id:q2}])
-모두 있는 구역 둘레 자라기 1 16 | bridgeSteps(Group15, [{id:qb}], [강], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, -3, ownRail(), drivingLines())
-모두 있는 구역 둘레 자라기 1 17 | bridgeSteps() 한 걸음
-모두 있는 구역 둘레 자라기 1 18 | roadIsFootpath({point:[20,20],id:q1,role:foot}, 0, [{point:[20,20],id:q1,role:foot},{point:[800,0],id:q2}])
-모두 있는 구역 둘레 자라기 1 19 | roadIsFootpath({point:[800,0],id:q2}, 1, [{point:[20,20],id:q1,role:foot},{point:[800,0],id:q2}])
-모두 있는 구역 둘레 자라기 1 20 | supportSteps(Group15, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(1.95,0), [{point:[20,20],id:q1,role:foot}], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain})
-모두 있는 구역 둘레 자라기 1 21 | supportSteps() 한 걸음
-모두 있는 구역 둘레 자라기 1 22 | makeDetailRange().addSteps(Group15)
-모두 있는 구역 둘레 자라기 1 23 | makeDetailRange().addSteps() 한 걸음
-모두 있는 구역 둘레 자라기 1 24 | mappedWaterSteps({manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, {reflection:false,resolution:640,bedColor:재질.riverbed,materialLayers:재질.detail})
-모두 있는 구역 둘레 자라기 1 25 | mappedWaterSteps() 한 걸음
-모두 있는 구역 둘레 자라기 1 26 | mappedWaterSteps()의 값.light({key:처음,glow:0.2,lamps:1})
-모두 있는 구역 둘레 자라기 1 27 | bankJoinSteps(Group16, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(1.95,0), 재질.wetBank, 재질.gardenWall)
-모두 있는 구역 둘레 자라기 1 28 | bankJoinSteps() 한 걸음
-모두 있는 구역 둘레 자라기 1 29 | shoreDetails({manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}})
-모두 있는 구역 둘레 자라기 1 30 | 더 있음 true
-모두 있는 구역 둘레 자라기 2 1 | assembleShoreDetails(Group16, [{x:1,z:1},{x:40,z:40}], 함수(1.95,0))
-모두 있는 구역 둘레 자라기 2 2 | makeDetailRange().addSteps(Group16)
-모두 있는 구역 둘레 자라기 2 3 | makeDetailRange().addSteps() 한 걸음
-모두 있는 구역 둘레 자라기 2 4 | limitReach().add(Group16)
-모두 있는 구역 둘레 자라기 2 5 | keepOnGpuOnly(Group3)
-모두 있는 구역 둘레 자라기 2 6 | assembleGroundFloors()(0.2)
-모두 있는 구역 둘레 자라기 2 7 | woodland(구역)
-모두 있는 구역 둘레 자라기 2 8 | treeRows([{point:[9,9]}], [숲], 함수(1.95,0))
-모두 있는 구역 둘레 자라기 2 9 | makeTrees(Group17, 그리개, [{x:0,z:0,height:10,spread:5},{x:77,z:0,height:8,spread:4}], makeTrees().kit)
-모두 있는 구역 둘레 자라기 2 10 | 나중에 치울 것 9
-모두 있는 구역 둘레 자라기 2 11 | makeDetailRange().addSteps(Group17)
-모두 있는 구역 둘레 자라기 2 12 | makeDetailRange().addSteps() 한 걸음
-모두 있는 구역 둘레 자라기 2 13 | buildingDetailSteps(Group18, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 모음{T,H,G,h1,g1}, facedBy())
-모두 있는 구역 둘레 자라기 2 14 | makeDetailRange().addSteps(Group18)
-모두 있는 구역 둘레 자라기 2 15 | makeDetailRange().addSteps() 한 걸음
-모두 있는 구역 둘레 자라기 2 16 | groundFloorSteps(Group19, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(1.95,0), 모음{T,H,G,h1,g1}, facedBy())
-모두 있는 구역 둘레 자라기 2 17 | groundFloorSteps() 한 걸음
-모두 있는 구역 둘레 자라기 2 18 | makeDetailRange().addSteps(Group19)
-모두 있는 구역 둘레 자라기 2 19 | makeDetailRange().addSteps() 한 걸음
-모두 있는 구역 둘레 자라기 2 20 | areaIndex([{point:[30,30],id:q3}])
-모두 있는 구역 둘레 자라기 2 21 | streetIndex({manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}})
-모두 있는 구역 둘레 자라기 2 22 | facadePropSteps([{point:[30,30],id:q3}], 모음{T,H,G,h1,g1}, facedBy(), {ground:함수(1.95,0),built:areaIndex(),street:streetIndex()})
-모두 있는 구역 둘레 자라기 2 23 | facadePropSteps() 한 걸음
-모두 있는 구역 둘레 자라기 2 24 | makeFacadeProps().add(ring, [0,0], facadePropSteps()의 값)
-모두 있는 구역 둘레 자라기 2 25 | makeDetailRange().addSteps(Group20)
-모두 있는 구역 둘레 자라기 2 26 | makeDetailRange().addSteps() 한 걸음
-모두 있는 구역 둘레 자라기 2 27 | streetObjectSteps(Group21, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{lamps:[],roadSurfaces:[],parkingLots:[]}}, 함수(2.15,0.2), {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, [], 함수())
-모두 있는 구역 둘레 자라기 2 28 | streetObjectSteps() 한 걸음
-모두 있는 구역 둘레 자라기 2 29 | streetObjectSteps()의 값.light(0.2)
-모두 있는 구역 둘레 자라기 2 30 | makeDetailRange().addSteps(Group21)
-모두 있는 구역 둘레 자라기 2 31 | makeDetailRange().addSteps() 한 걸음
-모두 있는 구역 둘레 자라기 2 32 | 더 있음 true
-모두 있는 구역 둘레 자라기 3 1 | fixtureSteps(Group22, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{lamps:[],roadSurfaces:[],parkingLots:[]}}, 함수(2.15,0.2), 함수())
-모두 있는 구역 둘레 자라기 3 2 | makeDetailRange().addSteps(Group22)
-모두 있는 구역 둘레 자라기 3 3 | makeDetailRange().addSteps() 한 걸음
-모두 있는 구역 둘레 자라기 3 4 | parkingSteps(Group23, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(1.95,0), 재질.laneWhite, 함수())
-모두 있는 구역 둘레 자라기 3 5 | makeDetailRange().addSteps(Group23)
-모두 있는 구역 둘레 자라기 3 6 | makeDetailRange().addSteps() 한 걸음
-모두 있는 구역 둘레 자라기 3 7 | 더 있음 false
-모두 있는 구역 둘레 자라기 4 1 | 더 있음 false
+모두 있는 구역 둘레 자라기 1 4 | packGroupSteps(Group18, 함수(undefined,undefined,undefined))
+모두 있는 구역 둘레 자라기 1 5 | packGroupSteps() 한 걸음
+모두 있는 구역 둘레 자라기 1 6 | limitReach().add(Group18)
+모두 있는 구역 둘레 자라기 1 7 | stagesOf(MeshBasicMaterial19)
+모두 있는 구역 둘레 자라기 1 8 | spanSender().attach(Mesh20'둘레 땅')
+모두 있는 구역 둘레 자라기 1 9 | keepOnGpuOnly(Group3)
+모두 있는 구역 둘레 자라기 1 10 | assembleGroundFloors()(0.2)
+모두 있는 구역 둘레 자라기 1 11 | buildingSteps(Group21, [{point:[30,30],id:q3}], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, 모음{T,H,G,h1,g1})
+모두 있는 구역 둘레 자라기 1 12 | buildingSteps() 한 걸음
+모두 있는 구역 둘레 자라기 1 13 | foundationSteps(Group21, [{point:[30,30],id:q3}], 함수(1.95,0), 재질.foundation, 모음{T,H,G,h1,g1})
+모두 있는 구역 둘레 자라기 1 14 | foundationSteps() 한 걸음
+모두 있는 구역 둘레 자라기 1 15 | assembleGreenhouses(Group21, [{point:[30,30],id:q3}])
+모두 있는 구역 둘레 자라기 1 16 | makeDetailRange().addSteps(Group21)
+모두 있는 구역 둘레 자라기 1 17 | makeDetailRange().addSteps() 한 걸음
+모두 있는 구역 둘레 자라기 1 18 | packGroupSteps(Group21, 함수(undefined,undefined,undefined))
+모두 있는 구역 둘레 자라기 1 19 | packGroupSteps() 한 걸음
+모두 있는 구역 둘레 자라기 1 20 | ownRail({manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}})
+모두 있는 구역 둘레 자라기 1 21 | drivingLines([{point:[20,20],id:q1,role:foot},{point:[800,0],id:q2}])
+모두 있는 구역 둘레 자라기 1 22 | bridgeSteps(Group22, [{id:qb}], [강], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, -3, ownRail(), drivingLines())
+모두 있는 구역 둘레 자라기 1 23 | bridgeSteps() 한 걸음
+모두 있는 구역 둘레 자라기 1 24 | roadIsFootpath({point:[20,20],id:q1,role:foot}, 0, [{point:[20,20],id:q1,role:foot},{point:[800,0],id:q2}])
+모두 있는 구역 둘레 자라기 1 25 | roadIsFootpath({point:[800,0],id:q2}, 1, [{point:[20,20],id:q1,role:foot},{point:[800,0],id:q2}])
+모두 있는 구역 둘레 자라기 1 26 | supportSteps(Group22, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(1.95,0), [{point:[20,20],id:q1,role:foot}], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain})
+모두 있는 구역 둘레 자라기 1 27 | supportSteps() 한 걸음
+모두 있는 구역 둘레 자라기 1 28 | makeDetailRange().addSteps(Group22)
+모두 있는 구역 둘레 자라기 1 29 | makeDetailRange().addSteps() 한 걸음
+모두 있는 구역 둘레 자라기 1 30 | packGroupSteps(Group22, 함수(undefined,undefined,undefined))
+모두 있는 구역 둘레 자라기 1 31 | packGroupSteps() 한 걸음
+모두 있는 구역 둘레 자라기 1 32 | 더 있음 true
+모두 있는 구역 둘레 자라기 2 1 | mappedWaterSteps({manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, {reflection:false,resolution:640,bedColor:재질.riverbed,materialLayers:재질.detail})
+모두 있는 구역 둘레 자라기 2 2 | mappedWaterSteps() 한 걸음
+모두 있는 구역 둘레 자라기 2 3 | mappedWaterSteps()의 값.light({key:처음,glow:0.2,lamps:1})
+모두 있는 구역 둘레 자라기 2 4 | bankJoinSteps(Group23, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(1.95,0), 재질.wetBank, 재질.brookWall)
+모두 있는 구역 둘레 자라기 2 5 | bankJoinSteps() 한 걸음
+모두 있는 구역 둘레 자라기 2 6 | shoreDetails({manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}})
+모두 있는 구역 둘레 자라기 2 7 | assembleShoreDetails(Group23, [{x:1,z:1},{x:40,z:40}], 함수(1.95,0))
+모두 있는 구역 둘레 자라기 2 8 | makeDetailRange().addSteps(Group23)
+모두 있는 구역 둘레 자라기 2 9 | makeDetailRange().addSteps() 한 걸음
+모두 있는 구역 둘레 자라기 2 10 | packGroupSteps(Group23, 함수(undefined,undefined,undefined))
+모두 있는 구역 둘레 자라기 2 11 | packGroupSteps() 한 걸음
+모두 있는 구역 둘레 자라기 2 12 | limitReach().add(Group23)
+모두 있는 구역 둘레 자라기 2 13 | stagesOf(MeshBasicMaterial24)
+모두 있는 구역 둘레 자라기 2 14 | spanSender().attach(Mesh25'mappedWaterSteps()의 값.물')
+모두 있는 구역 둘레 자라기 2 15 | stagesOf(MeshBasicMaterial26)
+모두 있는 구역 둘레 자라기 2 16 | spanSender().attach(Mesh27'mappedWaterSteps()의 값.거울')
+모두 있는 구역 둘레 자라기 2 17 | keepOnGpuOnly(Group3)
+모두 있는 구역 둘레 자라기 2 18 | assembleGroundFloors()(0.2)
+모두 있는 구역 둘레 자라기 2 19 | woodland(구역)
+모두 있는 구역 둘레 자라기 2 20 | treeRows([{point:[9,9]}], [숲], 함수(1.95,0))
+모두 있는 구역 둘레 자라기 2 21 | makeTrees(Group28, 그리개, [{x:0,z:0,height:10,spread:5},{x:77,z:0,height:8,spread:4}], makeTrees().kit)
+모두 있는 구역 둘레 자라기 2 22 | 나중에 치울 것 11
+모두 있는 구역 둘레 자라기 2 23 | makeDetailRange().addSteps(Group28)
+모두 있는 구역 둘레 자라기 2 24 | makeDetailRange().addSteps() 한 걸음
+모두 있는 구역 둘레 자라기 2 25 | packGroupSteps(Group28, 함수(undefined,undefined,undefined))
+모두 있는 구역 둘레 자라기 2 26 | packGroupSteps() 한 걸음
+모두 있는 구역 둘레 자라기 2 27 | buildingDetailSteps(Group29, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 모음{T,H,G,h1,g1}, facedBy())
+모두 있는 구역 둘레 자라기 2 28 | makeDetailRange().addSteps(Group29)
+모두 있는 구역 둘레 자라기 2 29 | makeDetailRange().addSteps() 한 걸음
+모두 있는 구역 둘레 자라기 2 30 | packGroupSteps(Group29, 함수(undefined,undefined,undefined))
+모두 있는 구역 둘레 자라기 2 31 | packGroupSteps() 한 걸음
+모두 있는 구역 둘레 자라기 2 32 | groundFloorSteps(Group30, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(1.95,0), 모음{T,H,G,h1,g1}, facedBy())
+모두 있는 구역 둘레 자라기 2 33 | groundFloorSteps() 한 걸음
+모두 있는 구역 둘레 자라기 2 34 | 더 있음 true
+모두 있는 구역 둘레 자라기 3 1 | makeDetailRange().addSteps(Group30)
+모두 있는 구역 둘레 자라기 3 2 | makeDetailRange().addSteps() 한 걸음
+모두 있는 구역 둘레 자라기 3 3 | packGroupSteps(Group30, 함수(undefined,undefined,undefined))
+모두 있는 구역 둘레 자라기 3 4 | packGroupSteps() 한 걸음
+모두 있는 구역 둘레 자라기 3 5 | areaIndex([{point:[30,30],id:q3}])
+모두 있는 구역 둘레 자라기 3 6 | streetIndex({manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}})
+모두 있는 구역 둘레 자라기 3 7 | facadePropSteps([{point:[30,30],id:q3}], 모음{T,H,G,h1,g1}, facedBy(), {ground:함수(1.95,0),built:areaIndex(),street:streetIndex()})
+모두 있는 구역 둘레 자라기 3 8 | facadePropSteps() 한 걸음
+모두 있는 구역 둘레 자라기 3 9 | makeFacadeProps().add(ring, [0,0], facadePropSteps()의 값)
+모두 있는 구역 둘레 자라기 3 10 | makeDetailRange().addSteps(Group31)
+모두 있는 구역 둘레 자라기 3 11 | makeDetailRange().addSteps() 한 걸음
+모두 있는 구역 둘레 자라기 3 12 | packGroupSteps(Group31, 함수(undefined,undefined,undefined))
+모두 있는 구역 둘레 자라기 3 13 | packGroupSteps() 한 걸음
+모두 있는 구역 둘레 자라기 3 14 | streetObjectSteps(Group32, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{lamps:[],roadSurfaces:[],parkingLots:[]}}, 함수(2.15,0.2), {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, [], 함수())
+모두 있는 구역 둘레 자라기 3 15 | streetObjectSteps() 한 걸음
+모두 있는 구역 둘레 자라기 3 16 | streetObjectSteps()의 값.light(0.2)
+모두 있는 구역 둘레 자라기 3 17 | makeDetailRange().addSteps(Group32)
+모두 있는 구역 둘레 자라기 3 18 | makeDetailRange().addSteps() 한 걸음
+모두 있는 구역 둘레 자라기 3 19 | packGroupSteps(Group32, 함수(undefined,undefined,undefined))
+모두 있는 구역 둘레 자라기 3 20 | packGroupSteps() 한 걸음
+모두 있는 구역 둘레 자라기 3 21 | fixtureSteps(Group33, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{lamps:[],roadSurfaces:[],parkingLots:[]}}, 함수(2.15,0.2), 함수())
+모두 있는 구역 둘레 자라기 3 22 | makeDetailRange().addSteps(Group33)
+모두 있는 구역 둘레 자라기 3 23 | makeDetailRange().addSteps() 한 걸음
+모두 있는 구역 둘레 자라기 3 24 | packGroupSteps(Group33, 함수(undefined,undefined,undefined))
+모두 있는 구역 둘레 자라기 3 25 | packGroupSteps() 한 걸음
+모두 있는 구역 둘레 자라기 3 26 | 더 있음 true
+모두 있는 구역 둘레 자라기 4 1 | parkingSteps(Group34, {manifest:{focus:[-100,-80,100,80],bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[바깥 물],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(1.95,0), 재질.laneWhite, 함수())
+모두 있는 구역 둘레 자라기 4 2 | makeDetailRange().addSteps(Group34)
+모두 있는 구역 둘레 자라기 4 3 | makeDetailRange().addSteps() 한 걸음
+모두 있는 구역 둘레 자라기 4 4 | packGroupSteps(Group34, 함수(undefined,undefined,undefined))
+모두 있는 구역 둘레 자라기 4 5 | packGroupSteps() 한 걸음
+모두 있는 구역 둘레 자라기 4 6 | 더 있음 false
 모두 있는 구역 둘레 자라기 5 1 | 더 있음 false
 모두 있는 구역 둘레 자라기 6 1 | 더 있음 false
 모두 있는 구역 둘레 자라기 7 1 | 더 있음 false
@@ -315,62 +357,70 @@
 모두 있는 구역 걸음 1 | reachAround([-600,-500,600,500], {x:4,y:5,z:6})
 모두 있는 구역 걸음 2 | limitReach().aim({x:4,y:5,z:6}, reachAround())
 모두 있는 구역 걸음 3 | makeFilm().reach(reachAround())
-모두 있는 구역 걸음 4 | updateStreetReflections([streetReflection(),streetReflection()], OrthographicCamera12)
-모두 있는 구역 걸음 5 | makeMappedWater().tick(0.2, 2)
-모두 있는 구역 걸음 6 | mappedWaterSteps()의 값.tick(0.2, 2)
-모두 있는 구역 걸음 7 | makeTrees().update(OrthographicCamera12, 0.2)
-모두 있는 구역 걸음 8 | makeShoreHighlights().tick(0.2)
-모두 있는 구역 걸음 9 | trafficSteps()의 값.update(0.2)
-모두 있는 구역 걸음 10 | makeWalkers()(0.2, OrthographicCamera12)
-모두 있는 구역 걸음 11 | makeBirds()(0.2)
-모두 있는 구역 걸음 12 | makeObjectReflections().tick(0.2, OrthographicCamera12)
-모두 있는 구역 걸음 13 | makeTrees().update(OrthographicCamera12, 0.2)
-모두 있는 구역 걸음 14 | makeGroundCover().update(OrthographicCamera12)
-모두 있는 구역 걸음 15 | makeDetailRange().update(OrthographicCamera12, {x:4,y:5,z:6})
-모두 있는 구역 걸음 16 | makeFacadeProps().update(OrthographicCamera12)
-모두 있는 구역 걸음 17 | riverSky().follow(OrthographicCamera12)
-모두 있는 구역 걸음 18 | mappedLighting().follow(OrthographicCamera12, true)
+모두 있는 구역 걸음 4 | spanSender().stand(OrthographicCamera17, {touch:touch,alone:true})
+모두 있는 구역 걸음 5 | updateStreetReflections([streetReflection(),streetReflection()], OrthographicCamera17)
+모두 있는 구역 걸음 6 | makeMappedWater().tick(0.2, 2)
+모두 있는 구역 걸음 7 | mappedWaterSteps()의 값.tick(0.2, 2)
+모두 있는 구역 걸음 8 | makeTrees().update(OrthographicCamera17, 0.2)
+모두 있는 구역 걸음 9 | makeShoreHighlights().tick(0.2)
+모두 있는 구역 걸음 10 | trafficSteps()의 값.update(0.2, OrthographicCamera17)
+모두 있는 구역 걸음 11 | makeBirds()(0.2, OrthographicCamera17, makeFilm().picture.height)
+모두 있는 구역 걸음 12 | makeObjectReflections().tick(0.2, OrthographicCamera17)
+모두 있는 구역 걸음 13 | makeTrees().update(OrthographicCamera17, 0.2)
+모두 있는 구역 걸음 14 | makeGroundCover().update(OrthographicCamera17)
+모두 있는 구역 걸음 15 | makeDetailRange().update(OrthographicCamera17, {x:4,y:5,z:6})
+모두 있는 구역 걸음 16 | makeFacadeProps().update(OrthographicCamera17)
+모두 있는 구역 걸음 17 | riverSky().follow(OrthographicCamera17)
+모두 있는 구역 걸음 18 | mappedLighting().follow(OrthographicCamera17, true)
 모두 있는 구역 걸음 19 | 반사 true
 모두 있는 구역 걸음 20 | reachAround([-600,-500,600,500], {x:4,y:5,z:6})
 모두 있는 구역 걸음 21 | limitReach().aim({x:4,y:5,z:6}, reachAround())
 모두 있는 구역 걸음 22 | makeFilm().reach(reachAround())
-모두 있는 구역 걸음 23 | updateStreetReflections([streetReflection(),streetReflection()], OrthographicCamera12)
-모두 있는 구역 걸음 24 | makeMappedWater().tick(0, 2)
-모두 있는 구역 걸음 25 | mappedWaterSteps()의 값.tick(0, 2)
-모두 있는 구역 걸음 26 | makeTrees().update(OrthographicCamera12, 0)
-모두 있는 구역 걸음 27 | trafficSteps()의 값.update(0)
-모두 있는 구역 걸음 28 | makeWalkers()(0, OrthographicCamera12)
-모두 있는 구역 걸음 29 | makeBirds()(0)
-모두 있는 구역 걸음 30 | makeObjectReflections().tick(0, OrthographicCamera12)
-모두 있는 구역 걸음 31 | makeTrees().update(OrthographicCamera12, 0)
-모두 있는 구역 걸음 32 | makeGroundCover().update(OrthographicCamera12)
-모두 있는 구역 걸음 33 | makeDetailRange().update(OrthographicCamera12, {x:4,y:5,z:6})
-모두 있는 구역 걸음 34 | makeFacadeProps().update(OrthographicCamera12)
-모두 있는 구역 걸음 35 | riverSky().follow(OrthographicCamera12)
-모두 있는 구역 걸음 36 | mappedLighting().follow(OrthographicCamera12, false)
+모두 있는 구역 걸음 23 | spanSender().stand(OrthographicCamera17, {touch:touch,alone:true})
+모두 있는 구역 걸음 24 | updateStreetReflections([streetReflection(),streetReflection()], OrthographicCamera17)
+모두 있는 구역 걸음 25 | makeMappedWater().tick(0, 2)
+모두 있는 구역 걸음 26 | mappedWaterSteps()의 값.tick(0, 2)
+모두 있는 구역 걸음 27 | makeTrees().update(OrthographicCamera17, 0)
+모두 있는 구역 걸음 28 | trafficSteps()의 값.update(0, OrthographicCamera17)
+모두 있는 구역 걸음 29 | makeBirds()(0, OrthographicCamera17, makeFilm().picture.height)
+모두 있는 구역 걸음 30 | makeObjectReflections().tick(0, OrthographicCamera17)
+모두 있는 구역 걸음 31 | makeTrees().update(OrthographicCamera17, 0)
+모두 있는 구역 걸음 32 | makeGroundCover().update(OrthographicCamera17)
+모두 있는 구역 걸음 33 | makeDetailRange().update(OrthographicCamera17, {x:4,y:5,z:6})
+모두 있는 구역 걸음 34 | makeFacadeProps().update(OrthographicCamera17)
+모두 있는 구역 걸음 35 | riverSky().follow(OrthographicCamera17)
+모두 있는 구역 걸음 36 | mappedLighting().follow(OrthographicCamera17, false)
 모두 있는 구역 걸음 37 | 반사 true
 모두 있는 구역 걸음 38 | trafficSteps()의 값.keepClear({x:1,y:2,z:3}, {x:4,y:5,z:6})
 모두 있는 구역 걸음 39 | makeDetailRange().keepClear({x:1,y:2,z:3}, {x:4,y:5,z:6})
 모두 있는 구역 걸음 40 | makeTrees().keepClear(5.1962)
 모두 있는 구역 걸음 41 | makeTrees().keepClear(5.1962)
-모두 있는 구역 준비와 낮추기 1 | riverSky().follow(OrthographicCamera12)
-모두 있는 구역 준비와 낮추기 2 | mappedLighting().follow(OrthographicCamera12)
+모두 있는 구역 준비와 낮추기 1 | riverSky().follow(OrthographicCamera17)
+모두 있는 구역 준비와 낮추기 2 | mappedLighting().follow(OrthographicCamera17)
 모두 있는 구역 준비와 낮추기 3 | 셰이더 준비
-모두 있는 구역 준비와 낮추기 4 | makeMappedWater().reflect(그리개, Scene1, OrthographicCamera12)
-모두 있는 구역 준비와 낮추기 5 | makeMappedWater().lower(undefined)
-모두 있는 구역 준비와 낮추기 6 | mappedLighting().lower(undefined)
-모두 있는 구역 준비와 낮추기 7 | makeFilm().lower(grain, undefined)
-모두 있는 구역 장면 1 | Group3(Mesh24'땅' Group4 Group5 Group6 Group11(Mesh25'makeGroundCover().mesh') Group13(Mesh26'둘레 땅') Group16(Mesh27'mappedWaterSteps()의 값.물' Mesh28'mappedWaterSteps()의 값.거울')) Mesh29'makeFacadeProps().group' Mesh30'makeMappedWater().물' Mesh31'makeMappedWater().거울' Mesh32'makeShoreHighlights().mesh' Mesh8'riverSky().mesh' Mesh33'makeObjectReflections().mesh'
+모두 있는 구역 준비와 낮추기 4 | withStages(Mesh9'땅', 함수())
+모두 있는 구역 준비와 낮추기 5 | withStages(Mesh14'makeGroundCover().물', 함수())
+모두 있는 구역 준비와 낮추기 6 | withStages(Mesh16'makeGroundCover().거울', 함수())
+모두 있는 구역 준비와 낮추기 7 | withStages(Mesh20'둘레 땅', 함수())
+모두 있는 구역 준비와 낮추기 8 | withStages(Mesh25'mappedWaterSteps()의 값.물', 함수())
+모두 있는 구역 준비와 낮추기 9 | withStages(Mesh27'mappedWaterSteps()의 값.거울', 함수())
+모두 있는 구역 준비와 낮추기 10 | makeMappedWater().reflect(그리개, Scene1, OrthographicCamera17)
+모두 있는 구역 준비와 낮추기 11 | makeMappedWater().lower(undefined)
+모두 있는 구역 준비와 낮추기 12 | mappedLighting().lower(undefined)
+모두 있는 구역 준비와 낮추기 13 | makeFilm().lower(grain, undefined)
+모두 있는 구역 장면 1 | Group3(Mesh9'땅' Group4 Group5 Group6 Group12(Mesh14'makeGroundCover().물' Mesh16'makeGroundCover().거울') Group18(Mesh20'둘레 땅') Group23(Mesh25'mappedWaterSteps()의 값.물' Mesh27'mappedWaterSteps()의 값.거울')) Mesh35'makeFacadeProps().group' Mesh36'makeMappedWater().물' Mesh37'makeMappedWater().거울' Mesh38'makeShoreHighlights().mesh' Mesh10'riverSky().mesh' Mesh39'makeObjectReflections().mesh'
 모두 있는 구역 치우기 1 | makeTrees().dispose()
 모두 있는 구역 치우기 2 | closePlanWorker()
 모두 있는 구역 치우기 3 | makeFilm().dispose()
 모두 있는 구역 치우기 4 | mappedLighting().dispose()
 모두 있는 구역 치우기 5 | streetReflection().dispose()
 모두 있는 구역 치우기 6 | streetReflection().dispose()
-모두 있는 구역 치우기 7 | makeMappedWater().dispose()
-모두 있는 구역 치우기 8 | makeTrees().dispose()
-모두 있는 구역 치우기 9 | makeFacadeProps().dispose()
-모두 있는 구역 치우기 10 | sceneResources().release()
+모두 있는 구역 치우기 7 | spanSender().close()
+모두 있는 구역 치우기 8 | riverSky().dispose()
+모두 있는 구역 치우기 9 | makeMappedWater().dispose()
+모두 있는 구역 치우기 10 | makeTrees().dispose()
+모두 있는 구역 치우기 11 | makeFacadeProps().dispose()
+모두 있는 구역 치우기 12 | sceneResources().release()
 빈 구역 짓기 1 | sceneResources(Scene1)
 빈 구역 짓기 2 | 나중에 치울 것 1
 빈 구역 짓기 3 | mappedMaterials(그리개, 구역)
@@ -387,7 +437,7 @@
 빈 구역 짓기 14 | civicPlans(구역, 함수(2.1,0.15))
 빈 구역 짓기 15 | facedBy([])
 빈 구역 짓기 16 | assembleBuildings(Group4, [{point:[10,10],id:h1,roof:flat},{point:[20,10],id:g1,role:greenhouse},{point:[480,0],id:far},{point:[-485,0],id:out}], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, 모음{g1})
-빈 구역 짓기 17 | assembleFoundations(Group4, [{point:[10,10],id:h1,roof:flat},{point:[20,10],id:g1,role:greenhouse},{point:[480,0],id:far},{point:[-485,0],id:out}], 함수(2.1,0.15), 재질.bridge, 모음{g1})
+빈 구역 짓기 17 | assembleFoundations(Group4, [{point:[10,10],id:h1,roof:flat},{point:[20,10],id:g1,role:greenhouse},{point:[480,0],id:far},{point:[-485,0],id:out}], 함수(2.1,0.15), 재질.foundation, 모음{g1})
 빈 구역 짓기 18 | assembleBuildingDetails(Group4, 구역, 모음{g1}, facedBy(), false)
 빈 구역 짓기 19 | assembleGroundFloors(Group4, 구역, 함수(2.1,0.15), 모음{g1}, facedBy())
 빈 구역 짓기 20 | makeFacadeProps()
@@ -439,48 +489,57 @@
 빈 구역 짓기 66 | clearGlass()
 빈 구역 짓기 67 | partsMaterial(Bus stops, 재질.detail, [1.8,2.44,-1.28])
 빈 구역 짓기 68 | assembleBusStops(Group3, [{point:[4,4],id:정류장}], 함수(2.1,0.15), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:false,places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:false,sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
-빈 구역 짓기 69 | assembleCivicFronts(Group3, [], 함수(2.1,0.15), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:false,places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:false,sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial(),time:9})
-빈 구역 짓기 70 | assembleGrounds(Group3, groundsPlans(), 함수(2.1,0.15), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:false,places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:false,sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
-빈 구역 짓기 71 | assemblePocketParks(Group3, pocketPlans(), 함수(2.1,0.15), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:false,places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:false,sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
-빈 구역 짓기 72 | assembleCrossings(Group3, 구역, {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:false,places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:false,sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
-빈 구역 짓기 73 | assembleFixtures(Group3, 구역, 함수(2.1,0.15), 함수(true,true,false))
-빈 구역 짓기 74 | shoreDetails(구역)
-빈 구역 짓기 75 | assembleShoreDetails(Group3, [{x:1,z:1},{x:40,z:40}], 함수(2.1,0.15))
-빈 구역 짓기 76 | assembleBankJoin(Group3, 구역, 함수(2.1,0.15), 재질.wetBank, 재질.gardenWall)
-빈 구역 짓기 77 | makeDetailRange(Group3)
-빈 구역 짓기 78 | keepOnGpuOnly(Group3)
-빈 구역 짓기 79 | makeMappedWater(구역, {reflection:반사,resolution:640,bedColor:재질.riverbed,materialLayers:재질.detail})
-빈 구역 짓기 80 | 나중에 치울 것 4
-빈 구역 짓기 81 | sceneResources().useTextures([makeMappedWater().물.법선])
-빈 구역 짓기 82 | sceneResources().externalMaterial(MeshBasicMaterial5)
-빈 구역 짓기 83 | sceneResources().useTextures([makeMappedWater().거울.법선])
-빈 구역 짓기 84 | makeShoreHighlights(구역)
-빈 구역 짓기 85 | riverSky()
-빈 구역 짓기 86 | limitReach(Scene1)
-빈 구역 짓기 87 | 나중에 치울 것 5
-빈 구역 짓기 88 | makeObjectReflections(구역, 2, 모음{g1})
-빈 구역 짓기 89 | mappedLighting(Scene1, 그리개, [-600,-500,600,500], 함수(2,0.05))
-빈 구역 짓기 90 | 나중에 치울 것 6
-빈 구역 짓기 91 | makeFilm(그리개, {sun:mappedLighting().sun,detail:재질.detail,river:재질.controls.texture,riverArea:재질.controls.area})
-빈 구역 짓기 92 | 나중에 치울 것 7
-빈 구역 짓기 93 | regionLight(9, {above:true})
-빈 구역 짓기 94 | mappedLighting().apply(9, {key:처음,glow:0.2,lamps:1}, {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, makeMappedWater(), riverSky())
-빈 구역 짓기 95 | makeFilm().light({key:처음,glow:0.2,lamps:1}, 0, -3)
-빈 구역 짓기 96 | assembleStreetObjects().light(0.2)
-빈 구역 짓기 97 | indoors({key:처음,glow:0.2,lamps:1})
-빈 구역 짓기 98 | PrintSheet.prototype.material().emissiveIntensity = 0.3
-빈 구역 짓기 99 | assembleGroundFloors()(0.2)
-빈 구역 짓기 100 | makeObjectReflections().light({key:처음,glow:0.2,lamps:1})
-빈 구역 짓기 101 | makeShoreHighlights().light(0.2)
-빈 구역 짓기 102 | 나중에 치울 것 8
-빈 구역 짓기 103 | 멈췄는지
-빈 구역 짓기 104 | crownIndex([{x:0,z:0,height:10,spread:5},{x:77,z:0,height:4.96,spread:2.88}])
-빈 구역 짓기 105 | stopSubjects([{point:[4,4],id:정류장}])
-빈 구역 짓기 106 | civicSubjects([])
-빈 구역 짓기 107 | groundsSubjects(groundsPlans())
-빈 구역 짓기 108 | pocketSubjects(pocketPlans())
-빈 구역 짓기 109 | crossingSubjects(구역)
-빈 구역 짓기 110 | areaIndex([강])
+빈 구역 짓기 69 | civicWallSteps(Group3, [], 재질.detail)
+빈 구역 짓기 70 | drain(civicWallSteps())
+빈 구역 짓기 71 | assembleCivicFronts(Group3, [], 함수(2.1,0.15), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:false,places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:false,sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial(),time:9})
+빈 구역 짓기 72 | assembleGrounds(Group3, groundsPlans(), 함수(2.1,0.15), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:false,places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:false,sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
+빈 구역 짓기 73 | assemblePocketParks(Group3, pocketPlans(), 함수(2.1,0.15), {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:false,places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:false,sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
+빈 구역 짓기 74 | assembleCrossings(Group3, 구역, {tactile:tactilePrints(),pictures:stopPrints(),signs:civicPrints(),boards:false,places:groundsPrints(),bridges:crossingPrints(),pockets:pocketPrints(),gonjiam:false,sheet:{},prints:PrintSheet.prototype.material(),unlit:calm(),cut:calm(),clear:clearGlass(),solid:partsMaterial()})
+빈 구역 짓기 75 | assembleFixtures(Group3, 구역, 함수(2.1,0.15), 함수(true,true,false))
+빈 구역 짓기 76 | shoreDetails(구역)
+빈 구역 짓기 77 | assembleShoreDetails(Group3, [{x:1,z:1},{x:40,z:40}], 함수(2.1,0.15))
+빈 구역 짓기 78 | assembleBankJoin(Group3, 구역, 함수(2.1,0.15), 재질.wetBank, 재질.brookWall)
+빈 구역 짓기 79 | makeDetailRange(Group3)
+빈 구역 짓기 80 | packGroupSteps(Group3, 함수(undefined,undefined,undefined))
+빈 구역 짓기 81 | drain(packGroupSteps())
+빈 구역 짓기 82 | keepOnGpuOnly(Group3)
+빈 구역 짓기 83 | makeMappedWater(구역, {reflection:반사,resolution:640,bedColor:재질.riverbed,materialLayers:재질.detail})
+빈 구역 짓기 84 | 나중에 치울 것 4
+빈 구역 짓기 85 | sceneResources().useTextures([makeMappedWater().물.법선])
+빈 구역 짓기 86 | sceneResources().externalMaterial(MeshBasicMaterial5)
+빈 구역 짓기 87 | sceneResources().useTextures([makeMappedWater().거울.법선])
+빈 구역 짓기 88 | makeShoreHighlights(구역)
+빈 구역 짓기 89 | riverSky(그리개)
+빈 구역 짓기 90 | 나중에 치울 것 5
+빈 구역 짓기 91 | limitReach(Scene1)
+빈 구역 짓기 92 | spanSender(그리개, limitReach().intersects)
+빈 구역 짓기 93 | 나중에 치울 것 6
+빈 구역 짓기 94 | stagesOf(MeshBasicMaterial6)
+빈 구역 짓기 95 | spanSender().attach(Mesh7'땅')
+빈 구역 짓기 96 | 나중에 치울 것 7
+빈 구역 짓기 97 | makeObjectReflections(구역, 2, 모음{g1})
+빈 구역 짓기 98 | mappedLighting(Scene1, 그리개, [-600,-500,600,500], 함수(2,0.05))
+빈 구역 짓기 99 | 나중에 치울 것 8
+빈 구역 짓기 100 | makeFilm(그리개, {sun:mappedLighting().sun,detail:재질.detail,river:재질.controls.texture,riverArea:재질.controls.area})
+빈 구역 짓기 101 | 나중에 치울 것 9
+빈 구역 짓기 102 | regionLight(9, {above:true})
+빈 구역 짓기 103 | mappedLighting().apply(9, {key:처음,glow:0.2,lamps:1}, {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, makeMappedWater(), riverSky())
+빈 구역 짓기 104 | makeFilm().light({key:처음,glow:0.2,lamps:1}, 0, -3)
+빈 구역 짓기 105 | assembleStreetObjects().light(0.2)
+빈 구역 짓기 106 | indoors({key:처음,glow:0.2,lamps:1})
+빈 구역 짓기 107 | PrintSheet.prototype.material().emissiveIntensity = 0.3
+빈 구역 짓기 108 | assembleGroundFloors()(0.2)
+빈 구역 짓기 109 | makeObjectReflections().light({key:처음,glow:0.2,lamps:1})
+빈 구역 짓기 110 | makeShoreHighlights().light(0.2)
+빈 구역 짓기 111 | 나중에 치울 것 10
+빈 구역 짓기 112 | 멈췄는지
+빈 구역 짓기 113 | crownIndex([{x:0,z:0,height:10,spread:5},{x:77,z:0,height:4.96,spread:2.88}])
+빈 구역 짓기 114 | stopSubjects([{point:[4,4],id:정류장}])
+빈 구역 짓기 115 | civicSubjects([])
+빈 구역 짓기 116 | groundsSubjects(groundsPlans())
+빈 구역 짓기 117 | pocketSubjects(pocketPlans())
+빈 구역 짓기 118 | crossingSubjects(구역)
+빈 구역 짓기 119 | areaIndex([강])
 빈 구역 내준 것 1 | scene=Scene1 film=makeFilm() roadAt=함수 travelAt=함수 leafAt=crownIndex() posts=[[1,1],[2,2],[3,3],[50,50],[4,4]] subjects=[stopSubjects,civicSubjects,groundsSubjects,pocketSubjects,crossingSubjects] keepClear=함수 wet=areaIndex() walls=[[성벽]] tops=표{} streetViews={hospital:undefined} compile=함수 update=함수 light=함수 beforePicture=함수 addRing=함수 grow=함수 lower=함수
 빈 구역 내준 것 2 | 함수(2.1,0.15),함수(2.4,0.45)
 빈 구역 비우기 1 | makeDetailRange().keepClear({x:1,y:2,z:3}, {x:4,y:5,z:6})
@@ -489,103 +548,132 @@
 빈 구역 비우기 4 | makeTrees().keepClear(undefined)
 빈 구역 자라기 전 1 | 자랄 것 true
 빈 구역 자라기 1 1 | roadHeight(구역, 함수(2.1,0.15))
-빈 구역 자라기 1 2 | trafficSteps(Group6, 구역, 함수(2.4,0.45))
+빈 구역 자라기 1 2 | trafficSteps(Group8, 구역, 함수(2.4,0.45))
 빈 구역 자라기 1 3 | trafficSteps() 한 걸음
 빈 구역 자라기 1 4 | trafficSteps()의 값.light(0.2)
 빈 구역 자라기 1 5 | trafficSteps()의 값.keepClear(undefined, {x:4,y:5,z:6})
-빈 구역 자라기 1 6 | makeDetailRange().addSteps(Group6)
+빈 구역 자라기 1 6 | makeDetailRange().addSteps(Group8)
 빈 구역 자라기 1 7 | makeDetailRange().addSteps() 한 걸음
 빈 구역 자라기 1 8 | 더 있음 true
-빈 구역 자라기 2 1 | makeWalkers(Group7, 구역, 함수(2.1,0.15))
-빈 구역 자라기 2 2 | makeDetailRange().addSteps(Group7)
-빈 구역 자라기 2 3 | makeDetailRange().addSteps() 한 걸음
-빈 구역 자라기 2 4 | 더 있음 true
-빈 구역 자라기 3 1 | makeBirds(Group8, 구역)
+빈 구역 자라기 2 1 | packGroupSteps(Group8, 함수(undefined,undefined,undefined))
+빈 구역 자라기 2 2 | packGroupSteps() 한 걸음
+빈 구역 자라기 2 3 | 더 있음 true
+빈 구역 자라기 3 1 | makeBirds(Group9, 구역)
 빈 구역 자라기 3 2 | pocketFloors(pocketPlans())
 빈 구역 자라기 3 3 | makeGroundCover(구역, 함수(2.1,0.15), pocketFloors())
-빈 구역 자라기 3 4 | makeDetailRange().addSteps(Group8)
+빈 구역 자라기 3 4 | makeDetailRange().addSteps(Group9)
 빈 구역 자라기 3 5 | makeDetailRange().addSteps() 한 걸음
 빈 구역 자라기 3 6 | 더 있음 true
-빈 구역 자라기 4 1 | limitReach().add(Group8)
-빈 구역 자라기 4 2 | keepOnGpuOnly(Group3)
-빈 구역 자라기 4 3 | assembleGroundFloors()(0.2)
-빈 구역 자라기 4 4 | 더 있음 false
+빈 구역 자라기 4 1 | packGroupSteps(Group9, 함수(undefined,undefined,undefined))
+빈 구역 자라기 4 2 | packGroupSteps() 한 걸음
+빈 구역 자라기 4 3 | limitReach().add(Group9)
+빈 구역 자라기 4 4 | stagesOf(MeshBasicMaterial10)
+빈 구역 자라기 4 5 | spanSender().attach(Mesh11'makeGroundCover().물')
+빈 구역 자라기 4 6 | stagesOf(MeshBasicMaterial12)
+빈 구역 자라기 4 7 | spanSender().attach(Mesh13'makeGroundCover().거울')
+빈 구역 자라기 4 8 | keepOnGpuOnly(Group3)
+빈 구역 자라기 4 9 | assembleGroundFloors()(0.2)
+빈 구역 자라기 4 10 | 더 있음 false
 빈 구역 둘레 1 | 재질.widen(구역, 둘레 자료)
 빈 구역 둘레 2 | reachAround([-600,-500,600,500], {x:4,y:5,z:6})
 빈 구역 둘레 3 | limitReach().aim({x:4,y:5,z:6}, reachAround())
 빈 구역 둘레 4 | makeFilm().reach(reachAround())
-빈 구역 둘레 5 | updateStreetReflections([], OrthographicCamera9)
-빈 구역 둘레 6 | makeMappedWater().tick(0.1, 2)
-빈 구역 둘레 7 | makeShoreHighlights().tick(0.1)
-빈 구역 둘레 8 | trafficSteps()의 값.update(0.1)
-빈 구역 둘레 9 | makeWalkers()(0.1, OrthographicCamera9)
-빈 구역 둘레 10 | makeBirds()(0.1)
-빈 구역 둘레 11 | makeObjectReflections().tick(0.1, OrthographicCamera9)
-빈 구역 둘레 12 | makeTrees().update(OrthographicCamera9, 0.1)
-빈 구역 둘레 13 | makeGroundCover().update(OrthographicCamera9)
-빈 구역 둘레 14 | makeDetailRange().update(OrthographicCamera9, {x:4,y:5,z:6})
-빈 구역 둘레 15 | makeFacadeProps().update(OrthographicCamera9)
-빈 구역 둘레 16 | riverSky().follow(OrthographicCamera9)
-빈 구역 둘레 17 | mappedLighting().follow(OrthographicCamera9, true)
+빈 구역 둘레 5 | spanSender().stand(OrthographicCamera14, {touch:touch,alone:true})
+빈 구역 둘레 6 | updateStreetReflections([], OrthographicCamera14)
+빈 구역 둘레 7 | makeMappedWater().tick(0.1, 2)
+빈 구역 둘레 8 | makeShoreHighlights().tick(0.1)
+빈 구역 둘레 9 | trafficSteps()의 값.update(0.1, OrthographicCamera14)
+빈 구역 둘레 10 | makeBirds()(0.1, OrthographicCamera14, makeFilm().picture.height)
+빈 구역 둘레 11 | makeObjectReflections().tick(0.1, OrthographicCamera14)
+빈 구역 둘레 12 | makeTrees().update(OrthographicCamera14, 0.1)
+빈 구역 둘레 13 | makeGroundCover().update(OrthographicCamera14)
+빈 구역 둘레 14 | makeDetailRange().update(OrthographicCamera14, {x:4,y:5,z:6})
+빈 구역 둘레 15 | makeFacadeProps().update(OrthographicCamera14)
+빈 구역 둘레 16 | riverSky().follow(OrthographicCamera14)
+빈 구역 둘레 17 | mappedLighting().follow(OrthographicCamera14, true)
 빈 구역 둘레 자라기 1 1 | terrainSteps({waterY:-3}, 재질.terrain, {surface:함수(2.1,0.15),boxes:[경사],streetPatches:[]}, undefined, 함수(true,false))
-빈 구역 둘레 자라기 1 2 | makeDetailRange().addSteps(Group10)
+빈 구역 둘레 자라기 1 2 | makeDetailRange().addSteps(Group15)
 빈 구역 둘레 자라기 1 3 | makeDetailRange().addSteps() 한 걸음
-빈 구역 둘레 자라기 1 4 | limitReach().add(Group10)
-빈 구역 둘레 자라기 1 5 | keepOnGpuOnly(Group3)
-빈 구역 둘레 자라기 1 6 | assembleGroundFloors()(0.2)
-빈 구역 둘레 자라기 1 7 | buildingSteps(Group11, [{point:[30,30],id:q3}], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, 모음{g1})
-빈 구역 둘레 자라기 1 8 | buildingSteps() 한 걸음
-빈 구역 둘레 자라기 1 9 | foundationSteps(Group11, [{point:[30,30],id:q3}], 함수(2.1,0.15), 재질.bridge, 모음{g1})
-빈 구역 둘레 자라기 1 10 | foundationSteps() 한 걸음
-빈 구역 둘레 자라기 1 11 | assembleGreenhouses(Group11, [{point:[30,30],id:q3}])
-빈 구역 둘레 자라기 1 12 | makeDetailRange().addSteps(Group11)
-빈 구역 둘레 자라기 1 13 | makeDetailRange().addSteps() 한 걸음
-빈 구역 둘레 자라기 1 14 | ownRail({manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}})
-빈 구역 둘레 자라기 1 15 | drivingLines([{point:[20,20],id:q1,role:foot},{point:[800,0],id:q2}])
-빈 구역 둘레 자라기 1 16 | bridgeSteps(Group12, [{id:qb}], [강], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, -3, ownRail(), drivingLines())
-빈 구역 둘레 자라기 1 17 | bridgeSteps() 한 걸음
-빈 구역 둘레 자라기 1 18 | roadIsFootpath({point:[20,20],id:q1,role:foot}, 0, [{point:[20,20],id:q1,role:foot},{point:[800,0],id:q2}])
-빈 구역 둘레 자라기 1 19 | roadIsFootpath({point:[800,0],id:q2}, 1, [{point:[20,20],id:q1,role:foot},{point:[800,0],id:q2}])
-빈 구역 둘레 자라기 1 20 | supportSteps(Group12, {manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(2.1,0.15), [{point:[20,20],id:q1,role:foot}], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain})
-빈 구역 둘레 자라기 1 21 | supportSteps() 한 걸음
-빈 구역 둘레 자라기 1 22 | makeDetailRange().addSteps(Group12)
-빈 구역 둘레 자라기 1 23 | makeDetailRange().addSteps() 한 걸음
-빈 구역 둘레 자라기 1 24 | makeDetailRange().addSteps(Group13)
-빈 구역 둘레 자라기 1 25 | makeDetailRange().addSteps() 한 걸음
-빈 구역 둘레 자라기 1 26 | 더 있음 true
-빈 구역 둘레 자라기 2 1 | woodland(구역)
-빈 구역 둘레 자라기 2 2 | treeRows([{point:[9,9]}], [숲], 함수(2.1,0.15))
-빈 구역 둘레 자라기 2 3 | makeTrees(Group14, 그리개, [{x:0,z:0,height:10,spread:5},{x:77,z:0,height:8,spread:4}], makeTrees().kit)
-빈 구역 둘레 자라기 2 4 | 나중에 치울 것 9
-빈 구역 둘레 자라기 2 5 | makeDetailRange().addSteps(Group14)
-빈 구역 둘레 자라기 2 6 | makeDetailRange().addSteps() 한 걸음
-빈 구역 둘레 자라기 2 7 | buildingDetailSteps(Group15, {manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 모음{g1}, facedBy())
-빈 구역 둘레 자라기 2 8 | makeDetailRange().addSteps(Group15)
-빈 구역 둘레 자라기 2 9 | makeDetailRange().addSteps() 한 걸음
-빈 구역 둘레 자라기 2 10 | groundFloorSteps(Group16, {manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(2.1,0.15), 모음{g1}, facedBy())
-빈 구역 둘레 자라기 2 11 | groundFloorSteps() 한 걸음
-빈 구역 둘레 자라기 2 12 | makeDetailRange().addSteps(Group16)
-빈 구역 둘레 자라기 2 13 | makeDetailRange().addSteps() 한 걸음
-빈 구역 둘레 자라기 2 14 | areaIndex([{point:[30,30],id:q3}])
-빈 구역 둘레 자라기 2 15 | streetIndex({manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}})
-빈 구역 둘레 자라기 2 16 | facadePropSteps([{point:[30,30],id:q3}], 모음{g1}, facedBy(), {ground:함수(2.1,0.15),built:areaIndex(),street:streetIndex()})
-빈 구역 둘레 자라기 2 17 | facadePropSteps() 한 걸음
-빈 구역 둘레 자라기 2 18 | makeFacadeProps().add(ring, [0,0], facadePropSteps()의 값)
-빈 구역 둘레 자라기 2 19 | makeDetailRange().addSteps(Group17)
-빈 구역 둘레 자라기 2 20 | makeDetailRange().addSteps() 한 걸음
-빈 구역 둘레 자라기 2 21 | streetObjectSteps(Group18, {manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{lamps:[],roadSurfaces:[],parkingLots:[]}}, 함수(2.1,0.15), {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, [], 함수())
-빈 구역 둘레 자라기 2 22 | streetObjectSteps() 한 걸음
-빈 구역 둘레 자라기 2 23 | streetObjectSteps()의 값.light(0.2)
-빈 구역 둘레 자라기 2 24 | makeDetailRange().addSteps(Group18)
-빈 구역 둘레 자라기 2 25 | makeDetailRange().addSteps() 한 걸음
-빈 구역 둘레 자라기 2 26 | fixtureSteps(Group19, {manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{lamps:[],roadSurfaces:[],parkingLots:[]}}, 함수(2.1,0.15), 함수())
-빈 구역 둘레 자라기 2 27 | makeDetailRange().addSteps(Group19)
-빈 구역 둘레 자라기 2 28 | makeDetailRange().addSteps() 한 걸음
-빈 구역 둘레 자라기 2 29 | 더 있음 true
-빈 구역 둘레 자라기 3 1 | parkingSteps(Group20, {manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(2.1,0.15), 재질.laneWhite, 함수())
-빈 구역 둘레 자라기 3 2 | makeDetailRange().addSteps(Group20)
+빈 구역 둘레 자라기 1 4 | packGroupSteps(Group15, 함수(undefined,undefined,undefined))
+빈 구역 둘레 자라기 1 5 | packGroupSteps() 한 걸음
+빈 구역 둘레 자라기 1 6 | limitReach().add(Group15)
+빈 구역 둘레 자라기 1 7 | stagesOf(MeshBasicMaterial16)
+빈 구역 둘레 자라기 1 8 | spanSender().attach(Mesh17'둘레 땅')
+빈 구역 둘레 자라기 1 9 | keepOnGpuOnly(Group3)
+빈 구역 둘레 자라기 1 10 | assembleGroundFloors()(0.2)
+빈 구역 둘레 자라기 1 11 | buildingSteps(Group18, [{point:[30,30],id:q3}], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, 모음{g1})
+빈 구역 둘레 자라기 1 12 | buildingSteps() 한 걸음
+빈 구역 둘레 자라기 1 13 | foundationSteps(Group18, [{point:[30,30],id:q3}], 함수(2.1,0.15), 재질.foundation, 모음{g1})
+빈 구역 둘레 자라기 1 14 | foundationSteps() 한 걸음
+빈 구역 둘레 자라기 1 15 | assembleGreenhouses(Group18, [{point:[30,30],id:q3}])
+빈 구역 둘레 자라기 1 16 | makeDetailRange().addSteps(Group18)
+빈 구역 둘레 자라기 1 17 | makeDetailRange().addSteps() 한 걸음
+빈 구역 둘레 자라기 1 18 | packGroupSteps(Group18, 함수(undefined,undefined,undefined))
+빈 구역 둘레 자라기 1 19 | packGroupSteps() 한 걸음
+빈 구역 둘레 자라기 1 20 | ownRail({manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}})
+빈 구역 둘레 자라기 1 21 | drivingLines([{point:[20,20],id:q1,role:foot},{point:[800,0],id:q2}])
+빈 구역 둘레 자라기 1 22 | bridgeSteps(Group19, [{id:qb}], [강], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, -3, ownRail(), drivingLines())
+빈 구역 둘레 자라기 1 23 | bridgeSteps() 한 걸음
+빈 구역 둘레 자라기 1 24 | roadIsFootpath({point:[20,20],id:q1,role:foot}, 0, [{point:[20,20],id:q1,role:foot},{point:[800,0],id:q2}])
+빈 구역 둘레 자라기 1 25 | roadIsFootpath({point:[800,0],id:q2}, 1, [{point:[20,20],id:q1,role:foot},{point:[800,0],id:q2}])
+빈 구역 둘레 자라기 1 26 | supportSteps(Group19, {manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(2.1,0.15), [{point:[20,20],id:q1,role:foot}], {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain})
+빈 구역 둘레 자라기 1 27 | supportSteps() 한 걸음
+빈 구역 둘레 자라기 1 28 | makeDetailRange().addSteps(Group19)
+빈 구역 둘레 자라기 1 29 | makeDetailRange().addSteps() 한 걸음
+빈 구역 둘레 자라기 1 30 | packGroupSteps(Group19, 함수(undefined,undefined,undefined))
+빈 구역 둘레 자라기 1 31 | packGroupSteps() 한 걸음
+빈 구역 둘레 자라기 1 32 | 더 있음 true
+빈 구역 둘레 자라기 2 1 | makeDetailRange().addSteps(Group20)
+빈 구역 둘레 자라기 2 2 | makeDetailRange().addSteps() 한 걸음
+빈 구역 둘레 자라기 2 3 | packGroupSteps(Group20, 함수(undefined,undefined,undefined))
+빈 구역 둘레 자라기 2 4 | packGroupSteps() 한 걸음
+빈 구역 둘레 자라기 2 5 | woodland(구역)
+빈 구역 둘레 자라기 2 6 | treeRows([{point:[9,9]}], [숲], 함수(2.1,0.15))
+빈 구역 둘레 자라기 2 7 | makeTrees(Group21, 그리개, [{x:0,z:0,height:10,spread:5},{x:77,z:0,height:8,spread:4}], makeTrees().kit)
+빈 구역 둘레 자라기 2 8 | 나중에 치울 것 11
+빈 구역 둘레 자라기 2 9 | makeDetailRange().addSteps(Group21)
+빈 구역 둘레 자라기 2 10 | makeDetailRange().addSteps() 한 걸음
+빈 구역 둘레 자라기 2 11 | packGroupSteps(Group21, 함수(undefined,undefined,undefined))
+빈 구역 둘레 자라기 2 12 | packGroupSteps() 한 걸음
+빈 구역 둘레 자라기 2 13 | buildingDetailSteps(Group22, {manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 모음{g1}, facedBy())
+빈 구역 둘레 자라기 2 14 | makeDetailRange().addSteps(Group22)
+빈 구역 둘레 자라기 2 15 | makeDetailRange().addSteps() 한 걸음
+빈 구역 둘레 자라기 2 16 | packGroupSteps(Group22, 함수(undefined,undefined,undefined))
+빈 구역 둘레 자라기 2 17 | packGroupSteps() 한 걸음
+빈 구역 둘레 자라기 2 18 | groundFloorSteps(Group23, {manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(2.1,0.15), 모음{g1}, facedBy())
+빈 구역 둘레 자라기 2 19 | groundFloorSteps() 한 걸음
+빈 구역 둘레 자라기 2 20 | makeDetailRange().addSteps(Group23)
+빈 구역 둘레 자라기 2 21 | makeDetailRange().addSteps() 한 걸음
+빈 구역 둘레 자라기 2 22 | packGroupSteps(Group23, 함수(undefined,undefined,undefined))
+빈 구역 둘레 자라기 2 23 | packGroupSteps() 한 걸음
+빈 구역 둘레 자라기 2 24 | areaIndex([{point:[30,30],id:q3}])
+빈 구역 둘레 자라기 2 25 | streetIndex({manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}})
+빈 구역 둘레 자라기 2 26 | facadePropSteps([{point:[30,30],id:q3}], 모음{g1}, facedBy(), {ground:함수(2.1,0.15),built:areaIndex(),street:streetIndex()})
+빈 구역 둘레 자라기 2 27 | facadePropSteps() 한 걸음
+빈 구역 둘레 자라기 2 28 | 더 있음 true
+빈 구역 둘레 자라기 3 1 | makeFacadeProps().add(ring, [0,0], facadePropSteps()의 값)
+빈 구역 둘레 자라기 3 2 | makeDetailRange().addSteps(Group24)
 빈 구역 둘레 자라기 3 3 | makeDetailRange().addSteps() 한 걸음
-빈 구역 둘레 자라기 3 4 | 더 있음 false
+빈 구역 둘레 자라기 3 4 | packGroupSteps(Group24, 함수(undefined,undefined,undefined))
+빈 구역 둘레 자라기 3 5 | packGroupSteps() 한 걸음
+빈 구역 둘레 자라기 3 6 | streetObjectSteps(Group25, {manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{lamps:[],roadSurfaces:[],parkingLots:[]}}, 함수(2.1,0.15), {roofs:[MeshBasicMaterial2'지붕'],terrain:재질.terrain}, [], 함수())
+빈 구역 둘레 자라기 3 7 | streetObjectSteps() 한 걸음
+빈 구역 둘레 자라기 3 8 | streetObjectSteps()의 값.light(0.2)
+빈 구역 둘레 자라기 3 9 | makeDetailRange().addSteps(Group25)
+빈 구역 둘레 자라기 3 10 | makeDetailRange().addSteps() 한 걸음
+빈 구역 둘레 자라기 3 11 | packGroupSteps(Group25, 함수(undefined,undefined,undefined))
+빈 구역 둘레 자라기 3 12 | packGroupSteps() 한 걸음
+빈 구역 둘레 자라기 3 13 | fixtureSteps(Group26, {manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{lamps:[],roadSurfaces:[],parkingLots:[]}}, 함수(2.1,0.15), 함수())
+빈 구역 둘레 자라기 3 14 | makeDetailRange().addSteps(Group26)
+빈 구역 둘레 자라기 3 15 | makeDetailRange().addSteps() 한 걸음
+빈 구역 둘레 자라기 3 16 | packGroupSteps(Group26, 함수(undefined,undefined,undefined))
+빈 구역 둘레 자라기 3 17 | packGroupSteps() 한 걸음
+빈 구역 둘레 자라기 3 18 | parkingSteps(Group27, {manifest:{focus:undefined,bounds:[-600,-500,600,500]},elevation:{waterY:-3},vegetation:{trees:[{point:…}]},surface:{water:[],soil:[흙]},mobility:{roads:[{point:…,id:q1,role:foot},{point:…,id:q2}],bridges:[{id:qb}],bikePaths:[]},structures:{buildings:[{point:…,id:q3}]},street:{roadSurfaces:[],parkingLots:[],lamps:[],signals:[{point:…},{point:…,role:utility_pole},{point:…,role:signal},{point:…,role:signal}],fences:[{role:city_wall,path:…},{role:fence,path:…}]}}, 함수(2.1,0.15), 재질.laneWhite, 함수())
+빈 구역 둘레 자라기 3 19 | makeDetailRange().addSteps(Group27)
+빈 구역 둘레 자라기 3 20 | makeDetailRange().addSteps() 한 걸음
+빈 구역 둘레 자라기 3 21 | packGroupSteps(Group27, 함수(undefined,undefined,undefined))
+빈 구역 둘레 자라기 3 22 | packGroupSteps() 한 걸음
+빈 구역 둘레 자라기 3 23 | 더 있음 false
 빈 구역 둘레 자라기 4 1 | 더 있음 false
 빈 구역 둘레 자라기 5 1 | 더 있음 false
 빈 구역 둘레 자라기 6 1 | 더 있음 false
@@ -639,55 +727,61 @@
 빈 구역 걸음 1 | reachAround([-600,-500,600,500], {x:4,y:5,z:6})
 빈 구역 걸음 2 | limitReach().aim({x:4,y:5,z:6}, reachAround())
 빈 구역 걸음 3 | makeFilm().reach(reachAround())
-빈 구역 걸음 4 | updateStreetReflections([], OrthographicCamera9)
-빈 구역 걸음 5 | makeMappedWater().tick(0.2, 2)
-빈 구역 걸음 6 | makeTrees().update(OrthographicCamera9, 0.2)
-빈 구역 걸음 7 | makeShoreHighlights().tick(0.2)
-빈 구역 걸음 8 | trafficSteps()의 값.update(0.2)
-빈 구역 걸음 9 | makeWalkers()(0.2, OrthographicCamera9)
-빈 구역 걸음 10 | makeBirds()(0.2)
-빈 구역 걸음 11 | makeObjectReflections().tick(0.2, OrthographicCamera9)
-빈 구역 걸음 12 | makeTrees().update(OrthographicCamera9, 0.2)
-빈 구역 걸음 13 | makeGroundCover().update(OrthographicCamera9)
-빈 구역 걸음 14 | makeDetailRange().update(OrthographicCamera9, {x:4,y:5,z:6})
-빈 구역 걸음 15 | makeFacadeProps().update(OrthographicCamera9)
-빈 구역 걸음 16 | riverSky().follow(OrthographicCamera9)
-빈 구역 걸음 17 | mappedLighting().follow(OrthographicCamera9, true)
+빈 구역 걸음 4 | spanSender().stand(OrthographicCamera14, {touch:touch,alone:true})
+빈 구역 걸음 5 | updateStreetReflections([], OrthographicCamera14)
+빈 구역 걸음 6 | makeMappedWater().tick(0.2, 2)
+빈 구역 걸음 7 | makeTrees().update(OrthographicCamera14, 0.2)
+빈 구역 걸음 8 | makeShoreHighlights().tick(0.2)
+빈 구역 걸음 9 | trafficSteps()의 값.update(0.2, OrthographicCamera14)
+빈 구역 걸음 10 | makeBirds()(0.2, OrthographicCamera14, makeFilm().picture.height)
+빈 구역 걸음 11 | makeObjectReflections().tick(0.2, OrthographicCamera14)
+빈 구역 걸음 12 | makeTrees().update(OrthographicCamera14, 0.2)
+빈 구역 걸음 13 | makeGroundCover().update(OrthographicCamera14)
+빈 구역 걸음 14 | makeDetailRange().update(OrthographicCamera14, {x:4,y:5,z:6})
+빈 구역 걸음 15 | makeFacadeProps().update(OrthographicCamera14)
+빈 구역 걸음 16 | riverSky().follow(OrthographicCamera14)
+빈 구역 걸음 17 | mappedLighting().follow(OrthographicCamera14, true)
 빈 구역 걸음 18 | 반사 true
 빈 구역 걸음 19 | reachAround([-600,-500,600,500], {x:4,y:5,z:6})
 빈 구역 걸음 20 | limitReach().aim({x:4,y:5,z:6}, reachAround())
 빈 구역 걸음 21 | makeFilm().reach(reachAround())
-빈 구역 걸음 22 | updateStreetReflections([], OrthographicCamera9)
-빈 구역 걸음 23 | makeMappedWater().tick(0, 2)
-빈 구역 걸음 24 | makeTrees().update(OrthographicCamera9, 0)
-빈 구역 걸음 25 | trafficSteps()의 값.update(0)
-빈 구역 걸음 26 | makeWalkers()(0, OrthographicCamera9)
-빈 구역 걸음 27 | makeBirds()(0)
-빈 구역 걸음 28 | makeObjectReflections().tick(0, OrthographicCamera9)
-빈 구역 걸음 29 | makeTrees().update(OrthographicCamera9, 0)
-빈 구역 걸음 30 | makeGroundCover().update(OrthographicCamera9)
-빈 구역 걸음 31 | makeDetailRange().update(OrthographicCamera9, {x:4,y:5,z:6})
-빈 구역 걸음 32 | makeFacadeProps().update(OrthographicCamera9)
-빈 구역 걸음 33 | riverSky().follow(OrthographicCamera9)
-빈 구역 걸음 34 | mappedLighting().follow(OrthographicCamera9, false)
+빈 구역 걸음 22 | spanSender().stand(OrthographicCamera14, {touch:touch,alone:true})
+빈 구역 걸음 23 | updateStreetReflections([], OrthographicCamera14)
+빈 구역 걸음 24 | makeMappedWater().tick(0, 2)
+빈 구역 걸음 25 | makeTrees().update(OrthographicCamera14, 0)
+빈 구역 걸음 26 | trafficSteps()의 값.update(0, OrthographicCamera14)
+빈 구역 걸음 27 | makeBirds()(0, OrthographicCamera14, makeFilm().picture.height)
+빈 구역 걸음 28 | makeObjectReflections().tick(0, OrthographicCamera14)
+빈 구역 걸음 29 | makeTrees().update(OrthographicCamera14, 0)
+빈 구역 걸음 30 | makeGroundCover().update(OrthographicCamera14)
+빈 구역 걸음 31 | makeDetailRange().update(OrthographicCamera14, {x:4,y:5,z:6})
+빈 구역 걸음 32 | makeFacadeProps().update(OrthographicCamera14)
+빈 구역 걸음 33 | riverSky().follow(OrthographicCamera14)
+빈 구역 걸음 34 | mappedLighting().follow(OrthographicCamera14, false)
 빈 구역 걸음 35 | 반사 true
 빈 구역 걸음 36 | trafficSteps()의 값.keepClear({x:1,y:2,z:3}, {x:4,y:5,z:6})
 빈 구역 걸음 37 | makeDetailRange().keepClear({x:1,y:2,z:3}, {x:4,y:5,z:6})
 빈 구역 걸음 38 | makeTrees().keepClear(5.1962)
 빈 구역 걸음 39 | makeTrees().keepClear(5.1962)
-빈 구역 준비와 낮추기 1 | riverSky().follow(OrthographicCamera9)
-빈 구역 준비와 낮추기 2 | mappedLighting().follow(OrthographicCamera9)
+빈 구역 준비와 낮추기 1 | riverSky().follow(OrthographicCamera14)
+빈 구역 준비와 낮추기 2 | mappedLighting().follow(OrthographicCamera14)
 빈 구역 준비와 낮추기 3 | 셰이더 준비
-빈 구역 준비와 낮추기 4 | makeMappedWater().reflect(그리개, Scene1, OrthographicCamera9)
-빈 구역 준비와 낮추기 5 | makeMappedWater().lower(undefined)
-빈 구역 준비와 낮추기 6 | mappedLighting().lower(undefined)
-빈 구역 준비와 낮추기 7 | makeFilm().lower(grain, undefined)
-빈 구역 장면 1 | Group3(Mesh21'땅' Group4 Group8(Mesh22'makeGroundCover().mesh') Group10(Mesh23'둘레 땅')) Mesh24'makeFacadeProps().group' Mesh25'makeMappedWater().물' Mesh26'makeMappedWater().거울' Mesh27'makeShoreHighlights().mesh' Mesh28'riverSky().mesh' Mesh29'makeObjectReflections().mesh'
+빈 구역 준비와 낮추기 4 | withStages(Mesh7'땅', 함수())
+빈 구역 준비와 낮추기 5 | withStages(Mesh11'makeGroundCover().물', 함수())
+빈 구역 준비와 낮추기 6 | withStages(Mesh13'makeGroundCover().거울', 함수())
+빈 구역 준비와 낮추기 7 | withStages(Mesh17'둘레 땅', 함수())
+빈 구역 준비와 낮추기 8 | makeMappedWater().reflect(그리개, Scene1, OrthographicCamera14)
+빈 구역 준비와 낮추기 9 | makeMappedWater().lower(undefined)
+빈 구역 준비와 낮추기 10 | mappedLighting().lower(undefined)
+빈 구역 준비와 낮추기 11 | makeFilm().lower(grain, undefined)
+빈 구역 장면 1 | Group3(Mesh7'땅' Group4 Group9(Mesh11'makeGroundCover().물' Mesh13'makeGroundCover().거울') Group15(Mesh17'둘레 땅')) Mesh28'makeFacadeProps().group' Mesh29'makeMappedWater().물' Mesh30'makeMappedWater().거울' Mesh31'makeShoreHighlights().mesh' Mesh32'riverSky().mesh' Mesh33'makeObjectReflections().mesh'
 빈 구역 치우기 1 | makeTrees().dispose()
 빈 구역 치우기 2 | closePlanWorker()
 빈 구역 치우기 3 | makeFilm().dispose()
 빈 구역 치우기 4 | mappedLighting().dispose()
-빈 구역 치우기 5 | makeMappedWater().dispose()
-빈 구역 치우기 6 | makeTrees().dispose()
-빈 구역 치우기 7 | makeFacadeProps().dispose()
-빈 구역 치우기 8 | sceneResources().release()
+빈 구역 치우기 5 | spanSender().close()
+빈 구역 치우기 6 | riverSky().dispose()
+빈 구역 치우기 7 | makeMappedWater().dispose()
+빈 구역 치우기 8 | makeTrees().dispose()
+빈 구역 치우기 9 | makeFacadeProps().dispose()
+빈 구역 치우기 10 | sceneResources().release()

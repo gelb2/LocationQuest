@@ -7,7 +7,7 @@ export function mapGestures({ canvas, view, touched, tap }) {
   let panned = false;
   canvas.addEventListener('wheel', event => {
     event.preventDefault(); touched();
-    view.zoom(Math.exp(-event.deltaY * .002), event.offsetX, event.offsetY);
+    view.zoom(Math.exp(-event.deltaY * (event.ctrlKey ? .01 : .002)), event.offsetX, event.offsetY);
   }, { passive: false });
   canvas.onpointerdown = event => {
     if (event.button !== 0) return;

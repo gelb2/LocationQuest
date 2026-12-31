@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
 // 민간 차량의 운전. 길 선에 탄 차는 앞차와의 간격으로 속도를 정하고(IDM), 길에서 풀린 차는 방향마다 위험과 관심을 적어 고른다(컨텍스트 스티어링). 우회로는 A* 로 찾는다.
 // 1/30초 고정 간격으로 셈하고 난수는 차 번호와 씨앗에서만 뽑아, 같은 씨앗이면 같은 자리에 선다.
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
@@ -27,7 +27,7 @@ export function wireDrivers() {
   function muster({ tile, lanes, routes, cars, kindOf, seconds }) {
     const at = field.seeded ? 0 : seconds;
     return cars.map((car, i) => {
-      const name = tile.id + ':' + i, c = { name, tile, kind: kindOf(i), color: car.color, lane: lanes[routes.indexOf(car.route)], s: (car.start + at * car.speed) % car.route.length, want: car.speed, v: car.speed, part: 1, random: randomOf(name, seed), state: 'drive', timer: 0, jam: 0, seen: Infinity, seenV: 0, pass: 0, off: [0, 0, 0], x: 0, z: 0, y: 0, yaw: 0, pitch: 0, steer: 0, gear: 1, gone: wrecks.isGone(tile, i), index: i };
+      const name = tile.id + ':' + i, c = { name, tile, kind: kindOf(i), color: car.color, paint: car.paint, lane: lanes[routes.indexOf(car.route)], s: (car.start + at * car.speed) % car.route.length, want: car.speed, v: car.speed, part: 1, random: randomOf(name, seed), state: 'drive', timer: 0, jam: 0, seen: Infinity, seenV: 0, pass: 0, off: [0, 0, 0], x: 0, z: 0, y: 0, yaw: 0, pitch: 0, steer: 0, gear: 1, gone: wrecks.isGone(tile, i), index: i };
       ride(c, 0); c.was = [c.x, c.y, c.z, c.yaw, c.pitch];
       return c;
     });

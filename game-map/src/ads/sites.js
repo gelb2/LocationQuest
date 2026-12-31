@@ -43,10 +43,7 @@ export function readTile({ tables, tiles }, tile, sites) {
 export const flat = kind => kind === 'roof-floor' || kind === 'plaza-cloth';
 /** 애드벌룬의 천 아랫변에서 옥상까지(m). */
 export const tether = 12;
-/** 휘고 일렁이는 천으로 그리는 종류. */
-export const isCloth = kind => kind === 'wall-cloth' || kind === 'plaza-cloth' || kind === 'balloon';
-/** 앞 줄에 적힌 판의 뒷면이나 옆면. 몸체는 앞 판이 가지고, 부서질 때 함께 떨어진다. */
-export const isFace = kind => kind.endsWith('-face');
+export { isCloth, isFace } from '../mapped/board-kind.js';
 
 /**
  * 판의 world 행렬(열 우선 16칸)을 `out`의 `start`부터 쓴다. 판 가운데가 원점, 판 앞쪽이 +z다.

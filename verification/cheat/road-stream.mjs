@@ -1,16 +1,23 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { needFps, showFps } from '../fps-meter.mjs';
+import { chooseBattle, homeReady } from '../mode-entry.mjs';
 import { setClock } from '../set-clock.mjs';
 
 const source = new URL('../../game-map/public/cities/seoul/tiles/index.json', import.meta.url);
 const crossed = 4;
 
-/** The URL requests a point in -20_4. The normal start selection puts the player in -19_5. */
+/** 작전 지도에서 -20_4 의 가운데와 가장 가까운 구역의 출발 자리를 고른다. 그 자리는 -19_5 에 있다. */
 export async function nightStreets({ start, page, capture, record }) {
-  const at = JSON.parse(readFileSync(source)).tiles['-20_4'].center.slice().reverse().join(',');
-  await start('/game-map/index.html?city=seoul&view=3d&region=yeongdeungpo&battle=1&at=' + at + '&debug&seed=1221');
-  await page.waitForFunction(() => window.__battle?.field.clock > .05, null, { timeout: 90000 });
+  const place = JSON.parse(readFileSync(source)).tiles['-20_4'].center.slice().reverse();
+  await page.addInitScript(showFps);
+  await start('/?debug&seed=1221');
+  await homeReady(page);
+  await chooseBattle(page, { origin: place });
+  const from = await page.evaluate(() => { const { world, view } = window.__battle; return world.frame.at(view.tank.x, view.tank.z); });
+  record('출발한 조각', from);
+  assert.equal(from, '-19_5', '작전 지도에서 고른 출발점이 다름');
   await setClock(page, 1259);
   // 지날 조각은 게임이 지금 낸 작전 길에서 읽는다. 다리가 새로 이어지면 길과 조각이 함께 바뀐다.
   await page.waitForFunction(() => {
@@ -32,6 +39,7 @@ export async function nightStreets({ start, page, capture, record }) {
   }, crossed);
   record('작전 길에서 지날 조각', route);
   assert.equal(route.length, crossed, '작전 길에 지날 조각이 모자람');
+  await needFps(page, '재기 전');
   await page.evaluate(() => {
     const b = window.__battle, world = b.world, scene = world.scene;
     b.rate = 4;
@@ -71,12 +79,13 @@ export async function nightStreets({ start, page, capture, record }) {
       const distant = (u, v) => {
         if (!active) return false;
         result.checks++;
-        const { farAim, farInner, farOuter, farCellCorner, farCellSize, farCells } = uniforms;
+        const { farAim, farInner, farOuter, farCellCorner, farCellSize, farCells, standRing } = uniforms, ring = standRing?.value;
         const distance = Math.hypot(u - farAim.value.x, v - farAim.value.y);
         if (distance > farOuter.value) return false;
         const i = Math.floor((u - farCellCorner.value.x) / farCellSize.value);
         const j = Math.floor((v - farCellCorner.value.y) / farCellSize.value);
-        return distance >= farInner.value || i < 0 || i > 4 || j < 0 || j > 4 ||
+        // 땅에서는 카메라 둘레의 원 안이 조각의 자리다(stand-ring.js).
+        return (ring?.y ? Math.hypot(u - ring.x, v - ring.z) >= ring.y : distance >= farInner.value) || i < 0 || i > 4 || j < 0 || j > 4 ||
           (farCells.value & (1 << (j * 5 + i))) === 0;
       };
       const hidden = !tile?.group.visible || tile.state !== 'built' || !tile.planned || distant(x, z);
@@ -103,6 +112,7 @@ export async function nightStreets({ start, page, capture, record }) {
   } finally {
     record('서울 야간 주행', await page.evaluate(() => window.roadCheck));
   }
+  await needFps(page, '재는 동안');
   const log = await page.evaluate(() => window.roadCheck);
   await capture('night');
   assert.ok(log.done && log.elapsed >= 315 && log.checks > 0 && log.frames > 0, '주행 또는 측정 누락');

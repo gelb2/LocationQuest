@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { drain } from './steps.js';
 import { GeometryBatch, addBatch, ownership, triangulate } from './geometry.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
+import { staged } from './stage-paint.js';
 
 // 난간 기둥 하나마다 부채꼴 열여섯 개를 상판의 모든 삼각형과 맞춰 자른다. 자른 점은 아래 자리를 번갈아 쓰고 새 배열을 만들지 않는다.
 // 점 하나는 x, z, 진하기 세 값이다. 삼각형 셋으로 자르면 많아야 여섯 점이다.
@@ -136,13 +137,14 @@ export function* railContactSteps(group, outline, railRuns) {
     }
   }
   if (!shades.length) return;
-  const material = new THREE.MeshBasicMaterial({
+  // 그림을 읽지 않는 재질이라 세 단계의 글이 같다. 칸마다 화면 밖과 끝, 가림만 고른다.
+  const material = staged(new THREE.MeshBasicMaterial({
     color: 0x28231e,
     vertexColors: true,
     opacity: .42,
     transparent: true,
     depthWrite: false,
-  });
+  }), 'rail', () => {});
   const mesh = addBatch(group, contacts, material, { receive: false });
   mesh.name = 'Rail contacts';
   // 색은 꼭짓점마다 네 바이트다. 그림을 쓰지 않는 재질이라 그림 좌표도 두지 않는다. 서울 다리의 접지 그림자가 절반(88MB → 44MB)이 된다.

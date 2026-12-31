@@ -1,9 +1,15 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// 휴대폰 전투는 자를 도형의 배열도 GPU에 올린 뒤 놓는다. 무너질 때 읽는 순간 GPU에서 되읽고, 한동안 쓰지 않으면 다시 놓는다.
+// 전투는 자를 도형의 배열도 GPU에 올린 뒤 놓는다. 무너질 때 읽는 순간 GPU에서 되읽고, 한동안 쓰지 않으면 다시 놓는다.
 import { mapBuffers } from './mapped/buffer-pool.js';
 
+const heldArray = Symbol('heldArray');
 /** 페이지에 지금 있는 배열. 놓은 배열은 되읽지 않는다. */
 export const onPage = attribute => attribute?.resting ? null : attribute?.array;
+/** 페이지에 남은 바이트. 계측은 배열을 사용한 시각을 바꾸지 않는다. */
+export function pageBytes(attribute) {
+  const peek = attribute?.[heldArray];
+  return (peek ? peek() : onPage(attribute))?.byteLength ?? 0;
+}
 /** 읽을 수 있는지. 놓은 배열은 읽는 순간 돌아온다. */
 export const readable = attribute => Boolean(attribute && (attribute.resting || attribute.array));
 
@@ -13,8 +19,14 @@ const idle = 12;
 const nothing = new Uint8Array(65536);
 
 /** 배열의 `from` 부터 `count` 개를 0으로 지운다. `kept` 면 지우기 전 값으로 되돌리는 함수를 준다.
- * 놓은 배열은 되읽지 않고 GPU 안에서 지운다. 되읽으면 페이지가 GPU에 밀린 장을 다 기다린다. */
+ * 지우고 되돌린 것을 `attribute.onBlank(from, count, 지웠는지)` 로 알린다. 같은 물건을 먼 상자로도 세우는 쪽(detail-range/boards.js)이 듣는다. */
 export function blank(attribute, from, count, kept) {
+  const back = wipe(attribute, from, count, kept);
+  attribute.onBlank?.(from, count, true);
+  return back && attribute.onBlank ? () => { back(); attribute.onBlank(from, count, false); } : back;
+}
+/** 놓은 배열은 되읽지 않고 GPU 안에서 지운다. 되읽으면 페이지가 GPU에 밀린 장을 다 기다린다. */
+function wipe(attribute, from, count, kept) {
   if (attribute.resting) return attribute.blank(from, count, kept);
   const { array } = attribute;
   if (!array) return undefined;
@@ -28,6 +40,26 @@ export function blank(attribute, from, count, kept) {
     attribute.addUpdateRange(from, count);
     attribute.needsUpdate = true;
   });
+}
+
+/** 한 속성이 한 번에 올리는 구간의 수. */
+const ranges = 64;
+/** 여러 칸이 구간을 나눠 쓰는 속성에서, 바뀐 구간 `[start, start + count)` 를 올릴 목록에 더한다. three.js 는 올린 뒤에 목록을 비운다. 구간의 객체는 속성마다 돌려 쓴다. */
+export function touch(attribute, start, count) {
+  const { updateRanges: list } = attribute, last = list[list.length - 1];
+  attribute.needsUpdate = true;
+  if (last?.start === start) { last.count = Math.max(last.count, count); return; }
+  if (list.length < ranges) {
+    const range = (attribute.touched ??= [])[list.length] ??= { start: 0, count: 0 };
+    range.start = start; range.count = count;
+    list.push(range);
+    return;
+  }
+  // 한 장에 이만큼 바뀌면 처음부터 끝까지를 한 번에 올린다.
+  let low = start, high = start + count;
+  for (let i = 0; i < list.length; i++) { low = Math.min(low, list[i].start); high = Math.max(high, list[i].start + list[i].count); }
+  list.length = 1;
+  list[0].start = low; list[0].count = high - low;
 }
 
 export function gpuArrays(gl) {
@@ -60,6 +92,7 @@ export function gpuArrays(gl) {
       },
     };
     attribute.resting = false;
+    attribute[heldArray] = () => held;
     Object.defineProperty(attribute, 'array', {
       configurable: true,
       enumerable: true,

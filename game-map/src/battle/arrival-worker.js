@@ -1,5 +1,5 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
-import { billowPixels } from './billows.js';
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
+import { billowPixels } from '../render/billows.js';
 import { packCars } from './arrival-cars.js';
 
 self.onmessage = ({ data: side }) => {

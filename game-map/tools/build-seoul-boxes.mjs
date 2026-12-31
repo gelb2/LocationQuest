@@ -9,7 +9,7 @@ import { gunzipSync } from 'node:zlib';
 import { applyBuildingSettings, markRidges } from '../src/mapped/building-settings.js';
 import { recordedWorks } from '../src/mapped/record-cover.js';
 import { namsanTowerFrom, prepareNamsanBuildings } from '../src/world-real/buildings.js';
-import { packBoxes } from '../src/world-real/far-box-file.js';
+import { boxOf, packBoxes } from '../src/world-real/far-box-file.js';
 import { farTones } from '../src/world-real/far-tones.js';
 import { towerSite } from '../src/world-real/street-buildings/namsan-tower.js';
 
@@ -19,28 +19,6 @@ const json = path => {
   return JSON.parse(bytes[0] === 0x1f ? gunzipSync(bytes) : bytes);
 };
 const crossed = ring => ring.reduce((sum, [x, z], i) => { const [u, v] = ring[(i + 1) % ring.length]; return sum + x * v - u * z; }, 0) / 2;
-
-/** 윤곽을 감싸는 가장 작은 직사각형: 가운데, 폭, 깊이와 동쪽에서 북쪽으로 돈 각도. */
-export function boxOf(ring) {
-  let least = Infinity, found;
-  for (let i = 1; i < ring.length; i++) {
-    const [ax, az] = ring[i - 1], [bx, bz] = ring[i], length = Math.hypot(bx - ax, bz - az);
-    if (length < 1e-3) continue;
-    const c = (bx - ax) / length, s = (bz - az) / length;
-    let west = Infinity, east = -Infinity, north = Infinity, south = -Infinity;
-    for (const [x, z] of ring) {
-      const along = x * c + z * s, across = z * c - x * s;
-      west = Math.min(west, along); east = Math.max(east, along);
-      north = Math.min(north, across); south = Math.max(south, across);
-    }
-    const area = (east - west) * (south - north);
-    if (area >= least) continue;
-    least = area;
-    const u = (west + east) / 2, v = (north + south) / 2;
-    found = { x: u * c - v * s, z: u * s + v * c, width: east - west, depth: south - north, turn: (Math.atan2(-s, c) + Math.PI) % Math.PI };
-  }
-  return found;
-}
 
 /** 조각 하나가 상세하게 그리는 건물. 지도와 같은 차례로 남산 자료와 건물 설정을 걸고, 가운데가 이 조각에 있는 것만 남긴다. */
 export function buildingsOf(root, index, current, id) {

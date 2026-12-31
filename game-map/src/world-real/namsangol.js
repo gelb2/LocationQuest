@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { shotsIn } from '../mapped/shots.js';
 import { Parts, PartsDraft, partsMaterial } from './parts.js';
+import { compactPartSteps } from './small-attributes.js';
 import { addPerson } from './people.js';
 import { seat } from './scenery.js';
 
@@ -77,17 +78,17 @@ function wing(roof, long, wide, bays, height, gate, stair) {
 export function* villageSteps(group, plan, detail, roof) {
   const { at, u, v, floor } = plan;
   const material = partsMaterial('관훈동 민씨 가옥', detail, [0, -1000, 0]);
-  function place(geometry, point, toRoad) {
-    const mesh = new THREE.Mesh(geometry, material);
+  function* place(geometry, point, toRoad) {
+    const mesh = new THREE.Mesh(yield* compactPartSteps(geometry), material);
     mesh.applyMatrix4(seat({ point, toRoad }, () => floor, { lift: 0 }));
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   }
-  place(yield* wing(roof, 10.15, 4.25, 7, 3.52, false, -5.8).buildSteps(), at(10.25, 4.34), [-v, u]);
+  yield* place(yield* wing(roof, 10.15, 4.25, 7, 3.52, false, -5.8).buildSteps({ compact: true }), at(10.25, 4.34), [-v, u]);
   yield;
-  place(yield* wing(roof, 5.9, 5.18, 4, 3.37, false, 1.475).buildSteps(), at(14.65, 14.85), [-u, -v]);
+  yield* place(yield* wing(roof, 5.9, 5.18, 4, 3.37, false, 1.475).buildSteps({ compact: true }), at(14.65, 14.85), [-u, -v]);
   yield;
-  place(yield* wing(roof, 10.45, 1.46, 7, 3.04, true, -5.97).buildSteps(), at(-1.53, 5.13), [u, v]);
+  yield* place(yield* wing(roof, 10.45, 1.46, 7, 3.04, true, -5.97).buildSteps({ compact: true }), at(-1.53, 5.13), [u, v]);
   yield;
   const court = new Parts();
   // The ground rises about 90 cm towards the south end. The packed earth
@@ -95,6 +96,6 @@ export function* villageSteps(group, plan, detail, roof) {
   court.box([9.4, .65, 13], [0, .08, 0], '#bfa47b', { turn: [-.052, 0, 0] });
   addPerson(court, [3.4, .19, -4.14], -1.3, { coat: '#863d33', bag: '#413428' });
   addPerson(court, [-2.77, .21, -3.72], .76, { coat: '#d6c6a0', legs: '#485967' });
-  place(court.build(), at(4.32, 14.5), [-v, u]);
+  yield* place(court.build({ compact: true }), at(4.32, 14.5), [-v, u]);
   return material;
 }

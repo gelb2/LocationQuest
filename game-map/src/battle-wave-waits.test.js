@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import * as THREE from 'three';
-import { nextSpawnSlot, waveQueue } from './battle/waves.js';
+import { nextSpawnSlot, waveQueue } from './battle/course-waves.js';
 import { roadSpawns } from './battle/road-spawn.js';
 import { packNetwork } from './battle/road-net.js';
 

@@ -1,4 +1,4 @@
-import { CanvasTexture, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial } from 'three';
+import { CanvasTexture, Mesh, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Sphere, Vector3 } from 'three';
 import { gunTags } from './gun-director.js';
 import { stencilWidth, traceStencil } from './stencil.js';
 
@@ -89,7 +89,8 @@ export function gunSignal(picture, signal) {
     }`);
   const geometry = new PlaneGeometry(2, 2), camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const pass = new Mesh(geometry, sensor), scene = new Scene();
-  pass.frustumCulled = false;
+  // 화면을 칠하는 판이다. 자기 카메라의 그림을 다 덮는 구를 둔다.
+  geometry.boundingSphere = new Sphere(new Vector3(), 2);
   scene.add(pass);
   return {
     bake(renderer, now, pictureLive, isAir, distance) {

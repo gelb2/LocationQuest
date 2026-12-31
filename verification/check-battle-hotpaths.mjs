@@ -1,6 +1,6 @@
-// 정본: [지도 전투](../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../design/BATTLE-CANON.md#장시간-플레이-최적화-계획)
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { sourcePath, battlePath, inspectSource } from './battle-hotpath/scan.mjs';
 import { classify } from './battle-hotpath/policy.mjs';
 
@@ -8,7 +8,7 @@ const staged = process.argv.includes('--staged');
 const table = process.argv.find(v => v.startsWith('--audit='))?.slice(8);
 const git = (args, input) => execFileSync('git', args, { input, maxBuffer: 64 * 1024 * 1024 });
 const files = git(['ls-files','-z','--cached', ...staged ? [] : ['--others','--exclude-standard'], '--','game-map/src','game-mode/src'])
-  .toString().split('\0').filter(f => sourcePath.test(f) && !f.includes('.test.') && battlePath.test(f)).sort();
+  .toString().split('\0').filter(f => sourcePath.test(f) && !f.includes('.test.') && battlePath.test(f) && (staged || existsSync(f))).sort();
 
 // 커밋 훅은 현재 작업 사본 대신 인덱스에 올라간 바이트를 읽는다. 부분 스테이징도 동일하다.
 function indexReader(paths) {

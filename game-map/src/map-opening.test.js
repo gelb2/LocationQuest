@@ -1,3 +1,4 @@
+import * as rule from './world-real/camera/explore-zoom.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -51,7 +52,7 @@ test('locating on the tiled Gwangju map draws a walk with the tile road and brid
   const scene = new THREE.Scene(), line = makeRouteLine(scene, { levels: (x, z) => surface.levels(x - ox, z - oz) });
   try {
     line.show(points);
-    line.follow({ isPerspectiveCamera: false, zoom: 1 });
+    line.follow(new THREE.OrthographicCamera());
     const group = scene.children[0], vertices = group.children[0].geometry.attributes.position;
     assert.ok(group.visible && vertices.count > 0);
     assert.ok(vertices.array.some((value, i) => i % 3 === 1 && Math.abs(value - deck.deckY - .3) < .001));
@@ -110,6 +111,7 @@ test('Namsan board clips the city at the tower and fits the cut faces on either 
 
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
   const controls = mappedCamera(canvas, [-900, -900, 900, 900], {
+    rule,
     board, reduced: true, ground: () => 250, free: true, changed() {},
   });
   for (const [width, height] of [[390, 844], [1480, 1000], [1920, 900]]) {
@@ -129,6 +131,7 @@ test('Namsan board clips the city at the tower and fits the cut faces on either 
   }
   controls.dispose();
   const east = mappedCamera(canvas, [-900, -900, 900, 900], {
+    rule,
     board, azimuth: 120, reduced: true, ground: () => 250, free: true, changed() {},
   });
   east.reset();
@@ -155,6 +158,7 @@ test('N Seoul Tower close view clears terrain and fits the mast and the whole pl
   for (const aspect of [16 / 9, 9 / 16]) {
     const narrow = aspect < 1, canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
     const cameraControl = mappedCamera(canvas, [west - ox, north - oz, east - ox, south - oz], {
+      rule,
       narrow, reduced: true, ground, free: true, roofAt: topAt, changed() {},
       shot: () => nearShot(stage, subject, { narrow }),
     });
@@ -223,27 +227,6 @@ test('Namsan summit furniture and station stay within the 110k triangle limit', 
   for (const plan of plans) drawSummit(parts, plan, ground);
   assert.ok(parts.position.every(Number.isFinite));
   assert.ok(parts.index.length / 3 <= 110000);
-});
-
-test('Palgakjeong visitors remain on the paved surface outside the steps', async () => {
-  const { makeWalkers } = await import('./world-real/walkers.js');
-  const { onSummitPlaza } = await import('./world-real/namsan-summit.js');
-  const group = new THREE.Group(), camera = new THREE.PerspectiveCamera();
-  const tick = makeWalkers(group, { street: { roadSurfaces: [] }, mobility: { roads: [] } }, () => -10, { point: [0, 0] }, () => 1);
-  const [people] = group.children, matrix = new THREE.Matrix4();
-  assert.equal(people.count, 10);
-  for (let second = 0; second < 60; second++) {
-    tick(second, camera);
-    for (let i = 0; i < people.count; i++) {
-      people.getMatrixAt(i, matrix);
-      const [x, y, z] = matrix.elements.slice(12);
-      assert.ok(onSummitPlaza(x, z) && Math.hypot(x, z) > 8);
-      assert.ok(Math.abs(y - 1.15) < .001);
-    }
-  }
-  people.geometry.dispose();
-  people.material.dispose();
-  people.dispose();
 });
 
 for (const decoded of [false, true]) test(`조각을 그린 뒤에도 받은 자료를 재사용한다 (${decoded ? '서버가 푼 자료' : '압축 자료'})`, async () => {

@@ -1,6 +1,6 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // node verification/check-battle-return.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop>
-// 첫 화면 → 탐색 → 홍대로 옮김 → 전투 9초 → 탐색. 다음 가운데 하나면 실패한다.
+// 첫 화면 → 탐색 → 홍대로 옮김 → 첫 화면 → 전투 9초 → 첫 화면 → 탐색. 다음 가운데 하나면 실패한다.
 // 1. 홍대 탐색에서 도로의 차가 서 있다(전투를 준비만 한 탐색과 전투에서 나온 탐색).
 // 2. 전투에서 나온 탐색에 적·탄·나는 파편이 투입 전보다 많이 남아 있다. 멈춘 잔해는 정본대로 남으므로 세기만 한다.
 // 3. 탐색에서 느린 프레임 때문에 낮춘 계단 다듬기 표본과 그림자 크기로 전투를 한다. 느린 프레임은 이 검사가 만든다.
@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { bareGround, enterExplore, openPage, pickPlace } from './explore-page.mjs';
 import { leaveBattle } from './leave-battle.mjs';
+import { chooseBattle, chooseExplore, goHome } from './mode-entry.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
 const [origin, out, engine, shape] = process.argv.slice(2);
@@ -33,20 +34,20 @@ try {
     const moved = list.filter(([mesh, before]) => before.some((value, i) => value !== mesh.instanceMatrix.array[i])).length;
     return { moved, still: list.length - moved };
   });
-  /** 보이는 전투 묶음의 인스턴스 수. 탄·파편·적은 `flying`, 멈춘 잔해는 `rubble` 이다. 잔해 묶음만 화면 밖에서 건너뛴다(batch.js). */
+  /** 보이는 전투 묶음의 인스턴스 수. 탄·파편·적은 `flying`, 멈춘 잔해는 `rubble` 이다. 움직이는 묶음에만 보낼 줄을 고르는 `sent` 가 있다(batch.js). */
   const left = () => page.evaluate(() => {
     const count = { flying: 0, rubble: 0 };
-    window.__scene.traverseVisible(mesh => { if (mesh.isInstancedMesh && mesh.name === 'Battle batch') count[mesh.frustumCulled ? 'rubble' : 'flying'] += mesh.count; });
+    window.__scene.traverseVisible(mesh => { if (mesh.isInstancedMesh && mesh.name === 'Battle batch') count[mesh.sent ? 'flying' : 'rubble'] += mesh.count; });
     return count;
   });
   const picture = () => page.evaluate(() => {
     let shadow = 0;
     window.__scene.traverse(light => { if (light.isDirectionalLight && light.castShadow) shadow = Math.max(shadow, light.shadow.mapSize.x); });
-    return { samples: window.__battle.world.film.picture.samples, shadow };
+    return { samples: window.__view().samples, shadow };
   });
 
   await enterExplore(opened, origin, '&debug&seed=2');
-  await page.waitForFunction(() => window.__battle, null, { timeout: 60000 });
+  assert.equal(await page.evaluate(() => Boolean(window.__battle)), false);
   report.picture.first = await picture();
   // 프레임마다 45ms를 붙잡아 느린 기기로 만든다. 36장마다 한 단계씩, 다섯 단계를 낮춘다.
   await page.evaluate(() => new Promise(done => {
@@ -66,9 +67,8 @@ try {
   report.cars.before = await cars();
   report.left.before = await left();
   await shot('1-홍대');
-  await press(page.locator('#mode-switch'));
-  await page.locator('.argos-operation[open] [data-go]:enabled').waitFor();
-  await press(page.locator('.argos-operation[open] [data-go]'));
+  await goHome(page, { press });
+  await chooseBattle(page, { press });
   await page.waitForFunction(() => document.body.hasAttribute('data-battle') && window.__battle.field.clock > 0 && !document.querySelector('dialog.argos-operation[open]'), null, { timeout: 90000 });
   await page.waitForTimeout(9000);
   report.picture.battle = await picture();
@@ -82,10 +82,15 @@ try {
   await shot('2-전투');
 
   await leaveBattle(page, press);
+  await shot('3-첫화면');
+  await chooseExplore(page, { press });
+  assert.equal(await page.evaluate(() => Boolean(window.__battle)), false);
+  await pickPlace(opened, 'hongdae', report);
+  await page.evaluate(() => { for (let i = 0; i < 8; i++) document.getElementById('zoom-in').click(); });
   await page.waitForTimeout(1500);
   report.left.after = await left();
   report.cars.after = await cars();
-  // 나온 탐색은 전투 카메라의 자리를 이어받아 땅 가까이에서 본다.
+  // 새 탐색 문서에서 같은 동네의 땅 가까이로 다가가 비교한다.
   report.bare.ground = await page.evaluate(bareGround);
   report.picture.after = await picture();
   await shot('3-복귀');

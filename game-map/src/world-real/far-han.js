@@ -1,6 +1,7 @@
 // 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅)
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
+import { drawRules, hold } from '../shared/draw-rules.js';
 import { fetchChecked, inflate, readJson } from '../mapped/load-scene.js';
 import { R11_EAC_Format, packsLetters } from '../pictures/pack.js';
 import { GeometryBatch, addBatch } from './geometry.js';
@@ -13,7 +14,11 @@ import { hanWaterY } from '../mapped/water-level.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { tileOf } from '../mapped/tile-index.js';
 import { hanBridges, towerAndCables } from './han-bridges.js';
+import { farAsphalt, farConcrete } from './far-spans.js';
 import { dropOnUpload } from '../webgl-resources.js';
+
+/** 땅에서 볼 때 물을 그리는 끝(m). 일반모드의 값이고 전투의 끝은 이 안에 든다. */
+const ends = drawRules().water.end.m;
 
 export const hanMask = `
   uniform sampler2D hanCover;
@@ -75,7 +80,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setIndex(indices);
-  geometry.userData.spans = cellSpans(geometry, 480);
+  geometry.userData.spans = Object.assign(cellSpans(geometry, 240), { room: hold });
   const mesh = new THREE.Mesh(geometry);
   const decks = new THREE.Group(), deck = new GeometryBatch(), side = new GeometryBatch();
   for (const [col, row, y, [ring, ...holes]] of bridges) {
@@ -155,11 +160,13 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
     mesh.layers.set(detailLayer);
     // The kept picture of the map from above draws the river again each frame, so it moves there too.
     markMoving(mesh);
-    for (const [batch, source, name] of [[deck, mats.deck, 'Far bridge decks'], [side, mats.bridge, 'Far bridge sides']]) {
+    for (const [batch, source, paint] of [[deck, mats.deck, farAsphalt(mats.detail)], [side, mats.span, farConcrete]]) {
       const material = source.clone();
-      material.name = name;
-      material.customProgramCacheKey = () => 'far-bridge';
+      // 지은 조각 밖에만 서므로 처음부터 임포스터다.
+      material.name = 'Impostor bridge';
+      material.customProgramCacheKey = () => 'far-bridge' + (source === mats.deck);
       material.onBeforeCompile = shader => {
+        paint(shader, 2);
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = 'varying vec2 hanPoint;\n' + shader.vertexShader.replace('#include <project_vertex>',
           '#include <project_vertex>\n hanPoint = (modelMatrix * vec4(transformed, 1.)).xz;');
@@ -180,7 +187,10 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
       uniforms.hanInner.value = inner;
       uniforms.hanOuter.value = outer;
       // On the ground the river ends where the tiles end.
-      geometry.userData.spans.beyond = outer !== inner;
+      const { spans } = geometry.userData;
+      spans.beyond = outer !== inner;
+      // 땅에서 볼 때는 눈에서 물의 끝에 여유를 더한 데까지만 보낸다(part-spans.js). 그 밖의 칸은 셰이더가 보는 곳에서 재어 화소를 모두 버리던 것이다.
+      spans.kind = outer <= ends ? 'water' : undefined;
     },
     light(profile) { lightWater(mesh.material.uniforms, profile, true); },
     dispose() {

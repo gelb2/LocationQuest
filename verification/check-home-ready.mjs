@@ -3,19 +3,18 @@
 /* global top */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
 import { nativeFrame } from './cheat/native-frame.mjs';
+import { checkHomeAddress, chooseExplore, exploreReady, goHome, homeReady } from './mode-entry.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
 const [origin, out, engine, ...flags] = process.argv.slice(2);
 const faults = flags.includes('--faults');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
 assert.ok(out && ['chrome', 'webkit'].includes(engine));
-const lib = JSON.parse(await readFile(new URL('../game-mode/public/audio/sounds.json', import.meta.url)));
-const effects = Object.values(lib.sounds).filter(({ name }) => name !== 'LoFiBGM').flatMap(row => row.files).length;
 const report = { engine, faults, errors: [], requests: [], captures: [], ready: [], passed: false };
 await mkdir(out, { recursive: true });
 await takeSlot(console.log, { handleSignals: false });
@@ -46,9 +45,11 @@ async function ready() {
     return {
       marks, error: node.hasAttribute('data-error'), text: node.innerText,
       previews: performance.getEntriesByName('서울 비행 화면 제출').at(-1)?.detail?.frames,
+      work: [...node.querySelectorAll('progress')].map(p => p.closest('[data-work]')?.dataset.work),
       loaded: [...node.querySelectorAll('progress')].map(p => [p.value, p.max]),
       inert: node.querySelectorAll('nav[inert]').length,
       poster: getComputedStyle(node.querySelector('#boot-poster')).visibility,
+      documentAt: performance.timeOrigin,
       waiting: [...document.querySelectorAll('.argos-operation')].map(dialog =>
         [dialog.open, dialog.inert, getComputedStyle(dialog).visibility, dialog.querySelector('.operation-log').textContent]),
       canvas: document.querySelectorAll('#scene canvas').length,
@@ -58,25 +59,47 @@ async function ready() {
   await save();
   assert.ok(!info.error && !info.inert && info.canvas, JSON.stringify([info, report.errors]));
   assert.equal(info.poster, 'hidden');
-  assert.deepEqual(info.waiting, [[false, true, 'hidden', '']]);
-  assert.deepEqual(info.loaded, [[32, 32], [effects, effects]]);
-  assert.match(info.text, /서울 탐색/);
-  assert.match(info.text, /ARGOS 투입/);
+  assert.deepEqual(info.waiting, []);
+  assert.deepEqual(info.work, ['tiles']);
+  const mb = info.loaded[0][1];
+  assert.ok(Number.isSafeInteger(mb) && mb > 0, '지도 용량 누락');
+  assert.deepEqual(info.loaded, [[mb, mb]]);
+  assert.match(info.text, /둘러보기/);
+  assert.match(info.text, /아르고스 투입/);
   const end = info.marks['첫 화면 준비 완료'];
-  const before = report.ready.at(-2)?.marks['첫 화면 준비 완료'] ?? 0;
   assert.equal(info.previews?.length, 3);
-  assert.ok(info.previews.every((at, i) => at > (info.previews[i - 1] ?? before) &&
+  assert.ok(info.previews.every((at, i) => at > (info.previews[i - 1] ?? 0) &&
     at <= info.marks['서울 비행 화면 제출']));
   assert.ok(info.marks['서울 비행 화면 제출'] <= info.marks['서울 진입 준비 완료']);
-  for (const key of ['서울 진입 준비 완료', '작전 지도 준비 완료', '작전 화면 첫 그림', '서울 비행 첫 장면'])
+  for (const key of ['서울 진입 준비 완료', '서울 비행 첫 장면'])
     assert.ok(info.marks[key] > 0 && info.marks[key] <= end, JSON.stringify(info.marks));
-  if (report.ready.length === 1) assert.equal(info.marks['작전 화면 열기'], undefined);
-  else {
-    const last = report.ready.at(-2).marks['첫 화면 준비 완료'];
-    for (const key of ['작전 화면 첫 그림', '서울 진입 준비 완료', '서울 비행 첫 장면'])
-      assert.ok(info.marks[key] > last, JSON.stringify(info.marks));
-  }
+  assert.equal(info.marks['작전 화면 열기'], undefined);
+  assert.equal(info.marks['작전 화면 첫 그림'], undefined);
   return end;
+}
+async function returnHome() {
+  report.backAt = await page.evaluate(() => performance.now());
+  await page.goBack({ waitUntil: 'commit' });
+  await ready();
+  await page.waitForFunction(() => {
+    const node = document.getElementById('boot');
+    return node.hasAttribute('data-live') && !node.hasAttribute('data-loading') && getComputedStyle(node.querySelector('#boot-poster')).visibility === 'hidden';
+  }, null, { timeout: 15000 });
+}
+/** 앞으로 가기로 돌아와도 둘러보기는 홈에서 다시 골라야 한다. */
+async function refuseForward() {
+  await page.goForward({ waitUntil: 'commit' });
+  await page.waitForFunction(() => !new URLSearchParams(location.search).has('city'), null, { timeout: 15000 });
+  await page.waitForTimeout(500);
+  await homeReady(page);
+  checkHomeAddress(page.url());
+  await chooseExplore(page);
+  assert.equal(new URL(page.url()).pathname, '/game-map/explore.html');
+}
+async function open2D() {
+  await page.mouse.move(100, 100);
+  await page.getByRole('button', { name: '2D 환경', exact: true }).click();
+  await page.locator('#scene[data-mode="2d"]').waitFor({ state: 'attached', timeout: 90000 });
 }
 async function home() {
   await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
@@ -177,7 +200,9 @@ try {
       await route.abort();
     });
     await home();
-    await page.locator('#boot[data-error] .boot-retry').waitFor({ timeout: 90000 });
+    await homeReady(page);
+    await page.locator('[data-entry=battle]').click();
+    await page.locator('#overlay[data-error]').waitFor({ timeout: 90000 });
     assert.deepEqual(report.partial, [1, 1]);
     report.cleaned = await controls();
     assert.deepEqual(report.cleaned, [0, 0]);
@@ -187,13 +212,15 @@ try {
     assert.deepEqual(report.startupCauses, []);
     assert.ok(report.startupErrors?.length && !report.startupErrors.some(line => /AggregateError|GL_INVALID/.test(line)));
     await page.route('**/navigation/roads.bin.gz', route => route.abort());
-    await home();
-    await page.locator('#boot[data-error] .boot-retry').waitFor({ timeout: 90000 });
-    assert.equal(await page.locator('[data-entry]:visible').count(), 0);
+    await page.locator('#go-home').click();
+    await homeReady(page);
+    await page.locator('[data-entry=battle]').click();
+    await page.locator('#overlay[data-error]').waitFor({ timeout: 90000 });
+    assert.equal(await page.locator('[data-entry]').count(), 0);
     await capture('준비-실패');
     await page.unroute('**/navigation/roads.bin.gz');
-    await page.locator('.boot-retry').click();
-    await page.waitForLoadState('domcontentloaded');
+    await page.locator('#go-home').click();
+    await homeReady(page);
     failingStartup = false;
   } else {
     await home();
@@ -202,59 +229,50 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('.boot-counts progress')].some(n => n.position > 0) ||
     document.querySelector('#boot[data-error]'), null, { timeout: 90000 });
   await capture('진행');
-  const menuAt = await ready();
+  await ready();
   await capture('메뉴');
-  await page.evaluate(() => {
-    window.firstMap = document.querySelector('#scene canvas');
-    window.operationCanvas = document.querySelector('.argos-operation[data-preparing] canvas');
-  });
+  const forbidden = /battle-prefetch\.json$|\/navigation\/|\/audio\/|\/(?:operation|armory|soundtrack|enemy|battle)-[^/]+\.js$/;
+  assert.deepEqual(report.requests.map(([path]) => path).filter(path => forbidden.test(path)), []);
   await page.locator('[data-entry=battle]').click();
   await page.locator('.argos-operation[open] [data-go]:enabled').waitFor();
+  assert.equal(new URL(page.url()).pathname, '/game-map/battle.html');
   report.operation = await page.evaluate(() => ({
     opened: performance.getEntriesByName('작전 화면 열기').at(-1)?.startTime,
+    prepared: performance.getEntriesByName('작전 화면 첫 그림').at(-1)?.startTime,
     painted: performance.getEntriesByName('작전 화면 첫 그림').length,
-    reused: window.operationCanvas === document.querySelector('.argos-operation[open]:not([inert]) canvas'),
     clock: document.querySelector('.argos-operation .operation-log').textContent,
   }));
-  assert.ok(report.operation.opened >= menuAt);
+  assert.ok(report.operation.opened >= report.operation.prepared);
   assert.equal(report.operation.painted, 1);
-  assert.equal(report.operation.reused, true);
   assert.match(report.operation.clock, /조작 입력 대기|AWAITING OPERATOR INPUT/);
   const final = page.getByRole('button', { name: '신림동 · 최종 목적지' });
   assert.match(await final.evaluate(button => getComputedStyle(button).boxShadow), /rgb\(117, 224, 210\)/);
+  // 초읽기를 멈추는 첫 누름이 경유지 글자 위여도 같은 동작으로 길이 선택돼야 한다.
+  const long = page.locator('.argos-operation [data-plan=long]');
+  await long.locator('small').click();
+  assert.equal(await long.getAttribute('aria-pressed'), 'true', '긴 길 설명을 처음 눌렀을 때 선택되지 않음');
   await page.locator('.argos-operation [data-plan=short]').click();
   const selected = await page.locator('.argos-operation [data-plan][aria-pressed=true]').evaluateAll(buttons =>
     buttons.map(n => [n.dataset.plan, getComputedStyle(n).borderTopColor]));
   assert.deepEqual(selected, [['short', 'rgb(250, 166, 91)']]);
   await capture('작전');
   await page.locator('.argos-operation [data-close]').click();
-  await page.waitForFunction(() => !document.querySelector('.argos-operation'));
-  assert.equal(await page.evaluate(() => window.operationCanvas.width + window.operationCanvas.height), 0);
-  await page.evaluate(() => { delete window.operationCanvas; });
-  await page.locator('[data-entry=explore]').click();
-  await page.locator('#boot').waitFor({ state: 'hidden' });
-  assert.ok(await page.evaluate(() => window.firstMap === document.querySelector('#scene canvas')));
+  await homeReady(page);
+  checkHomeAddress(page.url());
+  const exploring = report.requests.length;
+  await chooseExplore(page);
+  await exploreReady(page);
+  assert.equal(new URL(page.url()).pathname, '/game-map/explore.html');
   await capture('탐색');
-  const count = path => report.requests.filter(([url]) => url.endsWith(path)).length;
-  // 2D 지도까지 든 스크립트 목록도 메뉴를 열기 전에 한 번 받는다. 메뉴 뒤의 요청은 아래에서 본다.
-  assert.equal(count('battle-prefetch.json'), 1);
-  if (!faults) assert.equal(count('navigation/roads.bin.gz'), 1);
-  report.after = report.requests.filter(([, n]) => n > 0).map(([path]) => path);
-  // JS가 메뉴를 보여 준 시각과 Playwright가 이를 읽은 시각 사이의 요청도 센다.
-  report.afterTiming = await page.evaluate(start => performance.getEntriesByType('resource')
-    .filter(item => item.startTime >= start)
-    .map(item => ({ path: new URL(item.name).pathname, at: item.startTime }))
-    .filter(({ path }) => path.includes('/navigation/') || path.endsWith('battle-prefetch.json') ||
-      /\.m?js$/.test(path) || path.includes('/audio/')), menuAt);
-  assert.deepEqual(report.afterTiming, []);
-  assert.deepEqual(report.after, []);
+  report.after = report.requests.slice(exploring).map(([path]) => path);
+  assert.deepEqual(report.after.filter(path => forbidden.test(path)), []);
   if (faults) {
     injecting = true;
     await page.evaluate(() => {
       window.throwCount = 3;
       const gl = WebGL2RenderingContext.prototype, draw = gl.drawElements;
       gl.drawElements = function (...args) {
-        if (this.canvas === window.firstMap && window.throwCount > 0) {
+        if (this.canvas === document.querySelector('#scene canvas') && window.throwCount > 0) {
           if (--window.throwCount === 0) gl.drawElements = draw;
           throw new Error('LQ-test-draw');
         }
@@ -283,14 +301,10 @@ try {
       const requested = page.waitForRequest(manifest, { timeout: 15000 });
       await page.getByRole('button', { name: '2D 환경', exact: true }).click();
       const request = await requested;
-      await page.goBack({ waitUntil: 'commit' });
-      await ready();
-      assert.ok(await page.evaluate(() => window.firstMap === document.querySelector('#scene canvas')));
+      await returnHome();
       release();
-      assert.ok((await request.response())?.ok());
-      await page.goForward({ waitUntil: 'commit' });
-      await page.locator('#boot').waitFor({ state: 'hidden' });
-      await page.locator('#scene[data-mode="3d"]').waitFor({ state: 'attached' });
+      await request.response();
+      await refuseForward();
       assert.equal(await page.locator('#overlay:visible').count(), 0);
       report.interrupted2D = true;
     } finally {
@@ -300,19 +314,20 @@ try {
   }
   report.stage = '탐색에서 2D 열기';
   await save();
-  await page.mouse.move(100, 100);
-  await page.getByRole('button', { name: '2D 환경', exact: true }).click();
-  await page.locator('#scene[data-mode="2d"]').waitFor({ state: 'attached', timeout: 90000 });
+  await open2D();
   report.stage = '2D에서 첫 화면으로 복귀';
   await save();
-  await page.goBack({ waitUntil: 'commit' });
-  await ready();
-  assert.ok(await page.evaluate(() => window.firstMap === document.querySelector('#scene canvas')));
+  await returnHome();
   await capture('재진입');
-  report.stage = '첫 화면에서 2D로 복귀';
-  await page.goForward({ waitUntil: 'commit' });
-  await page.locator('#boot').waitFor({ state: 'hidden' });
-  await page.locator('#scene[data-mode="2d"]').waitFor({ state: 'attached', timeout: 90000 });
+  report.stage = '앞으로 가기를 거부한 뒤 둘러보기에서 2D로 복귀';
+  await save();
+  await refuseForward();
+  await open2D();
+  report.stage = '2D에서 메인화면으로 나가기';
+  await save();
+  await goHome(page);
+  checkHomeAddress(page.url());
+  assert.equal(await page.locator('#battle-hud').count(), 0);
   assert.deepEqual(report.errors, []);
   report.passed = true;
 } catch (error) {

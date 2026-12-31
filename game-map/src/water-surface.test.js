@@ -1,6 +1,8 @@
 // 정본: [광원과 효과](../../design/LIGHTING-EFFECTS-CANON.md)
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import { fileFetch } from './file-fetch.js';
 import { currentAt, waterGeometry } from './world-real/water-mesh.js';
 import { waterFragment } from './world-real/water-shader.js';
@@ -8,7 +10,7 @@ import { shoreDetailSteps, shoreDetails } from './mapped/shore-details.js';
 import { makeShoreHighlights, shoreHighlightSteps } from './world-real/shore.js';
 import { hanRiver } from './mapped/water-level.js';
 import { makeMappedWater } from './world-real/water.js';
-import { tileWaterSteps } from './world-real/tile-water.js';
+import { tileWaterHeight, tileWaterSteps } from './world-real/tile-water.js';
 import { sunLight } from './lighting.js';
 import { streamCells } from './world-real/water-cells.js';
 import { loadMappedScene } from './mapped/load-scene.js';
@@ -32,6 +34,35 @@ function shape(geo) {
   }
   return { area, open: [...edges.values()] };
 }
+
+test('조각이 없거나 땅이면 수면이 없고 한강은 동서 방향 수위를 쓴다', () => {
+  const tile = {
+    offset: [960, -1920],
+    wet: (x, z) => x === -4 && z === 3 ? { sourceId: hanRiver } : undefined,
+    water: x => 9 + x / 4,
+    waterAt: () => assert.fail('한강에서 지류의 수위를 읽었다'),
+  };
+  assert.equal(tileWaterHeight(undefined, 956, -1917), -Infinity);
+  assert.equal(tileWaterHeight(tile, 955, -1917), -Infinity);
+  assert.equal(tileWaterHeight(tile, 956, -1917), 8);
+});
+
+test('다른 물길은 그린 수면, 자료에 적힌 높이, 강의 수위 순으로 읽고 높이 0도 지킨다', () => {
+  const water = { level: 7 };
+  const tile = {
+    offset: [-960, 960],
+    wet: () => water,
+    waterAt: (x, z) => x === 4 && z === -7 ? 0 : undefined,
+    riverLevel: (x, z) => x - z,
+  };
+  assert.equal(tileWaterHeight(tile, -956, 953), 0);
+  assert.equal(tileWaterHeight(tile, -955, 953), 7);
+  water.level = 0;
+  assert.equal(tileWaterHeight(tile, -955, 953), 0);
+  delete water.level;
+  delete tile.waterAt;
+  assert.equal(tileWaterHeight(tile, -955, 953), 12);
+});
 
 test('물가에서 먼 강은 성기게 나누고 틈 없이 같은 모양을 지킨다', () => {
   const water = square(400, [island]), bounds = [-500, -500, 900, 900], level = (x, z) => 5 + x * .01 + z * .002;
@@ -59,6 +90,46 @@ test('가까운 흐름선이 없는 한강은 서쪽으로 흐른다', () => {
   assert.deepEqual(near(5, 50), [0, 1]);
   assert.deepEqual(near(5000, 50), [-1, 0]);
   assert.deepEqual(currentAt([])(0, 0), [0, 0]);
+});
+
+test('물길 선에서 멀어지면 한강의 흐름은 서쪽으로 서서히 돌아간다', () => {
+  const at = currentAt([[[0, -2000], [0, 2000]]], [-1, 0]);
+  let last = at(1, 0);
+  for (let x = 2; x <= 300; x++) {
+    const next = at(x, 0);
+    assert.ok(last[0] * next[0] + last[1] * next[1] > Math.cos(5 * Math.PI / 180), `${x}m`);
+    last = next;
+  }
+  assert.deepEqual(last, [-1, 0]);
+});
+
+test('맞닿은 조각의 한강은 경계에서 같은 물가 거리와 흐름을 낸다', () => {
+  const root = new URL('../public/cities/seoul/tiles/', import.meta.url), index = JSON.parse(readFileSync(new URL('index.json', root))), half = index.grid.size / 2;
+  const read = (id, layer) => {
+    const file = new URL(`${id}/${layer}-${index.tiles[id].layers[layer][0].slice(0, 12)}.json`, root), packed = new URL(file.href + '.gz');
+    return JSON.parse(existsSync(packed) ? gunzipSync(readFileSync(packed)) : readFileSync(file)).data;
+  };
+  // 조각이 지도에서 짓는 그대로 만든다. 평면 좌표는 (x, -z)다.
+  const along = (id, axis, edge) => {
+    const water = read(id, 'surface').water.filter(item => item.sourceId === hanRiver), geo = waterGeometry(water, 8, [-half, -half, half, half], () => 0, true, [-1, 0], 8, [], read(id, 'edge').river);
+    const p = geo.getAttribute('position').array, bank = geo.getAttribute('bankDistance').array, current = geo.getAttribute('current').array, found = new Map();
+    for (let i = 0; i < bank.length; i++) if (Math.abs(p[i * 3 + axis] - edge) < .001 && Math.abs(p[i * 3 + 1 - axis]) < half && p[i * 3 + 2] === 0) found.set(p[i * 3 + 1 - axis].toFixed(1), [bank[i], current[i * 2], current[i * 2 + 1]]);
+    geo.dispose();
+    return found;
+  };
+  // 성수대교 남단(-8_2, -8_3)에서는 강둑이 두 조각의 경계를 비스듬히 넘는다. 나머지 두 곳은 고치기 전 흐름이 69도와 34도 달랐다.
+  for (const [one, other, axis] of [['-8_2', '-8_3', 1], ['-1_1', '0_1', 0], ['-6_3', '-5_3', 0]]) {
+    const near = along(one, axis, axis ? -half : half), far = along(other, axis, axis ? half : -half);
+    let compared = 0;
+    for (const [at, [bank, east, down]] of near) {
+      const across = far.get(at);
+      if (!across) continue;
+      compared++;
+      assert.ok(Math.abs(bank - across[0]) < .2, `${one} ${at} ${bank} ${across[0]}`);
+      assert.ok(east * across[1] + down * across[2] > .99, `${one} ${at}`);
+    }
+    assert.ok(compared > 10, `${one} ${compared}`);
+  }
 });
 
 test('한강 물가 반짝임은 수면과 같은 높이에 선다', () => {
@@ -206,14 +277,14 @@ test('서울의 하천은 제 높이에 놓인 거울을 읽고, 광주시의 �
 });
 
 // 수면을 옮기거나 물가를 좁히지 않고 얕은 곳과 깊은 곳을 한강의 거리로 환산한다.
-function channelTile(width, { seoul = true, role = 'stream', sourceId = 'streams/water/1', flow = true, first, outline, reflect = true, at = [0, 0], mats = {}, level = () => 20 } = {}) {
+function channelTile(width, { seoul = true, role = 'stream', sourceId = 'streams/water/1', flow = true, first, outline, reflect = true, at = [0, 0], mats = {}, level = () => 20, lakeY } = {}) {
   const context = { createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {}, fillRect() {}, drawImage() {} };
   const { document } = globalThis;
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
   try {
     const ring = outline ?? [[-480, 0], [480, 0], [480, width], [-480, width], [-480, 0]];
     const flows = Array.isArray(flow) ? flow : flow ? [[[-480, width / 2], [480, width / 2]]] : [];
-    const water = [{ id: 'a', sourceId, role, holes: [], wide: width >= 18, ring, flows: first ? [] : flows }];
+    const water = [{ id: 'a', sourceId, role, holes: [], wide: width >= 18, ring, flows: first ? [] : flows, ...lakeY !== undefined && { level: lakeY } }];
     if (first) water.unshift({ id: 'b', sourceId: first, role: 'stream', holes: [], flows,
       ring: [[-50, -70], [50, -70], [50, -61], [-50, -61], [-50, -70]] });
     const elevation = { origin: [-500, -500], pitch: 50, cols: 21, rows: 21, waterY: 20, heights: Array(441).fill(22) };
@@ -239,6 +310,17 @@ function channelTile(width, { seoul = true, role = 'stream', sourceId = 'streams
     return { mesh, u: mesh.material.uniforms, tile, watched, turns };
   } finally { globalThis.document = document; }
 }
+
+// 석촌호수는 서쪽 조각에 하천(`stream`), 동쪽 조각에 강(`surface`)으로 적혀 물결이 조각 변에서 곧은 선으로 갈라졌다.
+test('한 호수는 조각 자료의 종류와 관계없이 같은 높이의 같은 잔잔한 물이다', () => {
+  const lake = more => { const { mesh, u, tile } = channelTile(30, { lakeY: 20.5, sourceId: 'osm/way/lake', ...more }); return { flowing: u.flowing.value, fit: u.mirrorFit.value.z, top: mesh.position.y + mesh.geometry.attributes.position.array[2], levels: tile.streams.map(({ level }) => +level.toFixed(3)) }; };
+  const surface = lake({ role: 'surface' }), stream = lake({ role: 'stream' });
+  assert.deepEqual(stream, surface);
+  assert.equal(surface.flowing, .18);
+  assert.ok(surface.levels.length && surface.levels.every(level => Math.abs(level - 20.57) < .001), String(surface.levels));
+  // 하구처럼 기울어 내려가는 물과 흐르는 강은 호수로 세지 않는다.
+  assert.equal(channelTile(30, { role: 'surface', sourceId: 'osm/way/880952762' }).u.flowing.value, 1);
+});
 
 test('일반 강으로 기록된 서울 하천도 제 높이에서 반사하고 한강·광주시 강의 거울은 지킨다', () => {
   const local = channelTile(30, { role: 'surface', sourceId: 'osm/way/880952762' });

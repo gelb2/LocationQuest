@@ -153,9 +153,10 @@ const filmShader = `
     vec3 color = texture2D(picture, uv).rgb;
     return color / (1. + max(color.r, max(color.g, color.b)));
   }
-  vec3 smoothEdges(vec2 uv, vec2 texel) {
+  vec3 smoothEdges(vec2 uv, vec2 texel, vec3 mid) {
+    mid = mid / (1. + max(mid.r, max(mid.g, mid.b)));
     const vec3 eyes = vec3(.299, .587, .114);
-    float nw = dot(tame(uv - texel), eyes), se = dot(tame(uv + texel), eyes), m = dot(tame(uv), eyes);
+    float nw = dot(tame(uv - texel), eyes), se = dot(tame(uv + texel), eyes), m = dot(mid, eyes);
     float ne = dot(tame(uv + vec2(texel.x, -texel.y)), eyes), sw = dot(tame(uv + vec2(-texel.x, texel.y)), eyes);
     vec2 way = vec2(sw + se - nw - ne, nw + sw - ne - se);
     way = clamp(way / (min(abs(way.x), abs(way.y)) + max((nw + ne + sw + se) * .03, .008)), -6., 6.) * texel;
@@ -169,7 +170,7 @@ const filmShader = `
   void main() {
     vec4 color = texture2D(picture, at);
     #ifdef EDGES
-      color.rgb = smoothEdges(at, 1. / vec2(textureSize(picture, 0)));
+      color.rgb = smoothEdges(at, 1. / vec2(textureSize(picture, 0)), color.rgb);
     #endif
     float depth = texture2D(depthMap, at).r;
     vec4 p = toWorld * vec4(vec3(at, depth) * 2. - 1., 1.);
@@ -207,28 +208,32 @@ const filmShader = `
     // Keep detail in the dark end of the tone curve on the unclouded board.
     scene += vec3(.085, .10, .125) * sqrt(max(scene, 0.)) * (1. - smoothstep(vec3(.08), vec3(.38), scene));
     #else
-    // The air thickens with distance from where the camera looks and hides all of the ground at the end of what is drawn.
-    // Nothing is drawn past it, so the ground there is the haze itself; above the horizon the sky stays.
-    // What stands between the eye and the aim, and airDepth.clear metres past it, keeps its colour; from there each building further off is paler.
-    float fromAim = length(hit.xz - aim.xz), depthAir = 1. - exp(overview ? -pow(fromAim / hazeFar, 1.35) : -pow(max(0., away - airClear) / airFar, 1.1));
-    float haze = max(depthAir, smoothstep(reach.x, reach.y, fromAim));
-    // A face cut at the end of what is drawn reads deeper than it is. From above, its depth would move it towards the middle,
-    // so the point where the sight line meets the ground where the camera looks counts too.
-    if (overview) haze = max(haze, smoothstep(reach.x, reach.y, length(hit.xz + forward.xz * (aim.y - hit.y) / forward.y - aim.xz)));
-    // From above with the far ground past the tiles, the air thickens towards the far side of the picture as towards a horizon,
-    // and covers the ground only where the far ground ends.
-    // The air of a map seen from above stays thin, as over a model on a table: at most 45% over the far side of the picture.
-    if (overview && farEnd > 0.) haze = max(.45 * (1. - exp(-pow(max(0., dot(hit - aim, forward) + 200.) / (hazeFar * 1.6), 1.5))), smoothstep(farEnd * .75, farEnd, fromAim));
-    // On the ground with the ridges drawn, what stands above the horizon thins its haze as the air near the ground is thickest:
-    // the ridges past the end read as a pale silhouette and fade out where the ring ends. Ground at the horizon keeps the haze it had.
-    if (!overview && ridgeEnd > 0.) {
-      float lift = smoothstep(-.005, .035, ray.y / max(away, 1.));
-      float high = max(1. - exp(-pow(fromAim / (hazeFar * 4.), 1.2)), smoothstep(ridgeEnd * .85, ridgeEnd, away));
-      // A tower's top is as pale as its foot. Only the ridges past what is drawn keep the thinner air.
-      high = max(high, depthAir * clamp(3.5 - 2.5 * fromAim / reach.y, 0., 1.));
-      haze = mix(haze, high, lift);
+    float haze;
+    if (depth == 1.) {
+      haze = overview || ray.y < 0. ? 1. : 0.;
+    } else {
+      // The air thickens with distance from where the camera looks and hides all of the ground at the end of what is drawn.
+      // Nothing is drawn past it, so the ground there is the haze itself; above the horizon the sky stays.
+      // What stands between the eye and the aim, and airDepth.clear metres past it, keeps its colour; from there each building further off is paler.
+      float fromAim = length(hit.xz - aim.xz), depthAir = 1. - exp(overview ? -pow(fromAim / hazeFar, 1.35) : -pow(max(0., away - airClear) / airFar, 1.1));
+      haze = max(depthAir, smoothstep(reach.x, reach.y, fromAim));
+      // A face cut at the end of what is drawn reads deeper than it is. From above, its depth would move it towards the middle,
+      // so the point where the sight line meets the ground where the camera looks counts too.
+      if (overview) haze = max(haze, smoothstep(reach.x, reach.y, length(hit.xz + forward.xz * (aim.y - hit.y) / forward.y - aim.xz)));
+      // From above with the far ground past the tiles, the air thickens towards the far side of the picture as towards a horizon,
+      // and covers the ground only where the far ground ends.
+      // The air of a map seen from above stays thin, as over a model on a table: at most 45% over the far side of the picture.
+      if (overview && farEnd > 0.) haze = max(.45 * (1. - exp(-pow(max(0., dot(hit - aim, forward) + 200.) / (hazeFar * 1.6), 1.5))), smoothstep(farEnd * .75, farEnd, fromAim));
+      // On the ground with the ridges drawn, what stands above the horizon thins its haze as the air near the ground is thickest:
+      // the ridges past the end read as a pale silhouette and fade out where the ring ends. Ground at the horizon keeps the haze it had.
+      if (!overview && ridgeEnd > 0.) {
+        float lift = smoothstep(-.005, .035, ray.y / max(away, 1.));
+        float high = max(1. - exp(-pow(fromAim / (hazeFar * 4.), 1.2)), smoothstep(ridgeEnd * .85, ridgeEnd, away));
+        // A tower's top is as pale as its foot. Only the ridges past what is drawn keep the thinner air.
+        high = max(high, depthAir * clamp(3.5 - 2.5 * fromAim / reach.y, 0., 1.));
+        haze = mix(haze, high, lift);
+      }
     }
-    if (depth == 1.) haze = overview || ray.y < 0. ? 1. : 0.;
     if (overview) {
       scene = mix(scene, hazeColor, haze);
     } else {
@@ -421,7 +426,14 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     post(on) { raw = !on; },
     /** 다 그린 화면 위에 덧그릴 것. 전투의 적 표시와 조준 상자가 쓴다. */
     over(next) { over = next; },
-    warmTarget() { return new THREE.WebGLRenderTarget(1, 1, { type, samples: picture.samples }); },
+    /** 보이지 않는 곳에서 전투 화면을 미리 그릴 1×1 버퍼. 해제할 때 렌더러에 묶여 있으면 분리해 끝난 버퍼가 다시 할당되지 않게 한다. */
+    warmTarget() {
+      const target = new THREE.WebGLRenderTarget(1, 1, { type, samples: picture.samples });
+      target.addEventListener('dispose', () => {
+        if (renderer.getRenderTarget() === target) renderer.setRenderTarget(null);
+      });
+      return target;
+    },
     /** How far the far ground reaches from where the camera looks, or 0 when it is not drawn. */
     far(end, ridges = 0) { filmPass.uniforms.farEnd.value = end; filmPass.uniforms.ridgeEnd.value = ridges; },
     /** 지도를 연 첫 그림에서 젖은 길의 반사를 한 번 그려 둔다. 첫 그림이 마른 시각이면 길이 젖은 시각으로 바뀔 때 셰이더를 새로 엮었다. */

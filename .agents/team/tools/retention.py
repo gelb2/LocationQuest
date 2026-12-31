@@ -5,7 +5,7 @@ Prints what each kind holds. Over the limit it removes what is known to be made 
 only captures (.jpg, .png, .webp, .gif, video), logs (.log, .txt, the ship's step logs). A folder in use stays whole: a file in it
 changed within --idle-minutes, a process names it in its arguments, or a process has a file in it open (lsof); a build also
 stays while a process works inside its worktree or names the worktree in its arguments, and while a process listens on the team
-port of the worktree's role or on any team port (43910-43941) from inside the worktree (a server or check reads its build only now
+port of the worktree's role or on any team port (43910-43951) from inside the worktree (a server or check reads its build only now
 and then, and a static server keeps no file open). Under log-* each
 folder is judged as a whole, and one that holds source data anywhere below it (.zip, .gz, .tif, .shp, .osm, .pbf, .json, .csv,
 .bin and the like) or a .keep-source file stays whole, as do files of any other kind (scripts, notes).
@@ -73,7 +73,7 @@ def alive(pid):
 
 
 # Each role's LQ_PORT is the team's first port plus 10 per role in this order, and its LQ_MAP_PORT the next one. .agents/team/BRIEF.md
-ROLES = ("server", "product", "graphics", "cms")
+ROLES = ("server", "product", "graphics", "cms", "ads")
 FIRST_PORT = 43910
 
 
@@ -121,7 +121,7 @@ def inside(folder, tree):
 
 def serving(tree):
     """True while a process listens on the team port of the tree's role, or on any team port from inside the tree. Only the team ports
-    are asked about (lsof -iTCP:43910-43941 -sTCP:LISTEN), then the working folder of those processes alone. No names are read."""
+    are asked about (lsof -iTCP:43910-43951 -sTCP:LISTEN), then the working folder of those processes alone. No names are read."""
     out = subprocess.run(["lsof", "-nP", f"-iTCP:{FIRST_PORT}-{FIRST_PORT + 10 * len(ROLES) - 9}", "-sTCP:LISTEN", "-Fpn"], capture_output=True, text=True).stdout
     role = FIRST_PORT + 10 * ROLES.index(tree.name) if tree.name in ROLES else None
     ports, listening, pid = {role, role + 1} if role else set(), {}, 0

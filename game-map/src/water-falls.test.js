@@ -82,17 +82,17 @@ test('조각의 변을 따라 7m 안을 지나는 물가에도 둑이 선다', (
 });
 
 test('높이 없이 오는 중앙 가드레일은 물 위에 서지 않는다', async () => {
-  const { Group, MeshBasicMaterial } = await import('three'), { roadEdges } = await import('./world-real/roads.js'), { drain } = await import('./world-real/steps.js');
+  const { Group, MeshBasicMaterial } = await import('three'), { roadEdges } = await import('./world-real/road-edges.js'), { drain } = await import('./world-real/steps.js');
   const box = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
   const data = { mobility: { roads: [] }, street: { roadSurfaces: [], crosswalks: [], fences: [{ role: 'median', path: Array.from({ length: 21 }, (_, i) => [i * 5 - 50, 0]) }] }, surface: { water: [{ ring: box(-20, -30, 20, 30), holes: [] }] } };
   const group = new Group(), mats = Object.fromEntries(['darkMetal', 'laneYellow', 'kerb'].map(name => [name, new MeshBasicMaterial({ name })]));
   drain(roadEdges(data, () => 3)(group, mats));
   const rails = group.children.filter(({ name }) => name === 'Guard fences');
-  assert.equal(rails.length, 2);
-  for (const { geometry } of rails) {
-    const { array } = geometry.attributes.position;
+  assert.deepEqual(rails.map(({ userData: { panel, only } }) => [Boolean(panel), Boolean(only)]), [[true, false], [false, true]]);
+  for (const { count, instanceMatrix: { array } } of rails) {
     let west = 0, east = 0;
-    for (let i = 0; i < array.length; i += 3) { assert.ok(Math.abs(array[i]) > 19.8, `물 위 ${array[i]}`); if (array[i] < 0) west++; else east++; }
+    // 칸의 두 끝. 난간은 x 를 따라 서 있다.
+    for (let i = 0; i < count; i++) for (const x of [array[i * 16 + 12], array[i * 16 + 12] + array[i * 16]]) { assert.ok(Math.abs(x) > 19.8, `물 위 ${x}`); if (x < 0) west++; else east++; }
     assert.ok(west > 0 && east > 0);
   }
 });

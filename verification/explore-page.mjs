@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { devices, webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 /** 브라우저를 띄우고 화면 크기에 맞춘 빈 페이지를 연다. `press` 는 휴대폰에서 두드리고 데스크톱에서 누른다. */
 export async function openPage({ engine, shape, report }) {
@@ -11,6 +12,7 @@ export async function openPage({ engine, shape, report }) {
     const { defaultBrowserType, ...phone } = devices[engine === 'webkit' ? 'iPhone 15 landscape' : 'Pixel 7 landscape'];
     const context = await browser.newContext({ ...shape === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }, locale: 'ko-KR', serviceWorkers: 'block' });
     const page = await context.newPage();
+    await page.addInitScript(skipOpening);
     // 맥이 바쁘면 화면이 몇 초씩 멎는다. 누름은 넉넉히 기다린다. 걸린 시간은 검사가 따로 잰다.
     page.setDefaultTimeout(60000);
     // WebKit에는 음소거 인수가 없다. 마지막 출력만 막는다.
@@ -44,6 +46,7 @@ export async function enterExplore({ page, press }, origin, query = '') {
   assert.equal(await page.locator('#boot[data-error]').count(), 0, '첫 화면이 열리지 않았다');
   await press(page.locator('[data-entry=explore]').first());
   await page.waitForFunction(() => !document.body.hasAttribute('data-boot') && window.__view && window.__scene, null, { timeout: 60000 });
+  assert.equal(new URL(page.url()).pathname, '/game-map/explore.html');
   await page.waitForTimeout(2000);
 }
 
@@ -78,19 +81,20 @@ export async function pickPlace({ page, press }, id, report) {
   }
 }
 
-/** 페이지 안에서 부른다. 보는 곳(전투에서는 전차)에서 450~800m의 192곳 가운데 선 조각도 먼 땅도 그리지 않는 자리. `north` 는 북쪽에서, `off` 는 카메라가 보는 쪽에서 잰 각(도)이다. 주소에 `debug` 가 있어야 한다. */
+/** 보는 곳(전투에서는 전차)에서 450~800m의 192곳 가운데 조각도 먼 땅도 그리지 않는 자리를 찾는다. 주소에 `measure=1`을 쓰고, 전투는 `debug`도 쓴다. */
 export function bareGround() {
-  const [x, , z] = document.body.hasAttribute('data-battle') ? window.__battle.view.tank.toArray() : window.__view().target, half = 480;
-  const [eye, aim] = document.body.hasAttribute('data-battle') ? [window.__battle.camera.position.toArray(), window.__battle.target.toArray()] : [window.__view().position, window.__view().target];
+  const battle = document.body.hasAttribute('data-battle') ? window.__battle : undefined, view = window.__view();
+  const [x, , z] = battle ? battle.view.tank.toArray() : view.target, half = view.tileSize / 2;
+  const [eye, aim] = battle ? [battle.camera.position.toArray(), battle.target.toArray()] : [view.position, view.target];
   const ahead = Math.atan2(aim[0] - eye[0], eye[2] - aim[2]);
   const degrees = angle => Math.round(((angle * 180 / Math.PI) % 360 + 360) % 360);
-  const tiles = [...window.__battle.field.tiles.values()].filter(tile => tile.state === 'built' && tile.group.visible);
+  const tiles = view.visibleTiles;
   let far = false;
   const bare = [];
   window.__scene.traverseVisible(mesh => { if (mesh.name === 'Far ground') far = true; });
   for (let away = 450; away <= 800; away += 50) for (let turn = 0; turn < 24; turn++) {
     const px = x + Math.cos(turn * Math.PI / 12) * away, pz = z + Math.sin(turn * Math.PI / 12) * away;
-    if (!far && !tiles.some(({ offset }) => Math.abs(offset[0] - px) <= half && Math.abs(offset[1] - pz) <= half)) {
+    if (!far && !tiles.some(([east, north]) => Math.abs(east - px) <= half && Math.abs(north - pz) <= half)) {
       const north = Math.atan2(px - x, z - pz), off = degrees(north - ahead);
       bare.push({ away, north: degrees(north), off: Math.min(off, 360 - off) });
     }

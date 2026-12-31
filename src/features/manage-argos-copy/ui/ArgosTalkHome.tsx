@@ -6,13 +6,16 @@ import { languageLabel, languages, situationOf, type Lang, type Status } from '@
 import {
   kindLabel, labelled, lineRoom, pairs, shapes, single, slotOf, slots, talkLimits, talkPages, type Block, type Kind, type Slot, type TalkItem,
 } from '@/shared/argos-copy/talk.mjs'
+import { knowPlaces } from '@/shared/argos-copy/own-places.mjs'
 import type { CopyList, ListedItem } from '../contract'
 import { anyChoice, choicesOf, CopyBoard, CopyForm, inState, Room, stateChoices, statusChoices, useDraft } from './CopyBoard'
 import { Picker } from './Picker'
 
-const slotChoices = slots.map(({ key, label, group }) => ({ value: key, label, group }))
-const addable = slotChoices.filter(({ value }) => slotOf(value)?.mode !== 'one')
-const groups = [...new Set(slots.map(slot => slot.group))].map(value => ({ value, label: value }))
+/** 고를 수 있는 자리. 게임 코스 화면에서 더한 장소는 목록을 받은 뒤에 든다. */
+function choices() {
+  const slotChoices = slots.map(({ key, label, group }) => ({ value: key, label, group }))
+  return { slotChoices, addable: slotChoices.filter(({ value }) => slotOf(value)?.mode !== 'one'), groups: [...new Set(slots.map(slot => slot.group))].map(value => ({ value, label: value })) }
+}
 const modeNote: Record<Slot['mode'], string> = {
   one: '이 자리에는 한 벌만 둡니다.', any: '여러 벌이면 나올 때마다 하나를 고릅니다.', order: '순서가 작은 것부터 나옵니다.',
   pool: '아직 나오지 않은 것 가운데 하나를 고릅니다.', list: '한 번 발동하는 동안 겹치지 않게 고릅니다.',
@@ -66,7 +69,7 @@ function Editor({ row, owner, slot: start, onDone, onClose }: {
   row: ListedItem<'talk'> | null; owner: string; slot: string; onDone: (message: string) => void; onClose: () => void
 }) {
   const kept = useDraft(owner, 'talk', row, from => draftOf(from, start), revive), { draft, setDraft } = kept
-  const [phone, setPhone] = useState(true)
+  const [phone, setPhone] = useState(true), { slotChoices, addable } = choices()
   const slot = slotOf(draft.slot)
   if (!slot) return <p role="status">이 문구의 자리가 게임에 없습니다.</p>
   const kinds = shapes[slot.shape], one = single(slot.shape), { lines } = draft
@@ -138,8 +141,10 @@ function Editor({ row, owner, slot: start, onDone, onClose }: {
 }
 
 export function ArgosTalkHome({ data, owner, slot: asked = '', find = '' }: { data: CopyList<'talk'>; owner: string; slot?: string; find?: string }) {
-  const start = slotOf(asked)
-  const [filter, setFilter] = useState({ group: start?.group ?? '', slot: start?.key ?? '', status: '', state: '', words: find })
+  knowPlaces(data.places)
+  const start = slotOf(asked), { slotChoices, addable, groups } = choices()
+  const deleted = data.items.some(row => row.id === find && row.item.deleted)
+  const [filter, setFilter] = useState({ group: start?.group ?? '', slot: start?.key ?? '', status: '', state: deleted ? 'deleted' : '', words: find })
   const narrow = (patch: Partial<typeof filter>) => setFilter(value => ({ ...value, ...patch }))
   const words = filter.words.trim().toLowerCase()
   const found = data.items.filter(row => {

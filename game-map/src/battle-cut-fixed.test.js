@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { BoxGeometry, BufferAttribute, Group, Mesh, MeshBasicMaterial } from 'three';
+import { BoxGeometry, BufferAttribute, Group, InstancedMesh, Mesh, MeshBasicMaterial } from 'three';
 import { cameraOcclusion } from './world-real/occlusion.js';
+import { GeometryBatch } from './world-real/geometry.js';
 import { battleWork } from './battle/work.js';
-import { bindPiece, clipEach, cutCounts, eachPiece, giveBack, mountPieces, piece, soup, spare, stockPieces } from './battle/cut.js';
+import { bindPiece, clipEach, cutCounts, cutSource, eachPiece, eachReady, giveBack, mountPieces, piece, soup, spare, stockPieces } from './battle/cut.js';
+import { cutJob, warmJob } from './battle/cut-job.js';
 
 function triangle(count = 3) {
   const position = new Float32Array(count * 3);
@@ -20,17 +22,17 @@ test('절단 조각은 이전 건물의 가림 번호를 새 번호로 덮고 �
   cover.add(original, true, tile, 'old');
   assert.ok(ids.array.every(x => x === 37));
   stockPieces();
-  const mesh = piece(triangle(), material), owners = mesh.geometry.attributes.coverOwner;
+  const mesh = piece(triangle(), material), owners = mesh.geometry.attributes.coverOwner, { start } = mesh.geometry.drawRange;
   cover.add(mesh, true, tile, 'first');
-  const first = owners.array[0];
+  const first = owners.array[start];
   assert.ok(first > 0);
   giveBack(mesh);
   const again = piece(triangle(), material);
   assert.ok(again === mesh);
   cover.add(again, true, tile, 'second');
   assert.equal(again.geometry.attributes.coverOwner, owners);
-  assert.notEqual(owners.array[0], first);
-  assert.ok(owners.array.subarray(0, 3).every(x => x === tile.coverOwners.get('second')));
+  assert.notEqual(owners.array[start], first);
+  assert.ok(owners.array.subarray(start, start + 3).every(x => x === tile.coverOwners.get('second')));
   giveBack(again);
   cover.release(tile);
   cover.dispose();
@@ -54,13 +56,20 @@ test('건물과 교량의 절단 조각은 재사용 중에도 층의 위치와 
   assert.equal(mesh.parent.visible, false);
   assert.deepEqual(mesh.geometry.boundingBox.min.toArray(), [-1, -2, -3]);
   assert.equal(mesh.geometry.drawRange.count, 3603);
-  assert.equal(mesh.geometry.attributes.normal.array[1], 127);
+  const { normal } = mesh.geometry.attributes;
+  assert.equal(normal.array[mesh.geometry.drawRange.start * normal.itemSize + 1], 127);
   giveBack(tier);
   assert.equal(tier.userData.cuts.length, 0);
   const custom = triangle();
   custom.finish = new Float32Array([.1, .2, .3, .4, .5, .6, .7, .8, .9]);
-  const special = piece(custom, material);
-  assert.deepEqual(special.geometry.attributes.finish.array.slice(0, 9), custom.finish);
+  const special = piece(custom, material), { finish } = special.geometry.attributes;
+  assert.equal(finish.isFloat16BufferAttribute, true);
+  assert.equal(finish.itemSize, 4);
+  for (let i = 0; i < 3; i++) {
+    const base = (special.geometry.drawRange.start + i) * 4;
+    for (let c = 0; c < 3; c++) assert.ok(Math.abs(T.DataUtils.fromHalfFloat(finish.array[base + c]) - custom.finish[i * 3 + c]) <= 1e-3);
+    assert.equal(T.DataUtils.fromHalfFloat(finish.array[base + 3]), 1);
+  }
   giveBack(special);
   const count = cutCounts().filter(bin => bin.kind === 'plain').reduce((sum, bin) => sum + bin.size, 0);
   const old = new Group(), next = new Group();
@@ -100,7 +109,7 @@ test('장면에 고정한 균열은 원래 층을 따라가며 고갈 후 이전
   const { wallCracks } = await import('./battle/wall-damage.js');
   const mark = new Mesh(new BoxGeometry(), new MeshBasicMaterial()), root = new Group();
   const house = key => ({ key, tiers: [{ grp: new Group() }] });
-  const first = house('a'), second = house('b'), cracks = wallCracks([mark]);
+  const first = house('a'), second = house('b'), drawn = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 1), cracks = wallCracks([mark], drawn);
   let close;
   cracks.mount(root, { defer: cleanup => { close = cleanup; } });
   first.tiers[0].grp.position.set(3, 4, 5);
@@ -112,7 +121,7 @@ test('장면에 고정한 균열은 원래 층을 따라가며 고갈 후 이전
   cracks.take(second, 0).position.set(0, 0, 0);
   cracks.open(first);
   root.updateMatrixWorld(true);
-  assert.equal(mark.parent, root);
+  assert.equal(drawn.parent, root);
   assert.equal(cracks.counts().overflow, 1);
   assert.deepEqual(mark.matrixWorld.elements.slice(12, 15), [0, 0, 0]);
   close();
@@ -186,7 +195,7 @@ test('강 위 도로교 절단은 투명 접지 그림자를 건너뛰고 원래
   const deck = { id: 'river', source: 'bridges', widthM: 10, deckY: 7, crossesWater: true, holes: [],
     ring: [[0, 0], [10, 0], [10, 35], [0, 35], [0, 0]] };
   const group = new Group(), cut = cutCollector(), material = new MeshBasicMaterial();
-  const mats = { deck: material, bridge: material, footway: material, darkMetal: material };
+  const mats = { deck: material, bridge: material, span: material, footway: material, darkMetal: material };
   const original = Math.random;
   let calls = 0;
   Math.random = () => { calls++; return .28; };
@@ -248,6 +257,101 @@ test('제작기 벽을 자른 조각은 마감 번호와 색의 성분 수를 �
   work.rewind(mark);
   assert.equal(made.length, 1);
   const { attributes, drawRange } = made[0].geometry;
-  assert.equal(attributes.color.itemSize, 3);
-  for (let i = 0; i < drawRange.count; i++) assert.deepEqual([0, 1, 2, 3].map(c => attributes.slot.getComponent(i, c)), [7, .25, .5, 3]);
+  assert.equal(attributes.color.itemSize, 4);
+  assert.equal(attributes.color.normalized, true);
+  assert.equal(attributes.slot.isFloat16BufferAttribute, true);
+  for (let i = 0; i < drawRange.count; i++) {
+    const at = drawRange.start + i;
+    for (let c = 0; c < 3; c++) assert.ok(Math.abs(attributes.color.getComponent(at, c) - .5) < .01);
+    assert.equal(attributes.color.getComponent(at, 3), 1);
+    assert.deepEqual([attributes.slot.getX(at), attributes.slot.getY(at), attributes.slot.getZ(at), attributes.slot.getW(at)], [7, .25, .5, 3]);
+  }
+});
+
+test('제작기 외벽(Parts wall)과 4성분 finish·warmJob 은 M2 패킹 규약(slot·sqrt(color/7)·lift)을 지킨다', () => {
+  stockPieces();
+  const material = new T.MeshStandardMaterial();
+  material.userData.library = {};
+  const set3 = (g, name, size, fn) => g.setAttribute(name, new T.Float32BufferAttribute(Array.from({ length: 3 * size }, (_, i) => fn(i)), size));
+  const raw = new T.BufferGeometry();
+  set3(raw, 'position', 3, i => [0, 3.3, 0, 4, 3.3, 0, 0, 7.3, 0][i]);
+  set3(raw, 'normal', 3, i => i % 3 === 2 ? 1 : 0);
+  set3(raw, 'uv', 2, () => 0);
+  set3(raw, 'color', 3, i => [6.5, 2.0, 0.5][i % 3]);
+  set3(raw, 'slot', 4, i => [7, .25, .5, 3][i % 4]);
+  const work = battleWork(), mark = work.mark(), made = [];
+  clipEach(soup({ geometry: raw, material }, undefined, undefined, work), [[1, 0, 0, 1]], work, part => eachPiece(part, material, [0, 3.3, 0], mesh => made.push(mesh)));
+  work.rewind(mark);
+  assert.equal(made.length, 1);
+  const { attributes, drawRange } = made[0].geometry;
+  assert.equal(attributes.color.isFloat16BufferAttribute, true);
+  assert.equal(attributes.color.normalized, false);
+  const decode = v => { const f = T.DataUtils.fromHalfFloat(v); return f * f * 7; };
+  for (let i = 0; i < drawRange.count; i++) {
+    const at = drawRange.start + i;
+    assert.ok(Math.abs(decode(attributes.color.array[at * 4]) - 6.5) < .03);
+    assert.ok(Math.abs(decode(attributes.color.array[at * 4 + 1]) - 2.0) < .02);
+    assert.ok(Math.abs(decode(attributes.color.array[at * 4 + 2]) - 0.5) < .01);
+    assert.equal(Math.round(T.DataUtils.fromHalfFloat(attributes.slot.array[at * 4]) * 255), 7);
+    assert.ok(Math.abs(T.DataUtils.fromHalfFloat(attributes.slot.array[at * 4 + 3]) * 25 - 3) < .05);
+    assert.ok(Math.abs(T.DataUtils.fromHalfFloat(attributes.lift.array[at]) - -3.3) < .01);
+  }
+  const warm = warmJob(), warmSlot = warm.parts[1].attributes.find(a => a.name === 'slot');
+  assert.ok(warmSlot.array instanceof Uint8Array);
+  assert.equal(warmSlot.normalized, true);
+  assert.equal(warmSlot.array[0], 0);
+  const enc = v => Math.round(Math.sqrt(Math.min(1, Math.max(0, v / 7))) * 255);
+  const job = cutJob({
+    h: 10, floor: 3.3, tall: false, push: [1, 0],
+    parts: [{
+      first: 0, count: 3, index: new Uint32Array([0, 1, 2]), shift: [0, 0, 0], paint: 4,
+      attributes: [
+        { name: 'position', array: new Float32Array([0, 0, 0, 4, 0, 0, 0, 6.6, 0]), size: 3 },
+        { name: 'normal', array: new Int8Array(12).fill(127), size: 4, normalized: true },
+        { name: 'uv', array: new Float32Array(6), size: 2 },
+        { name: 'color', array: new Uint8Array([enc(6.5), enc(2.0), enc(0.5), 255, enc(6.5), enc(2.0), enc(0.5), 255, enc(6.5), enc(2.0), enc(0.5), 255]), size: 4, normalized: true, colorGamma: 7 },
+        { name: 'slot', array: new Uint8Array([7, 64, 128, 31, 7, 64, 128, 31, 7, 64, 128, 31]), size: 4, normalized: true, slotScale: [255, 1, 1, 25] },
+      ],
+    }],
+  });
+  const bytes = new Uint8Array(job.buffer), topRow = job.rows.find(r => r.tier >= 2);
+  assert.ok(topRow && topRow.at.lift !== undefined);
+  const ready = [];
+  eachReady(bytes, topRow, material, mesh => ready.push(mesh));
+  assert.equal(ready.length, 1);
+  const rAt = ready[0].geometry.drawRange.start, rAttrs = ready[0].geometry.attributes;
+  assert.ok(Math.abs(decode(rAttrs.color.array[rAt * 4]) - 6.5) < .1);
+  assert.equal(Math.round(T.DataUtils.fromHalfFloat(rAttrs.slot.array[rAt * 4]) * 255), 7);
+  assert.ok(Math.abs(T.DataUtils.fromHalfFloat(rAttrs.lift.array[rAt]) - -3.3) < .01);
+  const fin = new T.BufferGeometry();
+  set3(fin, 'position', 3, i => [0, 0, 0, 1, 0, 0, 0, 1, 0][i]);
+  set3(fin, 'normal', 3, i => i % 3 === 2 ? 1 : 0);
+  set3(fin, 'uv', 2, () => 0);
+  set3(fin, 'finish', 4, i => [1, 2, 3, 9][i % 4]);
+  const fMark = work.mark(), fSoup = soup({ geometry: fin, material: new T.MeshStandardMaterial() }, undefined, undefined, work);
+  assert.equal(fSoup.finish[fSoup.first * 3], 1);
+  assert.equal(fSoup.finish[fSoup.first * 3 + 2], 3);
+  work.rewind(fMark);
+});
+
+test('GeometryBatch의 반정밀도 rimValues는 batchSoup(work / !work)에서 실수 rim으로 풀린다', () => {
+  stockPieces();
+  const batch = new GeometryBatch(), material = new T.MeshStandardMaterial();
+  batch.walls({ ring: [[0, 0], [4, 0]], holes: [] }, 0, 3.3, { base: 0, height: 3.3, tone: .5 });
+  const source = cutSource(batch, material);
+  const plain = soup(source);
+  assert.ok(plain.rim instanceof Float32Array);
+  const work = battleWork(), mark = work.mark(), pooled = soup(source, undefined, undefined, work);
+  assert.ok(Math.abs(plain.rim[0] - 4) < .01);
+  assert.ok(Math.abs(plain.rim[1] - 3.3) < .02);
+  assert.ok(Math.abs(plain.rim[2] - .5) < .01);
+  const base = pooled.first * 3;
+  assert.deepEqual(Array.from(pooled.rim.subarray(base, base + 18)), Array.from(plain.rim));
+  const mesh = piece(plain, material);
+  const rAt = mesh.geometry.drawRange.start, rimAttr = mesh.geometry.attributes.rim;
+  assert.ok(Math.abs(rimAttr.getX(rAt) - 4) < .01);
+  assert.ok(Math.abs(rimAttr.getY(rAt) - 3.3) < .02);
+  assert.ok(Math.abs(rimAttr.getZ(rAt) - .5) < .01);
+  giveBack(mesh);
+  work.rewind(mark);
 });

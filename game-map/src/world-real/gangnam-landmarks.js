@@ -445,7 +445,8 @@ export function* gangnamBuildingSteps(group, plans, ground, local, material) {
     yield* draft.steps();
     yield;
   }
-  const mesh = new THREE.Mesh(yield* parts.buildSteps(), material);
+  const mesh = new THREE.Mesh(yield* parts.buildSteps({ compact: true }), material);
+  if (mesh.geometry.index?.array instanceof Uint32Array) mesh.name = 'Seoul civic buildings';
   mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
 }

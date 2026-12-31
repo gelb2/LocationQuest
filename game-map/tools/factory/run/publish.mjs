@@ -1,4 +1,4 @@
-// 정본: [서울 건물 자동 제작기](../README.md)
+// 안내: [서울 건물 자동 제작기](../README.md)
 // 지도 밖에서 원본과 완성된 설정을 대조한다. 모든 조각의 검사가 끝나야 공개 목록을 교체한다.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

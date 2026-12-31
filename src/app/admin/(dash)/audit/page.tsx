@@ -1,4 +1,5 @@
 import Link from '@/shared/ui/Link'
+import { copyKindOf } from '@/features/manage-argos-copy/web.server'
 import { notFound } from 'next/navigation'
 import { auditKinds, readAudit, readAuditFilter, type AuditFilter, type AuditRow } from '@/features/operator-audit/web.server'
 import { featureStatusLabel, type PlaceFeature } from '@/features/manage-places'
@@ -58,12 +59,17 @@ function action(row: AuditRow) {
 /** The screen where the changed thing is, when the viewer's roles open it. */
 function screen(row: AuditRow, roles: OperatorRole[]) {
   const may = (...needed: OperatorRole[]) => needed.some(role => roles.includes(role))
+  if (row.kind === 'archive') return null
+  if (row.kind === 'course' && !row.targetId && may('quest_editor', 'quest_publisher')) return '/admin/quests'
   if (!row.targetId) return null
   if (['account', 'role', 'enrollment', 'failure'].includes(row.kind)) return '/admin/accounts?account=' + row.targetId
   if (['place', 'feature'].includes(row.kind) && may('place_admin')) return '/admin/places/' + row.targetId
-  if (['course', 'publish', 'archive'].includes(row.kind) && may('quest_editor', 'quest_publisher')) return '/admin/quests/' + row.targetId
+  if (['course', 'publish'].includes(row.kind) && may('quest_editor', 'quest_publisher')) return '/admin/quests/' + row.targetId
   if (row.kind === 'photo' && may('quest_reviewer')) return '/admin/submissions/' + row.targetId
-  if (row.kind === 'copy') return row.targetId.startsWith('t') ? '/admin/argos-copy/talk?find=' + encodeURIComponent(row.targetId) : '/admin/argos-copy'
+  if (row.kind === 'copy') {
+    const talk = copyKindOf(row.targetId) === 'talk'
+    return '/admin/argos-copy' + (talk ? '/talk' : '') + '?find=' + encodeURIComponent(row.targetId)
+  }
   if (row.kind === 'building' && may('place_admin')) return '/admin/buildings/item?key=' + encodeURIComponent(row.targetId)
   if (row.kind === 'member') return '/admin/members/' + row.targetId
   if (row.kind === 'report' && may('place_admin')) return '/admin/place-submissions/' + row.targetId

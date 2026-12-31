@@ -14,7 +14,7 @@ for (const Type of [Uint16Array, Uint32Array]) {
     };
     const slot = { ground: { terrain: new MeshBasicMaterial() } };
     const mesh = groundIn(slot, arrays), geometry = mesh.geometry;
-    assert.equal(mesh, slot.groundMesh);
+    assert.equal(mesh, slot.groundMeshes[0]);
     assert.equal(mesh.material, slot.ground.terrain);
     assert.equal(mesh.receiveShadow, true);
     assert.equal(geometry.userData.pooled, true);

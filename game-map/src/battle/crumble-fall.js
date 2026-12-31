@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 떼어 낸 층 묶음이 내려앉는 동안. 무너지는 건물의 기록은 여기서만 쥐고, 다 무너지면 건물 기록의 상태를 `ruined` 로 바꾼다.
 import * as THREE from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
@@ -17,7 +17,7 @@ export function buildingFalls() {
   const fallStock = new ReusePool(fallRoom, () => ({
     b: null, frame: null, parts: [], lobes: [0, 0, 0], lobed: false, side: [0, 0],
     stock: Array.from({ length: 14 }, () => ({ grp: null, far: false, localY: 0, h: 0, origMats: null })),
-    first: 0, low: false, tall: false, take: 0, hand: 1, table: 0, v: 0, age: 0, floor: 0, pile: 0, dust: 0, smoke: 0, seep: 0, open: 0, ruin: false, ended: 0,
+    first: 0, low: false, tall: false, take: 0, hand: 1, table: 0, v: 0, age: 0, floor: 0, pile: 0, dust: 0, smoke: 0, seep: 0, open: 0, ruin: false, ended: 0, finished: 0,
   }), oldest => forget(falls.indexOf(oldest)));
   const pickLook = lookPicker();
   /** 순서를 지키며 무너짐 하나를 빼고 기록을 돌려놓는다. */
@@ -76,7 +76,7 @@ export function buildingFalls() {
     const turn = turns[take] * hand, c = Math.cos(turn), s = Math.sin(turn);
     f.side[0] = pz * s - px * c; f.side[1] = -px * s - pz * c;
     f.table = low ? 0 : highTake(tall, parts.length, first, (b.h - (parts[0]?.localY ?? 0)) / Math.max(1, parts.length), take);
-    f.age = f.dust = f.smoke = f.seep = f.open = f.ended = 0;
+    f.age = f.dust = f.smoke = f.seep = f.open = f.ended = f.finished = 0;
     f.ruin = f.lobed = false;
     falls.push(f);
     if (hit) for (let i = 0; i < 14; i++) field.puff(hit.x + spread(2), hit.y + spread(2), hit.z + spread(2), spread(16), 3 + r() * 8, spread(16), .34, .08, .5 + r() * .6, 1, 1, true);
@@ -94,7 +94,11 @@ export function buildingFalls() {
     grp.scale.set(1 + part.crushed * .05, left, 1 + part.crushed * .05);
     grp.position.set(part.dx, bottom, part.dz);
   }
-  const finish = (f, part) => { part.done = true; if (!f.frame || f.frame.owner === f.b) part.grp.visible = false; };
+  function finish(f, part) {
+    part.done = true;
+    f.finished++;
+    if (!f.frame || f.frame.owner === f.b) part.grp.visible = false;
+  }
   /** 낮은 건물: 맞은 쪽 절반이 먼저 꺾여 주저앉고, 나머지 절반이 따라 넘어온다. */
   function lowFall(f, dt) {
     let all = true, nearTop = 0, farTop = 0;
@@ -161,13 +165,11 @@ export function buildingFalls() {
       f.age += dt;
       if (!f.ended) {
         const over = f.low ? lowFall(f, dt) : highFall(f, dt);
-        let finished = 0;
-        for (let p = 0; p < f.parts.length; p++) if (f.parts[p].done) finished++;
-        const done = f.parts.length ? finished / f.parts.length : 1;
+        const done = f.parts.length ? f.finished / f.parts.length : 1;
         // 첫 층이 다 눌리면 먼지 속에서 잔해가 드러난다.
-        if (!f.ruin && (done > (f.low ? .45 : .6) || over)) { f.ruin = true; b.rubbleMesh = field.rubble(b); field.shade(); }
+        if (!f.ruin && (done > (f.low ? .45 : .6) || over)) { f.ruin = true; b.rubbleMesh = field.rubble(b); }
         churn(f, dt, done);
-        if (over || f.age > longest(b)) { if (!over) layDown(f); surge(f, shared(), f.low ? .6 : 1); f.ended = field.clock; b.state = 'ruined'; b.fellAt = field.clock; field.shade(); }
+        if (over || f.age > longest(b)) { if (!over) layDown(f); surge(f, shared(), f.low ? .6 : 1); f.ended = field.clock; b.state = 'ruined'; b.fellAt = field.clock; }
       } else {
         smoulder(f, shared(), dt);
         if (field.clock - f.ended > 7) forget(i);

@@ -4,6 +4,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { openBook } from './addresses.mjs';
+import { sendAlert } from './alert.mjs';
 import { again, backup } from './backup.mjs';
 import { carry } from './carry.mjs';
 import { follow } from './changes.mjs';
@@ -39,12 +40,16 @@ const nap = ms => new Promise(done => setTimeout(done, ms)), minute = 60_000;
 export const placeTexts = places => places.flatMap(place => [place.hours, place.closed, place.way].map(field => field.de ? undefined : field.en)).filter(text => text && text.length < 400 && /[A-Za-z]{3}/u.test(text));
 
 /** 하루치 번역. 공식 영어·일본어 이름이 있는 행사는 독일어만 옮긴다. 행사, 외국어 이름이 없는 장소, 안내 글 차례로 한도까지 옮긴다. 한도에 닿거나 부르지 못하면 기억에 넣지 않아, 화면은 원문을 보이고 다음 날 다시 옮긴다. */
-export async function translateDay({ events, places, memory, most = mostTexts, tell, askApp }) {
+export async function translateDay({ events, places, memory, most = mostTexts, tell, askApp, fetcher, sleep, apiKey, model, aiCalls, day, maxDailyCalls, maxDailyTokens }) {
   const total = { calls: 0, texts: 0, input: 0, output: 0, asked: 0, failed: 0, left: 0, bad: {} };
   const official = events.filter(event => event.names?.en), named = event => event.names?.en && event.names.ja;
   for (const [texts, wanted] of [[[...events.flatMap(event => [!named(event) && event.title, event.place]), ...places.map(({ name }) => !name.en && name.ko)].filter(Boolean), eventTongues], [[...official.map(event => event.names.en), ...placeTexts(places)], placeTongues]]) {
-    const done = await translate(texts, wanted, memory, { most: most - total.asked, tell, askApp });
+    const remainingCalls = !aiCalls && maxDailyCalls !== undefined ? Math.max(0, maxDailyCalls - total.calls) : maxDailyCalls;
+    const remainingTokens = !aiCalls && maxDailyTokens !== undefined ? Math.max(0, maxDailyTokens - total.input - total.output) : maxDailyTokens;
+    const done = await translate(texts, wanted, memory, { most: most - total.asked, tell, askApp, fetcher, sleep, apiKey, model, aiCalls, day, maxDailyCalls: remainingCalls, maxDailyTokens: remainingTokens });
     for (const key of ['calls', 'texts', 'input', 'output', 'asked', 'failed', 'left']) total[key] += done[key] ?? 0;
+    if (done.capped) total.capped = true;
+    if (done.skipped) total.skipped = done.skipped;
     for (const [why, count] of Object.entries(done.bad)) total.bad[why] = (total.bad[why] ?? 0) + count;
   }
   return total;
@@ -71,6 +76,7 @@ export async function open(folder, options = {}) {
     if (moved) tell(`앞선 자료 ${moved}건을 첫 판본으로 옮겼다`);
   }
   const where = options.local ? { where: ['--local', '--persist-to', options.local] } : {};
+  const uploadOpts = options.r2Client ? { ...where, r2Client: options.r2Client } : where;
   const feeds = options.feeds ?? sheets.map(([id, least, name]) => ({ id, name, list: 'https://datafile.seoul.go.kr/bigfile/iot/sheet/json/download.do?infId=' + id, read: () => sheet(id, least), save: rows => write(id + '.json', rows) })).concat(
     standards.map(([id, least, name]) => ({ id: 'std-' + id, name, list: `https://www.data.go.kr/data/${id}/standard.do`, read: () => standard(id, least), save: rows => write(`std-${id}.json`, rows) })),
     { id: 'hangang', name: '서울특별시 미래한강본부', list: riverPage, empty: true, count: ({ events }) => events.length, read: async page => hangangRows(page, await read('hangang.json', {}), today()), save: found => write('hangang.json', found) },
@@ -81,11 +87,12 @@ export async function open(folder, options = {}) {
   async function report() {
     const health = healthNow(store);
     await write('health.json', health);
-    if (!options.dry) await upload(new Map([['/seoul-events/health.json', JSON.stringify(health)]]), path('state'), where).catch(error => tell('상태를 올리지 못함: ' + error.message));
+    if (!options.dry) await upload(new Map([['/seoul-events/health.json', JSON.stringify(health)]]), path('state'), uploadOpts).catch(error => tell('상태를 올리지 못함: ' + error.message));
     return health;
   }
-  /** 도는 수집이 끝나기를 기다린다. 맥이 깨어나 밀린 일이 한꺼번에 시작하면 수집이 먼저 간다. */
+  /** 도는 수집이 끝나기를 기다린다. 맥이 깨어나 밀린 일이 한꺼번에 시작하면 수집이 먼저 간다. 서버 실행기는 R2 잠금으로 직렬화되어 있어 기다리지 않는다. */
   async function settled() {
+    if (process.env.LQ_SERVER_MODE === '1') return store.lastRun('scheduled');
     for (let waited = 0; ; waited += 15_000) {
       const run = store.lastRun('scheduled'), here = run?.day === today();
       if (here && !store.alive(run) || !here && waited >= 3 * minute || waited > 240 * minute) return run;
@@ -111,7 +118,7 @@ export async function open(folder, options = {}) {
   }
 
   const publish = () => asJob('publish', async () => {
-    const day = today(), problems = [], sources = sourcesOf(day).filter(source => !source.naming);
+    const day = today(), problems = [], allSources = sourcesOf(day), sources = allSources.filter(source => !source.naming);
     const [rows, bookings, sight, nature, culture] = await Promise.all(sheets.map(([id]) => read(id + '.json', []))), received = store.note('feed:OA-15486')?.day;
     if (!received || !rows.length || !sight.length) throw new Error('서울시 자료를 한 번도 받지 못했습니다');
     const state = { sources: Object.fromEntries(sources.map(source => [source.id, { rows: rowsOf(store, source, day) }])) };
@@ -124,25 +131,41 @@ export async function open(folder, options = {}) {
     book?.close();
     const { events, off } = readEvents(store), places = readPlaces(store);
     const yearly = yearlyOf(rows, day, [...events, ...off]), centres = centresOf(rows.map(eventOf).filter(event => !event.reason));
-    const memory = store.note('memory') ?? {}, translated = await translateDay({ events: [...events, ...off, ...yearly], places, memory, most: options.most, askApp: options.askApp, tell });
+    const memory = store.note('memory') ?? {}, translated = await translateDay({
+      events: [...events, ...off, ...yearly],
+      places,
+      memory,
+      most: options.most,
+      askApp: options.askApp,
+      fetcher: options.geminiFetcher,
+      sleep,
+      apiKey: options.geminiApiKey,
+      model: options.geminiModel,
+      aiCalls: store.aiCalls,
+      day,
+      maxDailyCalls: options.maxDailyCalls,
+      maxDailyTokens: options.maxDailyTokens,
+      tell,
+    });
     store.note('memory', memory); store.note('past', past);
     if (translated.failed) problems.push(`번역 호출 ${translated.failed}번 실패. 남은 글은 원문으로 보이고 다음 날 다시 옮깁니다`);
     const files = build({ events, off, yearly, centres, places, memory, day, received, origin }), last = store.lastRun();
     problems.push(...searchFaults(files, origin).slice(0, 5).map(line => '검색 정보: ' + line));
-    const record = Object.fromEntries([...sources, ...feeds].map(({ id }) => {
+    const record = Object.fromEntries([...allSources, ...feeds].map(({ id, name, by }) => {
       const now = store.get('SELECT s.status, s.listed, s.message, r.day FROM run_sources s JOIN runs r ON r.id = s.run_id WHERE s.source_id = ? ORDER BY s.run_id DESC LIMIT 1', id), good = store.get(`SELECT r.day FROM run_sources s JOIN runs r ON r.id = s.run_id WHERE s.source_id = ? AND s.status = 'succeeded' ORDER BY s.run_id DESC LIMIT 1`, id);
-      return [id, { fresh: good?.day, checked: now?.day, failed: now?.status === 'failed' ? now.message ?? '끝까지 읽지 못함' : undefined, listed: now?.listed ?? 0, open: Object.values(state.sources[id]?.rows ?? {}).length }];
+      return [id, { name: name ?? (typeof by === 'string' ? by : by?.ko), fresh: good?.day, checked: now?.day, failed: now?.status === 'failed' ? now.message || '끝까지 읽지 못함' : undefined, listed: now?.listed ?? 0, open: Object.values(state.sources[id]?.rows ?? {}).length, problems: id === 'hangang' && river.problems?.length ? river.problems : undefined }];
     }));
     // 여러 공원에서 여는 행사도 글 하나로 센다. 계절 시설은 따로 받는 안내라 목록의 수에 넣지 않는다.
     if (record.hangang) record.hangang.open = new Set(parks.filter(event => !event.off && event.address.includes('/eventMng/')).map(({ address }) => address)).size;
     const asked = Object.values(store.note('asked') ?? {}).reduce((sum, count) => sum + count, 0);
     const failed = Object.entries(record).filter(([, one]) => one.failed).map(([id, one]) => `${id}: ${one.failed}`).concat((river.problems ?? []).map(line => '한강 행사 ' + line));
-    const status = { ran: new Date(store.now()).toISOString(), received, asked, run: last && { status: last.status, discovered: last.discovered, changed: last.changed, unchanged: last.unchanged, errors: last.error_count }, events: events.length, moved: events.filter(event => event.before).length, off: off.length, yearly: yearly.length, places: places.length, spots: places.filter(place => place.at).length, kept, dropped: { ...dropped, ...refused }, translated, sources: record, problems: [...failed, ...problems],
+    const ai = { day, ...store.aiCalls.dailyUsage(day) };
+    const status = { ran: new Date(store.now()).toISOString(), received, asked, run: last && { status: last.status, discovered: last.discovered, changed: last.changed, unchanged: last.unchanged, errors: last.error_count }, events: events.length, moved: events.filter(event => event.before).length, off: off.length, yearly: yearly.length, places: places.length, spots: places.filter(place => place.at).length, kept, dropped: { ...dropped, ...refused }, translated, ai, sources: record, problems: [...failed, ...problems],
       districts: Object.fromEntries(Object.entries(Object.groupBy(events, event => event.district)).map(([id, list]) => [id, list.length])), citywide: events.filter(event => event.wide).length };
     files.set('/status.json', JSON.stringify(status));
     if (!options.dry) {
-      await upload(files, path('out'), where);
-      if (!options.local) problems.push(...(await differs(files, origin)).map(line => '올린 뒤 다름: ' + line));
+      await upload(files, path('out'), uploadOpts);
+      if (!options.local) problems.push(...(await differs(files, origin, options.get)).map(line => '올린 뒤 다름: ' + line));
     }
     await write('status.json', status);
     tell(`행사 ${events.length} 장소 ${places.length} 새 번역 ${translated.texts}(남음 ${translated.left}) 파일 ${files.size}${failed.length ? '\n받지 못한 곳 ' + failed.join('\n받지 못한 곳 ') : ''}`);
@@ -165,19 +188,41 @@ export async function open(folder, options = {}) {
       await settled();
       const health = await report(), names = { collect: '수집', publish: '화면', search: '검색 점검', backup: '백업' }, bad = Object.entries(names).filter(([name]) => !health[name].ok).map(([name, said]) => `${said}: ${health[name].message}`);
       tell(bad.length ? bad.join('\n') : '모두 온전하다');
-      if (bad.length && !options.dry && process.platform === 'darwin') await new Promise(done => execFile('/usr/bin/osascript', ['-e', 'on run said', '-e', 'display notification (item 1 of said) with title "LocationQuest 자치구 소식"', '-e', 'end run', bad.join('\n').slice(0, 300)], done));
+      if (bad.length && !options.dry) {
+        const notify = options.sendAlert ?? sendAlert;
+        await notify({ title: 'LocationQuest 자치구 소식', body: bad.join('\n').slice(0, 1000), dedupeKey: `districts-check-${today()}`, level: 'error' }, { tell });
+        if (!process.env.LQ_SERVER_MODE && process.platform === 'darwin') {
+          await new Promise(done => execFile('/usr/bin/osascript', ['-e', 'on run said', '-e', 'display notification (item 1 of said) with title "LocationQuest 자치구 소식"', '-e', 'end run', bad.join('\n').slice(0, 300)], done));
+        }
+      }
       return !bad.length;
     },
-    search: () => asJob('search', async () => {
-      const root = join(path('out'), 'districts'), names = await readdir(root, { recursive: true }), files = new Map();
-      for (const name of names) if (/\.(?:html|json|xml)$/u.test(name) && name !== 'status.json') files.set('/' + relative('.', name), await readFile(join(root, name), 'utf8'));
-      if (!files.size) throw new Error('올린 화면이 없습니다');
-      return [...searchFaults(files, origin), ...await differs(files, origin)].slice(0, 20);
-    }),
+    search: async () => {
+      const ok = await asJob('search', async () => {
+        const root = join(path('out'), 'districts');
+        let files = new Map();
+        const names = await readdir(root, { recursive: true }).catch(() => []);
+        for (const name of names) if (/\.(?:html|json|xml)$/u.test(name) && name !== 'status.json') files.set('/' + relative('.', name), await readFile(join(root, name), 'utf8'));
+        if (!files.size) {
+          const { events, off } = readEvents(store), places = readPlaces(store);
+          const received = store.note('feed:OA-15486')?.day;
+          if (!events.length && !places.length && !received) throw new Error('올린 화면이 없습니다');
+          const builtDay = store.job.last('publish')?.day ?? store.lastRun('scheduled')?.day ?? today();
+          const rows = await read('OA-15486.json', []);
+          const yearly = yearlyOf(rows, builtDay, [...events, ...off]);
+          const centres = centresOf(rows.map(eventOf).filter(event => !event.reason));
+          const memory = store.note('memory') ?? {};
+          files = build({ events, off, yearly, centres, places, memory, day: builtDay, received: received ?? builtDay, origin });
+        }
+        return [...searchFaults(files, origin), ...await differs(files, origin, options.get)].slice(0, 20);
+      });
+      await report();
+      return ok;
+    },
     async backup() {
       for (const wait of [...again, 0]) {
         const ok = await asJob('backup', async () => { const { file, rows } = await backup(store, path('backups'), today()); tell(`백업 ${file} · ${rows}행 대조`); });
-        if (ok !== false || !wait) return ok !== false;
+        if (ok !== false || !wait) { await report(); return ok !== false; }
         await sleep(wait);
       }
     },
@@ -188,7 +233,8 @@ export async function open(folder, options = {}) {
 if (import.meta.main ?? process.argv[1] === new URL(import.meta.url).pathname) {
   const [name, folder, ...rest] = process.argv.slice(2), after = flag => rest.includes(flag) ? rest[rest.indexOf(flag) + 1] : undefined;
   if (!folder || !['collect', 'publish', 'recover', 'check', 'search', 'backup'].includes(name)) throw new Error('할 일(collect, publish, recover, check, search, backup)과 보관 폴더를 적으세요');
-  const desk = await open(folder, { manual: rest.includes('--manual'), dry: rest.includes('--no-upload'), local: after('--local'), most: after('--most') && Number(after('--most')) });
+  const only = after('--only')?.split(',').map(part => part.trim()).filter(Boolean);
+  const desk = await open(folder, { manual: rest.includes('--manual'), dry: rest.includes('--no-upload'), local: after('--local'), most: after('--most') && Number(after('--most')), only: only?.length ? only : undefined });
   console.log(`${new Date().toISOString()} ${name}`);
   try { if (!await desk.jobs[name]()) process.exitCode = 1; } finally { desk.close(); }
 }

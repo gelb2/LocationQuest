@@ -1,3 +1,4 @@
+import * as rule from './world-real/camera/explore-zoom.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
@@ -40,7 +41,7 @@ test('looking over a river at dusk the sun stands 10° left of the look, and els
 test('the flight to a place starts above the neighbourhood and any touch ends it at the shot', () => {
   const open = reduced => {
     const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
-    const view = mappedCamera(canvas, [-300, -300, 300, 300], { narrow: false, reduced, ground: () => 5, changed() {}, shot: ({ x, y, z }) => ({ eye: frameShot(street, [x, y, z]), target: [x, y, z] }) });
+    const view = mappedCamera(canvas, [-300, -300, 300, 300], { rule, narrow: false, reduced, ground: () => 5, changed() {}, shot: ({ x, y, z }) => ({ eye: frameShot(street, [x, y, z]), target: [x, y, z] }) });
     view.reset();
     view.focus({ point: [7, 0], baseY: 5 });
     view.detailView();

@@ -1,5 +1,6 @@
 // 정본: [선로](../../../design/GRAPHICS-RENDERING-CANON.md#선로)
 import * as THREE from 'three';
+import { box } from './detail-range/boxes.js';
 import { railAt, railPieceSteps, railsOf, sleeperSteps } from '../mapped/rail-lines.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { recordedWorks } from '../mapped/record-cover.js';
@@ -14,7 +15,10 @@ import { GeometryBatch, ownership } from './geometry.js';
 import { bytes, colorBytes, halfSteps } from './small-attributes.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { boxAround } from './street-records.js';
+import { hangWires } from './street-wires.js';
 import { cellSpanSteps } from './part-spans.js';
+import { staged } from './stage-paint.js';
+import { farBallast } from './far-spans.js';
 import { drain } from './steps.js';
 
 const shoulder = 3.2, lift = .32, railHigh = .17, sleeperHigh = .06, platformHigh = 1.1, eaveHigh = 3.9, roofThick = .28;
@@ -221,7 +225,7 @@ function bedMaterial(detail) {
       diffuseColor.rgb = gravel;`);
   };
   material.customProgramCacheKey = () => 'rail-ballast';
-  return material;
+  return staged(material, 'rail', farBallast(detail));
 }
 
 /**
@@ -385,7 +389,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
         piers.box([wide, top - foot, 1.8], [x, (top + foot) / 2, z], '#a6a39a', { turn: [0, Math.atan2(ux, uz), 0], rough: .9 });
       }
     }
-    const mesh = new THREE.Mesh(piers.build(), partsMaterial('Rail bridge piers', detail, [0, -1000, 0]));
+    const mesh = new THREE.Mesh(piers.build({ compact: true }), partsMaterial('Rail bridge piers', detail, [0, -1000, 0]));
     mesh.name = 'Rail bridge piers';
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
@@ -529,7 +533,8 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
     yield;
     // 주인이 있는 구간만 남긴다. 탐색만 하는 지도는 구간을 적지 않아 좌표를 GPU에 올린 뒤 놓는다.
     if (ownership.on) geometry.userData.owners = owners.map(([id, start], at) => [id, start, (owners[at + 1]?.[1] ?? normal.count) - start]).filter(([id, , count]) => id !== undefined && count);
-    if (near.parts.index.length && name === trackNames.works) geometry.userData.spans = yield* cellSpanSteps(geometry);
+    // 땅 위의 역만 있는 조각도 칸으로 나눈다. 통째로 두면 화면 밖과 끝, 그림자의 끝을 한꺼번에만 가른다.
+    if (name === trackNames.works) geometry.userData.spans = yield* cellSpanSteps(geometry);
     const mesh = new THREE.Mesh(geometry, material ??= partsMaterial(trackNames.works, detail, [0, -1000, 0]));
     mesh.name = name;
     mesh.castShadow = name === trackNames.works;
@@ -612,22 +617,14 @@ export function* railSteps(group, tally) {
       for (const [at, { x, y, z, dir: [dx, dz], climb }] of list.entries()) sleeper.setMatrixAt(at, place.set(-dz * 2.4, 0, -dx * wide, x, 0, sleeperHigh + .05, -climb * wide, y - .04, dx * 2.4, 0, -dz * wide, z, 0, 0, 0, 1));
       sleeper.name = trackNames.sleepers;
       sleeper.receiveShadow = true;
-      // Past this the ribbon under them shows the same stripes.
-      sleeper.userData.range = [0, 110];
+      // 먼 침목은 상자 묶음에 적고, 끝보다 멀면 자갈 띠에 칠한 같은 무늬로 보인다. 거리는 묶음이 조건표에서 읽는다(detail-range/crowds.js).
+      sleeper.userData.far = { lod: [], impostor: places.map(z => box([1, 1, 1], [0, .5, z], '#5f5b54', { rough: .92 })) };
       group.add(sleeper);
     }
   }
-  if (wires?.length) {
-    const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));
-    if (raised && ownership.on) geometry.userData.track = { start: 0, count: wires.length / 3, size: 2 };
-    const material = new THREE.LineBasicMaterial({ name: 'Rail wires', color: '#1b1d1e', transparent: true, depthWrite: false });
-    material.onBeforeCompile = shader => {
-      shader.vertexShader = 'varying float wireAway;\n' + shader.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nwireAway = isOrthographic ? 1e3 : -mvPosition.z;');
-      shader.fragmentShader = 'varying float wireAway;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= .8 * (1. - smoothstep(60., 220., wireAway));\nif (gl_FragColor.a < .02) discard;');
-    };
-    material.customProgramCacheKey = () => 'rail-wires';
-    const mesh = new THREE.LineSegments(geometry, material);
-    mesh.name = trackNames.wires;
-    group.add(mesh);
-  }
+  const strings = [];
+  // 전차선은 토막마다 곧아 두 단계의 선이 같다. 먼 것은 불투명하게 그린다.
+  for (let i = 0; i < (wires?.length ?? 0); i += 6) { const cut = wires.slice(i, i + 6); strings.push({ at: [(cut[0] + cut[3]) / 2, (cut[2] + cut[5]) / 2], near: cut, far: cut }); }
+  hangWires(group, strings, { name: trackNames.wires, color: '#1b1d1e', opacity: .8, fade: [60, 220],
+    mark(geometry) { if (raised && ownership.on) geometry.userData.track = { start: 0, count: geometry.attributes.position.count, size: 2 }; } });
 }

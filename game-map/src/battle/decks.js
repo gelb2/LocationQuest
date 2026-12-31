@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 지도의 다리를 교각 자리에서 칸으로 나눈다. 칸마다 체력이 있고, 부서진 칸은 가운데가 꺾여 내려앉는다.
 // 여기서는 끊긴 다리의 기억을 갖고, 조각을 여닫을 때 칸을 세우고 치운다. 그림은 deck-picture.js, 낙하는 deck-fall.js, 기둥은 pier-stand.js 가 맡는다.
 import { Vector3 } from 'three';
@@ -12,7 +12,7 @@ import { deckFall } from './deck-fall.js';
 import { joinWalks } from './deck-fold.js';
 import { footDeck, walkColumns, walkingPiers } from './deck-foot.js';
 import { deckPicture } from './deck-picture.js';
-import { spanOf, spansOf } from './deck-spans.js';
+import { spanOf, spanShade, spansOf } from './deck-spans.js';
 import { gap, place, unplace } from './ground.js';
 import { wireHalts } from './halts.js';
 import { pierRam } from './pier-ram.js';
@@ -38,7 +38,9 @@ export function wireDecks(renderer, world) {
     worn.set(wornKey(b), { hp, maxHp, measured, under, damageStage, leanAngle, targetLean, hold, pushed });
   }
   function wear(b) { const key = wornKey(b), mark = worn.get(key); if (mark && b.state === 'intact') Object.assign(b, mark); worn.delete(key); }
-  const strips = wireStrips({ mats: world.mats, lost: half => fall.lift(half) }), picture = deckPicture(world.mats, strips), fall = deckFall(strips), piers = standingPiers(), halts = wireHalts(() => field.shade());
+  // 끊긴 상판의 조각은 조건표의 '무너지는 다리 상판' 줄을 읽는 재질을 쓴다.
+  const mats = Object.assign(Object.create(world.mats ?? null), { deck: world.mats?.fallenDeck, span: world.mats?.fallenSpan, footway: world.mats?.fallenFootway, darkMetal: world.mats?.fallenMetal });
+  const strips = wireStrips({ mats, lost: half => fall.lift(half) }), picture = deckPicture(mats, strips), fall = deckFall(strips), piers = standingPiers(), halts = wireHalts(box => field.shade(box));
   const walks = walkingPiers(piers);
   pierRam(walks);
 
@@ -99,12 +101,12 @@ export function wireDecks(renderer, world) {
     const inside = (x, z) => gap(b, x, z) < .3;
     fall.start(b);
     field.onCollapse(b);
-    if (foot) return field.shade(); // 끊어진 것은 머리 위의 보행로다. 밑길은 열어 둔다.
+    if (foot) return field.shade(spanShade(b)); // 끊어진 것은 머리 위의 보행로다. 밑길은 열어 둔다.
     field.navigation?.cut(b);
     field.closeRoads(b);
     field.clearStreet(inside);
     for (const w of crushedWrecks) if (inside(w.root.position.x, w.root.position.z)) w.baseY = w.root.position.y = field.land(w.root.position.x, w.root.position.z);
-    field.shade();
+    field.shade(spanShade(b));
   }
 
   field.bridgeCounts = strips.counts;

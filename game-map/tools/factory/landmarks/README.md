@@ -1,6 +1,6 @@
 # landmarks: 서울 명소 명단, 면별 자료, 폴백 검색, 멈춘 작업 판정
 
-[안내](../../../../CANONICAL.md#문서-등급) · [PRD](../../../../PRD.md)
+[안내](../../../../CANONICAL.md#문서-등급) · [PRD](../../../../PRD.md) · 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 
 건물 자동 제작기 설계서 1.5·10.1~10.3·15·20·21절의 형식을 따른다. 산출물은 `game-map/.terrain-cache/seoul/factory/landmarks/`(깃 제외)에 쓴다.
 파이썬은 작업 폴더 밖 가상환경(`venv-landmarks`)에서 `game-map/tools/geography/requirements.txt`와 `pillow`로 돌린다. 오래 걸리는 계산은 `heavy.sh compute`로 부른다.

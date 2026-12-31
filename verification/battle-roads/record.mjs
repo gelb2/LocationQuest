@@ -108,7 +108,7 @@ async function session(seed, each) {
     spoofing: () => false,
     spawnTrace: traced ? { cost: name => made.said.push('잼 ' + name), fail: () => made.said.push('잼 실패'), spawn: (spec, wave, group) => made.said.push(`잼 ${spec.id} ${wave} ${group}`) } : undefined,
   });
-  globalThis.document = { body: { hasAttribute: () => false } };
+  let labOpen = false;
   const broken = new Set();
   const worker = () => ({ postMessage(message) {
     posted.push(plain(message));
@@ -118,7 +118,8 @@ async function session(seed, each) {
     if (chance(.5)) answer(); else later.push(answer);
   } });
   const later = [];
-  wireRoads({ frame: { half: 480 } }, worker(), seed % 4 ? undefined : { wave: 3 }, seed % 2 ? () => { made.said.push('다시 엶'); return worker(); } : undefined);
+  wireRoads({ frame: { half: 480 } }, worker(), seed % 4 ? undefined : { wave: 3 },
+    seed % 2 ? () => { made.said.push('다시 엶'); return worker(); } : undefined, () => labOpen);
   const near = new THREE.Vector3(), label = `판 ${seed}`;
   const tell = name => {
     const said = made.said.splice(0), sent = posted.splice(0), kinds = {};
@@ -161,7 +162,7 @@ async function session(seed, each) {
     '다리 건넘': () => { bridge = true; Object.assign(tankRoot.position, { x: 0, y: 0, z: 180 }); heading = 0; for (let i = 0; i < 6; i++) step(60, 9); if (chance(.5)) bridge = false; field.closeRoads(); step(10); for (const z of [190, 200, 240, 262]) made.said.push('건넌 길 ' + ask('heavy', new THREE.Vector3(3, 2, z))); acts.물음(); bridge = true; },
     '고가 싸움': () => { Object.assign(tankRoot.position, { x: pick([-150, 100]), y: 8, z: -90 }); heading = Math.PI / 2; for (const e of enemies) e.alive = false; field.closeRoads(); step(150); },
     '조각 늦음': () => { for (const e of enemies) e.alive = false; field.restartWaves(); ready = false; for (let i = 0; i < 30; i++) { heading += .6; step(3); } ready = true; },
-    '실험실': () => { document.body.hasAttribute = () => true; step(10); document.body.hasAttribute = () => false; }, 울퉁불퉁: () => { jumpy = jumpy ? 0 : 3; step(40, 4); }, '선 적': () => { for (const e of enemies) if (chance(.15)) e.stationary = !e.stationary; step(20); },
+    '실험실': () => { labOpen = true; step(10); labOpen = false; }, 울퉁불퉁: () => { jumpy = jumpy ? 0 : 3; step(40, 4); }, '선 적': () => { for (const e of enemies) if (chance(.15)) e.stationary = !e.stationary; step(20); },
     '적 옮김': () => { for (const e of enemies) if (!e.isJet && chance(.5)) { e.root.position.set(tankRoot.position.x + pick([-60, 60, 120, 0]), pick([0, 8.2, 20, 70]), tankRoot.position.z + pick([-120, -90, 60, 240])); if (e.nav) e.nav.at = -99; } step(80); },
     호위: () => { const e = { ...made.enemy('heavy', { id: 'escort' }, tankRoot.position.x + 6, 0, pick([200, 0]), 0), id: 900, escort: true, ford: createFord(), feet: [[2, 2], [-2, 2], [2, -2], [-2, -2]], speed: 6, nav: null }; if (chance(.5)) e.ford.ahead = 1; for (let i = 0; i < 90; i++) { e.root.position.z += .5; field.seat(e, 1 / 30); } made.said.push('호위 ' + plain([...e.root.position.toArray(), ...e.root.rotation.toArray().slice(0, 3), e.fall, e.ford])); },
     물음: () => { const { x, z } = tankRoot.position; for (const kind of ['heavy', 'light', 'air']) made.said.push('물음 ' + kind + ' ' + [ask(kind, new THREE.Vector3(x + 130, 0, z + 60)), ask(kind, new THREE.Vector3(x + 3, 0, z - 20)), ask(kind, new THREE.Vector3(0, 8, -90)), ask(kind, new THREE.Vector3(9000, 0, 0)), plain(field.routeTo(kind, 30)), plain(field.routeTo(kind, 226)), plain(field.roadEntry(kind)), plain(field.reached(kind)?.cost?.slice(0, 9))]);
@@ -171,7 +172,6 @@ async function session(seed, each) {
   step(1); tell('처음');
   const names = Object.keys(acts);
   for (let i = 0; i < 60; i++) { const name = i === 0 ? '센웨이브' : pick(names); acts[name](); tell(name); }
-  delete globalThis.document;
 }
 
 export async function sessions() {

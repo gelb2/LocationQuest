@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 // 지도 화면과 전투, 전차 시안은 한 페이지에 놓인다. 전투 준비는 탐색 중에 끝나고, 그때 전투의 CSS와 처리기가 함께 들어온다.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -36,7 +36,8 @@ test('시안 페이지는 제 표지로 원본 모양을 지킨다', () => {
 });
 
 test('탐색에서 마우스를 떼도 지도의 커서를 바꾸지 않는다', () => {
-  const source = read('game-mode/src/input/pointer.js'), start = source.indexOf('function letGo() {'), end = source.indexOf('\nconst release', start);
+  const source = read('game-mode/src/input/pointer.js'), start = source.indexOf('function letGo(surface = canvas) {'), end = source.indexOf('\nconst release', start);
+  assert.ok(start >= 0 && end > start);
   const canvas = { style: { cursor: '' } };
   const run = new Function('canvas', `let activeId = null, draggedMod = null, hoveredSlot = null, dragging = false, freeLook = false; ${source.slice(start, end)}
     return { letGo, hold() { activeId = 1; dragging = true; canvas.style.cursor = 'grabbing'; }, held: () => activeId !== null || dragging };`)(canvas);

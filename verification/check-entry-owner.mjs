@@ -5,6 +5,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+import { battleReady, checkHomeAddress, chooseBattle, homeReady, openHome } from './mode-entry.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const [origin, folder] = process.argv.slice(2);
 assert.ok(folder && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname));
@@ -21,6 +23,7 @@ const issues = [], states = [];
 try {
   for (const debug of [false, true]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    await page.addInitScript(skipOpening);
     page.on('pageerror', error => issues.push(error.message));
     page.on('console', message => {
       if (message.type() === 'error') issues.push(message.text().slice(0, 250));
@@ -31,43 +34,67 @@ try {
       for (const name of ['eye', 'rate', 'hudRate']) Object.defineProperty(guest, name, {
         get() { window.reads.push(name); },
       });
-      if (!debug) window.__battle = guest;
+      window.__battle = guest;
+      if (debug) {
+        let live = guest;
+        Object.defineProperty(window, '__battle', { configurable: true, get: () => live, set(value) {
+          live = value;
+          if (value?.field) window.originalBattle = value;
+        } });
+      }
     }, debug);
-    const menu = () => page.waitForSelector('#boot:not([data-loading]) [data-entry=battle]', { timeout: 90000 });
-    await page.goto(new URL(debug ? '/?debug&seed=2' : '/?seed=2', origin).href, { waitUntil: 'domcontentloaded' });
-    await menu();
-    if (debug) await page.evaluate(() => {
-      window.originalBattle = window.__battle;
-      window.__battle = window.guest;
-    });
-    await page.locator('#boot [data-entry=battle]').click();
-    await page.locator('.argos-operation [data-plan=short]').click();
-    await page.locator('.argos-operation [data-go]').click();
-    if (!debug) {
-      await page.waitForURL(url => url.searchParams.get('battle') === '1', { timeout: 60000 });
-      const busy = await page.evaluate(() => !!document.querySelector('[data-entry=battle][aria-busy=true]'));
-      assert.ok(busy, '하강 화면이 아직 바뀌는 동안에 뒤로 가기를 눌러야 합니다.');
-      await page.goBack({ waitUntil: 'commit' });
-      await menu();
-      assert.equal(await page.locator('#boot[data-error]').count(), 0);
-      await page.goForward({ waitUntil: 'commit' });
+    /** 첫 화면이 떴고 전투는 어디에도 서 있지 않다. */
+    const menu = async () => {
+      await homeReady(page);
+      await page.waitForFunction(() => !document.querySelector('[data-entry][aria-busy=true]'), null, { timeout: 60000 });
+      checkHomeAddress(page.url());
+    };
+    await openHome(page, origin, debug ? 'debug&seed=2' : 'seed=2');
+    if (debug) await chooseBattle(page, { plan: 'short', inspect: false });
+    else {
+      await page.locator('#boot [data-entry=battle]').click();
+      await page.locator('.argos-operation[open] [data-plan=short]').click();
+      await page.locator('.argos-operation[open] [data-go]:enabled').click();
+      await page.locator('#argos-opening, body[data-battle]').first().waitFor({ state: 'attached', timeout: 60000 });
+      assert.equal(new URL(page.url()).pathname, '/game-map/battle.html');
     }
-    await page.waitForFunction(() => document.querySelector('#boot').hidden &&
-      !document.querySelector('[data-entry][aria-busy=true]'), null, { timeout: 60000 });
-    await page.waitForTimeout(700);
-    await page.goBack();
+    await page.goBack({ waitUntil: 'commit' });
     await menu();
+    // 앞으로 가기는 새 투입도, 앞선 전투의 복원도 아니다. 첫 화면에 머물고 전투의 시계도 멈춰 있다.
+    await page.goForward({ waitUntil: 'commit' });
+    await page.waitForFunction(() => !new URLSearchParams(location.search).has('battle'), null, { timeout: 15000 });
+    await page.waitForTimeout(2000);
+    await menu();
+    assert.deepEqual(await page.evaluate(() => ({ operations: document.querySelectorAll('.argos-operation[open]').length, huds: document.querySelectorAll('#battle-hud').length, clock: window.originalBattle?.field.clock })),
+      { operations: 0, huds: 0, clock: undefined }, '앞으로 가기로 전투가 움직였다');
+    // 다시 투입해도 `이어서`를 직접 누르기 전에는 앞선 작전을 고르지 않는다.
+    await page.locator('#boot [data-entry=battle]').click();
+    const again = page.locator('.argos-operation[open]');
+    await again.locator('[data-go]:enabled').waitFor({ timeout: 90000 });
+    // 작전 화면을 건드려 자동 출발을 멈춘다.
+    await again.locator('[data-plan=short]').click();
+    assert.equal(await again.locator('[data-resume]').getAttribute('aria-pressed'), 'false', '누르지 않은 이어서가 골라져 있다');
+    await again.locator('[data-resume]').click();
+    assert.equal(await again.locator('[data-resume]').getAttribute('aria-pressed'), 'true');
+    await again.locator('[data-go]:enabled').click();
+    await battleReady(page, { inspect: false });
+    assert.equal(await page.locator('#battle-hud').count(), 1, '전투 화면이 겹쳤다');
+    if (debug) await page.waitForFunction(() => window.originalBattle?.field.clock > 0, null, { timeout: 30000 });
     const result = await page.evaluate(debug => {
       const clock = window.originalBattle?.field.clock;
       const controls = () => ['battle-hud', 'battle-command'].map(id => document.querySelectorAll('#' + id).length);
       const active = controls();
       if (debug) {
+        window.__battle = window.guest;
         window.originalBattle.destroy();
         window.originalBattle.destroy();
       }
       return { debug, clock, preserved: window.__battle === window.guest, reads: window.reads, active, remaining: controls() };
     }, debug);
     states.push(result);
+    await page.goBack();
+    await menu();
+    assert.equal(await page.locator('#battle-hud, #battle-command').count(), 0);
     await page.close();
     assert.ok(result.preserved);
     assert.deepEqual(result.active, [1, 1]);

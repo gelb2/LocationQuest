@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#민간-차량)
 // 거리의 파괴가 같은 난수에서 같은 값을 내는지 본다. 일부러 바꿨으면 node verification/battle-streets/record.mjs 로 다시 적는다.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

@@ -1,4 +1,4 @@
-// 정본: [하늘 광고와 서울 광고 메쉬 기록](../../records/BILLBOARD-ADS-AERIAL-20261212.md#dusksortie-객체-도입)
+// 기록: [하늘 광고와 서울 광고 메쉬 기록](../../records/BILLBOARD-ADS-AERIAL-20261212.md#dusksortie-객체-도입)
 // DuskSortie의 비행선(L 30)·수송기(C-130J) 모형과 비행 계산(game/flight.js)을 고치지 않고 불러와
 // 실제 LocationQuest 지도에 띄우고, 그 위에 광고판(비행선 옆면)과 견인 플래카드를 단다. 운영 코드는 고치지 않는다.
 // 노출 판정은 map-probe.js의 깊이 비교 판정을 그대로 쓴다.

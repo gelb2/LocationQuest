@@ -187,14 +187,18 @@ test('같은 묶음을 두 화면이 불러도 한 번만 받고, 다른 화면�
 test('첫 화면은 비행의 첫 시야와 기본 출발지를 먼저, 나머지 출발지를 맨 뒤에 받는다', () => {
   const index = { flight: { first: 2, packs: ['f0', 'f1', 'f2'] }, starts: { first: 1, packs: ['s0', 's1', 's2'] } };
   assert.deepEqual(mapPacks(index, true, false).packs, ['f0', 'f1', 's0', 'f2', 's1', 's2']);
-  assert.deepEqual(mapPacks(index, false, false), { packs: ['s0', 's1', 's2'], known: ['f0', 'f1', 'f2', 's0', 's1', 's2'] });
   assert.deepEqual(mapPacks({}, true, true), { packs: [], known: [] });
+});
+
+test('전투 주소로 바로 연 페이지도 첫 화면에 드는 조각까지 로딩에서 받아, 을지로3가에서 시청으로 달려도 새로 받지 않는다', () => {
+  const index = { flight: { first: 2, packs: ['f0', 'f1', 'f2'] }, starts: { first: 1, packs: ['s0', 's1', 's2'] } }, known = ['f0', 'f1', 'f2', 's0', 's1', 's2'];
+  assert.deepEqual(mapPacks(index, false, false), { packs: ['s0', 's1', 's2', 'f0', 'f1', 'f2'], known }, '짓는 출발지를 먼저 받는다');
 });
 
 test('데스크톱은 넓은 둘레의 묶음까지 받고, 휴대폰은 받지 않되 저장분을 지우지 않는다', () => {
   const index = { flight: { first: 1, packs: ['f0', 'f1'] }, starts: { first: 1, packs: ['s0', 's1'] }, wide: { first: 1, packs: ['w0', 'w1'] } }, known = ['f0', 'f1', 's0', 's1', 'w0', 'w1'];
   assert.deepEqual(mapPacks(index, true, true), { packs: ['f0', 's0', 'w0', 'f1', 's1', 'w1'], known });
-  assert.deepEqual(mapPacks(index, false, true).packs, ['s0', 'w0', 's1', 'w1']);
+  assert.deepEqual(mapPacks(index, false, true).packs, ['s0', 'w0', 's1', 'w1', 'f0', 'f1']);
   assert.deepEqual(mapPacks(index, true, false), { packs: ['f0', 's0', 'f1', 's1'], known });
 });
 
@@ -214,10 +218,37 @@ test('묶음을 받는 로딩에서 나머지 조각의 묶음 이름도 받아,
   assert.deepEqual(asked, [rest.file]);
 });
 
+// `more` 가 없던 때에는 묶음 목록에 없는 조각을 로딩에서 받을 길이 없고, 받아도 다음 방문이 지웠다.
+test('운영 화면에서 더한 코스의 조각은 다음 방문에 다시 받지 않고, 코스를 지우면 저장소에서 지운다', async () => {
+  const store = memory(), asked = [], rest = pack('rest/9_9-999999999999.bin', [['tiles/9_9/roads-999999999999.bin.gz', 'far']], ['9_9']);
+  const answer = async url => {
+    const name = url.replace(base, '');
+    asked.push(name);
+    if (name === 'tiles/bundles.json') return Response.json({ v: 1, tiles: { '9_9': rest.file } });
+    return new Response(name === rest.file ? rest.body : one.body);
+  };
+  /** 한 번의 방문. 더 받은 묶음을 센다. */
+  async function visit(ids) {
+    asked.length = 0;
+    const shelf = mapShelf({ store, fetcher: tileBundles({ fetcher: answer, split: splitPack }) });
+    await shelf.receive(base, [one]);
+    await shelf.more(base, ids);
+    const got = asked.filter(name => name === rest.file).length;
+    if (ids.includes('9_9')) assert.equal(await (await shelf.fetch(base + 'tiles/9_9/roads-999999999999.bin.gz')).text(), 'far');
+    return [got, store.kept.has('/cities/seoul/' + rest.file)];
+  }
+  assert.deepEqual(await visit([]), [0, false]);
+  assert.equal(store.kept.has('/cities/seoul/tiles/more.json'), false, '더한 것이 없으면 적지 않는다');
+  assert.deepEqual(await visit(['9_9', '없는 조각']), [1, true]);
+  assert.deepEqual(await visit(['9_9']), [0, true]);
+  await visit([]);
+  assert.deepEqual(await visit([]), [0, false]);
+});
+
 test('모든 구역의 목록은 어느 주소로 열어도 먼저 지을 조각 바로 뒤에 받는다', () => {
   const index = { flight: { first: 1, packs: ['f0', 'f1'] }, starts: { first: 1, packs: ['s0', 's1'] }, lists: { first: 0, packs: ['l0'] } };
   assert.deepEqual(mapPacks(index, true, false).packs, ['f0', 's0', 'l0', 'f1', 's1']);
-  assert.deepEqual(mapPacks(index, false, false).packs, ['s0', 'l0', 's1']);
+  assert.deepEqual(mapPacks(index, false, false).packs, ['s0', 'l0', 's1', 'f0', 'f1']);
   assert.ok(mapPacks(index, false, false).known.includes('l0'), '저장분을 옛 판으로 지우지 않는다');
 });
 
@@ -255,4 +286,54 @@ test('첫 로딩의 준비는 모두 묶음이 오는 소식을 듣는다', () =
     assert.match(source, /untilReady = waitWithShelf\(/, name);
     assert.doesNotMatch(source, /whileLoading\(/, name);
   }
+});
+
+test('저장소가 막힌 환경에서도 held Blob은 상한을 넘지 않고 clear로 비워진다', async () => {
+  const broken = { open() { throw new Error('SecurityError'); } };
+  const bigA = ['tiles/1_1/roads-aaaaaaaaaaaa.bin.gz', 'a'.repeat(500)];
+  const bigB = ['tiles/2_1/roads-bbbbbbbbbbbb.bin.gz', 'b'.repeat(500)];
+  const bigC = ['tiles/3_1/roads-cccccccccccc.bin.gz', 'c'.repeat(500)];
+  const p = pack('flight/0-111111111111.bin', [bigA, bigB, bigC], ['1_1', '2_1', '3_1']);
+  const asked = [];
+  let cleared = false;
+  const fetcher = Object.assign(async url => {
+    asked.push(url.replace(base, ''));
+    return url.endsWith(p.file) ? new Response(p.body) : new Response('다시받음');
+  }, { clear() { cleared = true; } });
+  const shelf = mapShelf({ store: broken, fetcher, blobLimit: 1100 });
+  await shelf.receive(base, [p]);
+  const stats = shelf.stats();
+  assert.ok(stats.blobBytes <= 1100, `blobBytes ${stats.blobBytes}`);
+  assert.equal(stats.held, 2);
+  // 밀려난 첫 파일은 fetcher로 다시 받는다.
+  assert.equal(await (await shelf.fetch(base + bigA[0])).text(), '다시받음');
+  assert.equal(await (await shelf.fetch(base + bigC[0])).text(), bigC[1]);
+  shelf.clear();
+  assert.deepEqual(shelf.stats(), { held: 0, blobs: 0, blobBytes: 0, blobLimit: 1100, persistent: false, local: false, bundles: undefined });
+  assert.equal(cleared, true);
+});
+
+test('로컬 앱에서는 저장소 없는 일괄 묶음 적재를 건너뛰고 bundles 목록으로 필요 조각만 받는다', async () => {
+  const broken = { open() { throw new Error('SecurityError'); } };
+  const asked = [];
+  const bundle = pack('rest/1_1-111111111111.bin', [roads], ['1_1']);
+  const fetcher = tileBundles({
+    fetcher: async url => {
+      asked.push(url.replace(base, ''));
+      if (url.endsWith('tiles/bundles.json')) return Response.json({ v: 1, tiles: { '1_1': bundle.file } });
+      if (url.endsWith(bundle.file)) return new Response(bundle.body);
+      return new Response('없음', { status: 404 });
+    },
+    split: splitPack,
+    limit: 8e6,
+  });
+  const shelf = mapShelf({ store: broken, fetcher, local: true });
+  await shelf.receive(base, [one, two]);
+  assert.deepEqual(asked, ['tiles/bundles.json']);
+  assert.equal(shelf.stats().held, 0);
+  assert.equal(shelf.stats().blobBytes, 0);
+  assert.equal(await (await shelf.fetch(base + roads[0])).text(), roads[1]);
+  assert.deepEqual(asked, ['tiles/bundles.json', bundle.file]);
+  shelf.clear();
+  assert.deepEqual(shelf.stats().bundles, { bundles: 0, bytes: 0, limit: 8e6, models: 0 });
 });

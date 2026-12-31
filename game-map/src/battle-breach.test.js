@@ -1,11 +1,12 @@
-// 정본: [수동 전술 지정 타격](../../game-mode/README.md#수동-전술-지정-타격)
+// 정본: [수동 전술 지정 타격](../../design/BATTLE-CANON.md#수동-전술-지정-타격)
+import './battle/copy/player.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { breachTally, charge, openBreach, strikes } from './battle/breach.js';
 import { wireEnemyTargets } from './battle/enemy-target.js';
 import { densest, iffSpoof, spoof } from './battle/iff-spoof.js';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { battleStorage } from './shared/storage.js';
 import { lands } from './battle/copy/ticker.js';
 import { fill } from './shared/copy/index.js';
@@ -41,7 +42,7 @@ test('게이지는 격파·피해·스캔으로 차고 100에서 멈춘다', () 
 
 test('모자라거나 끼우지 않은 타격은 눌러도 아무 일이 없고, 눌러야만 나간다', () => {
   const field = blankField(), said = [], runs = [], breach = openBreach({ field, strike: name => said.push(name) });
-  assert.deepEqual(strikes.map(({ name, cost }) => [name, cost]), [['escortDeploy', 35], ['iffSpoof', 50], ['cruiseSalvo', 25], ['rodsFromGod', 25]]);
+  assert.deepEqual(strikes.map(({ name, cost }) => [name, cost]), [['escortDeploy', 35], ['iffSpoof', 50], ['cruiseSalvo', 25], ['rodsFromGod', 25], ['precisionStrike', 15]]);
   breach.install('iffSpoof', { run: () => { runs.push(1); } });
   breach.press(1);
   assert.deepEqual([runs.length, breach.gauge], [0, 0]);

@@ -1,14 +1,18 @@
-// 정본: [카메라와 화면](../../../game-mode/README.md#카메라와-화면)
+// 정본: [카메라와 화면](../../../design/BATTLE-CANON.md#카메라와-화면)
 import { BufferAttribute, DataTexture, RedFormat, Vector3, Vector4 } from 'three';
+import { touch } from '../gpu-arrays.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { coverRegion, coverSplit } from './cover-split.js';
 import { giveFrame, orShared } from './frame-values.js';
 import { patchMaterial, screenDither } from './lod.js';
+import { drain } from './steps.js';
 
 const samples = 5, interval = .05;
 const fadeTime = .2, linger = .12, gone = 255, size = 256;
 // 갤럭시의 멈춘 전투에서 꼭짓점마다 그림을 읽으면 한 장이 7ms 넘게 길어졌다. 옅은 건물이 열두 채까지면 번호를 바로 견주고, 넘을 때만 그림에서 읽는다.
 const few = 3;
+/** 건물 번호표를 이만큼(구간)마다 쉬며 적는다. */
+const tagStep = 400;
 const sides = [0, -.5, .5, -1, 1];
 const occluder = /wall|building|facade|roof|tree|trunk|bark|leav|landmark|tower|shop|sign|lamps?|utility poles|civic/i;
 const position = `#include <worldpos_vertex>
@@ -119,23 +123,25 @@ export function cameraOcclusion(ground, shells = new Set()) {
   }
   // 큰 묶음을 구역으로 나눈 조각들은 버텍스와 건물 구간을 함께 쓴다. 번호표도 한 벌만 만든다.
   const tagged = new WeakMap();
-  function tag(mesh, tile, id) {
+  function* tagSteps(mesh, tile, id) {
     const { geometry } = mesh, spans = geometry.userData.owners;
     // 절단 조각은 같은 버퍼를 다른 건물에 돌려 주므로 이번에 그릴 구간만 다시 표시한다.
     if (geometry.userData.cutSlot && id !== undefined) {
       const attr = geometry.attributes.coverOwner, { start } = geometry.drawRange;
       const count = Math.min(geometry.drawRange.count, attr.count - start);
       attr.array.fill(ownerOf(tile, id), start, start + count);
-      attr.clearUpdateRanges();
-      attr.addUpdateRange(start, count);
-      attr.needsUpdate = true;
+      touch(attr, start, count);
       return;
     }
     if ((!spans && id === undefined) || geometry.attributes.coverOwner) return;
     const same = spans && tagged.get(spans);
     if (same?.at === geometry.attributes.position) { geometry.setAttribute('coverOwner', same.owners); return; }
     const owners = new Uint16Array(geometry.attributes.position.count);
-    for (const [key, start, count] of spans ?? [[id, 0, owners.length]]) owners.fill(ownerOf(tile, key), start, start + count);
+    let since = 0;
+    for (const [key, start, count] of spans ?? [[id, 0, owners.length]]) {
+      owners.fill(ownerOf(tile, key), start, start + count);
+      if (++since % tagStep === 0) yield;
+    }
     geometry.setAttribute('coverOwner', new BufferAttribute(owners, 1));
     if (spans) tagged.set(spans, { at: geometry.attributes.position, owners: geometry.attributes.coverOwner });
   }
@@ -158,26 +164,35 @@ export function cameraOcclusion(ground, shells = new Set()) {
   }
   patch(ground);
   for (const material of shells) patch(material);
+  /** 전차를 가릴 수 있는 재질들. 땅은 건물의 기초만, 나머지는 건물이거나 이미 처리했거나 이름이 가리개인 것만이다. */
+  function* covering(object, force, house) {
+    const foundation = object.userData.part === 'foundation' || object.name === 'Building foundations';
+    for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+      if (!material || material.isShaderMaterial || (material === ground ? !foundation && house === undefined
+        : house === undefined && !force && !shells.has(material) && !seen.has(material) && !occluder.test(object.name + ' ' + material.name))) continue;
+      yield material;
+    }
+  }
+  /** 조각의 부분이 다 만들어지면 건물 번호표를 붙이기 전에 나누어 적어 둔다. 붙이는 장에 한꺼번에 적으면 갤럭시에서 3~7ms가 걸린다. */
+  function* ownSteps(root, tile) {
+    const meshes = [];
+    root.traverse(object => { if (object.isMesh && object.geometry.userData.owners) meshes.push(object); });
+    for (const mesh of meshes) if (!covering(mesh, false, mesh.userData.house).next().done) yield* tagSteps(mesh, tile, mesh.userData.house);
+  }
   function add(root, force = false, tile, id) {
     root.traverse(object => {
       if (!object.isMesh) return;
       const house = id ?? object.userData.house;
-      const foundation = object.userData.part === 'foundation' || object.name === 'Building foundations';
       // 명소와 한옥 모형은 무너질 때 같은 재질로 잘린다. 그때 셰이더를 새로 엮지 않도록 들어올 때 고친다.
       if (object.geometry.userData.whole) for (const material of [object.material].flat()) if (material !== ground) patch(material);
       let covered = false;
-      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-        if (!material || material.isShaderMaterial || (material === ground ? !foundation && house === undefined
-          : house === undefined && !force && !shells.has(material) && !seen.has(material) && !occluder.test(object.name + ' ' + material.name))) continue;
-        covered = true;
-        patch(material);
-      }
-      if (covered && tile) tag(object, tile, house);
+      for (const material of covering(object, force, house)) { covered = true; patch(material); }
+      if (covered && tile) drain(tagSteps(object, tile, house));
       if (covered) split?.add(object, tile);
     });
   }
   return {
-    add, owner: ownerOf, region,
+    add, ownSteps, owner: ownerOf, region,
     /** 옅어지지 않는 건물을 버리는 명령이 없는 재질로 그린다. `scene` 을 그리는 카메라마다 부른다. */
     split(scene, sender) {
       split = coverSplit(region, camera => {
@@ -201,6 +216,9 @@ export function cameraOcclusion(ground, shells = new Set()) {
       tile.coverOwners.clear();
       list();
       send();
+    },
+    releaseGroup(root) {
+      split?.remove(root);
     },
     dispose() { for (const picture of pictures) picture.dispose(); },
     frame(camera, target, time, tank, cell) {

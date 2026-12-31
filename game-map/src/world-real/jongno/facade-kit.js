@@ -48,16 +48,46 @@ export function envelope(parts, { ring, holes = [] }, bottom, top, wall, roof, f
 }
 
 /** A box laid flat on a face: `along` metres from its start, centred at height y. */
-export function panel(parts, edge, along, y, width, height, color, finish, { depth = .1, inset = 0 } = {}) {
+export function panel(parts, edge, along, y, width, height, color, finish, { depth = .1, inset = 0, soft } = {}) {
   const { a: [ax, az], tx, tz, nx, nz } = edge;
-  parts.box([width, height, depth], [ax + tx * along + nx * (depth / 2 + inset), y, az + tz * along + nz * (depth / 2 + inset)], color, { turn: [0, Math.atan2(-tz, tx), 0], soft: Math.min(.04, depth * .3), ...finish });
+  parts.box([width, height, depth], [ax + tx * along + nx * (depth / 2 + inset), y, az + tz * along + nz * (depth / 2 + inset)], color, { turn: [0, Math.atan2(-tz, tx), 0], soft: soft ?? Math.min(.04, depth * .3), ...finish });
 }
 
-/** Mullions every `bay` metres and transoms every `storey` metres over a face, between y0 and y1. */
+/** A flat single-sided pane laid `out` metres in front of a face (`6` verts, `2` tris). */
+export function pane(parts, edge, along, y, width, height, color, finish, out = .02) {
+  const { a: [ax, az], tx, tz, nx, nz } = edge, hw = width / 2, hh = height / 2;
+  const cx = ax + tx * along + nx * out, cz = az + tz * along + nz * out;
+  const x0 = cx - tx * hw, z0 = cz - tz * hw, x1 = cx + tx * hw, z1 = cz + tz * hw, y0 = y - hh, y1 = y + hh;
+  const list = nx * -tz + nz * tx > 0
+    ? [x0, y0, z0, x1, y0, z1, x1, y1, z1, x0, y0, z0, x1, y1, z1, x0, y1, z0]
+    : [x0, y0, z0, x1, y1, z1, x1, y0, z1, x0, y0, z0, x0, y1, z0, x1, y1, z1];
+  parts.flat(list, color, finish);
+}
+
+function quad3(parts, a, b, c, d, flip, color, finish) {
+  const p = flip ? [a, c, b, a, d, c] : [a, b, c, a, c, d];
+  parts.flat(p.flat(), color, finish);
+}
+
+/** Mullions every `bay` metres and transoms every `storey` metres over a face, between y0 and y1 (3-face U-channels, half the boxes). */
 export function grid(parts, edge, y0, y1, bay, storey, color, { depth = .18, width = .16, band = .22, finish = metal, from = 0, to = edge.length } = {}) {
-  const run = to - from, count = Math.max(1, Math.round(run / bay));
-  for (let at = 0; at <= count; at++) panel(parts, edge, from + run * at / count, (y0 + y1) / 2, width, y1 - y0, color, finish, { depth });
-  if (storey) for (let y = y0 + storey; y < y1 - .1; y += storey) panel(parts, edge, (from + to) / 2, y, run, band, color, finish, { depth: depth * .7 });
+  const run = to - from, count = Math.max(1, Math.round(run / bay)), { a: [ax, az], tx, tz, nx, nz } = edge;
+  const flip = nx * -tz + nz * tx <= 0, hw = width / 2, hb = band / 2, td = depth * .7;
+  for (let at = 0; at <= count; at++) {
+    const cx = ax + tx * (from + run * at / count), cz = az + tz * (from + run * at / count);
+    const lx = cx - tx * hw, lz = cz - tz * hw, rx = cx + tx * hw, rz = cz + tz * hw;
+    const fx = nx * depth, fz = nz * depth;
+    quad3(parts, [lx + fx, y0, lz + fz], [rx + fx, y0, rz + fz], [rx + fx, y1, rz + fz], [lx + fx, y1, lz + fz], flip, color, finish);
+    quad3(parts, [lx, y0, lz], [lx + fx, y0, lz + fz], [lx + fx, y1, lz + fz], [lx, y1, lz], flip, color, finish);
+    quad3(parts, [rx + fx, y0, rz + fz], [rx, y0, rz], [rx, y1, rz], [rx + fx, y1, rz + fz], flip, color, finish);
+  }
+  if (storey) for (let y = y0 + storey; y < y1 - .1; y += storey) {
+    const lx = ax + tx * from, lz = az + tz * from, rx = ax + tx * to, rz = az + tz * to;
+    const fx = nx * td, fz = nz * td, by = y - hb, ty = y + hb;
+    quad3(parts, [lx + fx, by, lz + fz], [rx + fx, by, rz + fz], [rx + fx, ty, rz + fz], [lx + fx, ty, lz + fz], flip, color, finish);
+    quad3(parts, [lx, by, lz], [rx, by, rz], [rx + fx, by, rz + fz], [lx + fx, by, lz + fz], flip, color, finish);
+    quad3(parts, [lx + fx, ty, lz + fz], [rx + fx, ty, rz + fz], [rx, ty, rz], [lx, ty, lz], flip, color, finish);
+  }
 }
 
 /** A ring pulled towards its middle by `ratio` (1 keeps it). */
@@ -86,7 +116,7 @@ export function offset(ring, metres) {
 }
 
 /** A curtain-walled storey stack: glass between `y0` and `y1`, a frame grid on every face, a parapet at the top. */
-export function tower(parts, ring, y0, y1, { glassColor = '#3f5763', frame = '#9aa4a6', bay = 1.6, storey = 4, parapet = 1.1, roof = '#7d8386', wall, finish = glass } = {}) {
+export function tower(parts, ring, y0, y1, { glassColor = '#3f5763', frame = '#9aa4a6', bay = 2.4, storey = 4, parapet = 1.1, roof = '#7d8386', wall, finish = glass } = {}) {
   envelope(parts, { ring }, flat(y0), flat(y1), wall ?? glassColor, roof, wall ? stone : finish);
   for (const edge of faces(ring).filter(({ length }) => length > 2)) grid(parts, edge, y0, y1, bay, storey, frame);
   if (parapet) envelope(parts, { ring: offset(ring, -.05) }, flat(y1), flat(y1 + parapet), frame, roof, metal);

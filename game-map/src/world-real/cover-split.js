@@ -3,27 +3,35 @@
 // 옅어질 수 있는 곳에 걸친 것만 그 재질로 그리고, 나머지는 명령이 없는 쌍둥이 재질로 그린다. 두 그림은 화소까지 같다.
 import * as THREE from 'three';
 import { without } from './lod.js';
+import { mirrorOf, readMirror } from './material-mirror.js';
+import { sameStages } from './stage-paint.js';
 
 const name = 'battle-cover', twins = new WeakMap();
 const single = material => Boolean(material?.isMeshStandardMaterial) && !material.transparent && !(material.alphaTest > 0) && !material.alphaHash && material.customProgramCacheKey().includes('|' + name);
 
-/** 버리는 명령만 뺀 쌍둥이. 색과 그림, 거칠기는 원본의 값을 그대로 읽으므로 원본을 바꾸면 함께 바뀐다. */
+/** 버리는 명령만 뺀 쌍둥이. 색과 그림, 거칠기는 부를 때와 그릴 때 원본에서 읽으므로 원본을 바꾸면 함께 바뀐다. */
 export function solidOf(material) {
   if (Array.isArray(material)) return;
   const known = twins.get(material);
-  if (known || !single(material)) return known;
-  const twin = Object.create(material), own = new THREE.Material();
-  Object.defineProperties(twin, { id: { value: own.id }, uuid: { value: own.uuid }, _listeners: { value: undefined, writable: true } });
-  twin.onBeforeCompile = (shader, renderer) => without(name, () => material.onBeforeCompile(shader, renderer));
-  twin.customProgramCacheKey = () => material.customProgramCacheKey().replace('|' + name, '');
+  if (known) { readMirror(known, material); return known; }
+  if (!single(material)) return;
+  const { id, uuid } = new THREE.Material();
+  const twin = mirrorOf(material, { id, uuid,
+    onBeforeCompile: (shader, renderer) => without(name, () => material.onBeforeCompile(shader, renderer)),
+    customProgramCacheKey: () => material.customProgramCacheKey().replace('|' + name, '') });
+  if (!twin) return;
   material.addEventListener('dispose', () => twin.dispatchEvent({ type: 'dispose' }));
   twins.set(material, twin);
+  sameStages(twin, material);
   return twin;
 }
 
-/** 재질을 준비할 때 쌍둥이의 셰이더도 함께 엮는다. */
+/** `coverSplit` 이 쌍둥이로 바꿔 그리는 메시인가. 여럿을 한 번에 그리는 메시와 돌려 쓰는 조각은 늘 제 재질로 그린다. */
+const splits = ({ isMesh, isInstancedMesh, isBatchedMesh, isSkinnedMesh, geometry }) => Boolean(isMesh) && !isInstancedMesh && !isBatchedMesh && !isSkinnedMesh && !geometry.userData.cutSlot;
+
+/** 재질을 준비할 때 쌍둥이의 셰이더도 함께 엮는다. 쌍둥이로 그리지 않을 메시에서는 엮지 않는다. */
 export function withSolid(mesh, run) {
-  const { material } = mesh, solid = solidOf(material);
+  const { material } = mesh, solid = splits(mesh) ? solidOf(material) : undefined;
   if (!solid) return;
   mesh.material = solid;
   try { return run(); } finally { mesh.material = material; }
@@ -79,16 +87,18 @@ export function coverSplit(region, looking, sender) {
   if (sender) for (let i = 0; i < extra; i++) {
     const piece = new THREE.Mesh(empty, blank);
     piece.name = 'Cover piece';
-    piece.visible = piece.frustumCulled = piece.matrixAutoUpdate = piece.matrixWorldAutoUpdate = false;
+    piece.visible = piece.matrixAutoUpdate = piece.matrixWorldAutoUpdate = false;
     piece.userData.coverSide = 2;
     sender.hang(piece);
     pieces.push(piece);
     group.add(piece);
   }
-  let taken = 0, depth = 0;
+  let taken = 0, depth = 0, turn = 0;
+  // 재질 하나를 여러 조각이 나눠 쓴다. 한 번 그리는 동안 원본의 값은 한 번만 읽는다.
+  const read = new WeakMap();
 
   function add(mesh, tile) {
-    if (!mesh.isMesh || mesh.isInstancedMesh || mesh.isBatchedMesh || mesh.isSkinnedMesh || mesh.geometry.userData.cutSlot || !solidOf(mesh.material)) return;
+    if (!splits(mesh) || !solidOf(mesh.material)) return;
     const { geometry } = mesh, { spans } = geometry.userData;
     let box;
     if (spans) {
@@ -122,8 +132,11 @@ export function coverSplit(region, looking, sender) {
   function before(scene, camera) {
     if (depth++ || scene.overrideMaterial) return;
     const cutting = looking(camera);
+    turn++;
     for (let i = 0; i < entries.length; i++) {
-      const entry = entries[i], { mesh } = entry, own = mesh.material, solid = twins.get(own);
+      const entry = entries[i], { mesh } = entry, own = mesh.material;
+      if (entry.from !== own || !entry.solid) { entry.from = own; entry.solid = twins.get(own); }
+      const { solid } = entry;
       if (!solid) continue;
       if (cutting && reaches(entry)) {
         if (!entry.box || taken === pieces.length || !seen(mesh)) continue;
@@ -137,6 +150,7 @@ export function coverSplit(region, looking, sender) {
         piece.visible = true;
         mesh.userData.coverSide = 1;
       }
+      if (read.get(solid) !== turn) { read.set(solid, turn); readMirror(solid, own); }
       entry.own = own;
       mesh.material = solid;
       swapped.push(entry);
@@ -148,6 +162,14 @@ export function coverSplit(region, looking, sender) {
     release(tile) {
       let kept = 0;
       for (let i = 0; i < entries.length; i++) if (entries[i].tile !== tile) entries[kept++] = entries[i];
+      entries.length = kept;
+    },
+    remove(root) {
+      const meshes = new Set();
+      root.traverse(object => { if (object.isMesh) meshes.add(object); });
+      if (!meshes.size) return;
+      let kept = 0;
+      for (let i = 0; i < entries.length; i++) if (!meshes.has(entries[i].mesh)) entries[kept++] = entries[i];
       entries.length = kept;
     },
     counts: () => ({ entries: entries.length, pieces: taken, swapped: swapped.length }),

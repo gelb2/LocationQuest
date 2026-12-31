@@ -1,8 +1,10 @@
 // 정본: 말풍선·로그 문구(game-mode/README.md#말풍선로그-문구, OPERATOR-SECURITY-CANON.md#아르고스-문구). 저장·API 검사는 verification/check_argos_copy.py.
+import './battle/copy/player.js';
+import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { layPages, talkTrack } from './battle/argos/talk.js';
 import { slots as bubble } from './battle/argos/talk-bubble.js';
 import { iffSpoof } from './battle/iff-spoof.js';

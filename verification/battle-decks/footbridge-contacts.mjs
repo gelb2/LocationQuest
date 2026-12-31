@@ -24,7 +24,7 @@ export async function contacts() {
   const { walkColumns } = await import('../../game-map/src/battle/deck-foot.js');
   const { standingPiers } = await import('../../game-map/src/battle/pier-stand.js');
   fixture.deregister();
-  const mat = new MeshBasicMaterial(), mats = { bridge: mat, deck: mat, laneWhite: mat, laneYellow: mat, darkMetal: mat };
+  const mat = new MeshBasicMaterial(), mats = new Proxy({}, { get: () => mat });
   field.tiles = new Map();
   wireGround({ frame: { size: 960, half: 480 } });
   wireDecks(null, { mats });

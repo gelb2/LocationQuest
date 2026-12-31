@@ -1,7 +1,7 @@
 // 정본: 진행률 뉴스(game-mode/README.md#진행률-뉴스). 원문의 진행률과 짧은 길·긴 길에서 나오는 시각을 본다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
 import { argos as ko } from './shared/copy/ko.js';
 import { loadTickerCopy, tickerPlan } from './battle/copy/ticker.js';

@@ -1,4 +1,4 @@
-// 정본: [수동 전술 지정 타격](../../../game-mode/README.md#수동-전술-지정-타격)
+// 정본: [수동 전술 지정 타격](../../../design/BATTLE-CANON.md#수동-전술-지정-타격)
 // 타격 단추와 숫자 키, 지면 고르기. 고르는 동안의 안내는 전차 위 말풍선이 한다(argos/log.js).
 import { Vector3 } from 'three';
 import { boxOf, screenHeight } from '../../../game-mode/src/landscape.js';
@@ -58,6 +58,9 @@ export function mountBreach({ field, breach, camera, canvas, enemies, hud = docu
   function unfold(open) {
     keys.hidden = !open;
     hud.toggleAttribute('data-tools', open);
+    // 데스크톱의 음악 플레이어와 시계는 이 표지를 보고 단추 오른쪽으로 비킨다. 말풍선도 비킨 자리를 다시 잰다.
+    document.body.toggleAttribute('data-tools', open);
+    dispatchEvent(new Event('lq:clock'));
     tool.setAttribute('aria-expanded', String(open));
     if (!open) breach.cancel();
   }
@@ -159,6 +162,6 @@ export function mountBreach({ field, breach, camera, canvas, enemies, hud = docu
       }
       if (live !== any) root.toggleAttribute('data-live', any = live);
     },
-    dispose() { scope.abort(); root.hidden = true; root.replaceChildren(); },
+    dispose() { scope.abort(); root.hidden = true; root.replaceChildren(); document.body.removeAttribute('data-tools'); },
   };
 }

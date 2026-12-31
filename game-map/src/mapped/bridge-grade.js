@@ -32,10 +32,10 @@ export function edgeDistance(shape, x, z) {
 /** 상판의 자료 번호. 국토지리정보원 교량 면은 `id`에만 있다. */
 export const deckKey = deck => deck.sourceId ?? deck.id;
 
-/** 서울 조각의 다리를 미리 구운 목록대로 정리한다: 겹쳐 적혔거나 땅에 묻힌 상판을 빼고, 높이를 맞추고, 올린 다리에 이어진 고가를 함께 올리고, 차도에 선 교각을 옮기고, 진입로, 끊긴 상판 사이를 잇는 상판, 고가 끝에 이어진 길의 둑과 올리지 못한 다리 밑으로 낮춘 도로를 단다. 페이지와 작업 스레드가 터널 다음에 함께 부른다. */
+/** 서울 조각의 다리를 미리 구운 목록대로 정리한다: 겹쳐 적혔거나 땅에 묻힌 상판을 빼고, 높이를 맞추고, 올린 다리에 이어진 고가를 함께 올리고, 차도에 선 교각을 옮기고, 진입로, 끊긴 상판 사이를 잇는 상판, 고가 끝에 이어진 길의 둑, 외곽이 기록된 접속교와 올리지 못한 다리 밑으로 낮춘 도로를 단다. 페이지와 작업 스레드가 터널 다음에 함께 부른다. */
 export const withBridges = (...args) => drain(bridgeDataSteps(...args));
 
-export function* bridgeDataSteps(data, { drop = [], level = {}, rise, ramps = [], banks = [], dips = [], piers, links, roads } = {}) {
+export function* bridgeDataSteps(data, { drop = [], level = {}, rise, ramps = [], banks = [], arms = [], dips = [], piers, links, linkPiers, roads } = {}) {
   const settle = decks => decks.filter(deck => !drop.includes(deckKey(deck))).map(deck => level[deckKey(deck)] === undefined ? deck : { ...deck, deckY: level[deckKey(deck)] });
   data.mobility.bridges = settle(data.mobility.bridges);
   if (data.edge?.bridges) data.edge.bridges = settle(data.edge.bridges);
@@ -43,9 +43,12 @@ export function* bridgeDataSteps(data, { drop = [], level = {}, rise, ramps = []
   if (piers && data.viaducts) data.viaducts = { ...data.viaducts, piers: data.viaducts.piers.flatMap((row, index) => { const fix = piers[index]; if (fix === 0) return []; if (!fix) return [row]; const [x, z, top, turn, cap, single] = fix; return [[x, z, top, turn, row[4], cap, single]]; }) };
   // 끊긴 상판 사이를 잇는 상판은 고가 목록의 뒤에 붙인다. 앞의 차례 번호를 쓰는 기록은 그대로다.
   if (links) data.viaducts = { v: 1, hide: [], piers: [], footbridges: [], ...data.viaducts, strips: [...data.viaducts?.strips ?? [], ...links] };
+  // 고가 선로의 교각은 목록의 맨 뒤에 있어야 한다(withRailDecks). 이음의 교각은 그 앞에 넣는다.
+  if (linkPiers) { const { piers: own, railPiers = 0 } = data.viaducts, rail = own.length - railPiers; data.viaducts = { ...data.viaducts, piers: [...own.slice(0, rail), ...linkPiers, ...own.slice(rail)] }; }
   data.ramps = ramps;
   data.dips = dips;
   data.banks = banks;
+  data.arms = arms;
   return roads ? yield* deckRoadSteps(data, roads) : data;
 }
 
@@ -57,6 +60,17 @@ function bakedRamps(rows = [], most = shoulder, slant = 1.3) {
     const xs = path.filter((_, i) => i % 3 === 0), zs = path.filter((_, i) => i % 3 === 1), half = wide / 100, far = half + most;
     return { half, path, most, slant, box: [Math.min(...xs) - far, Math.min(...zs) - far, Math.max(...xs) + far, Math.max(...zs) + far] };
   });
+}
+
+/** 고가 끝에 이어진 땅 위 길의 둑. 반폭 밖 60cm에서 원래 땅까지 떨어진다. */
+const bakedBanks = rows => bakedRamps(rows, .6, 6);
+
+/** 둑(`banks`)이나 접속교(`arms`)의 옆면인지 묻는 함수. 60cm 안에서 바닥이 25cm 넘게 꺾인 자리에는 경계석도 길바닥 표시도 놓지 않는다. 그런 옆면이 없는 조각에는 함수가 없다. */
+export function brinks({ arms = [], banks = [] }, ground) {
+  const boxes = [...bakedArms(arms), ...bakedBanks(banks)].map(({ box: [west, north, east, south] }) => [west - 1, north - 1, east + 1, south + 1]), by = .3, drop = .25;
+  if (!boxes.length) return undefined;
+  return (x, z) => boxes.some(([west, north, east, south]) => x > west && x < east && z > north && z < south)
+    && (Math.abs(ground(x + by, z) - ground(x - by, z)) > drop || Math.abs(ground(x, z + by) - ground(x, z - by)) > drop);
 }
 
 const none = [], cell = 32;
@@ -99,9 +113,36 @@ function overRamps(ramps, x, z, height, sink = false) {
   return total ? height + (sum / total - height) * most : height;
 }
 
+/** 상판에서 땅으로 내려가는 접속교(tools/geography/bridge-decks.mjs): `[[외곽 x, z, …], [길 x, z, 높이, …], …]`(cm). 외곽 안의 바닥은 가까운 길의 높이다.
+ * 외곽에서 바닥이 원래 땅까지 곧게 떨어지고(terrain-mesh.js의 `rims`), 그 면은 옹벽이 막는다(bridge-supports.js). */
+export function bakedArms(rows = []) {
+  return rows.map(([outline, ...lines]) => {
+    const ring = [], paths = lines.map(line => line.map(value => value / 100));
+    for (let i = 0; i < outline.length; i += 2) ring.push([outline[i] / 100, outline[i + 1] / 100]);
+    const shape = { ring, holes: [] }, level = (x, z) => armLevel(paths, x, z);
+    return { ...shape, box: boxOf(shape), level, holds: (x, z) => containsAt(shape, x, z), over: (x, z, height) => containsAt(shape, x, z) ? Math.max(height, level(x, z) ?? height) : height };
+  });
+}
+
+/** 길마다 가장 가까운 점의 높이를 가까운 만큼 섞는다. 모든 길의 끝을 지난 자리는 땅에 닿은 곳이라 높이가 없다. */
+function armLevel(paths, x, z) {
+  let sum = 0, total = 0, open = false;
+  for (const path of paths) {
+    let bound = Infinity, level = 0, past = false;
+    for (let i = 3; i < path.length; i += 3) {
+      const ax = path[i - 3], az = path[i - 2], dx = path[i] - ax, dz = path[i + 1] - az, part = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1);
+      const t = Math.max(0, Math.min(1, part)), offX = x - ax - t * dx, offZ = z - az - t * dz, away = offX * offX + offZ * offZ;
+      if (away < bound) { bound = away; level = path[i - 1] + (path[i + 2] - path[i - 1]) * t; past = i === path.length - 3 && part > 1; }
+    }
+    const near = 1 / (bound + .25);
+    sum += level * near; total += near; open ||= !past;
+  }
+  return open ? sum / total : undefined;
+}
+
 /** Every recorded street climbs to the level of the bridge it leads onto. The contours alone let it sink towards the water. */
 export function bridgeGrade(data) {
-  const { mobility, street, surface } = data, ramps = bakedRamps(data.ramps), dips = bakedRamps(data.dips, 30, 3.5), banks = bakedRamps(data.banks, .6, 6);
+  const { mobility, street, surface } = data, ramps = bakedRamps(data.ramps), dips = bakedRamps(data.dips, 30, 3.5), banks = bakedBanks(data.banks), arms = bakedArms(data.arms);
   const decks = mobility.bridges.filter(deck => deck.role === 'official_deck_outline' && deck.widthM >= 8).map(deck => {
     // The edges without a rail meet a street.
     const rails = bridgeRails(deck, surface.water), middle = (a, b) => [a[0] + b[0], a[1] + b[1]].map(value => value.toFixed(1)).join();
@@ -120,7 +161,8 @@ export function bridgeGrade(data) {
   const atEnd = (ends, x, z) => { for (let i = 0; i < ends.length; i++) if (edgeDistance(ends[i], x, z) < tuck) return true; return false; };
   const rampsAt = rampsNear(ramps), dipsAt = rampsNear(dips), banksAt = rampsNear(banks);
   return {
-    boxes: [...decks, ...ramps, ...banks, ...dips].map(({ box }) => box),
+    arms,
+    boxes: [...decks, ...ramps, ...banks, ...dips, ...arms].map(({ box }) => box),
     over: ground => (x, z) => {
       let height = ground(x, z);
       for (let i = 0; i < decks.length; i++) {
@@ -141,7 +183,9 @@ export function bridgeGrade(data) {
       }
       if (dips.length) height = overRamps(dipsAt(x, z), x, z, height, true);
       if (ramps.length) height = overRamps(rampsAt(x, z), x, z, height);
-      return banks.length ? overRamps(banksAt(x, z), x, z, height) : height;
+      if (banks.length) height = overRamps(banksAt(x, z), x, z, height);
+      for (let i = 0; i < arms.length; i++) { const { box, over } = arms[i]; if (x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3]) height = over(x, z, height); }
+      return height;
     },
   };
 }

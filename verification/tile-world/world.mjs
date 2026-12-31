@@ -10,18 +10,30 @@ export const at = (column, row) => new THREE.Vector3((column + .5) * size, 0, (r
 const index = { schemaVersion: 1, grid: { projection: 'EPSG:5186', west: 0, north: 0, size }, regions: { here: [0, 0] },
   tiles: Object.fromEntries(Array.from({ length: side * side }, (_, i) => [(i % side) + '_' + Math.floor(i / side), { center: [127, 37], waterY: 0, level: 0, layers: {} }])) };
 
+/** 오가는 동안 화면에 드는 조각. 건물이 선 높이 160m까지 본다. flyover.js 를 여기서 부르면 흉내 낸 모듈보다 먼저 읽혀 지도까지 진짜 모듈을 쓴다. */
+function inPicture(camera, pose, period) {
+  const ids = new Set(), ray = new THREE.Vector3();
+  for (let part = 0; part < 1; part += 1 / 24) {
+    pose(part * period);
+    for (const right of [-1, -.5, 0, .5, 1]) for (const up of [-1, -.5, 0, .5, 1]) for (const height of [0, 160]) {
+      ray.set(right, up, .5).unproject(camera).sub(camera.position).multiplyScalar((height - camera.position.y) / ray.y).add(camera.position);
+      ids.add(Math.floor(ray.x / size) + '_' + Math.floor(ray.z / size));
+    }
+  }
+  return ids;
+}
 /** 첫 화면의 카메라. 한 곳을 비스듬히 내려다보며 30초마다 다른 자리를 본다. */
 export function flyOver(center = at(6, 6)) {
-  const camera = new THREE.PerspectiveCamera(30, 1.6, 2, 24000), target = new THREE.Vector3(), scene = { period: 120 };
+  const camera = new THREE.PerspectiveCamera(30, 1.6, 2, 24000), target = new THREE.Vector3(), period = 120;
   Object.assign(camera.userData, { seoulFlight: true, mapAerial: true });
   function pose(seconds) {
-    target.set(center.x + 260 * Math.sin(seconds / scene.period * 2 * Math.PI), 0, center.z);
+    target.set(center.x + 260 * Math.sin(seconds / period * 2 * Math.PI), 0, center.z);
     camera.position.set(target.x, 700, target.z + 900);
     camera.lookAt(target);
     camera.updateMatrixWorld();
   }
   pose(0);
-  return { camera, target, at: pose, scene };
+  return { camera, target, at: pose, pieces: () => [[...inPicture(camera, pose, period)]] };
 }
 
 const log = [], asks = new Map(), made = { slots: 0, grounds: 0, pictures: 0, lost: 0 };
@@ -51,7 +63,7 @@ const texture = name => Object.assign(new THREE.DataTexture(new Uint8Array(4), 1
 const material = () => new THREE.MeshBasicMaterial();
 /** 해는 두 층의 물체로 그림자를 만든다. */
 function sunLight() { const sun = new THREE.DirectionalLight(); sun.shadow.camera.layers.enable(3); return sun; }
-export const mats = () => ({ facades: [material()], roofs: [material()], roofTiles: [material()], roof: material(), roofTile: material(), bridge: material(), deck: material(),
+export const mats = () => ({ facades: [material()], roofs: [material()], roofTiles: [material()], roof: material(), roofTile: material(), bridge: material(), foundation: material(), deck: material(),
   laneWhite: material(), laneYellow: material(), lanes: material(), gardenWall: material(), detail: undefined, finishes: undefined, riverbed: undefined, groundOptions: {} });
 
 const data = id => ({ id, manifest: { anchor: [0, 0], shots: [] }, elevation: { waterY: 0 }, surface: { water: stands.stream === id ? [{ role: 'stream', sourceId: '개울', ring: [[0, 0], [9, 0], [9, 9], [0, 9]], rings: [] }] : [], green: [] }, structures: { buildings: stands.house === id ? [{ id: '집', sourceId: '집', point: [4, 4], ring: [[0, 0], [9, 0], [9, 9]] }] : [] }, vegetation: { trees: [] },
@@ -67,6 +79,9 @@ const stands = {
   house: undefined,
   /** 개울이 흐르는 조각. 자리를 세는 시험만 쓴다. */
   stream: undefined,
+  /** 작업자가 만든 땅. `shapes(조각)` 이 모양을, `groundIn` 이 메시를 준다. 땅을 붙이고 떼는 시험만 쓴다. */
+  land: undefined,
+  groundIn: (...given) => stands.land.groundIn(...given),
   withEdits: (entries, draft) => { if (draft) say('시험 설정', JSON.stringify(draft)); return entries; },
   loadTile(base, { tiles }, id, { signal }) {
     say('요청', id);
@@ -89,32 +104,33 @@ const stands = {
   releasePlanBuffers: ({ n }) => say('평면도 버퍼 놓기', n),
   planPictures: ({ texture: a, paved, plan }) => [a, paved, plan],
   sendSettingsSteps: function* (entries) { return entries; },
-  drawTilePlan: async (textures, { id }) => { say('평면도', id, textures.n); drawn.set(textures, id); return { woods: [], shapes: undefined, roadWords: [] }; },
+  drawTilePlan: async (textures, { id }) => { say('평면도', id, textures.n); drawn.set(textures, id); return { woods: [], shapes: stands.land?.shapes(id), roadWords: [] }; },
   groundOf: () => {
     made.grounds++;
-    const ground = { terrain: Object.assign(material(), { userData: { extraTextures: [] } }), wetBank: material() };
+    const land = () => Object.assign(material(), { userData: { extraTextures: [] } }), ground = { terrain: land(), terrainSolid: land(), terrainPlain: land(), terrainSolidPlain: land(), wetBank: material() };
     for (const each of Object.values(ground)) each.addEventListener('dispose', () => made.lost++);
     return ground;
   },
   earthMaterial: material, letterShaders: () => { const group = new THREE.Group(); group.userData.dispose = () => {}; return group; },
   planWorkers: () => 2, retainTilePlanWorker: () => () => say('작업자 닫기'), closePlanWorker: () => say('작업자 닫기'),
   treeKit: () => ({ pictures: {}, twigs: {}, barks: [], leaves: [], dispose() {} }),
-  riverSky: () => ({ mesh: new THREE.Group(), follow() {} }),
+  riverSky: () => ({ mesh: new THREE.Group(), follow() {}, dispose() {} }),
   limitReach: () => ({ add() {}, aim() {}, intersects: () => true }),
+  streetBoxes: () => ({ group: new THREE.Group(), material: material(), send() {}, light() {}, dispose() {} }),
   makeRoofProps: () => ({ group: new THREE.Group(), material: material(), dispose() {}, update() {}, add: tile => { put(held.roofs, tile); say('옥상', tile.id); }, remove: tile => { take(held.roofs, tile); say('옥상 빼기', tile.id); } }),
   makeFacadeProps: () => ({ group: new THREE.Group(), dispose() {}, update() {}, add: tile => { put(held.props, tile); say('소품', tile.id); }, remove: tile => { take(held.props, tile); say('소품 빼기', tile.id); }, counts: () => 0, bytes: () => 0 }),
   unitLayer: 7,
   mappedLighting: () => ({ sun: sunLight(), dispose() {}, follow() {}, apply() {} }),
-  makeFilm: () => ({ dispose() {}, settle() {}, light() {}, river() {}, reach() {}, far() {}, warmTarget: () => null }),
+  makeFilm: () => ({ picture: { height: 720 }, dispose() {}, settle() {}, light() {}, river() {}, reach() {}, far() {}, warmTarget: () => null }),
   signPool: () => ({ fill() {} }), roadWordSheet: () => ({ material: material() }),
-  makeDetailRange: () => ({ *addSteps() {}, update() {}, *prepareBattle() {}, *prepareExplore() {}, keepClear() {} }),
+  makeDetailRange: () => ({ leave() {}, *addSteps() {}, update() {}, *prepareBattle() {}, *prepareExplore() {}, keepClear() {} }),
   makeBuildingUse: id => ({ model() {}, drawn() {}, fallback() {}, fallbackAll() {}, list: () => stands.house === id ? [{ key: '집' }] : [] }),
   tileGrounds: () => { const flat = () => 0; return { plain: flat, roadAt: flat, terrainAt: flat, uncut: flat, approach: {} }; },
   roadHeight: () => () => 0, wideLevels: () => () => 0, hanWaterY: () => 0, lowestWaterSteps: function* () { return 0; }, prepareNamsanBuildings() {},
   hospitalPlan() {}, gaTowerPlan() {}, namsanTowerPlan() {}, recordedWorks: () => [], shotsIn: () => [], namsanFields: () => [], namsanBoard() {},
   modelledIds: () => [], pilotisItems: list => list, undersides: () => () => undefined, shoreDetailSteps: function* () { return []; }, ownRail: () => false, inStop: () => () => false, inForecourt: () => () => false,
-  besideBridge: () => () => false, onGrounds: () => () => false, inPocket: () => () => false, groundsPlanSteps: function* () { return []; }, pocketPlanSteps: function* () { return []; }, civicPlanSteps: function* () { return []; }, stopSiteSteps: function* () { return []; },
-  roadEdges: () => function* () {}, reliefOf: () => ({}), useRelief() {}, dropRelief: () => say('그늘 놓기'), reliefSun: { value: new THREE.Vector2() }, reliefLamps: { value: [] }, skylineNear: { value: new THREE.Vector3() },
+  besideBridge: () => () => false, onGrounds: () => () => false, inPocket: () => () => false, groundsPlanSteps: function* () { return []; }, pocketPlanSteps: function* () { return []; }, civicPlanSteps: function* () { return []; }, civicWallSteps: function* () {}, stopSiteSteps: function* () { return []; },
+  roadEdges: () => function* () {}, reliefOf: () => ({}), useRelief() {}, dropRelief: () => say('그늘 놓기'), reliefSun: { value: new THREE.Vector2() }, reliefLamps: { value: [] }, skylineEye: { value: new THREE.Vector3() }, skylineFrom: { value: new THREE.Vector2() }, skylineClear: () => [0, 0],
   mappedWaterSteps: function* () { return { meshes: [new THREE.Mesh(new THREE.BoxGeometry(), Object.assign(material(), { uniforms: { channel: { value: 0 }, detailNormals: { value: texture('물결') } } }))], light() {}, tick() {}, dispose() {} }; },
   shoreHighlightSteps: function* () { return { mesh: new THREE.Group(), light() {}, tick() {} }; }, assembleShoreDetails() {},
   // 물가의 땅은 자리의 재질을 그대로 쓴다.
@@ -123,7 +139,7 @@ const stands = {
   buildingSteps: part('벽'), foundationSteps: part('기초', .5), pilotisSteps: function* () {}, bridgeSteps: part('다리'), supportSteps: function* () {}, viaductSteps: part('고가'), roofSkylineSteps: function* () {},
   buildingDetailSteps: part('외벽 장식', 2), busStopSteps: part('정류장', 2), fixtureSteps: part('시설', 2), wallSteps: function* () {}, railSteps: function* () {},
   recordSteps: function* () { return {}; }, streetObjectSteps: function* () { return { light() {} }; }, groundFloorSteps: function* () { return () => {}; }, facadePropSteps: function* () { return []; },
-  trafficSteps: function* () { return { light() {}, update() {}, keepClear() {} }; }, makeWalkers: () => () => {}, groundCoverSteps: function* () { return { mesh: new THREE.Group(), update() {} }; },
+  trafficSteps: function* () { return { light() {}, update() {}, hide() {}, leave() {}, keepClear() {} }; }, groundCoverSteps: function* () { return { meshes: [new THREE.Group()], update() {}, hide() {} }; },
   makeObjectReflections: () => ({ mesh: new THREE.Group(), light() {}, tick() {} }), plantSteps: function* (group) { put(held.trees, group); return { dispose: () => take(held.trees, group), update() {}, keepClear() {} }; }, crownSteps: function* () { return () => 0; }, treeRows: () => [], shadeTrees: () => [],
   roofLists: () => ({}), streetIndex: () => ({}), markMoving: object => object, tactilePrints() {}, stopPrints() {}, civicPrints() {}, crossingPrints() {}, groundsPrints() {}, pocketPrints() {},
   streetMaterials: () => ({ prints: material(), solid: { userData: { dusk: { value: 0 } } } }), stopSubjects: () => [], civicSubjects: () => [], groundsSubjects: () => [], pocketSubjects: () => [], crossingSubjects: () => [],
@@ -138,15 +154,16 @@ const stands = {
   rehearseBlock: (_, { kept, packed }) => { say('거리 구획 대역', kept, packed); return { group: Object.assign(new THREE.Group(), { name: '거리 구획 대역' }), dispose: () => say('거리 구획 대역 놓기') }; },
   stopShapes: [['빈 모형', () => new THREE.BoxGeometry()]], busStopModels: [{ prepare: () => say('정류장 모형 준비') }],
   withSolid: (mesh, run) => mesh.userData.solid ? run() : undefined,
-  samePaint: () => () => {}, cameraOcclusion: () => ({ dispose() {}, prepare() {}, add() {}, split() {}, release: tile => say('가림 놓기', tile.id), frame() {}, owner: () => 0 }),
+  samePaint: () => () => {}, cameraOcclusion: () => ({ dispose() {}, prepare() {}, *ownSteps() {}, add() {}, split() {}, release: tile => say('가림 놓기', tile.id), frame() {}, owner: () => 0 }),
   sheetUploader: () => ({ dispose() {}, each() {}, picture(picture, add, sent) { add({ texture: picture, bytes: 4 }); if (sent) add({ bytes: 1, run: sent }); } }),
+  indoors: () => 0,
   regionLight: () => ({ glow: 0, sun: { position: [0, 1, 0] }, pools: [] }),
-  loadFarGround: async () => { say('먼 땅 요청'); return { mesh: new THREE.Group(), dispose: () => say('먼 땅 놓기'), light() {}, update() {}, reach: 9000, ridgeReach: 9000 }; },
+  loadFarGround: async () => { say('먼 땅 요청'); return { mesh: new THREE.Group(), dispose: () => say('먼 땅 놓기'), light() {}, update() {}, marks() {}, reach: 9000, ridgeReach: 9000 }; },
   loadFarHan: async () => ({ group: new THREE.Group(), uniforms: { hanCover: { value: null }, hanArea: { value: new THREE.Vector4() } }, dispose: () => say('먼 한강 놓기'), light() {}, update() {} }),
   farLandmarks: () => ({ group: new THREE.Group(), dispose: () => say('먼 명소 놓기'), light() {}, update() {} }),
   towerSite: [1e7, 1e7],
   loadViaducts() {}, loadTunnelPaving() {}, loadTunnelRecords() {}, loadBridges() {}, loadRoadPaving() {}, lanePavingOf() {}, markRidges() {}, publishedBuildingTiles() {},
-  hooks: { fallen: new Map(), landmark() {}, opened: tile => { put(held.battle, tile); say('전투에 알림', tile.id); }, closed: tile => { take(held.battle, tile); take(held.planted, tile); say('전투에서 뺌', tile.id); }, planted: tile => put(held.planted, tile), joined: (tile, group) => say('붙이기', tile.id, ...group.children.map(({ name }) => name).filter(Boolean)), keep() {}, ahead: () => battle.route, keepTile: tile => battle.held.has(tile.id) },
+  hooks: { fallen: new Map(), landmark() {}, *readySteps() {}, opened: tile => { put(held.battle, tile); say('전투에 알림', tile.id); }, closed: tile => { take(held.battle, tile); take(held.planted, tile); say('전투에서 뺌', tile.id); }, planted: tile => put(held.planted, tile), joined: (tile, group) => say('붙이기', tile.id, ...group.children.map(({ name }) => name).filter(Boolean)), keep() {}, ahead: () => battle.route, keepTile: tile => battle.held.has(tile.id) },
 };
 export const battle = { route: [], held: new Set() };
 const plainHooks = { ...stands.hooks };
@@ -177,10 +194,10 @@ function drawingRenderer(tells) {
   return renderer;
 }
 
-/** 지도를 열고 다루는 손잡이를 준다. */
-export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing, city = { id: 'seoul', far: { spanM: 1 } }, guest = plainHooks, reflection = false, only, trace } = {}) {
+/** 지도를 열고 다루는 손잡이를 준다. `map` 과 `region` 을 주면 만든 격자 대신 그 도시의 조각 목록으로 연다. */
+export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing, city = { id: 'seoul', far: { spanM: 1 } }, guest = plainHooks, reflection = false, only, trace, land, map: own, region = 'here' } = {}) {
   const { buildTileWorld } = await import(module);
-  log.length = 0; asks.clear(); made.slots = made.grounds = made.pictures = made.lost = 0; for (const list of Object.values(held)) list.length = 0; now = 1000; frame = noted = step = 0; stopTrace(); stands.prompt = false; stands.house = stands.stream = undefined; battle.route = []; battle.held.clear();
+  log.length = 0; asks.clear(); made.slots = made.grounds = made.pictures = made.lost = 0; for (const list of Object.values(held)) list.length = 0; now = 1000; frame = noted = step = 0; stopTrace(); stands.prompt = false; stands.house = stands.stream = undefined; stands.land = land; battle.route = []; battle.held.clear();
   for (const key of Object.keys(stands.hooks)) delete stands.hooks[key];
   Object.assign(stands.hooks, guest);
   const cleanup = [], leaving = new AbortController();
@@ -188,7 +205,7 @@ export async function openWorld(module, { battle: roams = false, start = at(6, 6
   const renderer = Object.assign(anything('renderer'), { capabilities: { getMaxAnisotropy: () => 1 }, shadowMap: { needsUpdate: false }, getContext: () => anything('gl'), getPixelRatio: () => 1,
     initTexture: ({ name }) => say('그림 올리기', name), getRenderTarget: () => null, setRenderTarget() {}, render() {}, compile() {}, compileAsync: async group => { group.traverse(() => {}); }, extensions: { has: () => true } }, drawing && drawingRenderer(drawing.tells));
   if (trace) { startTrace(say, trace); name(index, '지도 목록'); }
-  const world = await buildTileWorld(renderer, { index: only ? name({ ...index, tiles: { [only]: index.tiles[only] } }, '한 조각 목록') : index, region: 'here', base: '/', start: start.toArray(), city, battle: roams, battleReady: Boolean(guest), flyover: flight }, { reflection, lifetime, signal: leaving.signal, guest: Promise.resolve(guest ? stands.hooks : undefined), time: 'day' });
+  const world = await buildTileWorld(renderer, { index: own ?? (only ? name({ ...index, tiles: { [only]: index.tiles[only] } }, '한 조각 목록') : index), region, base: '/', start: start.toArray(), city, battle: roams, battleReady: Boolean(guest), flyover: flight }, { reflection, lifetime, signal: leaving.signal, guest: Promise.resolve(guest ? stands.hooks : undefined), time: 'day' });
   const camera = new THREE.PerspectiveCamera(60, 1.6, .1, 5000);
   let seconds = 1;
   current = {
@@ -222,6 +239,14 @@ export async function openWorld(module, { battle: roams = false, start = at(6, 6
       frame++; flight.at(at); now += 16;
       world.fly(flight.camera, flight.target, at);
       world.prepareFlight(now + 6);
+      await settle();
+    },
+    /** 메뉴 뒤에 세워 둔 지도 한 장. 조각 하나의 가운데를 내려다본다. */
+    async hover(id) {
+      frame++; seconds += 1 / 60; now += 16;
+      world.hover(camera, at(...id.split('_').map(Number)), seconds);
+      world.grow(now + 6);
+      for (const turn of [...asks.values()]) turn.answer();
       await settle();
     },
     /** 준비 일을 차례대로 돌린다. */

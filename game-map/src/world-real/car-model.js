@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { box } from './detail-range/boxes.js';
 
 // Each row is one cross-section from tail to nose: x, sill, belt line, top, half width at the belt, half width on top.
 const shapes = {
@@ -52,17 +53,30 @@ export function shell(rows) {
 }
 
 const made = new Map();
-/** `simple` leaves out wheels, lamps and mirrors. It stands in from 110 metres. 모양은 한 번만 만들고 부를 때마다 베껴 준다. 조각마다 다시 만들면 9ms가 든다. */
-export function carModel(kind, simple) {
-  const key = kind + Boolean(simple);
-  if (!made.has(key)) made.set(key, build(kind, simple));
-  return made.get(key).clone();
+/** 모양은 한 번만 만들고 부를 때마다 베껴 준다. 조각마다 다시 만들면 9ms가 든다. */
+export function carModel(kind) {
+  if (!made.has(kind)) made.set(kind, build(kind));
+  return made.get(kind).clone();
 }
 
-function build(kind, simple) {
+const finish = { rough: .34, metal: .12, env: 1.5 }, painted = { ...finish, paint: true };
+/** 먼 차를 대신하는 상자들: 바퀴 그늘, 차체, 위가 좁은 유리칸, 지붕, 트럭의 짐칸. 크기는 단면에서 얻는다. 임포스터는 바퀴 그늘을 빼고 차체를 바닥 쪽으로 늘인다. */
+function boxesOf({ rows, bed }) {
+  const tail = rows[0][0], nose = rows.at(-1)[0], cabin = rows.map(([, , belt, top], i) => top - belt > .2 ? i : -1).filter(i => i >= 0), [first, last] = [cabin[0], cabin.at(-1)];
+  const inside = rows.slice(first, last + 1), widest = Math.max(...rows.map(row => row[4])), belt = inside.reduce((sum, row) => sum + row[2], 0) / inside.length, top = Math.max(...inside.map(row => row[3]));
+  const [from, to] = [rows[Math.max(0, first - 1)][0], rows[Math.min(rows.length - 1, last + 1)][0]], roof = inside.at(-1)[0] - inside[0][0], roofAt = (inside.at(-1)[0] + inside[0][0]) / 2, roofWide = Math.max(...inside.map(row => row[5])) * 2;
+  const along = (a, b, low, high, wide, hex, look) => box([b - a, high - low, wide], [(a + b) / 2, (low + high) / 2, 0], hex, look), glass = '#0d1418', dark = '#131415';
+  const windows = along(from, to, belt - .02, top - .04, widest * 1.92, glass, { ...finish, taper: [roof / (to - from), roofWide / (widest * 1.92)] });
+  const cover = box([roof, .05, roofWide * .96], [roofAt, top - .02, 0], '#ffffff', painted), load = bed ? [box([3.1, .5, 1.7], [-.98, .84, 0], '#ffffff', painted)] : [];
+  const low = bed ? -2.52 : tail, body = floor => along(tail, nose, floor, belt - .01, widest * 1.98, '#ffffff', { ...painted, taper: [.975, .95] });
+  return { lod: [along(low + .3, nose - .3, .04, .46, widest * 1.84, dark, { rough: .9 }), body(.36), windows, cover, ...load], impostor: [body(.18), windows, cover, ...load] };
+}
+/** 차종마다 먼 모습(detail-range/boxes.js). */
+export const carFar = Object.fromEntries(Object.entries(shapes).map(([kind, shape]) => [kind, boxesOf(shape)]));
+
+function build(kind) {
   const { rows, wheels, bed } = shapes[kind], parts = shell(rows), tail = bed ? -2.52 : rows[0][0], nose = rows.at(-1)[0], wide = rows[1][4];
   if (bed) parts.push(bar(3.1, .36, 1.7, -.98, .91, 0, 'paint'));
-  if (simple) return mergeGeometries([...parts, bar(nose - tail - .5, .22, wide * 1.7, (nose + tail) / 2, .24, 0, 'tyre')]);
   for (const x of wheels) for (const side of [-1, 1]) {
     const turned = geometry => geometry.rotateY(side > 0 ? 0 : Math.PI).translate(x, .33, side * (wide + .055));
     parts.push(solid(new THREE.CylinderGeometry(.33, .33, .2, 11, 1, true).rotateX(Math.PI / 2).translate(x, .33, side * (wide - .045)), 'tyre'),

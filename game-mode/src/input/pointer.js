@@ -4,6 +4,7 @@ import { camera, canvas, scene } from '../scene.js';
 import { createWeaponModule, hardpoints, slotHoverMat, slotIdleMat, slotUsedMat, weaponModules } from '../tank/modules.js';
 import { keysOf } from '../ui/original-keys.js';
 import { boxOf } from '../landscape.js';
+import { aimRing } from './aim-ring.js';
 import { DEFAULT_LOADOUT, WEAPON_CATALOG } from '../weapons/catalog.js';
 
 
@@ -56,7 +57,7 @@ let demoCruise = false, stabilizerOn = true, hullRock = 0;
 Object.defineProperty(late, 'demoCruise', { get: () => demoCruise, set: v => { demoCruise = v; }, enumerable: true });
 Object.defineProperty(late, 'stabilizerOn', { get: () => stabilizerOn, set: v => { stabilizerOn = v; }, enumerable: true });
 Object.defineProperty(late, 'hullRock', { get: () => hullRock, set: v => { hullRock = v; }, enumerable: true });
-const battle = document.body.matches('[data-battle], [data-battle-setup]');
+let battle = false, unbindPointer;
 const activeBattle = () => !battle || document.body.hasAttribute('data-battle');
 let showSlots = true;
 
@@ -77,16 +78,13 @@ export const lblPitchEl = document.getElementById('lbl-pitch');
 
 // 3D world-space tactical target & actual barrel impact rings (auto-scaled with camera distance)
 const aimRingMat = new THREE.MeshBasicMaterial({ color: 0xe6f4ff, transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false });
-export const aimTargetRing = new THREE.Mesh(new THREE.RingGeometry(0.72, 1.0, 32), aimRingMat);
-aimTargetRing.rotation.x = -Math.PI / 2;
+export const aimTargetRing = aimRing('Aim target', .72, 1, 32, aimRingMat, camera, () => canvas.height);
 aimTargetRing.position.set(24, 0.12, 56);
-scene.add(aimTargetRing);
 
 export const gunRingMat = new THREE.MeshBasicMaterial({ color: 0xffae42, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
-export const gunImpactRing = new THREE.Mesh(new THREE.RingGeometry(0.50, 0.76, 28), gunRingMat);
-gunImpactRing.rotation.x = -Math.PI / 2;
+export const gunImpactRing = aimRing('Aim impact', .5, .76, 28, gunRingMat, camera, () => canvas.height);
 gunImpactRing.position.set(24, 0.14, 56);
-scene.add(gunImpactRing);
+if (scene.isScene) scene.add(aimTargetRing, gunImpactRing);
 
 export function setAimMode(mode) {
   aimMode = mode;
@@ -143,7 +141,6 @@ function findModuleOwner(obj) {
   return null;
 }
 
-canvas.addEventListener('contextmenu', e => { if (activeBattle()) e.preventDefault(); });
 
 // 손가락마다 따로 읽는다. 캔버스 위의 손가락은 touches 에 들어가고, 한 손가락은 시점·조준, 두 손가락은 확대와 자유시점,
 // 부포를 집은 손가락은 드래그가 끝날 때까지 그 손가락만 따른다. 마우스·펜은 원본 그대로 하나의 포인터로 읽는다.
@@ -155,7 +152,7 @@ const pinchState = () => {
   const [a, b] = [...touches.values()];
   return { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
 };
-canvas.addEventListener('pointerdown', e => {
+function pointerDown(e) {
   if (!activeBattle()) return;
   if (e.pointerType === 'touch') {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -197,9 +194,9 @@ canvas.addEventListener('pointerdown', e => {
     }
   }
   dragging = true; freeLook = false; lx = e.clientX; ly = e.clientY;
-});
+}
 
-window.addEventListener('pointermove', e => {
+function pointerMove(e) {
   if (!activeBattle()) return;
   if (e.pointerType === 'touch') {
     const t = touches.get(e.pointerId);
@@ -249,10 +246,10 @@ window.addEventListener('pointermove', e => {
   tgtYaw -= (e.clientX - lx) * 0.0065;
   tgtPitch = Math.max(0.06, Math.min(1.48, tgtPitch + (e.clientY - ly) * 0.0055));
   lx = e.clientX; ly = e.clientY;
-});
+}
 
 /** 쥐고 있던 시점과 부포를 놓는다. 부포는 겨눈 자리에 끼우고, 자리가 없으면 원위치로 보낸다. */
-function letGo() {
+function letGo(surface = canvas) {
   activeId = null;
   if (draggedMod) {
     if (hoveredSlot) {
@@ -273,7 +270,7 @@ function letGo() {
   }
   dragging = false;
   freeLook = false;
-  canvas.style.cursor = ''; // 탐색에서도 불린다. 평소 커서는 style.css 가 정한다.
+  if (surface) surface.style.cursor = '';
 }
 const release = e => {
   if (e.pointerType === 'touch') {
@@ -283,13 +280,6 @@ const release = e => {
   } else if (activeId !== null && e.pointerId !== activeId && !draggedMod) return;
   letGo();
 };
-window.addEventListener('pointerup', release);
-window.addEventListener('pointercancel', release);
-// 앱을 내릴 때 손가락을 뗀 신호가 오지 않아도, 돌아와 짚은 한 손가락을 두 손가락으로 읽지 않는다.
-const letAllGo = () => { touches.clear(); pinch = null; letGo(); };
-window.addEventListener('blur', letAllGo);
-document.addEventListener('visibilitychange', () => { if (document.hidden) letAllGo(); });
-
 // 처음 장착한 부모에 계속 둔다. 슬롯을 옮길 때와 드래그할 때만 기준 좌표계를 환산한다.
 function follow(mod) {
   mod.userData.slot.parent.add(mod);
@@ -384,8 +374,28 @@ document.getElementById('btn-reset-mods').onclick = () => {
   modStatusEl.textContent = '모든 부포 모듈을 무장 패드로 원위치했습니다';
   updateSlotVisuals();
 };
-canvas.addEventListener('wheel', e => {
-  if (!activeBattle()) return;
-  e.preventDefault();
-  tgtDist = THREE.MathUtils.clamp(tgtDist * Math.exp(e.deltaY * 0.0012), 9.0, 185.0);
-}, { passive: false });
+export function bindPointer(surface, { battle: onMap = false } = {}) {
+  unbindPointer?.();
+  battle = onMap;
+  const controller = new AbortController(), { signal } = controller;
+  const letAllGo = () => { touches.clear(); pinch = null; letGo(surface); };
+  surface.addEventListener('contextmenu', e => { if (activeBattle()) e.preventDefault(); }, { signal });
+  surface.addEventListener('pointerdown', pointerDown, { signal });
+  window.addEventListener('pointermove', pointerMove, { signal });
+  window.addEventListener('pointerup', release, { signal });
+  window.addEventListener('pointercancel', release, { signal });
+  window.addEventListener('blur', letAllGo, { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) letAllGo(); }, { signal });
+  surface.addEventListener('wheel', e => {
+    if (!activeBattle()) return;
+    e.preventDefault();
+    tgtDist = THREE.MathUtils.clamp(tgtDist * Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0012)), 9.0, 185.0);
+  }, { passive: false, signal });
+  const close = () => {
+    if (signal.aborted) return;
+    controller.abort();
+    letAllGo();
+    if (unbindPointer === close) unbindPointer = undefined;
+  };
+  return unbindPointer = close;
+}

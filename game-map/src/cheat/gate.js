@@ -11,12 +11,22 @@ import { armory } from '../battle/armory-state.js';
 import { strikes } from '../battle/breach.js';
 import { openProbe } from '../battle/probe.js';
 import { openArms } from './gate/arms.js';
+import { openButtons } from './gate/buttons.js';
+import { openEye } from './gate/eye.js';
 import { kindNames, openFoes } from './gate/foes.js';
+import { openFps } from './gate/fps.js';
+import { openGround } from './gate/ground.js';
 import { openHiding } from './gate/hiding.js';
 import { openMeter } from './gate/meter.js';
 import { openStart } from './gate/opening.js';
 import { openStrikes } from './gate/strikes.js';
+import { enemies, jobsOf } from './gate/jobs.js';
+import { openSwitches } from './gate/switches.js';
+import { openShares } from './parts/shares.js';
 import { watchBattle } from './gate/watching.js';
+import { mergeParts } from './parts/merge.js';
+import { openPour } from './parts/pour.js';
+import { shaderWords } from './parts/words.js';
 
 export { kindNames, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG, strikes };
 
@@ -27,16 +37,23 @@ export const lastLevel = 6;
 
 const enough = 1e7;
 
-export function openGate({ equip, battle, renderer, navigation, lifetime }) {
+export function openGate({ equip, battle, renderer, navigation, lifetime, unitShade }) {
   const on = { arsenal: false, scrap: false, gauge: false, harmless: false };
   const kept = { owned: undefined };
   // 치트가 실제로 한 일의 수. 치트를 모두 끈 검사에서는 셋 다 0이어야 한다.
   const helped = { damage: 0, scrap: 0, gauge: 0 };
   const probe = openProbe();
   lifetime.defer(probe.close);
-  const watch = watchBattle(lifetime, probe, () => { keep(); arms.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
+  const watch = watchBattle(lifetime, probe, () => { keep(); arms.lookGuns(); fps.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
   const strike = openStrikes(() => on.gauge), start = openStart({ battle, navigation, until: watch.until });
-  const hiding = openHiding(lifetime), meter = openMeter({ renderer, lifetime, dimmed: hiding.dimmed });
+  const hiding = openHiding(lifetime, renderer), eye = openEye(renderer.domElement, lifetime), ground = openGround(navigation), meter = openMeter({ renderer, battle, lifetime, dimmed: hiding.dimmed, metered: () => document.body.hasAttribute('data-meter') });
+  const fps = openFps({ info: renderer.info, meter, rest: watch.rest, lifetime });
+  // 재는 창구 위에 끼어들어야 건너뛴 그리기가 시간에 들지 않는다.
+  const parts = openSwitches({ battle, renderer, navigation, lifetime, shadows: hiding.shadows, unitShade });
+  // 호위전차와 전광판은 전투를 연 뒤에 생기므로 잴 때마다 새로 찾는다.
+  let sharing;
+  const shares = { start() { sharing?.stop(); sharing = openShares(jobsOf({ battle, renderer }), { foes: enemies }); sharing.start(); }, stop() { const out = sharing?.stop(); sharing = undefined; return out; } };
+  lifetime.defer(shares.stop);
 
   function keep() {
     if (on.scrap && armory.record.scrap < enough) { armory.record.scrap = enough; helped.scrap++; }
@@ -61,12 +78,21 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     for (const slot of SLOT_IDS) { const id = record.loadout[slot]; if (id && (used[id] = (used[id] ?? 0) + 1) > record.owned[id]) record.loadout[slot] = null; }
   }
 
-  return Object.defineProperties({
-    on, cheats, canvas: renderer.domElement,
+  return mergeParts({
+    on, cheats, eye, fps, shares, shaderWords: () => shaderWords(renderer.getContext(), renderer.info.programs ?? []), canvas: renderer.domElement,
     loadout: () => ({ ...DEFAULT_LOADOUT, ...armory.record.loadout }),
     mainAuto(value) { late.mainAutoAim = value; },
+    /** 시점의 거리와 각을 붙든다. 걸음마다 부른다. */
+    look(dist, pitch, yaw) { late.tgtDist = dist; late.tgtPitch = pitch; if (yaw !== undefined) late.tgtYaw = yaw; },
+    get yaw() { return late.tgtYaw; },
+    /** 카메라가 실제로 선 거리와 방향. 목표보다 조금 늦게 따라간다. */
+    get shown() { return { dist: late.camDist, pitch: late.camPitch, yaw: late.camYaw }; },
+    /** 게임의 FPS 표시. 보이는지와 화면의 숫자다. */
+    get view() { return { dist: late.tgtDist, pitch: late.tgtPitch }; },
     hold(value) { field.lockDrive(value); },
     get held() { return field.driveLocked(); },
+    /** 메뉴를 열었을 때처럼 전투의 걸음을 멈춘다. 그리기는 이어진다. */
+    halt(value) { globalThis.__battle.hold(value); },
     get clockNow() { return field.clock; },
     get stats() { return field.stats; },
     get escorts() { return field.squad?.units ?? []; },
@@ -75,10 +101,12 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     flying: () => projectiles.length,
     unlock() { audio.unlock(); },
     audible: () => audio.ctx?.state ?? 'none',
+    /** 화면을 숨겼을 때와 같은 길로 소리를 멈추고 되살린다. */
+    sound(on) { audio.visibility(!on); },
     state: () => ({
       clock: +field.clock.toFixed(1), position: [tankRoot.position.x, tankRoot.position.z].map(Math.round), wave: field.waves.number, alive: foes.alive(),
       gauge: Math.round(field.breach.gauge), scrap: armory.record.scrap, owned: { ...armory.record.owned }, loadout: { ...armory.record.loadout },
       escorts: (field.squad?.units ?? []).map(({ state, hp }) => ({ state, hp })), buildings: field.stats.buildings, cheats: { ...on }, helped: { ...helped },
     }),
-  }, Object.assign({}, ...[watch, arms, foes, strike, start, hiding, meter].map(Object.getOwnPropertyDescriptors)));
+  }, watch, arms, foes, strike, start, hiding, meter, ground, parts, openButtons(), openPour(lifetime));
 }

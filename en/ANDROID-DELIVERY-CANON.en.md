@@ -15,12 +15,12 @@ Follow [LQ-06 in the PRD](PRD.en.md#first-trial-scope). The Android candidate op
 
 ## Build a Local Candidate
 
-Use the installed Gradle 8.13 and Android SDK 36. The defaults are `locationquest-preview.example`, which is not configured for public deployment, and a test package name. Set the actual URL in Gradle’s `locationQuestOrigin` and the package name in `locationQuestApplicationId`.
+Use the installed Gradle 8.13 and Android SDK 36. The app name and the default package follow [App name](AGENTS.en.md#app-name). The default URL is `locationquest-preview.example`, which is not configured for public deployment. Set the actual URL in Gradle’s `locationQuestOrigin` and the package name in `locationQuestApplicationId`.
 
 ```sh
 gradle -p android :app:assembleDebug
 node scripts/prepare-android-app-links.mjs android/app/build/outputs/apk/debug/app-debug.apk \
-  app.locationquest.preview https://locationquest-preview.example build/android-app-links/assetlinks.json
+  studio.sass.argos.seoulbreach https://locationquest-preview.example build/android-app-links/assetlinks.json
 ```
 
 The script looks for the APK inspection tools in the latest Android Build Tools directory under `ANDROID_HOME`. If needed, use `LOCATIONQUEST_ANDROID_BUILD_TOOLS` to specify the path to a particular version. This command generates a file containing the public signing fingerprint. The inspection results exclude account information, model keys, and private signing keys.

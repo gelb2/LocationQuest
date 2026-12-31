@@ -1,4 +1,4 @@
-// 정본: [네 언어](../../game-mode/README.md#네-언어)
+// 정본: [네 언어](../../design/BATTLE-CANON.md#네-언어)
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { languagePacks, tongues } from './shared/copy/index.js';

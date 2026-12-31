@@ -2,20 +2,15 @@
 import { preparationGuard } from '../../mapped/one-mode.js';
 import { dropBattle, keepBattle } from './kept.js';
 
-/** 전투를 세우는 일. 이 페이지에서 준비가 실패했는지와 세우는 중인 작전의 주소를 적는 일(`record`)을 들고 있다. `apart` 는 한 번에 한 모드만 들고 있는 터치 기기, `cover` 는 로딩 막을 덮는 함수다. */
+/** 전투를 세울 때 작전과 복구 자리를 기록한다. `apart` 는 준비를 시작한 기록을 남길 터치 기기다. */
 export function battleStage({ store, apart, cover }) {
   const guard = preparationGuard(store, window);
-  let staging, broken = false;
+  let staging;
   return {
     guard,
-    /** 준비에 실패했다. 받지 못한 모듈은 이 페이지에서 다시 받지 않으므로 다음 투입 때 페이지를 새로 연다. */
-    get broken() { return broken; },
-    broke() { broken = true; },
     async raise(mode, { at, progress, operation, record }) {
-      // 작전 화면에서 출발지까지 다 지어 두었으면 막 없이 투입한다. 30초를 기다려도 다 짓지 못한 자동 출발처럼 지을 것이 남았으면 그 순간부터 막을 덮는다.
-      if (mode.battleReady && mode.startReady?.(operation)) return mode.stageBattle(at, progress, operation);
       const waiting = cover(), work = () => mode.stageBattle(at, progress, operation, waiting);
-      if (apart && operation) staging = record;
+      if (operation) staging = record;
       try { await (apart ? guard.run(work) : work()); } finally { waiting?.close(); }
     },
     /** 사용자가 전투에서 나왔다. */

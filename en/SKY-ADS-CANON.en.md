@@ -4,21 +4,22 @@
 
 [Canonical spec](CANONICAL.en.md#document-tiers) · [PRD LQ-05](PRD.en.md#first-trial-scope) · [Aerial ad research record](records/BILLBOARD-ADS-AERIAL-20261212.en.md) · [Ground billboard record](records/BILLBOARD-ADS-GROUND-20261213.en.md)
 
-Place ads in the sky and along the streets of the Seoul 3D map. Fly DuskSortie’s airship and transport plane and a PA-25 agricultural plane, and show ads on the airship’s side panel and the banners towed by the planes. User concept (2026-12-12): “We already built the flight algorithms and aircraft in DuskSortie, so my idea is to bring them into this project and attach an ad panel and a banner. The ad provider doesn’t need to build the aircraft. We’ll get the ads from the ad platform.” Install billboards and digital screens along the streets, hang large banners on building walls, roofs, and plaza floors, and put LED ad boxes on some of the trucks that drive on the map, and place ads on the sides of city buses. The map currently shows four demo advertisers: sass.studio, DuskSortie, Shura Shrine, and Argos. User concept: “We can maximize the impact of the ads by using existing billboards or by building new billboard and digital screen meshes from multiple mesh pieces, then texturing and placing them.”
+Both exploration and battle show ads on the 3D maps of Seoul and Gwangju. Fly DuskSortie’s airship and transport plane and a PA-25 agricultural plane, and show ads on the airship’s side panel and the banners towed by the planes. User concept (2026-12-12): “We already built the flight algorithms and aircraft in DuskSortie, so my idea is to bring them into this project and attach an ad panel and a banner. The ad provider doesn’t need to build the aircraft. We’ll get the ads from the ad platform.” Install billboards and digital screens along the streets, hang large banners on building walls, roofs, and plaza floors, and put LED ad boxes on some of the trucks that drive on the map, and place ads on the sides of city buses. The map currently shows four demo advertisers: sass.studio, DuskSortie, Shura Shrine, and Argos. User concept: “We can maximize the impact of the ads by using existing billboards or by building new billboard and digital screen meshes from multiple mesh pieces, then texturing and placing them.”
 
 ## Aerial Ad Carriers
 
 | Item | Specification |
 | --- | --- |
-| When enabled | Enable only on the Seoul map (`city=seoul`) when the URL includes `ads=1` or `ads` is `true` in the city config (`game-map/geodata/cities.json`). Always disable ads in Gwangju. Maps with ads disabled read only the enablement settings and fetch no ad modules, models, or images. The battle script list that the first screen preloads (`battle-prefetch.json`) also leaves out the ad module. |
+| When enabled | Both modes enable ads by default. Seoul uses aerial ads, billboards, digital screens, and ads on buses and trucks. Gwangju uses aerial ads and truck ads with no Seoul billboard sites or bus routes. The home screen hides ads and stops impression tracking. |
 | Preparation | While the map loads, prepare the model files and ad images, and compile the shaders for the carriers, ad panels, and visibility checks. Create nothing when a carrier appears, and reuse the same arrays and objects while it flies. |
-| Where it flies | In front of the viewing camera in exploration, and in front of the camera that follows the tank in battle. Launch only with a perspective camera. |
+| Where it flies | A perspective camera is required. The flight path keeps the aircraft and its banner above buildings and in view. If no path meets both conditions, the next attempt uses the new camera position. [Flight path](../game-map/src/ads/sky.js) |
 | One at a time | Take turns between the transport plane, the airship, and the agricultural plane, one in flight at a time. Remove it once it is off the screen, then wait 1.5 seconds. |
 | Airship | DuskSortie L 30 (198m long). It crosses once, 120m in front of the camera, at 12m/s. |
 | Transport plane and banner | DuskSortie C-130J (29.8m long). It crosses 110m in front of the camera at 28m/s, turns around, and crosses once more. A 76m towline behind the tail pulls a 39.6×13.2m banner. |
 | Agricultural plane and banner | Piper PA-25 Pawnee (7.55m long, 11.02m span, 2.18m high). It crosses twice, 110m in front of the camera, at 22m/s with a banner of the same size. Its propeller turns. |
 | Pause | Carriers hold their position in the battle's pause menu and operation report. They do not launch when reduced motion is on. |
-| Scene | Add carriers directly to the scene, outside the terrain tile groups. They stay in the scene when tiles close. They cast no shadows. Switch to the distant model beyond 600m. |
+| Scene | Add carriers directly to the scene, outside the terrain tile groups. They stay in the scene when tiles close. They cast no shadows. |
+| Aircraft levels | The size of the aircraft in the picture picks its level, using the `airship` row of the [rules table](../game-map/src/shared/draw-rules.js): the near model down to 541 px, the distant model down to 181 px, a model with parts smaller than a pixel merged down to 79 px, and below that a picture taken during loading. An aircraft beyond 1,750 m or fully hidden by buildings is not sent. The airship uses 5,102, 1,758 and 949 triangles across the three model levels. The transport uses 3,568 near and 2,184 far, including the blades. The transport has four six-blade propellers, and the crop duster has one two-blade propeller. The body and moving blades draw as one model and share its frustum and building cover checks. At impostor distance, one two-triangle card shows the aircraft and its spinning blur. Pausing battle pauses the blades and the blur. [Hubs and rotation](../game-map/src/ads/propellers.js) |
 
 The [Pawnee model](../game-map/src/ads/pawnee.js) is cut from published dimensions while the map loads: a cockpit raised behind the hopper, low wings braced from above, and a tailwheel. It has 1,244 triangles including the propeller.
 
@@ -39,8 +40,9 @@ The [flight calculation](../game-map/src/ads/flight.js) treats the craft as a si
 - **Crossing line:** The carrier enters from beyond one side of the screen, crosses in front of the camera, and leaves on the other side. For a second pass it turns around on the far side of the camera and crosses again in the same direction. While it returns, the next line moves to the current camera view every 0.5 seconds.
 - **Distance and size:** The game supports landscape only, so the values make each ad fill more than 1.5% of the screen at 1190×710, 755×297, and 746×420 (vertical field of view 47°). The table below lists the shares seen head-on. Banners towed by real planes go up to 130×65ft (39.6×19.8m) ([Van Wagner Aerial](https://vanwagneraerial.com/blog/sponsor-summer-fun-with-beach-banner-towing)). The creative is 3:1, so the banner is 130ft wide and 13.2m high.
 - **Choosing the line:** Compare 1, 0.8, 1.2, and 1.4 times the set distance in both directions, one per frame. Use the first line on which the height that clears the roofs is still on the screen. If there is none, use the line with the lowest viewing angle.
-- **Height:** At least 25m above roofs (35m for the agricultural plane, 30m for the airship) and 60m above the ground (65m for the agricultural plane). The calculation runs the coming path in advance and climbs before reaching a tall building. It also clears the roofs that the banner has yet to pass. It remembers building heights in 24m cells. Within the remaining room, the carrier flies halfway between the middle and the top of the screen.
-- **Banner:** Weight and drag make the line sag. The banner hangs 12m below the transport plane and 20m below the slower agricultural plane. [Flutter of Ad Cloths](#flutter-of-ad-cloths) describes how it bends and ripples.
+- **Altitude.** Use 80% of the previous height above terrain or water. The minimum in open terrain drops from 60 to 48 m for the transport, 65 to 52 m for the crop duster, and 60 to 48 m for the airship. The 2D map, 3D map, and game mode share the [flight calculation](../game-map/src/ads/flight.js).
+- **Clearance.** Keep 5 m between obstacles and the lowest part of the carrier, tow line, or banner. Add 1 mm to the required altitude so rounding when storing heights cannot reduce that clearance. The carrier climbs when the 80% altitude gives too little clearance. If no visible path clears the obstacles, it waits for the next pass. A roof that loads into the carrier or banner’s path withdraws the current flight.
+- **Banner:** When buildings hide it completely, the cloth and the line are not sent to the picture; the reflection in the water keeps them. Use 80% of the prior drop from weight and drag. During level flight, the horizontal span and vertical drop keep the tow line at 76 m. Above open terrain, the banner center drops from 47.53 to 38.03 m for the transport and from 44.80 to 35.84 m for the crop duster. Rendering and obstacle checks use the same span and drop. [Flutter of Ad Cloths](#flutter-of-ad-cloths) describes how it bends and ripples.
 
 | Screen | Banner 39.6×13.2m at 110m | Previous banner 27.4×9.1m at 130m | Airship 39×15m at 120m |
 | --- | --- | --- | --- |
@@ -48,7 +50,7 @@ The [flight calculation](../game-map/src/ads/flight.js) treats the craft as a si
 | 755×297 | 2.2% | 0.8% | 2.1% |
 | 746×420 | 3.2% | 1.1% | 3.0% |
 
-The battle camera looks down 20.6° with a vertical field of view of 44°, so the top edge of the screen is 1.4° above the horizon. Sky ads fly at least 60m above the ground and stay out of that view. Their impressions count in free exploration.
+The battle camera looks down 20.6° with a vertical field of view of 44°. At this angle, the top edge is 1.4° above the horizon, so carriers clearing obstacles stay above the frame. Lower the camera angle or move farther back to check for visible aerial ads.
 
 ## Flutter of Ad Cloths
 
@@ -68,25 +70,27 @@ The [cloth calculation](../game-map/src/ads/cloth.js) runs in the vertex shader.
 
 ## Ad Trucks
 
-[Ad trucks](../game-map/src/ads/trucks.js) put an LED box (3.0×1.6m with a 2.92×1.46m screen on each side) on the bed of one in three trucks that drive on the map. They read the vehicle positions set by the traffic and battle driving calculations, so they follow the same signals and queues, and the box disappears when the truck is destroyed. Up to 24 are drawn within 300m of the camera. They do not count impressions.
+[Ad trucks](../game-map/src/ads/trucks.js) put an LED box (3.0×1.6m with a 2.92×1.46m screen on each side) on the bed of one in three trucks that drive on the map. They read the vehicle positions set by the traffic and battle driving calculations, so they follow the same signals and queues, and the box disappears when the truck is destroyed. Up to 24 trucks in the picture are drawn, and a vehicle that is not drawn because it is outside the picture or behind buildings carries no ad either. When the screen is smaller than 19 pixels (beyond 126m in battle on an iPhone) it becomes one box, and it ends at 6 pixels ([how they are chosen](#ground-billboard-models)). Like other moving cars, they are not in the [sun's shadow map](design/RENDERING-STRATEGY-CANON.en.md#shadows). They do not count impressions.
 
 ## City buses
 
-City buses run on the Seoul map when ads are on. With ads off, the bus model is not built, so the number of cars and the picture stay the same. The code is in [bus routes](../game-map/src/mapped/bus-routes.js), the [bus model](../game-map/src/world-real/bus-model.js), and [traffic](../game-map/src/world-real/traffic.js).
+City buses with side ads run on the Seoul map in both modes. The code is in [bus routes](../game-map/src/mapped/bus-routes.js), the [bus model](../game-map/src/world-real/bus-model.js), and [traffic](../game-map/src/world-real/traffic.js).
 
 | Item | Specification |
 | --- | --- |
 | Model | Low-floor bus, 11.6m long and 2.5m wide. Buses alternate between trunk-line blue and branch-line green. They carry no route numbers, company names, or logos. |
 | Roads | Only the widest roads (`primary`: Eulji-ro, Sejong-daero, Gangnam-daero). A bus drives 3.2m to the right of the center line on roads that run more than 420m from one edge of a tile to another. 288 of the 762 tiles have buses, 1,817 in all. |
 | Spacing and speed | One bus every 260m in each direction, 8.6–9.6m/s |
-| Side ads | 8×2m on each side, format `side`. Up to 32 buses within 500m of the camera. They share one batch with the truck screens, so they add no draw call. They do not count impressions. |
+| Side ads | 8×2m on each side, format `side`. Up to 32 buses in the picture. The stages and the end are the same pixels as for ad trucks. They share one batch with the truck screens, so they add no draw call. They do not count impressions. |
 | Overlap with other cars | A car that overlaps a bus is not drawn until the bus has passed. When two buses overlap, the later one is left out. |
 | Slopes | The body tilts to the road height at the front and rear wheels. |
-| Battle | The same driving calculation moves buses and cars. A crushed or destroyed bus leaves van wreckage, and its side ads disappear. |
+| Battle | Buses follow the same driving and damage rules as other civilian vehicles. When a bus is crushed or destroyed, its body and wheels remain as wreckage and its side ads disappear. [Civilian vehicles](../design/BATTLE-CANON.md#민간-차량) |
+
+The web and packaged apps use the same map assets. Tauri packages for Mac, Windows, iPhone and iPad include the aircraft models, Seoul site data, and all three ad image tiers. If one ad system fails to prepare, the other can still open. If total setup takes more than 30 seconds, the map opens without ads. [App files](../tauri/scripts/files.mjs) · [Map ad preparation](../game-map/src/world-real/map/billboards.js)
 
 ## Ground Billboard Sites
 
-Ground billboards use the same enablement conditions as aerial ads (`ads=1` on the Seoul map or `ads` in the city config). The [site selection tool](../game-map/tools/ads/ground-sites.mjs) selects sites on every Seoul map tile and writes them to the [site file](../game-map/public/ads/seoul-ground-sites.json). The map reads only that file. When tiles change, regenerate the file with the same command (`node game-map/tools/ads/ground-sites.mjs`) in the ad site step of the [region creation procedure](agents/skills/build-locationquest-region/SKILL.en.md). Site numbers count per tile and type (`-1_3/wall-screen/2`).
+Ground billboards and digital screens use the Seoul site data in both modes. Gwangju does not load those sites. The [site selection tool](../game-map/tools/ads/ground-sites.mjs) selects sites on every Seoul map tile and writes them to the [site file](../game-map/public/ads/seoul-ground-sites.json). The map reads only that file. When tiles change, regenerate the file with the same command (`node game-map/tools/ads/ground-sites.mjs`) in the ad site step of the [region creation procedure](agents/skills/build-locationquest-region/SKILL.en.md). Site numbers count per tile and type (`-1_3/wall-screen/2`).
 
 User instruction (2026-12-24): "We need the locations of every advertising screen in Seoul and of every screen attached to a building." Sites found in data come first, then inferred sites for department stores and well-known places, and rules fill in the rest. Each site has one basis (`basis`).
 
@@ -178,7 +182,9 @@ Each part is cut once per type at a base size. Sites are drawn as instances (one
 | Ad faces | One batch for rigid panels and one for bending cloths (up to 64), two draw calls in total. Each panel picks one image from a single [texture array](#ad-images-and-textures). |
 | Bodies | One batch per shape, ten including the pieces of wrapping screens. They cast shadows. Up to 270 triangles per ad face. |
 | LED pixel grid | The ad face shader draws a dark gap every 8cm. Once a gap is narrower than three screen pixels it starts to blend into an even darkness, and at one pixel only the even darkness is left. |
-| Drawing distance | The panel's long side × 75, from 250m to 2,500m. 900m for a 12m panel and 250m for shelter ads. |
+| Gathering distance | The panel's long side × 75, from 250m to 2,500m. 900m for a 12m panel and 250m for shelter ads. The gathered displays are then filtered as below. |
+| Displays drawn | Of the gathered displays, only those within the [end of what is drawn](design/RENDERING-STRATEGY-CANON.en.md#fog-and-draw-distance), inside the picture and not hidden by buildings. They are [chosen again](../game-map/src/ads/board-view.js) whenever the camera moves 5m or turns 2.7 degrees or what buildings hide changes, and only what is drawn is uploaded. Each body has a paired mesh that gathers only what the sun sees and casts the shadows, so bodies outside the picture still cast theirs. |
+| Far away | When the panel's long side is smaller than 19 pixels, the display becomes a box in the average colour of its picture and a post, drawn in one box batch of the displays. Posts and legs leave first, once each is smaller than 6 pixels. The model goes once the box has finished its 0.25-second dither. A display that left the surroundings and came back stands at once in the one form for its distance. Below 6 pixels it is not drawn. A falling display is always drawn as the model. |
 | Refilling the batch | Checked every 0.4 seconds, when the camera has moved 40m, a map tile has appeared, or a panel has broken or been rehung. Up to 256 faces at once. The busiest spot in Seoul has 140. |
 | Preparation | The first load prepares all models, images, sites, and shaders before the screen opens. After that, no button in exploration or battle fetches a file for ads. Deploying from exploration adds five battle lights to the scene, which recompiles every map shader, and the 9 ad shaders are recompiled with them. |
 
@@ -193,14 +199,14 @@ The values set the emissive intensity of the ad face material (the ad image also
 
 ## Billboard destruction and rehanging
 
-User concept (2026-12-24): tank shells hit and destroy ads, and when a building collapses its ads move elsewhere. Panels break only in battle and stay intact in exploration. [Billboard state](../game-map/src/ads/boards.js) holds the state of each panel, and [battle billboards](../game-map/src/battle/boards.js) connects it to the battle.
+User concept (2026-12-24): tank shells hit and destroy ads, and when a building collapses its ads move elsewhere. Panels break only in battle and stay intact in exploration. [Billboard state](../game-map/src/ads/boards.js) holds the state of each panel, and [battle billboards](../game-map/src/battle/boards.js) connects it to the battle. After exiting a battle, exploration uses the original billboards and buildings.
 
 | Item | Specification |
 | --- | --- |
 | Hits | A shell hits when the line it traveled in one step crosses an ad face. The same applies to shells from the tank, its escorts, and enemies. |
 | Where a shell stops | Shells explode at rooftop, pole, column, media pole, and projecting panels and at balloons. Wall screens, wall banners, and roof and plaza floors take damage and the shell continues to the building or the ground. Shelter ads take damage and the shell passes through. |
 | Strength | The building damage of one main gun shell (155). Each shell reduces it by the damage it does to buildings. |
-| Breaking | With a flash, the darkened panel and its body tip forward, fall, and disappear on reaching the ground. The pieces of a screen that wraps several walls and the two faces of a two-sided panel fall together. Up to 32 pieces move at once. |
+| Breaking | With a flash, the darkened panel and its body tip forward, fall, and disappear on reaching the ground. At that moment, and when the ad is hung again, [the shadow in that place](design/RENDERING-STRATEGY-CANON.en.md#shadows) is redrawn. The pieces of a screen that wraps several walls and the two faces of a two-sided panel fall together. Up to 32 pieces move at once. |
 | Left log | `> BILLBOARD 12×7m -> [BURNED_OUT]` in Korean, English, Japanese, and German. Shelter ads and panels that fall with a building are not logged. |
 | Moving the ad | Move the image and the impression number of a broken panel to the nearest intact panel within 320m. Skip panels in view of the camera and panels already holding another panel's ad. Shelter ads move to shelters. The moved ad starts a new impression count. |
 | Rehanging | After 60 seconds, once the tank is more than 80m away and the site is out of view, the panel returns to its original place along with its ad. |
@@ -242,7 +248,7 @@ Not built: arch ads would block the streets the tank drives on. Posters, flyers,
 | One cloth | 384 triangles. Wall, ground, and balloon cloths share one batch: 1 draw call, up to 64 at a time |
 | Towed banner | 2 draw calls (cloth and line), 500 triangles. 26 points are passed per frame |
 | Ad plane | 2 draw calls, 1,500 triangles |
-| Ad trucks | 2 draw calls (box and screens), 100 triangles per truck, up to 24 within 300m |
+| Ad trucks | 2 draw calls (box and screens), 100 triangles per truck, up to 24 in the picture |
 | New textures | 0. They share the ad image array. |
 | Extra draw calls with ads on | Up to 8 more than the first phase |
 
@@ -270,7 +276,7 @@ Turning ads on adds 11~17 draw calls, 11MB of textures, and 10 files (2.5MB). Fe
 
 ## Ad images and textures
 
-User instruction (2026-12-27): “Work out what each placement is, whether an LED screen, something on a wall, a bus, or something a plane can fly, then make the ads to fit and put them up.” Each advertiser has seven [formats](../game-map/src/ads/sheet.js), 28 images in all.
+User instruction (2026-12-27): “Work out what each placement is, whether an LED screen, something on a wall, a bus, or something a plane can fly, then make the ads to fit and put them up.” S∆SS Studio, Dusk Sortie and Shura Shrine each use seven [formats](../game-map/src/ads/sheet.js). Every ARGOS placement uses the [Gemini atlas](#argos-ad-artwork).
 
 | Format | Source size | Placements | Desktop cell (pixels) |
 | --- | --- | --- | --- |
@@ -282,18 +288,40 @@ User instruction (2026-12-27): “Work out what each placement is, whether an LE
 | `banner` 3:1 | 2048×683 | Plane banners, airship sides, wide panels | 640×192 |
 | `side` 4:1 | 2560×640 | City bus sides, the widest panels | 1152×256 |
 
-- **Layers and cells.** Each advertiser is one layer of the texture array. A layer is divided into seven cells, one per format. Shelter images are read from the closest distance and get the largest cell. The shader reads only inside a cell, so neighboring images do not bleed in.
-- **Sharing.** Ground billboards, cloths, trucks, buses, the airship, and towed banners share one array. Changing an ad changes only its image number and creates no texture.
+- **Layers and cells.** Each of the three seven-format advertisers has one layer in the texture array. A layer is divided into seven cells, one per format. Shelter images are read from the closest distance and get the largest cell. The shader reads only inside a cell, so neighboring images do not bleed in.
+- **Sharing.** Ground billboards, cloths, trucks, buses, the airship, and towed banners share the array and the ARGOS atlas. Changing an ad changes only its image number and creates no texture.
 - **Fitting a panel.** Each panel uses the format closest to its aspect ratio. Panels taller than they are wide use only portrait formats (`column`, `pole`, `shelter`). The whole image is centered on the panel with no cropping or color change. Where the ratios differ, the space left takes a blurred extension of the nearest edge color: 11.5% at the top and bottom of a wall banner, 7% on an airship side. The layout never places two copies of an image side by side.
-- **Baking.** `node game-map/tools/ads/ad-sheets.mjs <image folder>` reads seven PNG files from each advertiser's folder (`sass`, `dusk`, `shura`, `argos`), checks their ratios and transparency, and bakes one single-layer WebP per device class. Files of advertisers without images stay as they are. A device downloads only the four files for its class.
+- **Baking.** `node game-map/tools/ads/ad-sheets.mjs <image folder>` reads seven PNGs from each of `sass`, `dusk` and `shura` and checks the aspect ratio and opacity. It leaves missing sets untouched and ignores any old `argos` folder. The map requests the three sheets for its device class and one ARGOS atlas.
 
 | | Phone | Tablet | Desktop |
 | --- | --- | --- | --- |
 | One layer | 576×704 | 864×1056 | 1152×1408 |
-| Whole array with mipmaps | 2.2MB | 4.9MB | 34.6MB |
-| Without compression | 8.7MB | 19.5MB | 34.6MB |
+| Whole array with mipmaps | 1.6MB | 3.6MB | 26.0MB |
+| Without compression | 6.5MB | 14.6MB | 26.0MB |
 
 On touch devices, a worker packs the array as ASTC 4×4 while the map loads. Desktops use uncompressed RGBA8.
+
+## Ads on the 2D map
+
+[Tow plane propellers](../game-map/src/pixel-real/ad-propellers.js) share [hub positions and angles](../game-map/src/ads/propellers.js) with the 3D map. The transport has four six-bladed propellers. The crop duster has one two-bladed propeller on its nose. Rotation follows flight time. Project the tips using the aircraft’s heading, pitch and bank and the map’s height scale. Skip the blades when the diameter spans less than four map pixels or the aircraft is off screen.
+
+The [2D map](../game-map/src/pixel-real/ads.js) [assigns artwork](../game-map/src/ads/ground-art.js) in Seoul site file order before picking visible tiles. Every fixed panel uses the same artwork number and source rectangle as in 3D. The map uses each site’s centre and height. Floor panels follow their orientation. Upright artwork faces the reader. Tiny panels use the advertiser’s colour.
+
+In both cities the [aircraft](../game-map/src/pixel-real/ad-flight.js) fly in order, starting with the transport, followed by the airship and crop duster. The 3D flight calculations use the 2D view width and ground elevation. Airship panels and towed banners count their own ARGOS passes. Reduced motion hides aircraft. Routes and pins appear above the artwork, which receives no input. The 2D map contributes no 3D impressions.
+
+## ARGOS ad artwork
+
+Use all six designs from the [Gemini original](../references/Gemini/argos_ci_3_6.html): OS, Enterprise, Autonomous, Defense, Cloud, and Pro. The artwork carries the original copy, triangular A and circular eye, and line breaks across 3:1 towed placards, 16:9 rooftop screens, and 2:3 wall and shelter posters.
+
+| Original preview | Artwork used on the map |
+| --- | --- |
+| All white and all obsidian | Each of the six designs gets one white and one dark background. |
+| Mixed day and night | OS, Autonomous, and Cloud use the white art. Enterprise, Defense, and Pro use the dark art. These images also appear in the single-color previews. |
+| Breach override on and off | Cloud and Pro each get a red eye and warning on both backgrounds. The other four designs look the same in both original states. |
+
+Each format has 12 regular images and four red warnings. The 2D map, 3D map and battle share these 48 images. Select the closest of the three original aspect ratios and centre the whole image. All sections of a wrapped screen share one image and show adjacent slices. Vehicle sides use the 16∶9 screen on trucks and the 3∶1 banner on buses. Aircraft use the banner. Keep advertiser rotation, distance cutoffs and impression rules. If the atlas cannot load, ARGOS panels use their distant colour. Do not package or request the old ARGOS sheets.
+
+The [artwork baker](../game-map/tools/ads/argos-ci.mjs) captures the original HTML’s ad faces into 1,536×1,536 and 768×768 atlases. Pass `--evidence <directory>` to produce a side-by-side sheet of the 48 original faces and rendered assets. The [placement lookup](../game-map/tools/ads/argos-ci-sites.mjs) reports Seoul roof, wall, and shelter IDs and coordinates for every design, color, and warning. On every new ARGOS aerial pass, the existing rotation advances to the next artwork.
 
 ## Assigning advertisers to placements
 
@@ -316,6 +344,19 @@ The [assignment rule](../game-map/src/ads/catalog.js) goes through the placement
 | `banner` | 50 | 11 | 14 | 10 | 15 |
 
 These are the panels in the placement file (2026-12-27), counted by the format closest to each panel. Moving buses, trucks, and aerial ads are not included.
+
+## Fixed-term sponsorship trial
+
+See the [Fly Pieter case study](records/BILLBOARD-ADS-FLY-PIETER-20261229.en.md) for the paid sponsorship example. In the [local preview](research/billboard-ad-poc/README.en.md#local-fixed-term-sponsorship-preview), operators check the date, approved period, creative, and reason for falling back to demo artwork.
+
+| Who or what | Local trial rules |
+| --- | --- |
+| Player | Choose Explore or ARGOS deployment from the home screen. Placements live in the 3D scene. Aerial placements follow the current visibility rules, including the battle camera angle. |
+| Advertiser and operator | Advertisers propose a placement and period with artwork in the required format. Operators change the approval state and dates of mock proposals and compare the sponsored and demo creative in each mode. |
+| Placements | Seoul has a towed plane banner, one wall-mounted digital screen, and one printed rooftop billboard. Gyeonggi Gwangju has a towed banner. The preview marks its digital screen and billboard as unsupported. The airship and moving vehicles are outside the trial inventory. |
+| Dates and approval | Korean calendar dates include the first day and exclude the end date. Select a creative only when exactly one approved campaign is active for that mode. Demo artwork covers dates with multiple approvals, missing or withdrawn approvals, expired campaigns, or a format mismatch. |
+| Ground placement check | Store the placement ID, source, position, direction, slope, building key, and face dimensions with the approval. Use the current placement’s demo creative if the fingerprint is missing or differs from the current record. |
+| Reporting | Fixed-term sponsorship contracts specify placement and dates. Visibility is a separate metric. Ad networks settle based on their eligible impressions and payout statements. This trial uses mock data to check placement assignment. |
 
 ## Impression criteria
 

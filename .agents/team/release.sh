@@ -1,6 +1,6 @@
 #!/bin/bash
-# release.sh "<제목>" [applied version] — merge the verified develop into main, update the local main and deploy.
-# ship.sh and unhold.sh call it while they hold the team lock. Run unhold.sh rather than this by hand.
+# release.sh "<제목>" [applied version] — merge develop into main, update the local main and deploy.
+# unhold.sh calls it while it holds the team lock. Run unhold.sh rather than this by hand.
 # A newer migration in develop, or changed runtime grants, goes to production's database first: this Mac applies it with drizzle and
 # the grants through `vercel env run -e production`, with the owner's direct connection the Vercel Neon integration keeps in production's
 # variables, and main follows only when that succeeded. Without that variable the release stops at develop (HELD).
@@ -9,13 +9,13 @@
 # Production is the Cloudflare worker `locationquest` (wrangler.jsonc); its database owner's address still comes from Vercel's Neon integration.
 # The old vercel.app address only redirects here (cloudflare/old-address).
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/common.sh"
-# Only under the team lock, held by this run's ship.sh or unhold.sh (an ancestor of this process). Run directly, it would race a ship.
+# Only under the team lock, held by this run's unhold.sh (an ancestor of this process). Run directly, it would race a ship.
 owns_lock() {
   local pid=$$ holder; holder=$(cat "$TEAM/lock/pid" 2>/dev/null) || return 1
   while [ -n "$pid" ] && [ "$pid" -gt 1 ]; do [ "$pid" = "$holder" ] && return 0; pid=$(ps -o ppid= -p "$pid" | tr -d ' '); done
   return 1
 }
-owns_lock || { echo "release.sh runs only under the team lock, from ship.sh or unhold.sh. By hand: bash .agents/team/unhold.sh [<applied version>] \"<title>\""; exit 1; }
+owns_lock || { echo "release.sh runs only under the team lock, from unhold.sh. By hand: bash .agents/team/unhold.sh [<applied version>] \"<title>\""; exit 1; }
 if [ -f "$TEAM/hold-release" ]; then echo "RELEASE HELD by the coordinator: $(cat "$TEAM/hold-release"). Merged to develop only."; exit 0; fi
 cd "$ROOT" || exit 1
 [ "$(git branch --show-current)" = develop ] && [ -z "$(git status --porcelain)" ] || { echo "develop must be clean"; git status --short | head -5; exit 1; }
@@ -85,5 +85,8 @@ echo "$ORIGIN healthy"
 # A failed tag leaves the deployment as it is and says so.
 git fetch -q --tags origin; LAST=$(git tag -l 'v1.0.*' | sed 's/^v1\.0\.//' | grep -E '^[0-9]+$' | sort -n | tail -1); TAG=v1.0.$(( ${LAST:-0} + 1 ))
 git tag -a "$TAG" -m "$1" origin/main && git push -q origin "refs/tags/$TAG" && echo "tag $TAG" || echo "TAG FAILED: $TAG is not on GitHub"
+# Older builds go once production runs the new one (scripts/clean-builds). A failure is shown and leaves the release as it is.
+CLEAN="$HERE/../../scripts/clean-builds.mjs"
+[ -f "$CLEAN" ] && { node "$CLEAN" --apply --why="운영 배포 $TAG" || echo "빌드 정리를 끝내지 못했다. 배포는 끝났다. 다시 하려면 node scripts/clean-builds.mjs --apply"; }
 # What this release left on this Mac, to be cleaned up now (AGENTS.md).
 bash "$HERE/tools/leftovers.sh"; exit 0

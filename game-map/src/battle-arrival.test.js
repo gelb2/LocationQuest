@@ -1,30 +1,48 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { arrivalAssets } from './battle/arrival-assets.js';
-import { carKinds, packCars, unpackCar } from './battle/arrival-cars.js';
-import { atlas, billowPixels } from './battle/billows.js';
+import { carKinds, coachTones, crushedCoach, packCars, unpackCar } from './battle/arrival-cars.js';
+import { atlas, billowPixels } from './render/billows.js';
 import { sizes } from './world-real/picture-size.js';
+import { busModel, busSize } from './world-real/bus-model.js';
 import { carModel } from './world-real/car-model.js';
 import { crumple, ways } from './battle/flat-car.js';
 
-test('작업 스레드에서 넘긴 먼지와 차량 12개가 기존 계산과 같다', () => {
+test('작업 스레드에서 넘긴 먼지와 달리던 차 다섯 종류의 잔해가 직접 계산한 것과 같다', () => {
   const dust = billowPixels(), transfer = [dust.buffer];
   const cars = packCars(transfer);
   const received = structuredClone({ dust, cars }, { transfer });
   assert.ok(transfer.every(buffer => buffer.byteLength === 0));
   assert.equal(createHash('sha256').update(received.dust).digest('hex'), '669a1af76b971a0d212097e47850fac676f359e35e6280000be6f6f01b4a1743');
   for (const [n, kind] of carKinds.entries()) for (const [i, way] of ways.entries()) {
-    const expected = crumple(carModel(kind), way, { seed: n * 5 + i + 1 });
+    const seed = n * 5 + i + 1, bus = kind === 'bus', source = bus ? busModel() : carModel(kind);
+    const expected = crumple(source, way, bus ? { edge: .85, wheel: busSize.radius, seed } : { seed });
+    source.dispose();
     const actual = unpackCar(received.cars[n][i]);
+    if (bus) assert.ok(actual.attributes.position.count / 3 < 4_800);
     assert.deepEqual(actual.boundingSphere, expected.boundingSphere);
     assert.deepEqual(actual.userData, expected.userData);
     assert.deepEqual(Object.keys(actual.attributes), Object.keys(expected.attributes));
     for (const [name, attribute] of Object.entries(expected.attributes)) {
       assert.equal(actual.attributes[name].itemSize, attribute.itemSize);
+      assert.equal(actual.attributes[name].normalized, attribute.normalized);
+      assert.equal(Boolean(actual.attributes[name].isFloat16BufferAttribute), Boolean(attribute.isFloat16BufferAttribute));
       assert.deepEqual(actual.attributes[name].array, attribute.array);
     }
+    assert.ok(actual.attributes.normal.array instanceof Int8Array && actual.attributes.normal.normalized);
+    assert.ok(actual.attributes.color.array instanceof Uint8Array && actual.attributes.color.normalized && actual.attributes.color.itemSize === 4);
+    assert.ok(actual.attributes.paint.array instanceof Float32Array && !actual.attributes.paint.normalized && actual.attributes.paint.itemSize === 1);
+  }
+  for (const [n, tone] of coachTones.entries()) {
+    const expected = crushedCoach(tone);
+    expected.forEach((exp, i) => {
+      const actual = unpackCar(received.cars[carKinds.length + n][i]);
+      assert.ok(actual.attributes.finish.isFloat16BufferAttribute && actual.attributes.finish.itemSize === 4);
+      assert.equal(actual.attributes.finish.array[3], 0x3c00);
+      assert.deepEqual(actual.attributes.finish.array, exp.attributes.finish.array);
+    });
   }
 });
 

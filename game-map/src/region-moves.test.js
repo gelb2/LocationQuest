@@ -69,6 +69,6 @@ test('탐색 상태 줄은 고른 언어로 적고, 언어를 바꾸면 다시 �
 
 test('구역 목록은 이 순서로 옮긴다', () => {
   const explore = readFileSync(new URL('./explore/index.js', import.meta.url), 'utf8');
-  assert.match(explore, /\.tiled && !map\.fixed \? moveRegion\(id\) :/);
+  assert.match(explore, /roams\(\) && !map\.fixed \? moveRegion\(id\) :/);
   assert.match(explore, /const moveRegion = regionMoves\(\{/);
 });

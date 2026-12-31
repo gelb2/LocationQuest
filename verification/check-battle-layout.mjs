@@ -12,14 +12,25 @@ import { webkit } from 'playwright-core';
 const here = dirname(fileURLToPath(import.meta.url));
 const { values } = parseArgs({ options: { root: { type: 'string', default: resolve(here, '..') }, shots: { type: 'string' }, only: { type: 'string' }, states: { type: 'string' }, tongues: { type: 'string' }, cover: { type: 'boolean' } } });
 const out = mkdtempSync(join(tmpdir(), 'lq-hud-'));
+const entry = resolve(here, 'battle-layout/entry.js');
 // 큰 지도는 전차의 자리와 방향만 읽는다. 전차 모형은 그래픽 칩을 부르므로 그 두 값만 넣는다.
 const noTank = { name: 'no-tank', enforce: 'pre', resolveId: id => id.endsWith('/tank/hull.js') ? '\0tank' : undefined,
   load: id => id === '\0tank' ? 'export const tankRoot = { position: { x: -4200, z: 0 }, rotation: { y: .7 } };' : undefined };
+// 화면에서 나가기를 눌렀을 때도 시험판의 결산을 연다.
+const pauseExit = {
+  name: 'pause-exit', enforce: 'pre',
+  transform(source, id) {
+    if (id !== entry) return;
+    const commandEnd = '}, archive.open, noop);';
+    if (source.split(commandEnd).length !== 2) throw new Error('멈춤 화면의 나가기 연결을 찾지 못함');
+    return source.replace(commandEnd, '}, archive.open, noop, exit => window.act.leave(exit));');
+  },
+};
 await build({
-  root: resolve(values.root, 'game-map'), configFile: false, logLevel: 'error', plugins: [noTank],
+  root: resolve(values.root, 'game-map'), configFile: false, logLevel: 'error', plugins: [noTank, pauseExit],
   resolve: { alias: { '@repo': resolve(values.root) } },
   build: { outDir: out, emptyOutDir: true, minify: false, cssCodeSplit: false, modulePreload: false, copyPublicDir: false,
-    lib: { entry: resolve(here, 'battle-layout/entry.js'), formats: ['es'], fileName: 'hud' },
+    lib: { entry, formats: ['es'], fileName: 'hud' },
     rollupOptions: { output: { inlineDynamicImports: true } } },
 });
 const files = readdirSync(out);
@@ -29,6 +40,7 @@ rmSync(out, { recursive: true });
 
 // [너비, 높이, [왼쪽, 오른쪽, 아래 안전 영역], 마우스로 하는 데스크톱]
 const only = values.only?.split(','), picked = values.states?.split(',');
+const shortMousePause = '낮은 마우스 멈춤';
 const sizes = [
   [912, 420, [68, 68, 20]], [912, 420, [0, 0, 0]], [844, 390, [59, 59, 20]], [844, 390, [0, 0, 0]], [740, 360, [0, 0, 0]], [740, 360, [59, 59, 20]],
   [667, 375, [0, 0, 0]], [1920, 1080, [0, 0, 0]], [912, 310, [68, 68, 20]], [912, 310, [0, 0, 0]], [755, 297, [0, 0, 0]], [746, 420, [0, 0, 0]],
@@ -52,8 +64,6 @@ const states = {
   '주소 칸': ['ticker', 'log', 'player', 'list', 'address'],
   '영상 칸': ['ticker', 'log', 'player', 'video', 'bubble'],
   '영상 곡 목록': ['ticker', 'log', 'player', 'video', 'list'],
-  '계정 동의': ['ticker', 'log', 'player', 'list', 'consent'],
-  '계정 재생목록': ['ticker', 'log', 'player', 'list', 'account'],
   '시계': ['ticker', 'log', 'time', 'bubble'],
   '재생기 뒤 시계': ['ticker', 'log', 'player', 'time'],
   '명령': ['log', 'player', 'command'],
@@ -66,6 +76,8 @@ const states = {
   '도구 펼침': ['ticker', 'log', 'tools', 'bubble'],
   '도구 접힘': ['ticker', 'log', 'tools', 'tools', 'bubble'],
   '펼침 재생기': ['ticker', 'log', 'tools', 'player'],
+  '펼침 곡 목록': ['ticker', 'log', 'tools', 'player', 'list', 'bubble'],
+  '재생기 뒤 펼침': ['ticker', 'log', 'player', 'tools', 'bubble'],
   '펼침 시계': ['ticker', 'log', 'tools', 'time', 'bubble'],
   '펼침 옮긴 시계': ['ticker', 'log', 'tools', 'drag:fire', 'bubble'],
   '펼침 도착 결산': ['ticker', 'log', 'tools', 'bubble', 'arrival'],
@@ -109,11 +121,14 @@ const states = {
   '작전 지도 누르기': ['operation', 'tapPins'],
   '작전 지도 언어': ['operation', 'languages'],
   '작전 지도 이어서': ['operation', 'saved'],
+  '작전 지도 만든 코스': ['ownCourses', 'operation'],
+  '작전 지도 마지막 코스': ['ownCourses', 'operation', 'lastCourse'],
   '작전 지도의 무장고': ['operation', 'armoryTab'],
   '무장고': ['armory', 'heavy'],
   '큰 지도': ['largeMap'],
+  '큰 지도 만든 코스': ['ownCourses', 'largeMap'],
 };
-const sheets = new Set(['작전 지도', '작전 지도 언어', '작전 지도 짧은 길', '작전 지도 긴 길', '작전 지도 직접 짜기', '작전 지도 누르기', '작전 지도 이어서', '작전 지도의 무장고', '무장고', '큰 지도']);
+const sheets = new Set(['작전 지도', '작전 지도 언어', '작전 지도 짧은 길', '작전 지도 긴 길', '작전 지도 직접 짜기', '작전 지도 누르기', '작전 지도 이어서', '작전 지도 만든 코스', '작전 지도 마지막 코스', '작전 지도의 무장고', '무장고', '큰 지도', '큰 지도 만든 코스']);
 // 끌어 놓을 자리. 앞의 것이 화면에 없으면 화면의 비율 자리를 쓴다.
 const targets = {
   top: [null, .5, .02], stick: ['#stick-zone', .15, .85], fire: ['[data-touch=main]', .9, .85],
@@ -166,13 +181,75 @@ function overlaps({ out: boxes, ticker }, state, phone) {
   return found;
 }
 
+async function checkShortMouseExit(page) {
+  const { point, found } = await page.evaluate(() => {
+    const pause = document.querySelector('#battle-command[data-paused]:not([hidden])');
+    const down = pause?.querySelector('.command-cell[data-direction=down]');
+    const options = pause?.querySelector('.command-options');
+    const exits = pause?.querySelector('.command-exits');
+    const home = exits?.querySelector('[data-exit=home]');
+    if (![down, options, exits, home].every(node => node?.checkVisibility())) return { found: ['멈춤 화면에 방향 칸과 아래 두 줄이 보이지 않음'] };
+
+    const found = [];
+    const buttons = [...pause.querySelectorAll('button')].filter(button => button.checkVisibility());
+    for (const button of buttons) {
+      const name = button.textContent.trim() || button.className;
+      const { left, top, right, bottom, width, height } = button.getBoundingClientRect();
+      if (left < -.5 || top < -.5 || right > innerWidth + .5 || bottom > innerHeight + .5) {
+        found.push(`${name} 단추가 화면 밖으로 잘림`);
+      } else if (!button.contains(document.elementFromPoint(left + width / 2, top + height / 2))) {
+        found.push(`${name} 단추의 누르는 자리가 가려짐`);
+      }
+    }
+    const downBox = down.getBoundingClientRect(), optionsBox = options.getBoundingClientRect(), exitsBox = exits.getBoundingClientRect();
+    if (downBox.bottom > optionsBox.top + .5 || optionsBox.bottom > exitsBox.top + .5) found.push('방향 칸과 언어·무장고·나가기 줄이 겹치거나 순서가 바뀜');
+    const box = home.getBoundingClientRect();
+    return { point: [box.left + box.width / 2, box.top + box.height / 2], found };
+  });
+  if (found.length) return found;
+
+  await page.mouse.click(...point);
+  try {
+    await page.waitForSelector('#battle-debrief[open][data-modal] .debrief-go[data-say="메인화면으로 나가기"]', { timeout: 2000 });
+  } catch (error) {
+    if (error.name !== 'TimeoutError') throw error;
+    found.push('나가기 단추를 눌러도 메인화면 결산이 열리지 않음');
+  }
+  return found;
+}
+
+// 844×390에서 독일어 도시 복구 단추가 설정 단추의 오른쪽 13px를 덮었다.
+async function checkTouchSettings(page, boxes, lang) {
+  const left = boxes['menu-left'], settings = boxes['menu-sound'], right = boxes['menu-right'];
+  if (!left || !settings || !right) return ['열람 기록·설정·도시 복구 단추가 보이지 않음'];
+  const y = settings.y + settings.h / 2;
+  if (left.r > settings.x || settings.r > right.x || [left, right].some(box => y < box.y || y > box.b)) {
+    return ['열람 기록·설정·도시 복구 단추가 나란히 놓이지 않음'];
+  }
+  const button = page.locator('#battle-command[data-paused] .command-sound:not(.command-fps)');
+  if (lang === 'de' && (await button.textContent()).trim() !== 'Einstellungen') return ['독일어 설정 단추의 글자가 다름'];
+  await page.touchscreen.tap(settings.r - 6, y);
+  try {
+    await page.waitForSelector('#map-sound[open]', { timeout: 2000 });
+  } catch (error) {
+    if (error.name !== 'TimeoutError') throw error;
+    return ['설정 단추의 오른쪽을 눌러도 설정이 열리지 않음'];
+  }
+  return [];
+}
+
 const browser = await webkit.launch();
 let checked = 0;
 const failures = [];
 try {
   const jobs = [];
-  for (const lang of values.tongues?.split(',') ?? ['ko', 'en', 'ja', 'de']) for (const size of sizes) for (const [state, steps] of Object.entries(states)) {
-    if (!picked || picked.includes(state)) jobs.push([lang, size, state, steps]);
+  for (const lang of values.tongues?.split(',') ?? ['ko', 'en', 'ja', 'de']) {
+    for (const size of sizes) for (const [state, steps] of Object.entries(states)) {
+      if (!picked || picked.includes(state)) jobs.push([lang, size, state, steps]);
+    }
+    if ((!only || only.includes('844x390')) && (!picked || picked.includes(shortMousePause))) {
+      jobs.push([lang, [844, 390, [0, 0, 0], true], shortMousePause, states['수치 칸 멈춤']]);
+    }
   }
   const open = async ([width, height], safe, mouse, errors) => {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: !mouse, isMobile: !mouse, reducedMotion: 'reduce' });
@@ -182,7 +259,6 @@ try {
       if (path === '/hud.js') return route.fulfill({ contentType: 'text/javascript', body: script });
       if (path === '/hud.css') return route.fulfill({ contentType: 'text/css', body: style });
       if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="ko" data-landscape="cw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/hud.css"></head><body><script type="module" src="/hud.js"></script></body></html>' });
-      if (new URL(route.request().url()).hostname === 'i.ytimg.com') return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90"><rect width="120" height="90" fill="#33434a"/></svg>' });
       return route.abort();
     });
     await page.goto('http://hud.test/');
@@ -193,6 +269,8 @@ try {
     const errors = [];
     const page = await open([width, height], safe, mouse, errors);
     await page.evaluate(options => window.mount(options), { safe, lang, mouse, steps });
+    // 게임은 마우스로 조작해도 짧은 변이 600px 미만이면 휴대폰 크기로 표시한다.
+    if (state === shortMousePause) await page.evaluate(() => { document.body.dataset.device = 'phone'; });
     const shoot = values.shots && lang === 'ko' && state === '옮긴 시계 발사' && ((mkdirSync(values.shots, { recursive: true }), true))
       ? when => page.screenshot({ path: join(values.shots, `${width}x${height}-${safe.join('.')}-끌기-${when}.png`) }) : undefined;
     const covered = [];
@@ -233,8 +311,14 @@ try {
       else await page.evaluate(([name, given]) => window.act[name](given), step.split(':'));
     }
     await page.waitForTimeout(60);
-    const got = sheets.has(state) ? undefined : await page.evaluate(() => window.rects());
-    const found = sheets.has(state) ? [...await page.evaluate(() => window.sheet()), ...covered, ...errors] : [...(state === '기록' || steps.some(step => step.startsWith('leave:')) ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...covered, ...errors];
+    if (state === shortMousePause) covered.push(...await checkShortMouseExit(page));
+    const got = sheets.has(state) || state === shortMousePause ? undefined : await page.evaluate(() => window.rects());
+    const found = [...covered, ...errors];
+    if (sheets.has(state)) found.push(...await page.evaluate(() => window.sheet()));
+    if (got) {
+      if (state !== '기록' && !steps.some(step => step.startsWith('leave:'))) found.push(...overlaps(got, state));
+      found.push(...got.small.map(each => '작은 단추 ' + each), ...got.clipped);
+    }
     if (state === '나뉜 티커와 표적') {
       const { drawn, pages, wrong } = await page.evaluate(() => window.targetWords(window.act.page));
       if (values.cover) console.log(JSON.stringify([lang, `${width}x${height}/${safe}`, state, { drawn, pages, wrong }]));
@@ -248,13 +332,17 @@ try {
       if (most > 33) found.push(`말풍선이 전차의 ${most}%를 덮음`);
       if (jumps) found.push(`무전이 바뀔 때 말풍선이 ${jumps}번 옮겨 감`);
     }
-    checked++;
-    const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
-    if (found.length) failures.push([label, found]);
     if (values.shots && (values.tongues || lang === 'ko') && (values.only || safe[2] === 20 || height < 340 || width < 700 || width === 746 || mouse)) {
       mkdirSync(values.shots, { recursive: true });
       await page.screenshot({ path: join(values.shots, `${width}x${height}-${state.replaceAll(' ', '-')}${lang === 'ko' ? '' : '-' + lang}.png`) });
     }
+    if (!mouse && width === 844 && height === 390 && (state === '멈춤' || state === '수치 칸 멈춤')) {
+      const before = errors.length;
+      found.push(...await checkTouchSettings(page, got.out, lang), ...errors.slice(before));
+    }
+    checked++;
+    const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
+    if (found.length) failures.push([label, found]);
     await page.close();
   };
   // 화면을 네 장씩 함께 잰다.

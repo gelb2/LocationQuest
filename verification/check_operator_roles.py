@@ -12,7 +12,7 @@ import struct
 import subprocess
 import time
 import uuid
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from check_cms_editing import check_cms_editing
 from check_operator_accounts import ROOT, make_operator, new_secret, operator_call, sign_in, step, totp
@@ -31,7 +31,14 @@ PAGES = {
     "/admin/programs": {PUBLISH, SUPER}, "/admin/accounts": {SUPER}, "/admin/settings": {SUPER}, "/admin/audit": {SUPER}, "/admin/system": {SUPER},
     "/admin/jobs": {REVIEW, SUPER}, "/admin/reports": {PUBLISH, SUPER}, "/admin/quests/compose": {EDIT}, "/admin/connect": {EDIT, PUBLISH},
     "/admin/members": {SUPER, PUBLISH, REVIEW}, "/admin/members/{member}": {SUPER, PUBLISH, REVIEW}, "/admin/argos-copy": {SUPER}, "/admin/argos-copy/talk": {SUPER},
-    "/admin/buildings": {PLACE}, "/admin/ai-usage": {SUPER}, "/admin/visits": {SUPER}, "/admin/argos-course": {SUPER}, "/admin/tours": {SUPER},
+    "/admin/buildings": {PLACE}, "/admin/buildings/item?key=osm%2Fway%2F1": {PLACE}, "/admin/ai-usage": {SUPER}, "/admin/visits": {SUPER}, "/admin/argos-course": {SUPER}, "/admin/tours": {SUPER}, "/admin/sights": {SUPER},
+}
+# These screens open from a list, tab or contextual link.
+CHILD_PAGES = {
+    "/admin/argos-copy/talk", "/admin/buildings/item?key=osm%2Fway%2F1", "/admin/members/{member}",
+    "/admin/place-submissions/{report}", "/admin/places/{place}", "/admin/places/checks/none", "/admin/quests/{draft}",
+    "/admin/quests/compose", "/admin/sources/{snapshot}", "/admin/sources/candidates/{candidate}",
+    "/admin/submissions/{submission}", "/admin/submissions/decided",
 }
 # Routes answer 403 to anyone without the role, before they read the body. Changes get an empty body or an unknown ID.
 APIS = {
@@ -181,8 +188,29 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
             else:
                 assert status == 403, (name, method, path, status, text[:200])
             checked += 1
-        menu = call("GET", "/admin", person["cookie"])[1]
-        assert all((f'href="{page}"' in menu) == (name in allowed) for page, allowed in PAGES.items() if "{" not in page and page.count("/") == 2)
+        home = call("GET", "/admin", person["cookie"])[1]
+        expected = {"/admin", *(page for page, allowed in PAGES.items() if name in allowed and page not in CHILD_PAGES)}
+        menus = re.findall(r'<nav aria-label="운영 메뉴"[^>]*>(.*?)</nav>', home, flags=re.S)
+        assert len(menus) == 2, name
+        for menu in menus:
+            assert set(re.findall(r'href="([^"]+)"', menu)) == expected, name
+        for link in expected:
+            assert call("GET", link, person["cookie"])[0] == 200, (name, link)
+
+    promoted = query("""SELECT c.snapshot_id, c.candidate_id, s.place_id
+                         FROM place_candidates c JOIN place_submissions s USING (submission_id)
+                         JOIN places p ON p.place_id = s.place_id
+                         WHERE c.state = 'published' AND p.status = 'active' LIMIT 1""").split("|")
+    assert len(promoted) == 3, promoted
+    snapshot, candidate, promoted_place = promoted
+    candidate_path = f"/admin/sources/candidates/{candidate}"
+    place_link = f'href="/admin/places/{promoted_place}"'
+    assert place_link not in call("GET", candidate_path, people[EDIT]["cookie"])[1]
+    assert place_link in call("GET", candidate_path, people[PLACE]["cookie"])[1]
+    assert call("GET", f"/admin/sources/{snapshot}", people[EDIT]["cookie"])[0] == 200
+    assert call("GET", f"/admin/places/{promoted_place}", people[EDIT]["cookie"])[0] == 404
+    assert call("GET", f"/admin/places/{promoted_place}", people[PLACE]["cookie"])[0] == 200
+    assert call("GET", candidate_path, boss["cookie"])[0] == 404
 
     # Today's tasks: each role's waiting work with its number, waiting work first, each opening the screen where it is done.
     waiting = {
@@ -259,8 +287,16 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     assert call("GET", "/api/admin/place-submissions", place["cookie"])[0] == 200 and call("GET", "/admin/places", place["cookie"])[0] == 200
     query(f"UPDATE operator_sessions SET expires_at = statement_timestamp() - interval '1 second' WHERE account_id = '{place['account']}'")
     assert code(call("GET", "/api/admin/place-submissions", place["cookie"])) == "AUTH_REQUIRED"
-    assert call("GET", "/admin/places", place["cookie"])[0] == 307  # To /admin/login
+    asked = "/admin/places?" + urlencode({"q": "복귀 시험"})
+    status, _, _, response = operator("GET", asked, place["cookie"], **{"x-operator-return": "/admin/settings"})
+    sign_in_url = urlsplit(response["location"])
+    assert status == 307 and sign_in_url.path == "/admin/login"
+    assert parse_qs(sign_in_url.query) == {"next": [asked]}
     place["cookie"] = sign_in(operator, place["nickname"], place["password"])
+    status, _, _, response = operator("GET", sign_in_url.path + "?" + sign_in_url.query, place["cookie"])
+    assert status == 307 and urlsplit(response["location"])[2:4] == urlsplit(asked)[2:4]
+    assert operator("GET", asked, place["cookie"])[0] == 200
+    assert query(f"SELECT count(*) FROM operator_access WHERE account_id = '{place['account']}' AND page LIKE '/admin/places?%'") == "0"
     assert call("GET", "/api/admin/place-submissions", place["cookie"])[0] == 200
 
     reviewer = people[REVIEW]

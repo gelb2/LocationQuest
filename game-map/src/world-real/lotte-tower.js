@@ -1,12 +1,13 @@
 // 정본: [서울 랜드마크](../../../design/TERRAIN-DATA-CANON.md#도시)
 import * as THREE from 'three';
+import { drawRules } from '../shared/draw-rules.js';
 import { Parts } from './parts.js';
 import { crowd } from './scenery.js';
 import { drain } from './steps.js';
 
 export const lotteKind = '잠실롯데';
 const towerHeight = 555, towerFloors = 123, crownBase = 510;
-const towerFaces = 48, glassSteps = 32, facadeReach = 1800;
+const towerFaces = 48, glassSteps = 32;
 const glass = { rough: .16, metal: .46 };
 const steel = { rough: .32, metal: .62 };
 // The mall's scaled silver-champagne metal cladding (photograph: Lotte World Mall from Seokchon Lake), not mirror glass.
@@ -153,7 +154,7 @@ function towerFacade(rings, lights) {
       quad(vertices, mix(a, b, start), mix(a, b, end), mix(d, c, end), mix(d, c, start));
     }
   }
-  return new Parts().flat(vertices, lights ? '#52687a' : '#d3dde2', lights ? { ...glass, glow: -.5 } : steel).build();
+  return new Parts().flat(vertices, lights ? '#52687a' : '#d3dde2', lights ? { ...glass, glow: -.5 } : steel).build({ compact: true });
 }
 
 function mallWing(parts, { ring, height, floors, tint, finish = cladding, arch }, shift, ground, floor) {
@@ -223,19 +224,19 @@ export function* lotteSteps(group, plan, ground, material) {
     const rings = Array.from({ length: glassSteps + 1 }, (_, i) => brushRing(i * crownBase / glassSteps));
     towerBody(parts, rings);
     yield;
-    addBuilding(group, parts.build(), material, plan.name, x, plan.floor, z);
+    addBuilding(group, parts.build({ compact: true }), material, plan.name, x, plan.floor, z);
     yield;
     addBuilding(group, towerFacade(rings, true), material, '롯데월드타워 창', x, plan.floor, z, false);
     yield;
     const matrices = [new THREE.Matrix4().makeTranslation(x, plan.floor, z)];
-    crowd(group, () => towerFacade(rings, false), material, matrices, { range: [0, facadeReach], cast: false });
+    crowd(group, () => towerFacade(rings, false), material, matrices, { range: [0, drawRules().landmark.end.m], cast: false });
   } else {
     const [e, s] = plan.anchor;
     const shift = [209200 - 210240 - e, 551040 - 546040 - s];
     for (const wing of mallWings) {
       const body = new Parts();
       mallWing(body, wing, shift, ground, plan.floor);
-      addBuilding(group, body.build(), material, wing.name, 0, plan.floor, 0);
+      addBuilding(group, body.build({ compact: true }), material, wing.name, 0, plan.floor, 0);
       yield;
     }
     if (plan.round) {
@@ -248,7 +249,7 @@ export function* lotteSteps(group, plan, ground, material) {
       // The photograph from Seokchon Lake shows dark glass bands between white floors.
       const out = k => y => at(y).map(([px, py, pz]) => [middle[0] + (px - middle[0]) * k, py, middle[1] + (pz - middle[1]) * k]), band = out(1.003);
       for (let level = 2; level < Math.round(h / 5); level++) wall(body, [band(level * 5), band(level * 5 + 2.6)], '#3d4d58', glass);
-      addBuilding(group, body.build(), material, '원통동', 0, plan.floor, 0);
+      addBuilding(group, body.build({ compact: true }), material, '원통동', 0, plan.floor, 0);
     }
   }
 }

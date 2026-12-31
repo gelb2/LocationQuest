@@ -3,15 +3,14 @@
 // 예약이 끊기면 둘 다 몇십 초에서 몇 분 동안 하지 않는다. 그때만 수거를 불러낸다.
 
 /**
- * 조각이 떠나는 동안 수거가 없었으면, 빈 배열을 프레임마다 하나 잡았다 놓아 수거할 때를 앞당긴다. 쓰지 않는 배열이라 실제 메모리를 차지하지 않는다.
- * 배열은 `every` 프레임에 하나만 잡는다. 프레임마다 잡으면 수거가 끝날 때 다섯 개가 살아 있어, 브라우저가 힙을 1.3GB 크게 알고 다음 수거를 미룬다.
+ * 조각이 떠나는 동안 수거가 없었으면, 정리 콜백(`reclaim`)으로 즉시 비울 수 있는 자원을 회수하고 수거 통지를 계속 살핀다.
  * 짧은 수거는 조각 `short` 개나 `wait` 밀리초, 전체 수거는 조각 `whole` 개까지 기다린다.
  */
-export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 6, bytes = 256 * 2 ** 20, most = 64, every = 4, Registry = globalThis.FinalizationRegistry, allocate = size => new ArrayBuffer(size).transfer(0) } = {}) {
+export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 6, bytes = 0, most = 64, every = 4, Registry = globalThis.FinalizationRegistry, allocate, reclaim } = {}) {
   const counts = { short: 0, whole: 0, shortCalls: 0, wholeCalls: 0, allocated: 0 };
   const young = { turn: 0, left: 0, since: undefined, calling: false }, old = { turn: 0, left: 0, held: undefined, calling: false };
   let calls = 0, rest = 0;
-  const registry = Registry && typeof ArrayBuffer.prototype.transfer === 'function' ? new Registry(({ kind, turn }) => {
+  const registry = Registry ? new Registry(({ kind, turn }) => {
     if (kind.turn !== turn) return;
     counts[kind === young ? 'short' : 'whole']++;
     begin(kind);
@@ -30,6 +29,12 @@ export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 
     calls = rest = 0;
     counts[kind === young ? 'shortCalls' : 'wholeCalls']++;
   }
+  function pressure() {
+    reclaim?.();
+    if (!allocate || !(bytes > 0)) return;
+    counts.allocated++;
+    try { allocate(bytes); } catch { begin(young); begin(old); }
+  }
   if (registry) { begin(young); begin(old); }
   return {
     counts,
@@ -40,8 +45,16 @@ export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 
       if (old.left >= whole) call(old);
       if (++young.left >= short) call(young);
     },
-    /** 로딩 화면에서 힙 전체 수거를 한 번 불러내고 끝날 때까지 기다린다. 로딩이 쓰고 버린 배열을 장면을 열기 전에 비운다. */
-    async whole(frame = () => new Promise(resolve => requestAnimationFrame(resolve)), tries = most * every) {
+    /** 데스크톱의 투입과 재출격. 표식을 놓고 한 번만 요청한다. 수거 통지는 전투 준비와 관계없이 올 수 있다. */
+    requestWhole() {
+      if (!registry || old.calling) return;
+      old.held = undefined;
+      counts.wholeCalls++;
+      // 이동 중에 이미 정리 중이면 그 차례를 앞당기거나 남은 횟수를 되돌리지 않는다.
+      if (!young.calling) pressure();
+    },
+    /** 로딩 화면에서 힙 전체 수거를 살피며 남은 정리를 마친다. */
+    async whole(frame = () => new Promise(resolve => requestAnimationFrame(resolve)), tries = allocate && bytes > 0 ? most * every : 4) {
       if (!registry) return;
       const before = counts.whole;
       old.held = undefined;
@@ -58,14 +71,13 @@ export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 
       if (rest > 0) { rest--; return; }
       rest = every - 1;
       calls++;
-      counts.allocated++;
-      try { allocate(bytes); } catch { begin(young); begin(old); }
+      pressure();
     },
     dispose() {
       young.calling = old.calling = false;
       young.turn = old.turn = -1;
       old.held = undefined;
-      this.left = this.advance = () => {};
+      this.left = this.advance = this.requestWhole = () => {};
     },
   };
 }

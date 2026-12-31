@@ -1,6 +1,7 @@
 // 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지)
 // 작전 화면(game-map/src/battle/operation.js)을 작은 가짜 문서 위에 열고, 손짓마다 화면에 적은 것과 그린 것, 도로에 물은 것을 적는다.
 // 다시 적기: node verification/battle-operation/record.mjs
+import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -23,6 +24,7 @@ const globals = {
 
 /** 한 판. `act` 는 연 화면에 할 일을 차례대로 부르고, 부를 때마다 줄 하나가 남는다. */
 async function play(name, { saved, visits, center, armory = true, wide = false, size = [600, 400], blank = false, hidden = false, prepared = true, cancelled, fail, hold = false }, act) {
+  await import('../../game-map/src/shared/copy/language.fixture.js');
   const { argosPlans } = await import('../../game-map/src/battle/argos-plans.js');
   const { defaultOrigin, presetsFromStart } = await import('../../game-map/src/battle/operation-plan.js');
   const operation = await import('../../game-map/src/battle/operation.js');
@@ -49,12 +51,16 @@ async function play(name, { saved, visits, center, armory = true, wide = false, 
   const frame = { point(lon, lat) { const [east, y] = epsg5186(lon, lat); return [east - index.grid.west, index.grid.north - y]; } };
   const argos = argosPlans(frame), first = defaultOrigin(argos), plans = [...presetsFromStart(argos, first), { id: 'custom', stops: [argos.final] }];
   const legs = (from, list) => ({ snapped: [from[0] + 3, from[1] - 2], routes: list.map(stops => ({ metres: 1000 + stops.length * 777, paths: stops.map(([x, z]) => [[from[0] + 3, from[1] - 2], [from[0] + 40, from[1] + 10], [x, z]]) })) });
+  const raster = { image: {}, large: { 그림: '서울' }, bounds: [-9000, -9000, 9000, 9000] };
+  let largeReleased = false;
   const roads = {
     request: ask => { wrote('도로에 물음', ask); return new Promise((resolve, reject) => waiting.push(ok => ok ? resolve(legs(ask.from, ask.plans)) : reject(new Error('길 없음')))); },
+    async largePicture() { return raster; },
+    releaseLargePicture() { largeReleased = true; },
     close() { wrote('도로 닫음'); },
   };
   const asked = legs(first.at, plans.map(plan => plan.stops.map(stop => stop.at))), signal = new AbortController();
-  const assets = { frame, argos, first, roads, raster: { image: {}, large: { 그림: '서울' }, bounds: [-9000, -9000, 9000, 9000] }, dongs: { at: (x, z) => Math.round(x / 1000) * 100 + Math.round(z / 1000), name: id => id % 2 ? '동' + id : '' }, defaults: asked, origin: asked.snapped, signal: signal.signal };
+  const assets = { frame, argos, first, roads, raster, dongs: { at: (x, z) => Math.round(x / 1000) * 100 + Math.round(z / 1000), name: id => id % 2 ? '동' + id : '' }, defaults: asked, origin: asked.snapped, signal: signal.signal };
   const city = { id: 'seoul', regions: [] };
   const line = label => { lines.push(`${name} · ${label} | ${take(/글|오류|결과|disabled|저장|도로|닫음|펼침|시계|미리/).line}`.trimEnd()); };
   const settle = async () => { for (let i = 0; i < 6; i++) await null; };
@@ -82,6 +88,8 @@ async function play(name, { saved, visits, center, armory = true, wide = false, 
     };
     if (dialog) await act(tools);
     if (!done) { dialog?.close(); await opened; await settle(); line('닫힘'); }
+    assert.ok(largeReleased, '작전 화면을 떠날 때 큰 그림을 놓는다');
+    assert.equal(assets.panel, undefined, '작전 화면을 떠날 때 준비한 패널을 놓는다');
   } finally { performance.now = clock; performance.mark = mark; globalThis.addEventListener = hear; }
 }
 const custom = { origin: { id: 'hongdae_daeheung', name: '홍대', at: [-4000, -3000] }, plan: 'custom', stops: ['euljiro_3ga', { name: '경유지', at: [300, 400] }, 'sillim_dong'] };

@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../design/BATTLE-CANON.md#민간-차량)
 // 민간 차량이 같은 난수에서 같은 값을 내는지 본다. 일부러 바꿨으면 node verification/battle-drivers/record.mjs 로 다시 적는다.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

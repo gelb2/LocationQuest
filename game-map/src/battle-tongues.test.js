@@ -1,3 +1,4 @@
+import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -8,6 +9,12 @@ import { argos as ko } from './shared/copy/ko.js';
 import * as en from './shared/copy/en.js';
 import * as ja from './shared/copy/ja.js';
 import * as de from './shared/copy/de.js';
+import { ui as commonEn } from './shared/copy/common/en.js';
+import { ui as commonJa } from './shared/copy/common/ja.js';
+import { ui as commonDe } from './shared/copy/common/de.js';
+import { ui as exploreEn } from './shared/copy/explore/en.js';
+import { ui as exploreJa } from './shared/copy/explore/ja.js';
+import { ui as exploreDe } from './shared/copy/explore/de.js';
 import { browserTongue, fill, placeName, say, speak } from './shared/copy/index.js';
 import { romanize, spellName, toKana } from './shared/copy/names.js';
 import { layTalk } from './battle/argos/talk.js';
@@ -23,6 +30,7 @@ globalThis.document ??= { querySelectorAll: () => [] };
 globalThis.dispatchEvent ??= () => true;
 const hangul = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
 const read = path => JSON.parse(gunzipSync(readFileSync(new URL('../public/' + path, import.meta.url))));
+const common = { en: commonEn, ja: commonJa, de: commonDe };
 
 /** 뜻이 아니라 짜임을 견준다: 줄 수, 머리줄, 화자 차례, 자리표시. */
 function shape(value) {
@@ -56,13 +64,23 @@ test('화면 코드가 부르는 문구는 세 언어에 모두 있다', () => {
   for (const file of files) {
     const source = readFileSync(new URL('./' + file, import.meta.url), 'utf8');
     for (const [, text] of source.matchAll(/(?:\bsay\(|\bword\(|\bdescribe\(\w+, |\blabel\('\w+', |data-say(?:-label)?=|\.say(?:Label)? = )['"]([^'"$]+)['"]/g)) {
-      if (hangul.test(text) && !Object.hasOwn(en.ui, text)) missing.push(file + ': ' + text);
+      if (hangul.test(text) && !Object.hasOwn(en.ui, text) && !Object.hasOwn(commonEn, text)) missing.push(file + ': ' + text);
     }
   }
   for (const text of ['짧은 길', '중간 길', '긴 길', '직접 짜기', '경유지', '출발점', '지금 자리', '목적지', '사격', '조종', '시점', '전부', '지상', '공중', '양용', '포탑별', '직접', '자동', '초고도', '전면', '포수', ...Object.values(exits).flatMap(({ name, tells }) => [name, tells]), '새벽', '아침', '낮', '오후', '저녁', '밤', '1분/초', '10분/초', '1시간/초', '4시간/초', ...rules.places.map(place => place.name)]) {
-    if (!Object.hasOwn(en.ui, text)) missing.push(text);
+    if (!Object.hasOwn(en.ui, text) && !Object.hasOwn(commonEn, text)) missing.push(text);
   }
   assert.deepEqual(missing, []);
+});
+
+test('설정과 오픈소스라이선스 단추는 탐색과 전투에서 같은 번역을 쓴다', () => {
+  const explore = { en: exploreEn, ja: exploreJa, de: exploreDe };
+  for (const [language, { ui }] of Object.entries(others)) {
+    for (const key of ['설정', '오픈소스라이선스', '뒤로']) {
+      assert.ok(common[language][key], language + ': ' + key);
+      assert.equal(ui[key] ?? common[language][key], explore[language][key] ?? common[language][key], language + ': ' + key);
+    }
+  }
 });
 
 test('음악 플레이어가 화면에 적는 한국어 문구는 세 언어에 모두 있다', () => {

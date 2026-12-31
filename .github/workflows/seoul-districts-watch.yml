@@ -1,5 +1,5 @@
 # 정본: [자치구 소식 받기](../../SOURCE-PIPELINE-CANON.md#자치구-소식-받기)
-# 07:00에 공개 주소의 상태를 보고, 오늘 수집이 돌지 않았거나 끝나지 않았거나 실패했으면 실패로 끝난다. 받는 맥이 꺼져 있어도 GitHub가 저장소 주인에게 메일을 보낸다.
+# 07:00 KST(22:00 UTC)에 공개 주소의 상태와 지도가 받는 파일을 보고, 오늘 수집·게시가 돌지 않았거나 끝나지 않았거나 실패했거나 지도의 행사나 명소가 비었으면 실패로 끝난다.
 name: 자치구 소식 감시
 on:
   schedule:
@@ -12,14 +12,76 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: 오늘 수집과 화면의 상태 보기
+        id: check
         run: |
           curl -fsS --retry 3 --max-time 30 "https://locationquest.rainmaker8492.workers.dev/seoul-events/health.json?at=$(date +%s)" > health.json
           today=$(TZ=Asia/Seoul date +%F) bad=0
           day=$(jq -r '.day // "없음"' health.json)
-          if [ "$day" != "$today" ]; then echo "::error::안 돎: 마지막 수집은 $day"; exit 1; fi
+          if [ "$day" != "$today" ]; then
+            echo 'health_failed=true' >> "$GITHUB_OUTPUT"
+            echo "::error::안 돎: 마지막 수집은 $day"
+            exit 1
+          fi
           for name in collect publish search backup; do
             test "$(jq -r ".$name.ok" health.json)" = true && continue
             case $(jq -r ".$name.code" health.json) in missing) said='안 돎';; incomplete) said='안 끝남';; *) said='실패';; esac
             echo "::error::$name $said: $(jq -r ".$name.message" health.json)"; bad=1
           done
+          if [ "$bad" -ne 0 ]; then echo 'health_failed=true' >> "$GITHUB_OUTPUT"; fi
+          curl -fsS --retry 3 --max-time 30 "https://locationquest.rainmaker8492.workers.dev/seoul-events/map.json?at=$(date +%s)" > map.json
+          for name in events places; do
+            test "$(jq -r "(.$name // []) | length" map.json)" -gt 0 && continue
+            echo "::error::지도가 받는 파일에 $name 목록이 없거나 비었다. 서버 수집·게시 워크플로 실행 기록을 확인한다"; bad=1
+          done
           exit $bad
+
+      - name: 실패 원천과 번역 건수 요약
+        id: status
+        if: ${{ failure() && steps.check.outputs.health_failed == 'true' }}
+        shell: bash
+        run: |
+          if ! details=$(curl -fsS --max-time 15 "https://locationquest.rainmaker8492.workers.dev/seoul-events/status.json?at=$(date +%s)" |
+            jq -er '
+              def count: numbers // "?";
+              def preview:
+                if length == 0 then "없음"
+                else (.[0:3] | map(gsub("[[:cntrl:]`<>@]|\\[|\\]"; " ") | .[:100]) | join(", "))
+                  + (if length > 3 then " 외 \(length - 3)개" else "" end)
+                end;
+              select(type == "object" and (has("sources") or has("problems") or has("translated")))
+              | (.sources // {} | to_entries | map(select(.value.failed) | .key)) as $sources
+              | (.problems // [] | map(strings)) as $problems
+              | (.translated // {}) as $translated
+              | ($translated.bad // {} | to_entries | map("\(.key) \(.value)건")) as $reasons
+              | "- 실패 원천 (\($sources | length)곳) · \($sources | preview)",
+                "- 문제 (\($problems | length)건) · \($problems | preview)",
+                (if ($translated | length) == 0 then "- 번역 집계 없음"
+                 else "- 번역 · 새 글 \($translated.texts | count)건, 요청 \($translated.asked | count)건, 남음 \($translated.left | count)건, 호출 \($translated.calls | count)회, 실패 \($translated.failed | count)회"
+                 end),
+                (if ($reasons | length) > 0 then "- 번역 결과 제외 사유 · \($reasons | preview)" else empty end)
+            '); then
+            details='- 공개 status.json을 읽을 수 없습니다.'
+          fi
+          printf '### 자치구 소식 공개 상태\n\n%s\n' "$details" | tee -a "$GITHUB_STEP_SUMMARY"
+          printf 'details<<STATUS_DETAILS\n%s\nSTATUS_DETAILS\n' "$details" >> "$GITHUB_OUTPUT"
+
+      - name: 선택적 운영 웹훅 알림
+        if: ${{ failure() }}
+        uses: actions/checkout@v5
+
+      - name: 실패 웹훅 전송(설정 시)
+        if: ${{ failure() }}
+        env:
+          LQ_OPS_ALERT_WEBHOOK_URL: ${{ secrets.LQ_OPS_ALERT_WEBHOOK_URL }}
+          LQ_OPS_ALERT_WEBHOOK_KIND: ${{ vars.LQ_OPS_ALERT_WEBHOOK_KIND || 'generic' }}
+          LQ_OPS_ALERT_WEBHOOK_TOKEN: ${{ secrets.LQ_OPS_ALERT_WEBHOOK_TOKEN }}
+          STATUS_DETAILS: ${{ steps.status.outputs.details }}
+        run: |
+          if [ -z "$LQ_OPS_ALERT_WEBHOOK_URL" ]; then exit 0; fi
+          body="07:00 KST 공개 상태 감시가 실패했습니다. 실행: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ -n "$STATUS_DETAILS" ]; then body+=$'\n'"$STATUS_DETAILS"; fi
+          node --no-warnings src/features/manage-sources/districts/alert.mjs \
+            "LocationQuest 자치구 소식 공개 감시 실패" \
+            "$body" \
+            "error" \
+            "gha-watch-${GITHUB_RUN_ID}"

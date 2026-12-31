@@ -1,10 +1,10 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 기본 곡의 유튜브 액자. 유튜브 스크립트 없이 정해진 메시지를 보내 재생하고, 액자가 보내는 시각과 상태를 받는다.
 import { mix, soundLevel } from '../../audio/mix.js';
 import { HOST } from './values.js';
 
 /** `on`: wants(재생을 바라는가)·ready·idle·playing·waiting·paused·left(밖에서 멈춤)·blocked·failed(code)·ended(밖에서 멈춘 곡이 끝났는가)·stop. */
-export function songFrame(engine, { timeline, resume, errors, answer, recoverErrors }, on) {
+export function songFrame(engine, { timeline, resume, errors, answer, recoverErrors, signal }, on) {
   let frame, ready = false, pending, beat, volume, muted, playerState;
   // began: 기본 곡의 액자가 이번 재생을 시작했다. away: 미디어 키나 다른 앱이 그 재생을 멈췄다.
   let began = false, away = false;
@@ -122,7 +122,7 @@ export function songFrame(engine, { timeline, resume, errors, answer, recoverErr
         on.left();
       }
     }
-  });
+  }, { signal });
   return {
     prepare, play, seek, reload, mixed,
     pause() { send('pauseVideo'); },

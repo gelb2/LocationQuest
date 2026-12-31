@@ -27,7 +27,8 @@ export function idPass(renderer) {
   geometry.setAttribute('adId', new THREE.BufferAttribute(ids, 1));
   geometry.setIndex(new THREE.BufferAttribute(index, 1));
   const mesh = new THREE.Mesh(geometry, material);
-  mesh.frustumCulled = false;
+  const room = new THREE.Box3();
+  geometry.boundingSphere = new THREE.Sphere();
   const corner = new THREE.Vector3(), centre = new THREE.Vector3(), normal = new THREE.Vector3(), color = new THREE.Color();
   const angles = new Float32Array(maxPanels), areas = new Float32Array(maxPanels), counts = new Uint32Array(maxPanels), projected = new Float32Array(8);
   const results = Array.from({ length: maxPanels }, () => ({ screenShare: 0, creativeShare: 0, angleDegrees: 90 }));
@@ -55,11 +56,13 @@ export function idPass(renderer) {
     const canvas = renderer.domElement, width = Math.max(1, Math.round(canvas.clientWidth / 2)), height = Math.max(1, Math.round(canvas.clientHeight / 2)), size = width * height;
     if (target.width !== width || target.height !== height) target.setSize(width, height);
     if (pixels.length !== size * 4) pixels = new Uint8Array(size * 4);
+    room.makeEmpty();
     for (let k = 0; k < count; k++) {
       const { matrix, size: [w, h] } = panels[k];
       let behind = false;
       for (let c = 0; c < 4; c++) {
         corner.set((c === 1 || c === 2 ? w : -w) / 2, (c > 1 ? h : -h) / 2, 0).applyMatrix4(matrix).toArray(positions, (k * 4 + c) * 3);
+        room.expandByPoint(corner);
         corner.project(camera);
         projected[c * 2] = corner.x; projected[c * 2 + 1] = corner.y;
         behind ||= corner.z < -1 || corner.z > 1;
@@ -73,6 +76,7 @@ export function idPass(renderer) {
       counts[k] = 0;
     }
     place.needsUpdate = true;
+    room.getBoundingSphere(geometry.boundingSphere);
     geometry.setDrawRange(0, count * 6);
     material.uniforms.depthMap.value = depthTexture;
     material.uniforms.size.value.set(width, height);

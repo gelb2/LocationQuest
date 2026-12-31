@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 조각마다 이미 없앤 나무와 시설의 자리. 조각을 다시 열면 그 자리의 것을 뺀다.
 import { field } from '../../../game-mode/src/field/hook.js';
 
@@ -14,12 +14,10 @@ export function streetMemory({ take, cutWires }) {
     },
     /** 조각에 새로 들어온 것 가운데 이미 쓰러뜨린 자리의 것을 뺀다. */
     join(tile, group) {
-      if (group.userData.pilotis) tile.pilotis = group.userData.pilotis;
       const gone = fallen.get(tile.id);
       if (!gone?.length) return;
       const hit = same(gone);
       take(tile.details, 'take', hit);
-      tile.pilotis?.take(hit);
       cutWires(tile, (x, z) => gone.some(each => Math.hypot(each.x - x, each.z - z) < .4), group);
     },
     /** 끊긴 다리 칸 위에 선 것을 지운다. */

@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
 // 차가 보는 둘레: 가까운 차, 막아선 전차와 잔해, 끊긴 다리, 분리대와 담. 길 앞의 간격과 한 자리의 위험을 답한다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';

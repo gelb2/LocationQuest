@@ -1,17 +1,18 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 모은 부품을 층 높이에서 잘라 층 묶음에 건다. 갈라진 자리의 단면은 만들 일만 `b.tears` 에 적어 두고 나중에 하나씩 만든다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { storeys } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
 import { GeometryBatch } from '../world-real/geometry.js';
-import { bindPiece, clip, clipEach, cutSource, eachPiece, soup } from './cut.js';
+import { bindPiece, clip, clipEach, cutSource, eachPiece, eachReady, soup } from './cut.js';
 import { withCutPoints as quiet } from './cut-points.js';
 import { skipId } from './skip-id.js';
+import { halvesOf, markLevels, planesOf } from './tier-planes.js';
 import { brokenFloor, tornEdge, underside } from './torn.js';
 import { battleWork } from './work.js';
 
-// 건물 하나를 자르는 동안 다시 쓰는 것: 층 높이, 자르는 평면, 바닥판을 적는 묶음.
-const levels = [], planes = [], under = [0, 1, 0, 0], over = [0, -1, 0, 0], halfOnly = [undefined], still = [0, 0, 0];
+// 건물 하나를 자르는 동안 다시 쓰는 것: 조각의 원점, 바닥판을 적는 묶음.
+const halfOnly = [undefined], still = [0, 0, 0];
 const floorBatch = new GeometryBatch();
 const batchValues = [floorBatch.positions, floorBatch.normals, floorBatch.rimValues, floorBatch.skins, floorBatch.tints, floorBatch.trims, floorBatch.uvs];
 function emptyBatch() {
@@ -21,19 +22,10 @@ function emptyBatch() {
   return floorBatch;
 }
 
-/** 층수 나누기는 원본과 같고, 나누는 높이는 그 건물의 층에 맞춘다. */
-function markLevels(h, floor) {
-  const count = h >= 60 ? 7 : h >= 40 ? 6 : h >= 26 ? 5 : h > 16 ? 4 : 2;
-  levels.length = 0;
-  levels.push(-Infinity);
-  for (let t = 1; t < count; t++) { const level = t === 1 ? Math.max(1, Math.round(Math.min(4.2, h * .28) / floor)) * floor : Math.round((h / count * t) / floor) * floor; if (level > (levels.at(-1) === -Infinity ? 0 : levels.at(-1)) + .5 && level < h - .5) levels.push(level); }
-  levels.push(Infinity);
-}
-
 export function buildingTiers(mats, trims, cover) {
   /** 윤곽을 채운 바닥판을 작업 자리에 만든다. `half` 가 있으면 그쪽만 남긴다. */
   function slab(work, local, height, spacing, half) {
-    const source = quiet(() => { const batch = emptyBatch(); batch.floor(local, height, spacing); return cutSource(batch, mats.bridge); });
+    const source = quiet(() => { const batch = emptyBatch(); batch.floor(local, height, spacing); return cutSource(batch, mats.foundation); });
     const made = soup(source, undefined, undefined, work);
     if (!half) return made;
     halfOnly[0] = half;
@@ -42,17 +34,17 @@ export function buildingTiers(mats, trims, cover) {
     return cut;
   }
 
-  return (b, parts, work) => {
-    const { x, z, h, item } = b, floor = storeys(item).height;
-    markLevels(h, floor);
+  /** `ready` 는 작업 스레드가 미리 자른 조각(cut-ahead.js)이다. 있으면 `parts` 를 자르지 않고 그것을 건다. */
+  return (b, parts, work, ready) => {
+    const { x, z, h, item } = b, floor = storeys(item).height, levels = markLevels(h, floor);
     const local = { ring: b.ring.map(([px, pz]) => [px - x, pz - z]), holes: b.holes.map(hole => hole.map(([px, pz]) => [px - x, pz - z])) };
-    // 낮은 건물은 맞은 쪽과 먼 쪽 두 덩이로도 자른다. 맞은 쪽이 먼저 무너진다.
-    const [px, pz] = b.push ?? [Math.sin(b.yaw), Math.cos(b.yaw)], halves = b.isTall ? [null] : [[-px, 0, -pz, 0], [px, 0, pz, 0]];
+    const [px, pz] = b.push ?? [Math.sin(b.yaw), Math.cos(b.yaw)], halves = halvesOf(b.isTall, px, pz);
     let state = hashId('torn' + b.id) % 2147483646 + 1;
     const random = () => (state = state * 16807 % 2147483647) / 2147483647;
     // 깨진 단면은 무너지기 시작할 때 보인다(crumble.js). 떼어 내는 프레임이 길어지지 않게 한 프레임에 하나씩 만든다.
     // 윤곽보다 가는 탑(N서울타워)은 자료에 적힌 높이 위에서 슬래브를 만들지 않는다.
     const tear = (grp, make, foot, level) => b.special && level > item.heightM + 1 || b.tears.push(() => {
+      if (!b.group || b.state === 'ruined' || !grp.visible) return;
       const work = battleWork(), mark = work.mark();
       eachPiece(make(work), trims, [0, foot, 0], mesh => {
         mesh.visible = b.state !== 'intact';
@@ -74,18 +66,10 @@ export function buildingTiers(mats, trims, cover) {
       grp.quaternion.identity();
       grp.scale.set(1, 1, 1);
       grp.userData.house = b;
-      planes.length = 0;
-      if (low > -Infinity) { under[3] = low; planes.push(under); }
-      if (high < Infinity) { over[3] = -high; planes.push(over); }
-      if (half) planes.push(half);
+      const planes = planesOf(low, high, half), hang = mesh => { bindPiece(mesh, grp); cover?.add(mesh, true, b.tile, b.id); };
       still[1] = foot;
-      for (let i = 0; i < parts.length; i++) {
-        const { from, material } = parts[i];
-        clipEach(from, planes, work, part => eachPiece(part, material, still, mesh => {
-          bindPiece(mesh, grp);
-          cover?.add(mesh, true, b.tile, b.id);
-        }));
-      }
+      if (ready) { for (const row of ready.rows) if (row.tier === b.tiers.length) eachReady(ready.bytes, row, ready.materials[row.part], hang); }
+      else for (let i = 0; i < parts.length; i++) clipEach(parts[i].from, planes, work, part => eachPiece(part, parts[i].material, still, hang));
       if (high < Infinity) {
         // 층이 갈라지면 보이는 슬래브 윗면.
         tear(grp, work => brokenFloor(slab(work, local, (u, v) => high - .04 - .55 * Math.abs(Math.sin(u * 1.7 + v * .6) * Math.sin(v * 1.3 - u * .4 + b.yaw)), grid, half), random, work), foot, high);

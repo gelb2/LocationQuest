@@ -6,6 +6,7 @@ import { language, say } from '../../shared/copy/index.js';
 import { argosCopy } from '../copy/argos.js';
 import { tickerLetters } from '../copy/ticker.js';
 import { bindRest, bindWords, joiner } from '../../shared/copy/bind.js';
+import { givenNames } from '../../shared/copy/given-names.js';
 import '../../pick-list.css';
 import { pickList } from '../../pick-list.js';
 import './hud.css';
@@ -83,7 +84,7 @@ function tickerRoom() {
 }
 
 export function argosHud(onRadio) {
-  primeGlyphs([argosCopy(), tickerLetters()]);
+  primeGlyphs([argosCopy(), tickerLetters(), givenNames(language())]);
   const log = byId('battle-log'), ticker = byId('battle-ticker');
   const channel = node('div'), words = node('div');
   // 아직 치지 않은 글도 보이지 않게 두어 티커의 줄과 높이가 처음부터 끝까지 같다.
@@ -135,7 +136,8 @@ export function argosHud(onRadio) {
     },
     radioClose() { room.forget(); ticker.hidden = true; onRadio(false); },
     /** 열어 보지 않은 새 문건이 있다. */
-    unread(any) { if (notice.hidden === any) notice.hidden = !any; },
+    // 멈춤 단추와 열람 기록 칸의 점은 battle-hud 의 data-unread 를 보고 CSS 가 켠다. 새 문건이 오거나 다 보았을 때만 바뀐다.
+    unread(any) { if (notice.hidden === any) notice.hidden = !any; byId('battle-hud').toggleAttribute('data-unread', any); },
   };
 }
 

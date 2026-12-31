@@ -1,4 +1,4 @@
-// 정본: [3D 지도 프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#프레임-회귀-검사)
+// 안내: [3D 지도 프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#프레임-회귀-검사)
 // The machine lock of the frame check, with processes of its own in a throwaway folder: three that ask at once hold it one after
 // another, one killed while holding it is passed over, and one that waits longer than its patience gives up.
 import assert from 'node:assert/strict';

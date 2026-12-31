@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 플레이어의 뼈대: 음악 단추, 플레이어 상자, 전투에서 자리를 재는 상자.
 import { ownIcon } from '../../../../game-map/src/shared/icons.js';
 import { label, named } from './words.js';

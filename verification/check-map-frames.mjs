@@ -1,4 +1,4 @@
-// 정본: [3D 지도 프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#3d-지도-프레임)
+// 안내: [3D 지도 프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#3d-지도-프레임)
 // Serves the built map and measures the 3D map in Chrome (390×844, scale 3, CPU four times slower) and in WebKit with
 // iPhone 15 settings: frame intervals while the camera comes down to the photo point, at the ground view and from above,
 // and the time of one frame with the GPU finished. Fails when a value is worse than the baseline by the allowed margin.
@@ -7,6 +7,7 @@
 // LOCATIONQUEST_FRAMES_DELAY=<ms> makes each map frame that much slower, to see the check fail.
 // One frame check runs at a time on this Mac, and a run during which other programs kept the Mac busy is measured again.
 // Exit 1 is a slower map. Exit 75 is a Mac that stayed busy: no lock, or not two quiet runs, within the patience. Run it again later.
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -16,6 +17,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { devices, webkit } from 'playwright-core';
 import { launchBrowser } from './browser.mjs';
 import { holdGpuMeasureLock, holdMachineLock } from './machine-lock.mjs';
+import { checkHomeAddress, exploreReady, homeReady } from './mode-entry.mjs';
 
 const root = new URL('../public', import.meta.url).pathname, baselineFile = new URL('map-frames-baseline.json', import.meta.url);
 const save = process.argv.includes('--save'), machine = cpus()[0].model;
@@ -126,6 +128,25 @@ const server = createServer((request, response) => {
 await new Promise(resolve => server.on('listening', resolve));
 const address = `http://127.0.0.1:${server.address().port}/game-map/index.html?view=3d&light=day&spot=${spot}&name=${encodeURIComponent(name)}`;
 
+/** 장소 링크는 첫 화면에 보관된다. 도시를 다시 고르면 링크가 사라지므로 처음 고른 도시를 확인하고 둘러보기를 누른다. */
+async function enterTerminal(page) {
+  await page.goto(address);
+  const deadline = Date.now() + 180_000, wait = () => ({ timeout: Math.max(1, deadline - Date.now()) });
+  await homeReady(page, wait());
+  checkHomeAddress(page.url());
+  const city = await page.locator('#boot .boot-turn').getAttribute('data-city', wait());
+  assert.equal(city, 'gwangju', '첫 화면이 광주를 고르지 않았다');
+  await page.locator('#boot [data-entry=explore]').click(wait());
+  await exploreReady(page, '3d', wait());
+  const query = new URL(page.url()).searchParams;
+  for (const [key, value] of new URL(address).searchParams) assert.equal(query.get(key), value, '장소 링크가 달라졌다. ' + key);
+  assert.equal(query.get('city') ?? city, city);
+  assert.equal(await page.locator('#light').getAttribute('data-time', wait()), 'day');
+  assert.equal(await page.locator('#stops [data-landmark=mission][aria-pressed=true]').count(), 1, '촬영 지점을 고르지 않았다');
+  await page.locator('#scene[data-mode="3d"] canvas').waitFor(wait());
+  return { city, spot, name, light: query.get('light') };
+}
+
 // While held, keeps every frame callback of the page in a queue. __frame runs one turn of it, as the browser would: the map is not the
 // only one that asks (the music player and the HUD do too), and until 2026-12-26 only the last asker was kept, so the map was not drawn.
 function instrument(delay) {
@@ -145,20 +166,80 @@ function instrument(delay) {
     for (const callback of turn.values()) callback(now);
     return turn.size;
   };
-  const context = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (kind, options) {
-    const made = context.call(this, kind, options);
-    if (/webgl/.test(kind) && made) window.__gl = made;
-    return made;
+  // film.js는 미리 그린 프로그램과 화면에 쓴 프로그램을 함께 보관할 수 있다.
+  // FullScreenQuad가 캔버스에 마지막으로 그린 재질의 프로그램과 그때 넘긴 시점을 기억한다.
+  const films = new WeakMap();
+  const dev = window.__THREE_DEVTOOLS__ ??= new EventTarget();
+  dev.addEventListener('observe', ({ detail: renderer }) => {
+    if (!renderer?.isWebGLRenderer) return;
+    const render = renderer.render, state = { passes: 0, eye: [], aim: [], forward: [] };
+    films.set(renderer.getContext(), state);
+    renderer.render = (object, camera) => {
+      const result = render.call(renderer, object, camera);
+      const material = object.material, values = material?.uniforms;
+      if (values?.overviewCorners && renderer.getRenderTarget() === null) {
+        state.program = renderer.properties.get(material).currentProgram;
+        state.passes++;
+        state.overview = values.overview.value;
+        values.eye.value.toArray(state.eye);
+        values.aim.value.toArray(state.aim);
+        values.forward.value.toArray(state.forward);
+      }
+      return result;
+    };
+  });
+  // 단추까지 전달된 누름과 그 뒤에 새로 그린 화면을 구분한다.
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('#reset, #close-view');
+    if (!button) return;
+    const gl = document.querySelector('#scene canvas')?.getContext('webgl2');
+    const state = films.get(gl);
+    if (state) state.press = { id: button.id, passes: state.passes };
+  });
+  window.__mapFilm = gl => {
+    const state = films.get(gl);
+    if (!state) throw Error('지도 캔버스의 렌더러를 찾지 못했다.');
+    const { passes, press, program, overview, eye, aim, forward } = state;
+    return { passes, press, program: program?.id, overview, eye: [...eye], aim: [...aim], forward: [...forward] };
+  };
+  // 프레임 시간을 재는 구간 밖에서 실제로 그린 시점과 시선 방향을 읽는다.
+  window.__mapPose = (gl, above, before, wheels) => {
+    const sent = window.__mapFilm(gl), film = films.get(gl).program?.program;
+    const info = { above, before, sent, wheels };
+    if (sent.passes <= before.passes || !film || !gl.isProgram(film) || gl.isContextLost())
+      throw Error('측정 중 새로 그린 지도 화면을 확인하지 못했다. ' + JSON.stringify(info));
+    const read = name => {
+      const location = gl.getUniformLocation(film, name);
+      if (!location) throw Error('화면 프로그램에서 시점 값을 찾지 못했다. ' + name);
+      return gl.getUniform(film, location);
+    };
+    const pose = { overview: read('overview'), eye: [...read('eye')], aim: [...read('aim')], forward: [...read('forward')] };
+    const matches = key => pose[key].every((value, i) => Number.isFinite(value) && value === Math.fround(sent[key][i]));
+    if (pose.overview !== sent.overview || !['eye', 'aim', 'forward'].every(matches))
+      throw Error('화면에 넘긴 시점과 프로그램에 남은 값이 다르다. ' + JSON.stringify({ ...info, pose }));
+    if (pose.overview !== above || !(Math.hypot(...pose.forward) > .99) || above && !(pose.eye[1] > pose.aim[1] && pose.forward[1] < 0))
+      throw Error('예상한 시점과 다르다. ' + JSON.stringify({ ...info, pose }));
+    if (wheels && !wheels.handled) throw Error('지도에서 휠 입력을 한 번도 받지 않았다. ' + JSON.stringify(info));
+    return { ...pose, program: sent.program, passes: sent.passes - before.passes, before, wheels };
   };
 }
 
 /** Runs in the page. `kind` is 'intervals' (frame times for `length` ms) or 'frames' (draw on demand). */
-function measure({ kind, length, count, step, nudge }) {
+function measure({ kind, length, count, step, nudge, above = false }) {
   const canvas = document.querySelector('#scene canvas');
+  const gl = canvas.getContext('webgl2');
+  if (!gl || !canvas.checkVisibility() || document.body.hasAttribute('data-boot') || document.body.hasAttribute('data-battle'))
+    throw Error('둘러보기 지도가 보이지 않는다.');
   // A hair of wheel each frame moves the camera, so the map draws every frame as it does under a finger.
-  let turn = 0;
-  const move = () => nudge && canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: turn++ % 2 ? -10 : 10, bubbles: true, cancelable: true }));
+  const wheels = nudge ? { sent: 0, handled: 0 } : undefined;
+  const move = () => {
+    // approach.js에서 지도가 휠을 받으면 브라우저의 기본 동작을 막는다.
+    if (!nudge) return;
+    const deltaY = wheels.sent++ % 2 ? -10 : 10;
+    if (!canvas.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }))) wheels.handled++;
+  };
+  let before = window.__mapFilm(gl);
+  const pose = () => window.__mapPose(gl, above, before, wheels);
   const size = () => ({ size: canvas.width + '×' + canvas.height, ratio: Math.round(canvas.width / canvas.clientWidth * 100) / 100 });
   if (kind === 'intervals') return new Promise(resolve => {
     const times = [];
@@ -169,10 +250,10 @@ function measure({ kind, length, count, step, nudge }) {
       window.__ask(tick);
     };
     window.__ask(tick);
-  });
+  }).then(result => ({ ...result, pose: pose() }));
   // The loop is parked: its next request is kept and not scheduled. Frames are drawn here, each one waiting for the GPU,
   // and timed four at a time because WebKit's clock counts whole milliseconds.
-  const gl = canvas.getContext('webgl2') ?? window.__gl, pixel = new Uint8Array(4), times = [];
+  const pixel = new Uint8Array(4), times = [];
   // Counted only here, on the warming frames, so neither the intervals nor the timed frames carry the cost. It proves that the map is drawn.
   const many = gl.getExtension('WEBGL_multi_draw'), counted = [];
   let draws = 0;
@@ -188,6 +269,9 @@ function measure({ kind, length, count, step, nudge }) {
   if (draws < 20) throw new Error(`붙잡은 장이 지도를 그리지 않았다: 한 장의 드로우콜 ${draws}번`);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  // 준비한 서른 장을 측정 구간의 그림이나 휠 입력으로 세지 않는다.
+  before = window.__mapFilm(gl);
+  if (wheels) wheels.sent = wheels.handled = 0;
   for (let index = 0; index < count; index += 4) {
     const began = performance.now();
     for (let part = 0; part < 4; part++) {
@@ -198,7 +282,7 @@ function measure({ kind, length, count, step, nudge }) {
     }
     times.push((performance.now() - began) / 4);
   }
-  return { frames: times, draws, ...size() };
+  return { frames: times, draws, pose: pose(), ...size() };
 }
 
 const at = (values, share) => {
@@ -226,16 +310,15 @@ async function run(browserName) {
     page.on('pageerror', error => errors.push(error.message));
     if (chrome) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
     const began = Date.now();
-    await page.goto(address);
-    await page.locator('#scene[data-mode="3d"]').waitFor({ timeout: 180_000 });
-    const ready = Date.now() - began, result = { ready, viewport: device.viewport };
+    const terminal = await enterTerminal(page);
+    const ready = Date.now() - began, result = { ready, viewport: device.viewport, terminal, poses: {} };
     // The first flight also compiles and uploads what the close view needs. It is reported, and the second one is compared.
     const first = await page.evaluate(measure, { kind: 'intervals', length: 2800 });
     await page.waitForTimeout(1200);
     const ground = await page.evaluate(measure, { kind: 'intervals', length: 2500, nudge: true });
     await page.locator('#reset').click();
     await page.waitForTimeout(500);
-    const above = await page.evaluate(measure, { kind: 'intervals', length: 2500, nudge: true });
+    const above = await page.evaluate(measure, { kind: 'intervals', length: 2500, nudge: true, above: true });
     await page.locator('#close-view').click();
     const descent = await page.evaluate(measure, { kind: 'intervals', length: 2800 });
     await page.waitForTimeout(1200);
@@ -243,10 +326,11 @@ async function run(browserName) {
     await page.evaluate(() => new Promise(resolve => { window.__hold = true; window.__ask(() => window.__ask(resolve)); }));
     const groundFrames = await page.evaluate(measure, { kind: 'frames', count: 48, step: 40, nudge: true });
     await page.evaluate(() => document.getElementById('reset').click());
-    const aboveFrames = await page.evaluate(measure, { kind: 'frames', count: 48, step: 40, nudge: true });
+    const aboveFrames = await page.evaluate(measure, { kind: 'frames', count: 48, step: 40, nudge: true, above: true });
     await page.evaluate(() => document.getElementById('close-view').click());
     const descentFrames = await page.evaluate(measure, { kind: 'frames', count: 68, step: 50 });
     for (const [view, flowing, drawn] of [['descent', descent, descentFrames], ['ground', ground, groundFrames], ['above', above, aboveFrames]]) {
+      result.poses[view] = { intervals: flowing.pose, frames: drawn.pose, draws: drawn.draws };
       result[view] = { p50: at(flowing.intervals, 0.5), p95: at(flowing.intervals, 0.95), frame: at(drawn.frames, 0.5), frame95: at(drawn.frames, 0.95), size: flowing.size, ratio: flowing.ratio };
     }
     result.firstDescent = { p50: at(first.intervals, 0.5), p95: at(first.intervals, 0.95) };
@@ -279,6 +363,7 @@ function worse(base, now) {
 }
 
 const line = (browserName, r) => [browserName + ` · ${busyText(r.busy)}` + (disturbed(r.busy) ? ' (방해받은 측정)' : '') + (r.waited ? ` · 조용해지기를 ${r.waited}초 기다림` : ''),
+  `${r.terminal.name} ${r.terminal.spot} 한낮 · 위에서 내려다본 높이 ${(r.poses.above.intervals.eye[1] - r.poses.above.intervals.aim[1]).toFixed(1)}m`,
   `열림 ${(r.ready / 1000).toFixed(1)}초`, `첫 내려오기 p50 ${r.firstDescent.p50} p95 ${r.firstDescent.p95}`,
   ...['descent', 'ground', 'above'].map(view => `${view} 간격 p50 ${r[view].p50} p95 ${r[view].p95} · 한 장면 ${r[view].frame} (95% ${r[view].frame95}) · ${r[view].size} 배율 ${r[view].ratio}`)].join('\n  ');
 
@@ -289,6 +374,9 @@ const combine = (runs, pick) => {
   for (const again of runs.slice(1)) for (const view of ['descent', 'ground', 'above']) for (const key of ['p50', 'p95', 'frame', 'frame95']) result[view][key] = pick(result[view][key], again[view][key]);
   delete result.busy;
   delete result.waited;
+  // 여러 회차를 합친 값에 첫 회차의 카메라를 붙이지 않는다. 실제 시점은 samples에 회차별로 남긴다.
+  delete result.terminal;
+  delete result.poses;
   return result;
 };
 const busyExit = text => {

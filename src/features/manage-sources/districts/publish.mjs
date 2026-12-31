@@ -4,9 +4,11 @@ import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { createR2Client, r2ConfigFromEnv } from './r2-s3.mjs';
 
 const types = { html: 'text/html; charset=utf-8', json: 'application/json', xml: 'application/xml' };
 const wrangler = process.env.LQ_WRANGLER ?? join(homedir(), '.local/share/lq-wrangler/node_modules/.bin/wrangler');
+const UPLOAD_POOL = 5;
 
 function run(args, folder) {
   return new Promise((done, failed) => {
@@ -18,8 +20,37 @@ function run(args, folder) {
   });
 }
 
+function contentTypeOf(path) {
+  for (const [kind, type] of Object.entries(types)) {
+    if (path.endsWith('.' + kind)) return type;
+  }
+  return null;
+}
+
 /** `files` 는 주소와 글, `where` 는 `--remote` 또는 로컬 확인의 `--local --persist-to <폴더>` 다. */
-export async function upload(files, folder, { bucket = 'locationquest-maps', where = ['--remote'] } = {}) {
+export async function upload(files, folder, { bucket = 'locationquest-maps', where = ['--remote'], r2Client, env = process.env } = {}) {
+  const isRemote = where.includes('--remote') && !where.includes('--local');
+  const client = r2Client ?? (isRemote ? (() => {
+    const cfg = r2ConfigFromEnv(env);
+    return cfg ? createR2Client(cfg) : null;
+  })() : null);
+
+  if (client && isRemote) {
+    const queue = [];
+    for (const [path, text] of files) {
+      const contentType = contentTypeOf(path);
+      if (!contentType) continue;
+      queue.push({ key: 'districts' + path, text, contentType });
+    }
+    const workers = Math.min(UPLOAD_POOL, queue.length);
+    await Promise.all(Array.from({ length: workers }, async () => {
+      for (let item; (item = queue.shift());) {
+        await client.putObject(bucket, item.key, item.text, { contentType: item.contentType });
+      }
+    }));
+    return { uploaded: files.size, transport: 'r2-s3' };
+  }
+
   for (const [kind, type] of Object.entries(types)) {
     const list = [];
     for (const [path, text] of files) {
@@ -33,6 +64,7 @@ export async function upload(files, folder, { bucket = 'locationquest-maps', whe
     await writeFile(plan, JSON.stringify(list));
     await run(['r2', 'bulk', 'put', bucket, '--filename', plan, '--content-type', type, '--force', ...where], folder);
   }
+  return { uploaded: files.size, transport: 'wrangler' };
 }
 
 /** 공개 주소의 글이 만든 글과 다른 곳을 준다. 첫 화면과 언어마다 한 장, 지도의 목록, 사이트맵을 본다. */

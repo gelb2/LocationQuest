@@ -1,6 +1,8 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, OrthographicCamera, Scene } from 'three';
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, OrthographicCamera, Scene, Sphere } from 'three';
 import { onPage } from '../gpu-arrays.js';
+import { drawRules } from '../shared/draw-rules.js';
+import { standBefore } from '../shared/warm-view.js';
 import { touch } from './picture-size.js';
 
 /** Retain the landing site and the nearby view. Reuse a hidden, distant slot first. */
@@ -46,6 +48,12 @@ export function trimLaunch(waiting, loads, route, drop) {
 }
 
 const ownsSlot = tile => tile.slot.tile === tile && !tile.controller.signal.aborted && tile.state !== 'gone';
+
+/** 조립 자료를 만들기 전이면 지금 읽는 지도 원본에 새 파괴 기록을 적용해 지을 수 있다. */
+export function canKeepTileInputs(tile) {
+  return (tile.state === 'fetching' || tile.state === 'reading') && !tile.data &&
+    !tile.backstage && !tile.broken && !tile.retryDelay && ownsSlot(tile);
+}
 
 /** A short retry keeps its place in the fetch limit, including during the opening view.
  * After that, release the fetch capacity until the tile is both wanted and due again. */
@@ -94,24 +102,20 @@ export function planRetry(again) {
   };
 }
 
-/** 보는 지점의 조각을 가운데로 한 5 × 5 칸을 세어 `view` 에 적는다. `stands(x, z)` 는 칸 가운데에 화면에 선 조각이 있는지 답한다. 도시 밖에는 조각이 없다.
- * `missing` 은 그리는 끝 `end` 안에 선 조각이 없는 칸이 있는지다. 받는 거리로 정하면 그보다 멀고 그리는 끝보다 가까운 자리가 빈다. */
-export function farCells(view, target, size, end, stands) {
-  const { corner } = view, half = size / 2;
-  let cells = 0, missing = false;
-  for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) {
-    const x = corner[0] + (column + .5) * size, z = corner[1] + (row + .5) * size;
-    if (stands(x, z)) cells |= 1 << (row * 5 + column);
-    else if (Math.hypot(Math.max(0, Math.abs(x - target.x) - half), Math.max(0, Math.abs(z - target.z) - half)) < end) missing = true;
-  }
-  view.cells = cells; view.missing = missing;
+/** 보는 지점의 조각을 가운데로 한 5 × 5 칸을 세어 `view` 에 비트로 적는다. `stands(x, z)` 는 칸 가운데에 화면에 선 조각이 있는지 답한다. 도시 밖에는 조각이 없다. */
+export function farCells(view, size, stands) {
+  const { corner } = view;
+  let cells = 0;
+  for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) if (stands(corner[0] + (column + .5) * size, corner[1] + (row + .5) * size)) cells |= 1 << (row * 5 + column);
+  view.cells = cells;
   return view;
 }
 
-/** 먼 땅과 상자, 한강, 먼 명소를 그릴지. 위에서 보거나 그리는 끝 안의 조각이 모자랄 때 그리고, 전투에서는 조각이 다 선 뒤 `since` 초를 더 둔다.
- * three.js 는 `visible` 이 거짓일 때만 건너뛰므로 늘 참이나 거짓으로 답한다. */
-export function farShown({ far, above, missing, battle, since }) {
-  return Boolean(far && (above || missing || battle && since < 1.25));
+/** 조각을 그리는 끝과 카메라 둘레의 원(stand-ring.js)의 반지름(m). 먼 땅이 왔으면 땅에서 볼 때 원 밖의 벽과 땅을 상자와 먼 땅이 맡고, 다리와 나무처럼 바꿔 줄 것이 없는 것은 안개가 다 덮는 끝(`end`)까지 조각이 그린다.
+ * 위에서 볼 때는 선 조각을 모두 그리고 원을 쓰지 않는다. 원은 그리는 끝보다 20m 안쪽이다. 그 끝은 보는 곳에서 재고 원은 카메라에서 잰다. */
+export function standReach({ reach, wall }, { far, above, end }) {
+  if (!far) return { drawn: end, ring: 0 };
+  return above ? { drawn: reach.longest, ring: 0 } : { drawn: end, ring: Math.min(wall.end.m, end - 20) };
 }
 
 /** 받는 범위를 떠난 조각을 닫는다. `slowly` 인 조각은 앞 조각의 자원을 다 비운 뒤 하나씩 닫는다. 여러 조각을 한 프레임에 닫으면 화면이 멈춘다. */
@@ -140,20 +144,14 @@ export function streamRequests(tiles, wanted, limit, open, retry, now = performa
 }
 
 /**
- * 보는 지점에서 조각을 여는 거리와 닫는 거리(m).
- * 터치 기기는 탭이 쓸 수 있는 메모리가 작다. 전투와 땅에서 볼 때는 안개가 짙어지기 시작하는 440m까지만 열고 그 너머는 도시 전체의 먼 모습이 메운다.
- * 탐색에서 위에서 볼 때는 안개가 없어 먼 상자 건물이 그대로 보이므로 데스크톱과 같은 820m까지 연다.
+ * 보는 지점에서 조각을 여는 거리와 닫는 거리(m). 값은 조건표(shared/draw-rules.js)의 `reach` 다.
+ * 터치 기기는 탭이 쓸 수 있는 메모리가 작다. 전투와 땅에서 볼 때는 벽을 모형으로 그리는 데까지만 열고 그 너머는 도시 전체의 먼 모습이 메운다.
+ * 탐색에서 위에서 볼 때는 안개가 없어 먼 상자 건물이 그대로 보이므로 데스크톱과 같이 연다.
  * 투입을 준비하는 동안(`staging`)에는 출발지의 조각이 칸을 먼저 쓰게 넓게 열지 않는다. 이미 연 조각은 칸이 모자랄 때 먼 것부터 내준다.
  */
 export function tileReach(touch, { above = false, battle = false, staging = false } = {}) {
-  if (!touch) return { open: 820, keep: 1500 };
-  return { open: above && !battle && !staging ? 820 : 440, keep: battle ? 560 : 940 };
-}
-
-/** 이 거리 안에 서지 않은 조각이 있으면 먼 땅을 그린다. 탐색은 그리는 끝 `end` 까지 본다.
- * 전투 카메라는 아래를 보아 휴대폰이 받는 거리 너머가 거의 보이지 않으므로 받는 거리까지만 본다. */
-export function gapEnd(end, touch, battle) {
-  return touch && battle ? Math.min(end, tileReach(touch, { battle }).open) : end;
+  const { open, openAbove, keep } = drawRules({ battle, touch }).reach;
+  return { open: above && !battle && !staging ? openAbove : open, keep };
 }
 
 // Split at grid lines. A road can enter and leave a corner between two samples.
@@ -339,13 +337,15 @@ export function coversFar(tile) {
  * Send one triangle of each static mesh into a scratch target to upload the
  * real buffers. The shared map's camera, materials and visibility stay put. */
 export function surfaceUploader(renderer, makeTarget) {
-  const view = new Scene(), camera = new OrthographicCamera();
+  const view = new Scene(), camera = new OrthographicCamera(-10, 10, 10, -10);
   const material = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
   const pool = [], seen = new Set();
+  // 보이지 않는 재질은 그리지 않지만, three.js는 도형을 그릴 것으로 적어 두고 닫을 때 버퍼를 지운다.
+  const hidden = new MeshBasicMaterial({ visible: false }), slip = new Mesh(undefined, hidden);
   let output;
 
   /** `sent` 는 좌표를 이미 올려 페이지에서 지운 조각이다. 남은 색인을 올린다. */
-  function upload(group, sent = false) {
+  function upload(group, sent = false, bin) {
     const previous = renderer.getRenderTarget();
     const face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
     const shadows = renderer.shadowMap.needsUpdate;
@@ -357,25 +357,28 @@ export function surfaceUploader(renderer, makeTarget) {
         seen.add(g);
         const i = view.children.length;
         const mesh = pool[i] ??= new Mesh(g, material);
-        mesh.frustumCulled = false;
         mesh.geometry = g;
+        standBefore(camera, mesh);
         mesh.userData.count = g.drawRange.count;
         view.add(mesh);
         g.setDrawRange(g.drawRange.start, Math.min(3, g.drawRange.count));
       });
-      if (!seen.size) return;
+      if (!seen.size && !bin) return;
+      if (bin) { slip.geometry = bin; standBefore(camera, slip); view.add(slip); }
       output ??= makeTarget();
       renderer.shadowMap.needsUpdate = false;
       renderer.setRenderTarget(output);
       renderer.render(view, camera);
     } finally {
+      view.remove(slip);
+      slip.geometry = null;
       for (const mesh of view.children) {
         const g = mesh.geometry;
         g.setDrawRange(g.drawRange.start, mesh.userData.count);
         mesh.geometry = null;
       }
       view.clear();
-      if (seen.size) renderer.setRenderTarget(previous, face, level);
+      if (seen.size || bin) renderer.setRenderTarget(previous, face, level);
       renderer.shadowMap.needsUpdate = shadows;
       seen.clear();
     }
@@ -383,40 +386,76 @@ export function surfaceUploader(renderer, makeTarget) {
 
   // 버퍼 하나만 붙여 그리면 그 버퍼만 올라간다. 정점 세 개짜리 이 도형 하나를 계속 돌려 쓴다.
   const carrier = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)), cart = new Group();
+  carrier.boundingSphere = new Sphere(undefined, 0);
   cart.add(new Mesh(carrier, material));
-  const carry = attributes => {
-    attributes.forEach((attribute, i) => carrier.setAttribute('part' + i, attribute));
-    try { upload(cart); } finally { attributes.forEach((_, i) => carrier.deleteAttribute('part' + i)); }
+  // three.js는 한 번이라도 그린 도형만 닫을 때 버퍼를 지운다. 올리기만 하고 그리지 않은 개체 묶음의 버퍼는 여기서 지운다.
+  // `made` 는 여기서 만든 버퍼, `drawn` 은 three.js가 지울 버퍼, `users` 는 같은 버퍼를 쓰는 묶음의 수다.
+  const made = new WeakSet(), drawn = new WeakSet(), users = new WeakMap(), calls = new Map();
+  function note() { made.add(this); calls.get(this).call(this); }
+  const carry = (attributes, bin) => {
+    attributes.forEach((attribute, i) => {
+      carrier.setAttribute('part' + i, attribute);
+      calls.set(attribute, attribute.onUploadCallback);
+      attribute.onUploadCallback = note;
+    });
+    try { upload(cart, false, bin); } finally {
+      attributes.forEach((attribute, i) => {
+        carrier.deleteAttribute('part' + i);
+        attribute.onUploadCallback = calls.get(attribute);
+      });
+      calls.clear();
+    }
   };
 
   let warmed = false;
   return {
     upload,
     /** `group` 의 버퍼를 `share` 바이트씩 묶어 올리는 일을 `add` 에 준다. 마지막 일은 색인을 올리고 `done` 을 부른다.
-     * 다 올리기 전에 조각이 닫히면 `drop` 이 이미 올린 버퍼를 지운다. */
+     * 다 올리기 전에 조각이 닫히면 `drop` 이 이미 올린 버퍼를 지운다. 다 올린 뒤에는 개체 묶음과 그 도형이 모두 닫힐 때 지운다. */
     each(group, share, add, done) {
-      const seen = new Set(), sent = [];
-      let batch = [], bytes = 0, indices = 0;
-      const drop = () => {
-        if (!sent.length) return;
-        sent.forEach((attribute, i) => carrier.setAttribute('part' + i, attribute));
-        carrier.dispose();
-        sent.forEach((_, i) => carrier.deleteAttribute('part' + i));
-        sent.length = 0;
+      const seen = new Set(), held = new Set(), plain = new Set(), wanted = new Set(), bin = Object.assign(new BufferGeometry(), { boundingSphere: new Sphere(undefined, 0) });
+      let batch = [], bytes = 0, indices = 0, open = 0, sent = false, listed = false;
+      const letGo = () => {
+        let i = 0;
+        for (const attribute of held) {
+          const others = users.get(attribute) - 1;
+          users.set(attribute, others);
+          if (others || !made.has(attribute) || drawn.has(attribute)) continue;
+          made.delete(attribute);
+          bin.setAttribute('part' + i++, attribute);
+        }
+        held.clear();
+        if (listed) bin.dispose();
+        for (const name in bin.attributes) bin.deleteAttribute(name);
+      };
+      const left = ({ target }) => {
+        target.removeEventListener('dispose', left);
+        if (!--open && sent) letGo();
       };
       const flush = () => {
         if (!batch.length) return;
         const attributes = batch;
-        add({ bytes, drop, run: () => { carry(attributes); sent.push(...attributes); } });
+        add({ bytes, drop: letGo, run: () => { listed = true; carry(attributes, bin); } });
         batch = [];
         bytes = 0;
       };
       group.traverse(object => {
-        if (!object.isMesh || object.isBatchedMesh || object.isSkinnedMesh || !object.geometry) return;
-        if (!seen.has(object.geometry)) { seen.add(object.geometry); indices += onPage(object.geometry.index)?.byteLength ?? 0; }
-        for (const attribute of [...Object.values(object.geometry.attributes), object.instanceMatrix, object.instanceColor]) {
-          if (!onPage(attribute) || attribute.isInterleavedBufferAttribute || seen.has(attribute)) continue;
+        const { geometry } = object;
+        if (!object.isMesh || object.isBatchedMesh || object.isSkinnedMesh || !geometry) return;
+        if (!seen.has(geometry)) { seen.add(geometry); indices += onPage(geometry.index)?.byteLength ?? 0; }
+        if (object.isInstancedMesh) for (const owner of geometry.userData.pooled ? [object] : [object, geometry]) {
+          if (owner === geometry && wanted.has(geometry)) continue;
+          wanted.add(owner);
+          open++;
+          owner.addEventListener('dispose', left);
+        }
+        else if (geometry.attributes.position) plain.add(geometry);
+        for (const attribute of [...Object.values(geometry.attributes), object.instanceMatrix, object.instanceColor]) {
+          if (!attribute || attribute.isInterleavedBufferAttribute || seen.has(attribute)) continue;
           seen.add(attribute);
+          // 여러 조각이 돌려 쓰는 도형은 조각을 닫아도 남는다.
+          if (!geometry.userData.pooled || attribute === object.instanceMatrix || attribute === object.instanceColor) { held.add(attribute); users.set(attribute, (users.get(attribute) ?? 0) + 1); }
+          if (!onPage(attribute)) continue;
           const size = attribute.array.byteLength;
           if (batch.length === 12 || bytes && bytes + size > share) flush();
           batch.push(attribute);
@@ -424,7 +463,17 @@ export function surfaceUploader(renderer, makeTarget) {
         }
       });
       flush();
-      add({ bytes: indices || 1, drop, run() { upload(group, true); done(); } });
+      add({ bytes: indices || 1, drop: letGo, run() {
+        upload(group, true);
+        // 여기서 그린 도형의 버퍼는 그 도형을 닫을 때 three.js가 지운다.
+        for (const geometry of plain) for (const attribute of Object.values(geometry.attributes)) {
+          drawn.add(attribute);
+          if (held.delete(attribute)) users.set(attribute, users.get(attribute) - 1);
+        }
+        sent = true;
+        if (!open) letGo();
+        done();
+      } });
     },
     /** 로딩 화면에서 한 번 부른다. 첫 도로를 올리는 프레임이 이 재질의 셰이더를 기다리지 않는다. */
     warm() {
@@ -432,7 +481,7 @@ export function surfaceUploader(renderer, makeTarget) {
       warmed = true;
       upload(cart);
     },
-    dispose() { output?.dispose(); material.dispose(); carrier.dispose(); },
+    dispose() { output?.dispose(); material.dispose(); hidden.dispose(); carrier.dispose(); },
   };
 }
 

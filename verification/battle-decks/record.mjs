@@ -2,6 +2,8 @@
 // 다리와 고가의 파괴(game-map/src/battle/decks.js)를 난수를 고정해 돌리고 걸음마다 값을 적는다.
 // 다시 적기: node verification/battle-decks/record.mjs
 // 2026-12-27에 조각 칸을 GPU에만 두며 다시 적었다. 로딩에서 만들었다 버리던 도형 224개가 없어져 난수의 차례가 896번 밀렸다. 그만큼 난수를 더 쓰게 하고 견주면 102줄이 모두 그 전과 같다.
+// 2026-12-28에 다리의 연석을 옆면 묶음에 넣고, 그림자를 사라진 자리만 지우게 하며 다시 적었다. 연석 상자 셋을 따로 만들지 않아 난수가 28번, 칸이 끊길 때마다 36번 적게 쓰인다. 무너짐, 길 끊기, 먼지, 파편, 소리의 수는 102줄 모두 그 전과 같다.
+// 2026-12-30에 조각 칸 저장소를 768개로 줄이며 다시 적었다. 준비 난수가 3,552번 줄고 저장소 넘김 구간의 디딤이 109에서 103으로 줄었지만 무너짐·길 끊기·먼지·파편·소리의 수는 같다.
 // 다리·고가·교각의 그림, 칸 나누기, 메쉬 절단, 땅의 높이, 밀기는 실제 구현을 쓴다. 소리와 먼지는 부른 차례와 값을 적는다.
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -25,7 +27,9 @@ const stub = key => 'data:text/javascript,' + encodeURIComponent(stubs.get(key))
 const rectangle = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]];
 const road = (x0, z0, x1, z1, line) => ({ ring: rectangle(x0, z0, x1, z1), holes: [], role: 'service', widthM: Math.min(x1 - x0, z1 - z0), centerlines: [line] });
 const manifest = { bounds: [0, 0, 0, 0], originWgs84: [127, 37] };
-const mats = Object.fromEntries(['bridge', 'deck', 'footway', 'darkMetal', 'laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, new T.MeshBasicMaterial({ name })]));
+const mats = Object.fromEntries(['bridge', 'span', 'spanMetal', 'deck', 'footway', 'fallenDeck', 'fallenSpan', 'fallenFootway', 'darkMetal', 'laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, new T.MeshBasicMaterial({ name })]));
+// 끊긴 난간과 징검돌은 색이 같은 재질을 따로 쓴다. 기록에는 재질의 이름이 들어가므로 원래 이름으로 적는다.
+Object.assign(mats, { fallenMetal: mats.darkMetal, stone: mats.bridge });
 
 /** 물을 건너는 다리 하나(자료에 두 번 들어 있다), 한강 다리 하나, 돌다리 하나, 땅 위 육교 하나. */
 function crossings() {
@@ -83,7 +87,7 @@ export async function scenes() {
     line.userData.kept = true; line.computeBoundingBox();
     group.add(new T.Mesh(line, mats.darkMetal));
     const tile = { id, offset, data, group, owned: new Map() };
-    group.traverse(mesh => { for (const [owner, from, count] of mesh.geometry?.userData.owners ?? []) tile.owned.set(owner, [...tile.owned.get(owner) ?? [], { at: mesh.geometry.attributes.position, start: from, count }]); });
+    group.traverse(mesh => { for (const [owner, from, count] of mesh.geometry?.userData.owners ?? []) tile.owned.set(owner, [...tile.owned.get(owner) ?? [], { mesh, at: mesh.geometry.attributes.position, start: from, count }]); });
     return tile;
   }
   function open(id, offset, data) { const tile = build(id, offset, data); field.tiles.set(id, tile); field.openDecks(tile); field.joinDecks(tile, tile.group); return tile; }
@@ -102,7 +106,7 @@ export async function scenes() {
     yield [field.slabs.length, late.camShake, Object.entries(field.bridgeCounts()), Object.values(tankRoot.position), crushedWrecks.map(w => w.baseY)];
     for (const x of [15, 50, 85, 1032, 1070]) yield [field.height?.(x, 0, 20), field.cellOf(x, 0).length];
   }
-  const pose = grp => grp && [...grp.position, ...grp.quaternion, grp.userData.cuts.map(mesh => [mesh.material.name, mesh.geometry.drawRange.count, [...mesh.geometry.attributes.position.array.subarray(0, mesh.geometry.drawRange.count * 3)]])];
+  const pose = grp => grp && [...grp.position, ...grp.quaternion, grp.userData.cuts.map(mesh => [mesh.material.name, mesh.geometry.drawRange.count, [...mesh.geometry.attributes.position.array.subarray(mesh.geometry.drawRange.start * 3, (mesh.geometry.drawRange.start + mesh.geometry.drawRange.count) * 3)]])];
   const mark = name => {
     const hash = createHash('sha256');
     for (const value of values()) hash.update(JSON.stringify(value) + ';');

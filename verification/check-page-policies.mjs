@@ -37,11 +37,16 @@ const apple = await webkit.launch({ headless: true });
 try {
   for (const [name, browser] of [['Chromium', chromium], ['WebKit', apple]]) {
     const tab = await open(browser, name), { page } = tab;
-    const response = await page.goto(origin + '/game-map/index.html?view=2d&light=day');
+    const response = await page.goto(origin + '/game-map/index.html?view=2d&light=day&run=screen-check');
     const policy = response.headers()['content-security-policy'] ?? '';
     assert.match(policy, /script-src 'self';/u, name + ' map policy');
     assert.doesNotMatch(policy.split('script-src')[1].split(';')[0], /unsafe/u);
     assert.match(policy, /style-src 'self';/u, name + ' map styles are its own files');
+    const navigation = page.waitForURL('**/game-map/explore.html?*');
+    await page.locator('#boot:not([data-loading]) [data-entry=explore]').click();
+    await navigation;
+    const explore = await page.request.get(page.url());
+    assert.match(explore.headers()['content-security-policy'], /script-src 'self';/u);
     await page.waitForFunction(() => document.getElementById('scene')?.dataset.mode === '2d', null, { timeout: 60_000 });
     await page.waitForFunction(() => document.querySelector('#scene canvas')?.width > 100, null, { timeout: 60_000 });
     // The first touch wakes the sound: an AudioContext and its code loaded then. The button's style comes from style.css, not a style element.

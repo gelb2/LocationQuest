@@ -1,4 +1,4 @@
-// 정본: [하늘 광고와 서울 광고 메쉬 기록](../../records/BILLBOARD-ADS-AERIAL-20261212.md#서울-지면-광고-메쉬)
+// 기록: [하늘 광고와 서울 광고 메쉬 기록](../../records/BILLBOARD-ADS-AERIAL-20261212.md#서울-지면-광고-메쉬)
 // 서울 지형 타일에서 새 광고판·전광판 메쉬를 놓을 후보 자리를 센다. 운영 코드는 읽기만 한다.
 // 사용: node research/billboard-ad-poc/seoul-sites.mjs [서울 타일 폴더] [결과 JSON]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

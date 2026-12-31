@@ -1,5 +1,6 @@
 // 정본: [아르고스 문구](../../../OPERATOR-SECURITY-CANON.md#아르고스-문구)
 import type { CopyItem, Status } from '@/shared/argos-copy/contract.mjs'
+import type { CopyPlace } from '@/shared/argos-copy/own-places.mjs'
 import type { TalkItem } from '@/shared/argos-copy/talk.mjs'
 
 /** `ticker` 는 위 티커의 뉴스와 무전, `talk` 는 말풍선·왼쪽 로그·브리치·결산 판의 글이다. */
@@ -16,6 +17,8 @@ export type CopyList<Kind extends CopyKind = 'ticker'> = {
   items: ListedItem<Kind>[]; release: Release | null; changed: boolean
   /** 최근에 내보낸 것부터 20개. */
   releases: Release[]
+  /** 게임 코스 화면에서 더한 장소. 자리와 상황의 목록에 함께 넣는다. */
+  places: CopyPlace[]
 }
 export type CopyVersion<Kind extends CopyKind = CopyKind> = {
   version: number; status: Status; origin: 'operator' | 'upload' | 'approve' | 'restore'; item: Item<Kind>; createdAt: string; actorName: string | null

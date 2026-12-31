@@ -11,12 +11,30 @@ function radial(stops) {
   return new THREE.CanvasTexture(canvas);
 }
 
+let sharedPoolMap, sharedHaloMap, sharedPlane;
+const keepCanvas = (tex, clear) => { tex.onUpdate = () => {}; tex.addEventListener('dispose', clear); return tex; };
+export function lampGlowTextures() {
+  if (!sharedPoolMap) sharedPoolMap = keepCanvas(radial([[0, 104], [.22, 62], [.5, 22], [.8, 5], [1, 0]]), () => { sharedPoolMap = undefined; });
+  if (!sharedHaloMap) sharedHaloMap = keepCanvas(radial([[0, 255], [.12, 170], [.4, 34], [1, 0]]), () => { sharedHaloMap = undefined; });
+  return [sharedPoolMap, sharedHaloMap];
+}
+function planeGeometry() {
+  if (!sharedPlane) {
+    sharedPlane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    sharedPlane.userData.pooled = true;
+    sharedPlane.addEventListener('dispose', () => { sharedPlane = undefined; });
+  }
+  return sharedPlane;
+}
+
 export function makeLampGlow(group, lamps, ground, shelters = []) {
+  if (!lamps.length && !shelters.length) return () => {};
+  const [poolMap, haloMap] = lampGlowTextures();
   const shared = { color: '#ffc27a', blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 };
-  const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ ...shared, map: radial([[0, 104], [.22, 62], [.5, 22], [.8, 5], [1, 0]]) }), lamps.length + shelters.length);
+  const pools = new THREE.InstancedMesh(planeGeometry(),
+    new THREE.MeshBasicMaterial({ ...shared, map: poolMap }), lamps.length + shelters.length);
   const halos = new THREE.Points(new THREE.BufferGeometry(),
-    new THREE.PointsMaterial({ ...shared, map: radial([[0, 255], [.12, 170], [.4, 34], [1, 0]]), size: 3.6, opacity: .8 }));
+    new THREE.PointsMaterial({ ...shared, map: haloMap, size: 3.6, opacity: .8 }));
   const model = new THREE.Object3D(), heads = [];
   const pool = (index, px, pz, reach) => {
     // The pool lies along the slope of the road, so it does not sink into it.

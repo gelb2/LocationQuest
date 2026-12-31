@@ -2,6 +2,7 @@
 // 한 번에 다 돌리기. 게임 안쪽은 창구(gate.js)로만 부르고, 판정은 judge.js 가 한다.
 import { cheatNames, lastLevel, SECONDARY_IDS, SLOT_IDS, strikes, WEAPON_CATALOG } from './gate.js';
 import { divide } from './breakdown.js';
+import { unread } from './gate/fps.js';
 import { above, frameStats, slowest, summary, verdict, weaponIds, weaponSteps } from './judge.js';
 
 const heaviest = 'heaviest';
@@ -35,6 +36,19 @@ function strikeChecks(gate) {
       await gate.until(() => false, 6); // 구름과 붕괴까지 잰다
       return { aim: aimed, launch: ran, land: seen.damage.rodsFromGod > 0, tally: gate.stats.breachKills.rodsFromGod > kills };
     },
+    async precisionStrike(seen, row) {
+      const kills = gate.stats.breachKills.precisionStrike;
+      row.stood = gate.spawn('heavy', 3, { near: 45, far: 70 }) + gate.spawn('light', 2, { near: 45, far: 70 });
+      const point = gate.centre();
+      if (!point) { row.skipped = '미검사'; row.note = '적을 세울 빈 땅이 없음'; return; }
+      const { aimed, used: ran } = gate.strike('precisionStrike', point);
+      await gate.until(() => false, 7.5); // 기체가 사라지고 퇴장음이 난 뒤까지 잰다.
+      const { sounds } = gate.seen;
+      return {
+        aim: aimed, launch: ran, land: seen.damage.precisionStrike > 0, tally: gate.stats.breachKills.precisionStrike > kills,
+        sound: gate.audible() === 'running' ? sounds.AS03Exit === 1 : null,
+      };
+    },
     async iffSpoof(seen, row) {
       row.stood = gate.spawn('light', 3, { near: 45, far: 75 }) + gate.spawn('heavy', 2, { near: 45, far: 75 });
       if (!row.stood) { row.skipped = '미검사'; row.note = '적을 세울 빈 땅이 없음'; return; }
@@ -65,7 +79,7 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
   const wanted = only?.length ? expected.filter(id => only.includes(id)) : expected;
   const { canvas } = gate;
   const report = {
-    complete: false, running: undefined, wanted, rows: [], base: undefined, order: [],
+    ...unread, complete: false, running: undefined, wanted, rows: [], base: undefined, order: [],
     device: { agent: navigator.userAgent, screen: [innerWidth, innerHeight], ratio: devicePixelRatio, canvas: [canvas.width, canvas.height] }, audio: undefined,
   };
   const before = { cheats: { ...gate.on }, held: gate.held };
@@ -98,6 +112,7 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
   /** 한 구간을 재면서 돌린다. `run(seen)` 은 단계별 참·거짓을 돌려준다. */
   async function part(id, name, kind, run) {
     report.running = { id, name };
+    gate.fps.label({ lap: `${report.rows.length + 1}/${expected.length}번째`, dist: gate.view.dist, name });
     changed(report);
     const failures = gate.errors.length, stopped = gate.stats.errors.length, row = { id, name, kind, verdict: '미검사' };
     const seen = gate.begin(), stock = gate.memory(), known = new Set(gate.programs().map(([id]) => id)), began = gate.clockNow, help = gate.state().helped;
@@ -234,6 +249,7 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
 
   try {
     gate.unlock();
+    await gate.fps.ready();
     report.audio = gate.audible();
     gate.cheats({ arsenal: true, scrap: true, gauge: false, harmless: false });
     gate.hold(true);
@@ -244,7 +260,7 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
     await part('base', '빈 거리', 'base', async () => { await gate.until(() => false, 4); });
     await calm();
     for (const [index, id] of weaponIds.entries()) if (wanted.includes(id)) await weapon(id, index);
-    for (const item of ['rodsFromGod', 'iffSpoof', 'cruiseSalvo', 'escortDeploy'].map(name => strikes.find(each => each.name === name))) if (wanted.includes(item.name)) await strike(item);
+    for (const item of ['rodsFromGod', 'precisionStrike', 'iffSpoof', 'cruiseSalvo', 'escortDeploy'].map(name => strikes.find(each => each.name === name))) if (wanted.includes(item.name)) await strike(item);
     if (wanted.includes(heaviest)) await everything();
     if (breakdown) await divide({ gate, report, changed, stand, feed, used });
   } catch (error) {
@@ -262,7 +278,8 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
     report.audio = gate.audible();
     report.order = slowest(report.rows).map(({ id, name, frame, extra }) => ({ id, name, extra, mean: frame.mean, p95: frame.p95 }));
     // 고른 항목만 돌렸으면 나머지는 미검사다.
-    Object.assign(report, summary(report.rows, expected), { complete: true });
+    Object.assign(report, summary(report.rows, expected), gate.fps.done(), { complete: true });
+    if (report.problem) { report.passed = false; report.stopped ??= report.problem; }
     if (report.breakdown?.errors.length) report.passed = false;
     changed(report);
   }

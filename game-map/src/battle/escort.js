@@ -1,4 +1,4 @@
-// 정본: [호위전차](../../../game-mode/README.md#호위전차)
+// 정본: [호위전차](../../../design/BATTLE-CANON.md#호위전차)
 // 호위전차 투입(ESCORT_DEPLOY). 로딩 화면에서 전차 네 대와 컨테이너 네 기를 만들어 두고, 부르면 자리를 정해 내려보낸다.
 import { buildEscortTankMesh, idleEscortTank } from '../../../game-mode/src/escort/mesh.js';
 import { createMolotDrop } from '../../../game-mode/src/escort/molot.js';

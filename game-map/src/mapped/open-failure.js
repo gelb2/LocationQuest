@@ -1,4 +1,8 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
+import { allowReopen } from '../shared/entry-pass.js';
+import { openingFailures } from '../shared/opening-words.js';
+import { isLocalApp, openPage } from './fresh-page.js';
+
 const reloadedKey = 'lq:reloaded-release';
 // Safari, Chrome, Firefox가 모듈 파일을 받지 못했을 때의 문장.
 const missingModule = /Importing a module script failed|dynamically imported module|Unable to preload CSS/i;
@@ -6,11 +10,14 @@ const missingModule = /Importing a module script failed|dynamically imported mod
 /** 배포로 파일 이름이 바뀌어 열려 있던 페이지가 옛 파일을 찾은 실패인지. 전송이 끊긴 때도 모듈은 같은 오류를 낸다. */
 export const lostFile = error => error?.status === 404 || missingModule.test(error?.message ?? '');
 
-/** 통신이 멈추거나 끊겨 받지 못한 실패인지. `line` 은 받던 쪽이 적는다. 뒤의 문장은 Chrome, Safari, Firefox의 것이다. */
-const lostLine = error => error?.name === 'TimeoutError' || Boolean(error?.line) || error instanceof TypeError && /Failed to fetch|Load failed|NetworkError/.test(error.message);
+/** 통신이 멈추거나 끊겨 받지 못한 실패인지. `line` 은 받던 쪽이 참으로 적는다. Safari 는 모든 오류의 `line` 에 줄 번호를 적으므로 참만 센다. 뒤의 문장은 Chrome, Safari, Firefox의 것이다. */
+const lostLine = error => error?.name === 'TimeoutError' || error?.line === true || error instanceof TypeError && /Failed to fetch|Load failed|NetworkError/.test(error.message);
 
-/** 지금 페이지를 이루는 첫 모듈의 이름. 배포할 때마다 달라진다. */
-export const releaseOf = page => page.querySelector('script[type=module][src]')?.getAttribute('src');
+/** 지도를 여는 모듈의 이름. Vite가 HTML을 묶으면 첫 모듈이 빌드의 진입점이다. */
+export function releaseOf(page) {
+  const entry = page.querySelector('script[data-map-entry][src]') ?? page.querySelector('script[type=module][src]');
+  return entry?.getAttribute('src');
+}
 
 /** 같은 배포판에서는 한 번만 참이다. 새로 불러와도 실패하면 거짓이라 되풀이하지 않는다. */
 export function shouldReload(error, { page = document, store = () => sessionStorage } = {}) {
@@ -67,13 +74,13 @@ export function reopened(store = () => sessionStorage) {
 
 /** 원인에 맞는 제목과 사용자가 할 일. `reload` 가 참이면 단추가 페이지를 새로 불러온다. */
 export function openFailure(error) {
-  if (error instanceof GraphicsLost) return { title: '기기의 메모리가 모자라 지도가 닫혔습니다.', action: '다른 앱과 탭을 닫고 다시 여세요.', reload: true };
-  if (/WebGL context/i.test(error?.message ?? '')) return { title: '3D 화면을 만들지 못했습니다.', action: '다른 탭을 닫고 브라우저를 완전히 종료한 뒤 다시 여세요.', reload: true };
-  if (lostFile(error) || lostLine(error)) return { title: '지도 파일을 받지 못했습니다.', action: '인터넷 연결을 확인하고 다시 여세요.', reload: true };
+  if (error instanceof GraphicsLost) return { ...openingFailures.lost, reload: true };
+  if (/WebGL context/i.test(error?.message ?? '')) return { ...openingFailures.graphics, reload: true };
+  if (lostFile(error) || lostLine(error)) return { ...openingFailures.files, reload: true };
   return { title: '지도 자료를 열 수 없습니다.' };
 }
 
-/** 앞에 나와 있을 때만 다시 연다. 앱을 내린 동안 부르면 아이폰은 다시 열지 않고 멈춘 지도를 남긴다. 돌아온 뒤에도 남아 있으면 주소를 새로 연다. */
+/** 고른 모드를 이어 여는 통행증을 들고 다시 연다. 주소가 첫 화면이면 첫 화면을 연다. 앞에 나와 있을 때만 다시 연다.앱을 내린 동안 부르면 아이폰은 다시 열지 않고 멈춘 지도를 남긴다. 돌아온 뒤에도 남아 있으면 주소를 새로 연다. */
 export function reloadInFront(page = document, place = location, wait = setTimeout) {
   if (page.hidden) {
     page.addEventListener('visibilitychange', function shown() {
@@ -81,6 +88,11 @@ export function reloadInFront(page = document, place = location, wait = setTimeo
       page.removeEventListener('visibilitychange', shown);
       reloadInFront(page, place, wait);
     });
+    return;
+  }
+  allowReopen();
+  if (isLocalApp(place)) {
+    void openPage(place.href, globalThis, { reload: true });
     return;
   }
   place.reload();

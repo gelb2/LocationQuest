@@ -2,7 +2,9 @@
 
 [안내](../CANONICAL.md#문서-등급) · [LocationQuest PRD LQ-05](../PRD.md#첫-시험-범위) · [지형 데이터와 렌더러 인계](../design/TERRAIN-DATA-CANON.md)
 
-경기도 광주시의 코스 30개가 지나는 구역 29곳을 실제 자료로 그린다. 3D 지도는 광주시 전체를 땅 조각으로 이어 그린다. 지도 왼쪽 위의 이름을 눌러 다른 구역을 연다. 장소를 고르면 그 장소로 시점을 옮긴다. 2D와 3D를 전환하면 장소와 시각을 유지한다.
+서울과 경기도 광주시의 지도를 연다. 왼쪽 위의 구역 이름을 눌러 장소를 고르면 카메라가 옮겨 간다. 2D와 3D를 전환해도 장소와 시각은 유지된다. 광주시는 30개 코스가 지나는 29곳을 실물 자료로 그렸고 3D에서는 시 전체를 땅 조각으로 잇는다.
+
+Node.js 22를 준비하고 저장소 최상위에서 실행한다.
 
 ```sh
 npm ci
@@ -42,7 +44,7 @@ $P tools/geography/build_scene.py --fetch --catalog geodata/<구역>.json --outp
 
 ## 지도 전투
 
-[지도 전투 주소와 조작](../game-mode/README.md#지도-전투) · [전투 규칙](../design/BATTLE-CANON.md) · [탐색과 전투 전환](../design/UI-CANON.md#화면-배치)
+[첫 화면에서 전투에 들어가는 법과 조작](../game-mode/README.md#지도-전투) · [전투 규칙](../design/BATTLE-CANON.md) · [첫 화면으로 돌아가는 법](../design/UI-CANON.md#화면-배치)
 
 ## 경안천 자료
 

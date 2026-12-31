@@ -2,16 +2,11 @@
 // 궤도에서 떨어지는 백열 기둥 한 발. 물체·재질·목록은 로딩 때 두 벌을 만들어 번갈아 쓰고, 발동하지 않은 동안에는 그리지 않는다.
 // 화구와 버섯구름은 같은 뭉게구름 조각이 부풀고 식으며 이어진다. 움직임은 버텍스 셰이더가 시각으로 셈한다.
 import * as T from 'three';
-import { audio } from '../../../game-mode/src/audio/index.js';
-import { spawnImpactExplosion } from '../../../game-mode/src/effects/spawn.js';
-import { crushedWrecks, enemies } from '../../../game-mode/src/enemies/assets.js';
-import { damageEnemy } from '../../../game-mode/src/enemies/combat.js';
-import { field } from '../../../game-mode/src/field/hook.js';
-import { late } from '../../../game-mode/src/late.js';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
-import { concreteDebris, damageBuilding, fracturedChunks } from '../../../game-mode/src/world/buildings.js';
 import { unitLayer } from '../shared/unit-layers.js';
-import { rimGlsl, rimShape, seeRim } from './puff-rim.js';
+import { pickAtDraw, stageGlsl, stages } from '../render/effect-view.js';
+import { rimGlsl, rimShape, seeRim } from '../render/puff-rim.js';
+import { pickLumps } from './rod-lumps.js';
 
 /** 원문에 없는 값은 모두 여기에 둔다. 길이는 m, 시간은 초다. `flash`·`cloud`의 시각은 착탄부터 센다. */
 export const rods = {
@@ -28,6 +23,8 @@ export const rods = {
   tilt: { most: .26, ease: .7, until: 6.5 }, // 떨어질 때부터 카메라 자리는 그대로 두고 시선만 올리는 각(라디안)
 };
 const lumps = { cap: 52, stem: 16, base: 44 }, count = lumps.cap + lumps.stem + lumps.base;
+/** 착탄점에서 구름이 사라질 때까지 닿는 곳(m): 옆, 아래, 위. 기둥은 폭 `wide` 의 띠다. */
+const spans = { side: 76, below: 13, above: 84, wide: 16 };
 const slots = 4, most = { buildings: 160, pushes: 48 };
 const { fall, front, radius, flash: glare, cloud, push, tilt } = rods;
 
@@ -61,6 +58,7 @@ function lumpShape() {
   return quad;
 }
 
+// 덩이의 자리, 크기, 도는 각은 rod-lumps.js 도 같은 식으로 셈해 화면에 드는 덩이를 고른다.
 const cloudVertex = `uniform float age, way; uniform vec3 spot; uniform vec3 sun; attribute vec4 look, form;
 varying vec2 at; varying vec3 ray, core; varying vec3 tone; varying float worn, hot, thin;
 ${rimGlsl}
@@ -134,45 +132,65 @@ void main() {
   if (a <= grain * .92 + .04) discard;
 }`;
 
-const beamVertex = `uniform float head, life; uniform vec3 spot; varying vec2 at; varying float tall;
+const beamVertex = `uniform float head, life, tall; uniform vec3 spot; varying vec2 at, often; varying float high;
+${stageGlsl}
 void main() {
   vec4 low = viewMatrix * vec4(spot + vec3(0., head, 0.), 1.), top = viewMatrix * vec4(spot + vec3(0., head + ${rods.drop.toFixed(1)}, 0.), 1.);
   vec4 eye = mix(low, top, position.y);
   vec2 way = normalize(top.xy - low.xy + vec2(0., .0001));
-  eye.xy += vec2(way.y, -way.x) * position.x * 16.;
-  at = vec2(position.x * 16., position.y * ${rods.drop.toFixed(1)}); tall = position.y;
+  eye.xy += vec2(way.y, -way.x) * position.x * ${spans.wide.toFixed(1)};
+  // 하늘까지 선 기둥은 한 자리의 거리가 없어 깊이로 잰다.
+  often = stageAt(${spans.wide.toFixed(1)}, vec3(0., 0., eye.z));
+  at = vec2(position.x * ${spans.wide.toFixed(1)}, position.y * ${rods.drop.toFixed(1)}); high = position.y;
   gl_Position = projectionMatrix * eye;
 }`;
-const beamFragment = `uniform sampler2D noise; uniform float age, life; varying vec2 at; varying float tall;
+const beamFragment = `uniform sampler2D noise; uniform float age, life; varying vec2 at, often; varying float high;
 void main() {
-  float wave = texture2D(noise, vec2(at.x * .07 + .3, at.y * .012 + age * 5.)).r - .5, fine = texture2D(noise, vec2(at.x * .16, at.y * .05 + age * 9.)).g;
+  // 멀어서 가는 기둥은 잔결을 한 번만 읽고, 더 멀면 흐르는 결 대신 그 평균(불길 그림의 평균 .56, .513)으로 그린다.
+  float wave = .06, fine = .513;
+  if (often.y > 0.) {
+    vec3 grain = texture2D(noise, vec2(at.x * .07 + .3, at.y * .012 + age * 5.)).rgb;
+    wave = mix(wave, grain.r - .5, min(1., often.y)); fine = mix(fine, grain.b, min(1., often.y));
+  }
+  if (often.x > 0.) fine = mix(fine, texture2D(noise, vec2(at.x * .16, at.y * .05 + age * 9.)).g, min(1., often.x));
   float off = abs(at.x + wave * 1.1), slim = .35 + .65 * life;
   // 땅에 가까운 끝은 뾰족하게 모인다.
   float tip = smoothstep(0., 14., at.y + 3.);
   float heart = smoothstep(1.7 * slim * tip, .7 * slim * tip, off), sheath = smoothstep(6.5 * slim, .9 * slim, off + fine * 2.6) * tip;
   // 겉은 푸른 플라즈마가 뒤를 덮어, 밝은 낮 하늘 앞에서도 흰 심의 테두리가 선다.
-  float shell = sheath * sheath, shown = life * life * (1. - smoothstep(.55, 1., tall));
+  float shell = sheath * sheath, shown = life * life * (1. - smoothstep(.55, 1., high));
   vec3 color = mix(vec3(.16, .42, 1.5) * shell, vec3(6., 6.2, 6.6), heart);
   gl_FragColor = vec4(color, max(heart, shell * .8)) * shown;
 }`;
 
 /** 로딩 때 한 번 부른다. `shared` 는 먼지의 유니폼, `noise` 는 불길의 잡음 그림이다. */
-export function makeRods({ shared, noise }) {
+export function makeRods({ shared, noise }, {
+  ready, land, near, gap, flame, grain, puff, quake,
+  getBlame, setBlame, getShake, setShake, installRods, clearRods,
+  enemies, crushedWrecks, concreteDebris, fracturedChunks,
+  damageEnemy, damageBuilding, spawnImpactExplosion, playRodDescent, playRodImpact,
+}) {
   const lumpGeometry = lumpShape(), quad = new T.PlaneGeometry(1, 1).translate(0, .5, 0);
+  // 셰이더가 착탄점 둘레에 펴는 만큼 감싼다. 메시도 그 자리에 둔다.
+  lumpGeometry.boundingSphere = new T.Sphere(new T.Vector3(0, (spans.above - spans.below) / 2, 0), Math.hypot(spans.side, spans.side, (spans.above + spans.below) / 2));
+  quad.boundingSphere = new T.Sphere(new T.Vector3(0, rods.drop / 2, 0), Math.hypot(rods.drop, spans.wide) / 2);
   const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
-  const point = new T.Vector3(), way = new T.Vector3(), ahead = new T.Vector3(), live = [], near = [];
+  const point = new T.Vector3(), way = new T.Vector3(), ahead = new T.Vector3(), live = [], nearby = [];
   const shove = Array.from({ length: most.pushes }, () => ({ wreck: null, root: null, vx: 0, vz: 0, left: 0 }));
   let now = 0, flashed = -Infinity, veil = 0, lean = 0;
 
   function prepare() {
-    const spot = { value: new T.Vector3() }, age = { value: 0 }, life = { value: 0 }, head = { value: 0 }, turn = { value: 0 };
+    const tall = shared.rim?.tall ?? { value: 1 }, spot = { value: new T.Vector3() }, age = { value: 0 }, life = { value: 0 }, head = { value: 0 }, turn = { value: 0 };
     const mass = new T.Mesh(lumpGeometry, new T.ShaderMaterial({ name: 'Rod cloud', uniforms: { age, spot, way: turn, sun: shared.sun, day: shared.day, cloud: shared.cloud, ...shared.rim }, vertexShader: cloudVertex, fragmentShader: cloudFragment }));
     const beam = new T.Mesh(quad, new T.ShaderMaterial({ name: 'Rod beam', transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true,
       blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-      uniforms: { spot, age: { value: 0 }, life, head, noise: { value: noise } }, vertexShader: beamVertex, fragmentShader: beamFragment }));
-    if (shared.rim) seeRim(mass, () => shared.rim.tall);
+      uniforms: { spot, tall, stageEdges: stages.rod.edges, age: { value: 0 }, life, head, noise: { value: noise } }, vertexShader: beamVertex, fragmentShader: beamFragment }));
+    for (const mesh of [mass, beam]) seeRim(mesh, () => tall);
     mass.name = 'Rod cloud'; beam.name = 'Rod beam'; beam.renderOrder = 4;
-    for (const mesh of [mass, beam]) { mesh.frustumCulled = false; mesh.visible = false; mesh.layers.set(unitLayer); }
+    pickAtDraw(mass, stages.rod.end, front, box => { const { x, y, z } = spot.value, { side, below, above } = spans; box[0] = x - side; box[1] = y - below; box[2] = z - side; box[3] = x + side; box[4] = y + above; box[5] = z + side; });
+    pickAtDraw(beam, stages.rod.end, rods.drop / fall, box => { const { x, y, z } = spot.value, half = spans.wide / 2, low = y + head.value; box[0] = x - half; box[1] = low; box[2] = z - half; box[3] = x + half; box[4] = low + rods.drop; box[5] = z + half; });
+    pickLumps(mass, lumpGeometry, rods, { spot, age, way: turn, rim: shared.rim });
+    for (const mesh of [mass, beam]) { mesh.visible = false; mesh.layers.set(unitLayer); }
     return { mass, beam, spot, age, life, head, turn, time: 0, struck: false, white: true, hit: new Set(), list: new Array(most.buildings).fill(null), gaps: new Float32Array(most.buildings), count: 0, next: 0 };
   }
   function unlist(each) {
@@ -182,35 +200,41 @@ export function makeRods({ shared, noise }) {
     each.hit.clear(); each.list.fill(null); each.count = each.next = 0;
   }
   // 칸이 모자라 앞선 타격을 거둘 때도 남은 피해는 준다.
-  const pool = new ReusePool(slots, prepare, each => { if (!each.struck) land(each); reach(each, radius, most.buildings); unlist(each); });
+  const pool = new ReusePool(slots, prepare, each => { if (!each.struck) impact(each); reach(each, radius, most.buildings); unlist(each); });
 
   /** 우리 편의 타격으로 센다. 피해를 주는 동안에만 적는다. */
-  function blamed(run, ...rest) {
-    const was = field.blame;
-    field.blame = 'rodsFromGod';
-    try { return run(...rest); } finally { field.blame = was; }
+  function hitEnemy(enemy, damage, point) {
+    const was = getBlame();
+    setBlame('rodsFromGod');
+    try { damageEnemy(enemy, damage, point); } finally { setBlame(was); }
+  }
+
+  function hitBuilding(building, damage, point, direction) {
+    const was = getBlame();
+    setBlame('rodsFromGod');
+    try { damageBuilding(building, damage, point, direction); } finally { setBlame(was); }
   }
   const away = (each, x, z) => Math.hypot(x - each.spot.value.x, z - each.spot.value.z);
 
-  function land(each) {
+  function impact(each) {
     const { x, y, z } = each.spot.value, r = Math.random;
     each.struck = true;
     each.white = now - flashed >= glare.gap;
     if (each.white) flashed = now;
-    near.length = 0;
-    for (const b of field.near(x, z, radius)) if (!b.isDeck && !b.lasting && b.state === 'intact') near.push(b);
-    for (const b of near) b.rodGap = field.gap(b, x, z);
-    near.sort((a, b) => a.rodGap - b.rodGap);
-    for (const b of near) if (b.rodGap < radius && each.count < most.buildings) { each.gaps[each.count] = b.rodGap; each.list[each.count++] = b; }
-    near.length = 0;
-    audio.playRodImpact();
+    nearby.length = 0;
+    for (const b of near(x, z, radius)) if (!b.isDeck && !b.lasting && b.state === 'intact') nearby.push(b);
+    for (const b of nearby) b.rodGap = gap(b, x, z);
+    nearby.sort((a, b) => a.rodGap - b.rodGap);
+    for (const b of nearby) if (b.rodGap < radius && each.count < most.buildings) { each.gaps[each.count] = b.rodGap; each.list[each.count++] = b; }
+    nearby.length = 0;
+    playRodImpact();
     spawnImpactExplosion(point.set(x, y + .4, z), 1.42, true);
-    late.camShake = Math.min(.6, late.camShake + .45);
-    field.quake?.();
+    setShake(Math.min(.6, getShake() + .45));
+    quake();
     // 화구 밖으로 뻗는 흙 줄기와 파편. 방향마다 세기가 다르다.
-    for (let i = 0; i < 16; i++) { const a = r() * 6.283, open = .55 + r() * .6; way.set(Math.cos(a) * open, 1, Math.sin(a) * open); field.flame(x + way.x * 5, y, z + way.z * 5, way, 13 + r() * 13, 2.6 + r() * 2.4, .9 + r() * .7, dirt); }
-    for (let i = 0; i < 90; i++) { const a = r() * 6.283, v = 9 + r() * 24; field.grain(x + Math.cos(a) * 3, y + .6, z + Math.sin(a) * 3, Math.cos(a) * v, 7 + r() * 17, Math.sin(a) * v, .16 + r() * r() * .9, 2.6 + r() * 1.8, dirt.soot); }
-    for (let i = 0; i < 12; i++) { const a = r() * 6.283, v = (13 + r() * 22) * (.6 + .4 * Math.sin(a * 3 + x)); field.puff(x + Math.cos(a) * 9, y + 1, z + Math.sin(a) * 9, Math.cos(a) * v, 1 + r() * 2, Math.sin(a) * v, 4, 10 + r() * 5, 2.4 + r() * 1.4, .4, dirt.dust, false, .06 + r() * .1, .9); }
+    for (let i = 0; i < 16; i++) { const a = r() * 6.283, open = .55 + r() * .6; way.set(Math.cos(a) * open, 1, Math.sin(a) * open); flame(x + way.x * 5, y, z + way.z * 5, way, 13 + r() * 13, 2.6 + r() * 2.4, .9 + r() * .7, dirt); }
+    for (let i = 0; i < 90; i++) { const a = r() * 6.283, v = 9 + r() * 24; grain(x + Math.cos(a) * 3, y + .6, z + Math.sin(a) * 3, Math.cos(a) * v, 7 + r() * 17, Math.sin(a) * v, .16 + r() * r() * .9, 2.6 + r() * 1.8, dirt.soot); }
+    for (let i = 0; i < 12; i++) { const a = r() * 6.283, v = (13 + r() * 22) * (.6 + .4 * Math.sin(a * 3 + x)); puff(x + Math.cos(a) * 9, y + 1, z + Math.sin(a) * 9, Math.cos(a) * v, 1 + r() * 2, Math.sin(a) * v, 4, 10 + r() * 5, 2.4 + r() * 1.4, .4, dirt.dust, false, .06 + r() * .1, .9); }
   }
 
   /** 충격파가 `far` 까지 왔을 때 새로 닿은 것에 피해와 미는 힘을 준다. 건물은 한 걸음에 `share` 채까지다. */
@@ -225,7 +249,7 @@ export function makeRods({ shared, noise }) {
       if (d > far) continue;
       each.hit.add(e);
       const dmg = enemyDamage(d);
-      if (dmg > 0) blamed(damageEnemy, e, dmg, point);
+      if (dmg > 0) hitEnemy(e, dmg, point);
     }
     for (; share > 0 && each.next < each.count && each.gaps[each.next] <= far; each.next++) {
       const b = each.list[each.next];
@@ -234,7 +258,7 @@ export function makeRods({ shared, noise }) {
       if (way.lengthSq() < .01) way.set(1, 0, 0);
       way.normalize();
       ahead.set(b.x - way.x * each.gaps[each.next], b.baseY + Math.min(b.h * .5, 5), b.z - way.z * each.gaps[each.next]);
-      blamed(damageBuilding, b, buildingDamage(each.gaps[each.next]), ahead, way);
+      hitBuilding(b, buildingDamage(each.gaps[each.next]), ahead, way);
       share--;
     }
     for (let i = 0; i < concreteDebris.length; i++) {
@@ -272,21 +296,22 @@ export function makeRods({ shared, noise }) {
       item.left -= dt;
       if (item.left <= 0 || wreck.root !== item.root) { item.wreck = item.root = null; continue; }
       const at = wreck.root.position, ease = item.left / push.lasts, px = at.x + item.vx * ease * dt, pz = at.z + item.vz * ease * dt;
-      if (field.near(px, pz, wreck.radius).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, px, pz) < wreck.radius * .6)) { item.wreck = item.root = null; continue; }
-      const rest = at.y - field.land(at.x, at.z);
-      at.set(px, field.land(px, pz) + rest, pz);
+      if (near(px, pz, wreck.radius).some(b => !b.isDeck && !b.over && b.state === 'intact' && gap(b, px, pz) < wreck.radius * .6)) { item.wreck = item.root = null; continue; }
+      const rest = at.y - land(at.x, at.z);
+      at.set(px, land(px, pz) + rest, pz);
       wreck.baseY = at.y;
     }
   }
 
   function strike(x, z) {
-    if (!field.ready || !Number.isFinite(x) || !Number.isFinite(z)) return false;
+    if (!ready() || !Number.isFinite(x) || !Number.isFinite(z)) return false;
     const each = pool.dequeue();
     each.time = 0; each.struck = false;
-    each.spot.value.set(x, field.land(x, z), z);
+    each.spot.value.set(x, land(x, z), z);
+    each.mass.position.copy(each.spot.value); each.beam.position.copy(each.spot.value);
     each.turn.value = Math.random() * 6.283;
     live.push(each);
-    audio.playRodDescent();
+    playRodDescent();
     return true;
   }
   function step(dt) {
@@ -296,9 +321,10 @@ export function makeRods({ shared, noise }) {
       const each = live[i];
       each.time += dt;
       const t = each.time - fall;
-      if (t >= 0 && !each.struck) land(each);
+      if (t >= 0 && !each.struck) impact(each);
       if (t >= 0 && (each.next < each.count || t * front < radius + front * .5)) reach(each, Math.min(radius, t * front), 1);
       each.head.value = Math.max(0, rods.drop * (1 - Math.max(0, each.time) / fall));
+      each.beam.position.y = each.spot.value.y + each.head.value;
       each.life.value = t < 0 ? 1 : Math.max(0, 1 - t / rods.trail);
       each.beam.material.uniforms.age.value = each.time;
       each.age.value = Math.max(0, t);
@@ -336,7 +362,8 @@ export function makeRods({ shared, noise }) {
   // 흰 섬광은 다 그린 화면 위의 네모 한 장이다. 밝기가 0이면 그리지 않는다.
   const white = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ name: 'Rod flash', transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
     uniforms: { bright: { value: 0 } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform float bright; void main() { gl_FragColor = vec4(1., 1., .985, bright); }' }));
-  white.frustumCulled = false;
+  // 움직이지 않는 정투영 카메라 앞을 늘 다 덮는다.
+  white.geometry.boundingSphere = new T.Sphere(new T.Vector3(), 2);
   const lens = new T.Camera();
   let primed = false;
   function draw(renderer) {
@@ -351,17 +378,18 @@ export function makeRods({ shared, noise }) {
     primed ||= renderer.getRenderTarget() === null;
   }
 
-  const made = field.rods = {
+  const made = {
     meshes: pool.items.flatMap(each => [each.mass, each.beam]), strike, step, aim, pause, clear, draw,
     warm(on) { for (const each of pool.items) each.mass.visible = each.beam.visible = on; },
     get veil() { return veil; }, get lean() { return lean; }, live, counts: () => pool.counts(),
     dispose() {
       clear();
-      if (field.rods === made) field.rods = undefined;
-      for (const { mass, beam } of pool.items) { mass.material.dispose(); beam.material.dispose(); }
+      clearRods(made);
+      for (const { mass, beam } of pool.items) { mass.geometry.dispose(); mass.material.dispose(); beam.material.dispose(); }
       lumpGeometry.dispose(); quad.dispose(); white.geometry.dispose(); white.material.dispose();
     },
   };
+  installRods(made);
   return made;
 }
 const dirt = { heat: 0, soot: [.24, .19, .135], drop: 7, delay: 0, dust: [.42, .37, .3] };

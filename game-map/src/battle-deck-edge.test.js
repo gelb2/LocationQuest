@@ -22,19 +22,35 @@ const stubs = new Map(Object.entries({
 stubs.set('enemies/combat.js', url(`import { field } from '${stubs.get('field/hook.js')}'; export const sampleSurfaceHeight = (x, z, y) => field.height(x, z, y);`));
 const fixture = registerHooks({
   resolve(id, context, next) {
-    if (/\/src\/(battle|tank)\//.test(context.parentURL)) for (const [end, stub] of stubs) if (new URL(id, 'file:' + new URL(context.parentURL).pathname).pathname.endsWith('/' + end)) return { shortCircuit: true, url: stub };
+    if (/\/src\/(?:battle\/|tank\/|field\/player-state\.js$)/.test(context.parentURL)) for (const [end, stub] of stubs) if (new URL(id, 'file:' + new URL(context.parentURL).pathname).pathname.endsWith('/' + end)) return { shortCircuit: true, url: stub };
     return next(id, context);
   },
 });
 const { wireDecks } = await import('./battle/decks.js');
 const { wireGround } = await import('./battle/ground.js');
 const { seat } = await import('./battle/roads/seat.js');
+await import('../../game-mode/src/field/player-state.js');
 const { seatTank } = await import('../../game-mode/src/tank/stance.js');
 fixture.deregister();
 const { mountPieces, stockPieces } = await import('./battle/cut.js');
 const { field } = await import(stubs.get('field/hook.js'));
 const { late } = await import(stubs.get('src/late.js'));
 const { tankRoot } = await import(stubs.get('tank/hull.js'));
+const { sampleSurfaceHeight } = await import(stubs.get('enemies/combat.js'));
+const { configureDrive } = await import('../../game-mode/src/tank/drive-port.js');
+configureDrive({
+  get ready() { return field.ready; },
+  get ford() { return field.ford; },
+  sampleSurfaceHeight, supportedHeight,
+  deckReach: (position, deckY) => field.deckReach(position, deckY),
+  height: (x, z, y) => field.height(x, z, y),
+  deckAt: (x, z, y) => field.deckAt(x, z, y),
+  fordHeight: (height, dt) => field.fordHeight(height, dt),
+  fordLean: (pitch, roll, dt) => field.fordLean(pitch, roll, dt),
+  tankFalls: (height, dt) => field.tankFalls(height, dt),
+  tankSpeed: () => field.tankSpeed(),
+  fordSupport: (pitch, roll) => field.fordSupport(pitch, roll),
+});
 
 const material = new MeshBasicMaterial(), mats = new Proxy({}, { get: () => material }), step = 1 / 60;
 stockPieces();

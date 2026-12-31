@@ -1,4 +1,4 @@
-// 정본: [서울](../../../game-mode/README.md#서울)
+// 정본: [서울](../../../design/BATTLE-CANON.md#서울의-전투-지형)
 // 길 위에 뜬 역, 요금소 지붕, 도로 덮개(mapped/over-road.js). 벽과 지붕은 보통 건물과 같은 함수로 짓고, 밑면과 기둥을 더한다.
 import { PaintedBatch, addBatch, ownership, triangulate } from './geometry.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
@@ -30,7 +30,7 @@ export function* roadCoverSteps(group, lifted, mats, terrainAt, taken) {
   const covers = taken?.size ? lifted.filter(({ id }) => !taken.has(id)) : lifted;
   if (!covers.length) return;
   yield* buildingSteps(group, covers, mats);
-  yield* foundationSteps(group, covers.filter(item => !item.posts), terrainAt, mats.bridge);
+  yield* foundationSteps(group, covers.filter(item => !item.posts), terrainAt, mats.foundation);
   const batch = new PaintedBatch({ textured: false }), pillar = batch.in(concrete), under = batch.in(shade);
   for (const item of covers) {
     if (!item.posts) continue;

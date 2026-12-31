@@ -46,7 +46,8 @@ export function deckLine({ ring, holes = [] }, joined = () => false) {
   const usual = chain.map(({ from, to }) => to - from).sort((a, b) => a - b)[chain.length >> 1];
   const corner = (list, at) => {
     const wide = list.findIndex(({ from, to }) => to - from >= usual / 2);
-    if (wide <= 0) return 0;
+    // 월드컵대교 북쪽처럼 넓은 상판에서 갈라진 좁은 상판은 모서리가 아니다. 상판 폭의 두 배보다 길게 좁으면 끝까지 둔다.
+    if (wide <= 0 || wide * fine > usual * 2) return 0;
     const across = (list[wide].from + list[wide].to) / 2, along = rows[at(wide)].at;
     return joined([along * dx - across * dz, along * dz + across * dx]) ? wide : 0;
   };
@@ -93,12 +94,14 @@ export function twinForks(lines, joins) {
 /**
  * 상판의 도중에 옆에서 합류하는 길. 그 끝은 가운데 선에서 몇 m 떨어져 있고, 길 잇기는 한 상판에서 끝나는 길끼리만 곧게 잇는다. 그대로 두면 전차가 상판의 먼 끝까지 가서 가운데 선을 만나 되돌아온다.
  * 길이 향하는 쪽 22m 앞에서 가운데 선과 만나는 이음 [가운데 선의 점, 길 끝]을 만든다. 상판의 끝에서 만나는 것은 `twinForks`와 길 잇기가 맡는다. `ends`는 다른 길과 이어지지 않은 끝 [끝점 [x, z, y], 그 앞의 점] 목록이다.
+ * `paved(가운데 선의 점, 길 끝)`이 거짓이면 두 점 사이에 바닥이 없다. 월드컵대교 북쪽은 두 갈래 상판의 사이가 8.5m 비어 있어, 서쪽 갈래에 붙는 연결로를 동쪽 갈래의 선에 이으면 전차가 그 틈으로 떨어진다.
  */
-export function sideForks(lines, ends) {
+export function sideForks(lines, ends, paved = () => true) {
   const made = [];
   for (const { deck, line } of lines) for (const [tip, next] of ends) {
     if (!(Math.abs(tip[2] - (line[0][2] ?? NaN)) < 1) || [line[0], line.at(-1)].some(end => Math.hypot(tip[0] - end[0], tip[1] - end[1]) < 2 * stride) || !containsPoint(deck, tip)) continue;
-    made.push([forkAt(line, ahead(tip, next), fine), tip]);
+    const root = forkAt(line, ahead(tip, next), fine);
+    if (paved(root, tip)) made.push([root, tip]);
   }
   return made;
 }

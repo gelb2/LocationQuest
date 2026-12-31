@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#피격과-격파)
 // 방송이 이름을 부르면 답한다. 답은 읽을 때까지 남겨 두고, 이어하기에서 마저 읽는다.
 import { argosCopy } from '../copy/argos.js';
 import { aside } from './phrases.js';

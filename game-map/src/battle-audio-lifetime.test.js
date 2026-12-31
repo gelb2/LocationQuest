@@ -97,6 +97,22 @@ async function setup(t) {
   return { audio, window, ctx, tick, timers, loops, played, plays, hidden, active, releases: () => releases, scheduled: () => nextId };
 }
 
+test('6연장 로켓은 주포탑의 미사일 파일을 쓰고 부포의 재생 자리만 쓴다', async t => {
+  const { audio, plays, ctx } = await setup(t);
+  audio.mainGun = ctx.createGain();
+  audio.playMissileLaunch();
+  audio.playMlrsShot();
+  audio.playMissileLaunch();
+  assert.deepEqual(plays.map(play => play.name), ['MissileLaunch', 'MissileLaunch', 'MissileLaunch']);
+  assert.deepEqual(plays.map(play => play.as), [undefined, 'MlrsShot', undefined]);
+  const rocket = plays[1];
+  assert.equal(rocket.voices, 6);
+  assert.equal(rocket.bus, audio.mainGun);
+  assert.equal(rocket.priority, 1);
+  assert.equal(rocket.gain, .27);
+  assert.deepEqual(plays[2], plays[0]);
+});
+
 test('복귀 뒤 늦게 준비된 주행음만 채우고 이미 재생 중인 층은 유지한다', async t => {
   const { audio, loops, active, hidden } = await setup(t);
   audio.ensureDriveAudio();
@@ -586,4 +602,11 @@ test('호위전차의 기관총과 유탄은 우리 소리와 이름을 따로 �
       [name, 'Escort' + name, at, undefined, undefined], [name, undefined, undefined, undefined, undefined],
     ]);
   }
+});
+
+test('정밀공습 퇴장음은 마지막 착탄 180ms 뒤 가운데에서 착탄음과 같은 길로 낸다', async t => {
+  const { audio, plays } = await setup(t);
+  audio.mainGun = node();
+  audio.playAS03Exit();
+  assert.deepEqual(plays, [{ name: 'AS03Exit', bus: audio.mainGun, delay: .18 }]);
 });

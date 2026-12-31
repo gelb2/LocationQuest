@@ -14,6 +14,7 @@ export function myLocation({ geolocation, found, off, press, tell }) {
   // One press's watch. An answer that comes after the watch was closed is dropped.
   let watch;
   function close() {
+    if (!watch) return;
     geolocation.clearWatch(watch.id);
     watch = undefined;
     press(false);
@@ -37,6 +38,7 @@ export function myLocation({ geolocation, found, off, press, tell }) {
     }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
   }
   return {
+    close,
     toggle() {
       if (!geolocation) tell(text.missing, true);
       else if (watch) { close(); tell(text.off); }

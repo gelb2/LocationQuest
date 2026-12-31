@@ -15,11 +15,11 @@ const three = import.meta.resolve('three');
 const log = data('export const projectiles = [], bursts = [], hurt = [], hits = [], near = []');
 const { projectiles, bursts, hurt, hits, near } = await import(log);
 const spawn = data(`import { bursts, projectiles } from '${log}'; export { projectiles };
-  export const flameStreams = [], groundFires = [], igniteGround = () => {}, shellCasings = [], vfxParticles = [], releaseCasingAt = () => {}, releaseFireAt = () => {}, releaseFlameAt = () => {}, releaseSpriteAt = () => {},
+  export const flameStreams = [], groundFires = [], igniteGround = () => {}, shellCasings = [], vfxParticles = [], releaseCasingAt = () => {}, releaseFireAt = () => {}, releaseFlameAt = () => {}, releaseSpriteAt = () => {}, sweepSprites = () => {},
     spawnImpactExplosion = (at, scale) => bursts.push([at.x, at.y, at.z, scale]), spawnSprite = () => {};`);
 const assets = data('export const enemies = [], crushedWrecks = [], enemyGroup = null');
 const { enemies } = await import(assets);
-const hull = data(`import { Group } from '${three}'; export const tankRoot = new Group();`);
+const hull = data(`import { Group } from '${three}'; export const tankRoot = new Group();`), { tankRoot: tank } = await import(hull);
 const update = new Map([
   ['../compat/three.js', three], ['../scene.js', data('export const scene = null')], ['../world/terrain.js', data('export const sampleTerrainHeight = () => 0')], ['../tank/hull.js', hull],
   ['../audio/index.js', data('export const audio = { lib: {}, playBulletHit() {} }')],
@@ -116,6 +116,26 @@ test('건물이 무너지면 외벽·옥상 현수막, 돌출 전광판의 두 �
   assert.deepEqual([own.state[2], own.state[3], own.state[4]], [falling, falling, standing]);
   field.boards.use(boards);
   assert.equal(kills, 0);
+});
+
+test('판이 땅에 닿을 때와 다시 걸릴 때 그 자리의 그림자를 다시 그린다', () => {
+  const own = boardField([site('roof-screen', 0, 0, { building: undefined }), site('shelter', 40, 0, { building: undefined }), site('blade-screen', 80, 0, { building: undefined }), site('blade-screen-face', 80, 0, { building: undefined })], () => [0, 0], () => 0), asked = [];
+  field.boards.use(own);
+  field.shade = box => asked.push([...box]);
+  for (const i of [0, 1, 2]) own.damage(i, 1000, () => 0);
+  const back = new T.PerspectiveCamera();
+  back.position.set(0, 9, -60); back.updateMatrixWorld();
+  for (let i = 0; i < 180; i++) field.boards.step(1 / 60, back);
+  assert.equal(asked.length, 2, '정류장 광고와 뒷면은 그림자를 드리우지 않는다');
+  const box = asked.find(([x0, , , x1]) => x0 < 0 && x1 > 0);
+  assert.ok(box[0] <= -6 && box[3] >= 6 && box[1] <= 0 && box[4] >= 9 + 6.75 / 2, '걸려 있던 자리부터 땅까지 덮는다');
+  asked.length = 0;
+  tank.position.z = -200;
+  for (let i = 0; i < 70; i++) field.boards.step(1, back);
+  assert.ok(own.state.every(state => state === standing));
+  assert.equal(asked.length, 2);
+  tank.position.z = 0; delete field.shade;
+  field.boards.use(boards);
 });
 
 test('전투 파일은 화면 틀을 만들기 전에 게임 모듈을 실행하지 않는다', () => {

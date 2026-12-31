@@ -1,15 +1,14 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#카메라와-화면)
 // 한 걸음의 시점: 해와 카메라가 전차를 따라간다. 조준이 이 카메라로 광선을 쏘므로 조준보다 먼저 옮긴다.
 import * as THREE from './compat/three.js';
 import { field } from './field/hook.js';
 import { late } from './late.js';
 import { camera, sun } from './scene.js';
 import { tankRoot } from './tank/hull.js';
-import { sunOffset } from './ui/panel.js';
 
 const lookAt = new THREE.Vector3();
 
-export function followTank(dt) {
+export function followTank(dt, sunOffset) {
   sun.position.copy(tankRoot.position).add(sunOffset);
   sun.target.position.copy(tankRoot.position);
   sun.target.updateMatrixWorld();

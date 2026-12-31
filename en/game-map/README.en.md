@@ -21,7 +21,8 @@ The [region list](../../game-map/geodata/regions.json) defines each region's nam
 - `/game-map/index.html?view=3d&region=taejeon`
 - `/game-map/index.html?view=3d&spot=37.390445,127.229677&name=장소이름`
 - `/game-map/index.html?city=seoul&view=3d` opens the Namsan region in Seoul. Omit `city` or set it to `gwangju` to open Gwangju. City-specific values are in the [city configuration](../../game-map/geodata/cities.json). [Cities](../design/TERRAIN-DATA-CANON.en.md#cities)
-- Append `&light=dawn|day|dusk|night` to open the map with lighting for that time of day. Use `&still=1` to disable the descent animation when capturing location images.
+- Append `&light=dawn|day|dusk|night` to open the map with lighting for that time of day. Use `&still=1` to disable the descent animation when capturing location images. `&clock=13:51` and `&date=12-13` open the map at that minute and on that day.
+- Turn the clock below the 3D map to choose the time, and use its top crown to let time run. Battle works the same way. [Timelapse](../design/LIGHTING-EFFECTS-CANON.en.md#timelapse) The code that lets time run is modeled on [lqm-viewer by fifteenmania (Magpie Labs)](https://lqm.magpielabs.co.kr/) (MIT).
 
 The [region-building skill](../agents/skills/build-locationquest-region/SKILL.en.md) describes the steps and acceptance criteria for creating or rebuilding a region. The [terrain data canonical spec](../design/TERRAIN-DATA-CANON.en.md#source-data) lists source data providers, versions, hashes, storage locations, and processing steps. The [build record](../../game-map/geodata/builds.json) lists the source files read, build commands, and output hashes for each region.
 
@@ -40,6 +41,10 @@ $P tools/geography/build_scene.py --fetch --catalog geodata/<구역>.json --outp
 The [location list](../../game-map/src/mapped/shots.json) contains photo spot names, transit stop numbers, and objects to photograph in parks. After changing `db/places`, regenerate the list with `node game-map/tools/shots.mjs`. The map check fails if they differ. Add outlines for photo spots missing from the building data to the [manual building list](../../game-map/src/mapped/halls.json). [Photo spot appearance](../design/GRAPHICS-RENDERING-CANON.en.md#how-photo-spots-look)
 
 Run `npm run -s build:map`, then use [capture.mjs](../../game-map/tools/capture.mjs) to capture map screenshots and location images and take measurements under mobile conditions. Headless Chrome reads `public/` directly from the repository.
+
+## Map battle
+
+[Starting a battle and using the controls](../../game-mode/README.md#지도-전투) · [Battle rules](../../design/BATTLE-CANON.md) · [Returning to the start screen](../design/UI-CANON.en.md#screen-layout)
 
 ## Gyeongancheon Stream Data
 

@@ -1,5 +1,5 @@
 // 정본: [공용 지도와 두 모드](../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드)
-// 탐색 화면(mapped/explorer.js)을 node 에서 여는 무대. 문서·주소·방문 기록·저장소·시계는 대역이고 지도·작전 화면·시간 막대·자료 받기는 부른 차례와 인자를 적는다.
+// 홈, 둘러보기와 전투 문서을 node 에서 여는 무대. 문서·주소·방문 기록·저장소·시계는 대역이고 지도·작전 화면·시간 막대·자료 받기는 부른 차례와 인자를 적는다.
 // 첫 화면, 장소 판, 모드 바꾸는 막, 이어 하기, 실패 안내, 걷는 길은 진짜 코드다.
 import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -18,25 +18,35 @@ export function trip(name) {
   throw left.error;
 }
 
-const kit = globalThis.explorePageKit = { say, spy, wait, trip, touch: false };
+const kit = globalThis.explorePageKit = { say, spy, wait, trip, touch: false, isLocalApp: () => false };
 const src = new URL('../../game-map/src/', import.meta.url).href;
 const make = lines => 'data:text/javascript,' + encodeURIComponent(`const kit = globalThis.explorePageKit; ${lines}`);
 const pass = (...names) => make(names.map(name => `export const ${name} = (...args) => kit.${name}(...args);`).join(' '));
 const stubs = {
+  'world-real/map/explore-tools.js': make('export const mapMarks = () => {}, tourEditor = () => {}, exploreView = () => {};'),
   'world-real/map.js': pass('makeMappedWorld'), 'pixel-real/map.js': pass('makePixelScene'), 'battle/on-map/index.js': make(`export const battleOnMap = '전투 자리';`),
   'battle/operation.js': pass('courseReady', 'prepareOperation', 'prepareOperationScreen', 'openOperation'), 'sound/ambience-synth.js': pass('prepareAmbience'),
   'mapped/timeline.js': pass('mountTimeline'), 'mapped/region-list.js': pass('regionList'), 'mapped/load-tiles.js': pass('loadTileIndex', 'loadTileAreas'),
   'mapped/load-scene.js': pass('holdScene', 'loadMappedScene', 'loadMappedRing', 'loadRegionPlaces', 'withRing'), 'shared/idle.js': pass('mountIdle'), 'explore/courses/index.js': pass('mountCourses'), 'shared/sound-settings.js': pass('openSoundSettings'),
-  'world-real/launch-files.js': pass('launchTiles', 'receiveTiles', 'receiveModules'), 'battle/launch-surroundings.js': pass('receiveSurroundings'), 'mapped/map-shelf.js': pass('mapShelf', 'mapPacks'),
+  'world-real/launch-files.js': pass('launchTiles', 'receiveTiles', 'receiveModules'), 'battle/launch-surroundings.js': pass('receiveSurroundings'), 'battle/on-page/course-tiles.js': pass('courseTiles'), 'mapped/map-shelf.js': pass('mapShelf', 'mapPacks', 'isLocalApp'),
   'mapped/building-settings.js': make(`export const publishedSettings = undefined, loadBuildingSettings = async () => ({});`),
-  'world-real/picture-size.js': make(`export let touch = false; kit.setTouch = on => { touch = on; };`),
+  // 오프닝은 파일 목록과 그리는 쪽만 대역이다. 받기와 막을 고르는 일은 진짜 코드다.
+  'ads/register-3d.js': make('export const billboards = () => {};'),
+  'battle/on-page/music.js': make("export const battleMusic = () => ({ ready: Promise.resolve(), sync() {}, stats() {}, close() {}, stop() {} });"),
+  'sound/ambience.js': make('export const mountAmbience = () => {};'),
+  'battle/opening/assets.js': make(`export const music = '/game-map/assets/opening.mp3', pictures = [], voices = { 하나: '/game-map/assets/voice.mp3' };`), 'battle/opening/show.js': pass('openingShow'),
+  'world-real/picture-size.js': make(`export let touch = false; export const paper = () => {}; kit.setTouch = on => { touch = on; };`),
 };
 for (const url of Object.values(stubs)) await import(url);
-const mine = /game-map\/src\/(?:mapped\/(?:explorer|change-mode)|battle\/on-page\/|explore\/|mapped\/opening\/)/;
+const mine = /game-map\/src\/(?:mapped\/home-flight|battle\/on-page\/|explore\/|mapped\/opening\/)/;
 registerHooks({
   resolve(id, context, next) {
     const own = context.parentURL?.startsWith(src);
     if (own && id.endsWith('.css')) return { shortCircuit: true, url: make('') };
+    if (own && id.endsWith('/game-mode/src/landscape.js')) {
+      const found = next(id, context);
+      return { shortCircuit: true, url: make(`export * from ${JSON.stringify(found.url)}; export const openLandscape = () => {};`) };
+    }
     const found = next(id, context), stub = own && found.url.startsWith(src) && stubs[found.url.slice(src.length)];
     return stub ? { shortCircuit: true, url: stub } : found;
   },
@@ -47,7 +57,13 @@ registerHooks({
 });
 
 const page = file => readFileSync(new URL('../../game-map/' + file, import.meta.url), 'utf8');
-const [markup, bootMarkup] = [page('index.html'), page('src/boot.inc')];
+const homeMarkup = page('src/boot.inc'), loadingMarkup = page('src/shared/loading.inc');
+const markup = {
+  home: page('index.html').replace('<body data-page="home">', '<body data-page="home" data-boot>').replace('<!-- boot -->', homeMarkup),
+  index: page('index.html').replace('<!-- boot -->', '<template id="boot-template">' + homeMarkup + '</template>'),
+  explore: page('explore.html').replace('<!-- loading -->', loadingMarkup + '<template id="loading-template">' + loadingMarkup + '</template>'),
+  battle: page('battle.html').replace('<!-- loading -->', loadingMarkup + '<template id="loading-template">' + loadingMarkup + '</template>'),
+};
 const store = kept => ({ kept, getItem: key => kept.get(key) ?? null, setItem(key, value) { if (kit.refuse) throw new Error('저장 거부'); kept.set(key, String(value)); }, removeItem: key => { kept.delete(key); } });
 
 /** 탭 하나. 주소와 방문 기록, 저장소는 페이지를 새로 열어도 남는다. */
@@ -63,16 +79,19 @@ export function openTab(address, { server, reduced = false, framed = false, geol
   tab.go = async by => {
     const next = tab.entries[tab.at + by];
     if (!next) return false;
+    const otherDocument = next.life !== tab.life;
+    if (otherDocument) tab.window.dispatchEvent(new Event('pagehide', { persisted: false }));
     tab.at += by;
-    if (next.life !== tab.life) tab.leaving = { how: '뒤로' };
+    if (otherDocument) tab.leaving = { how: by < 0 ? '뒤로' : '앞으로' };
     else tab.window.dispatchEvent(new Event('popstate', { state: next.state }));
     return true;
   };
   /** 새 문서를 연다. 앞 문서의 시계와 그림은 멈춘다. */
   tab.load = () => {
     clock.timers.clear(); clock.frames.clear(); tab.leaving = undefined; tab.life++; now().life = tab.life; tab.spots.length = 0;
-    const home = now().url.pathname === '/';
-    const document = openDocument(home ? markup.replace('<body>', '<body data-boot>').replace('<!-- boot -->', bootMarkup) : markup.replace('<!-- boot -->', `<template id="boot-template">${bootMarkup}</template>`));
+    const file = now().url.pathname.split('/').at(-1);
+    const name = file ? file.replace(/\.html$/, '') : 'home';
+    const document = openDocument(markup[name] ?? markup.index);
     Element.prototype.animate = function (steps, { duration }) { say('움직임', this, steps, duration); return { finished: wait(duration), cancel() {} }; };
     Element.prototype.getContext = () => spy('화폭');
     const window = Object.assign(new Target(), {
@@ -90,7 +109,7 @@ export function openTab(address, { server, reduced = false, framed = false, geol
       fetch: (url, options) => { say('물음 ' + url, options?.method, options?.body); return server(url, options); },
       setInterval: (run, ms) => { const id = ++clock.id, again = () => { clock.timers.set(id, { at: clock.now + ms, run: () => { again(); run(); } }); }; again(); return id; },
       clearInterval: id => { clock.timers.delete(id); }, clearTimeout: id => { clock.timers.delete(id); }, cancelAnimationFrame: id => { clock.frames.delete(id); },
-      Event, CustomEvent: Event, MutationObserver: class { observe() { tab.observers++; } disconnect() {} },
+      PerformanceObserver: class { observe() {} disconnect() {} }, Event, CustomEvent: Event, MutationObserver: class { observe() { tab.observers++; } disconnect() {} },
       HTMLImageElement: class { static [Symbol.hasInstance](one) { return one?.tag === 'img'; } }, HTMLCanvasElement: class { static [Symbol.hasInstance](one) { return one?.tag === 'canvas'; } },
     });
     tab.loaded = now().url.pathname + now().url.search;
@@ -102,12 +121,13 @@ export function openTab(address, { server, reduced = false, framed = false, geol
   return tab;
 }
 const names = ['window', 'document', 'sessionStorage', 'localStorage', 'matchMedia', 'location', 'history', 'navigator', 'setTimeout', 'requestAnimationFrame', 'fetch', 'setInterval', 'clearInterval', 'clearTimeout', 'cancelAnimationFrame',
-  'Event', 'CustomEvent', 'MutationObserver', 'HTMLImageElement', 'HTMLCanvasElement', 'addEventListener', 'removeEventListener', 'dispatchEvent'];
+  'PerformanceObserver', 'Event', 'CustomEvent', 'MutationObserver', 'HTMLImageElement', 'HTMLCanvasElement', 'addEventListener', 'removeEventListener', 'dispatchEvent'];
 /** node 의 것을 되돌리는 함수를 돌려준다. */
-export function borrow() {
+export function borrow(onError) {
   const kept = names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]), { now, mark } = performance, { error, warn } = console, stamp = Date.now;
   performance.now = () => clock.now; performance.mark = name => { say('표시 ' + name); }; Date.now = () => 1.79e12 + clock.now;
-  console.error = failed => say('기록된 오류', failed); console.warn = failed => say('기록된 주의', failed);
+  console.error = failed => { onError(failed); say('기록된 오류', failed); };
+  console.warn = failed => say('기록된 주의', failed);
   return () => {
     for (const [name, own] of kept) if (own) Object.defineProperty(globalThis, name, own); else delete globalThis[name];
     delete performance.now; delete performance.mark; if (performance.now !== now) performance.now = now; if (performance.mark !== mark) performance.mark = mark; Date.now = stamp; Object.assign(console, { error, warn });

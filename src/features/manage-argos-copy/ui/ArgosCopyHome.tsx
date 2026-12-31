@@ -7,12 +7,16 @@ import {
   type CopyItem, type Lang, type NumberField, type Status,
 } from '@/shared/argos-copy/contract.mjs'
 import { pairs, slots, tickerPages, tickerRows } from '@/shared/argos-copy/talk.mjs'
+import { knowPlaces } from '@/shared/argos-copy/own-places.mjs'
 import type { CopyList, ListedItem } from '../contract'
 import { anyChoice, choicesOf, CopyBoard, CopyForm, inState, Room, stateChoices, statusChoices, useDraft } from './CopyBoard'
 import { Picker } from './Picker'
 
-const situationChoices = situations.map(({ key, label, group }) => ({ value: key, label: `${label} (${key})`, group }))
-const addable = situationChoices.filter(({ value }) => situationOf(value)?.addable)
+/** 고를 수 있는 상황. 게임 코스 화면에서 더한 장소는 목록을 받은 뒤에 든다. */
+function choices() {
+  const situationChoices = situations.map(({ key, label, group }) => ({ value: key, label: `${label} (${key})`, group }))
+  return { situationChoices, addable: situationChoices.filter(({ value }) => situationOf(value)?.addable) }
+}
 
 /** 목록과 검색에 쓰는 첫 언어. */
 const said = (item: CopyItem) => item.text[languages.find(lang => item.text[lang]?.text) ?? 'ko'] ?? {}
@@ -82,7 +86,7 @@ function Editor({ row, owner, situation, onDone, onClose }: {
   row: ListedItem | null; owner: string; situation: string; onDone: (message: string) => void; onClose: () => void
 }) {
   const kept = useDraft(owner, 'ticker', row, from => draftOf(from, situation)), { draft, setDraft } = kept
-  const at = situationOf(draft.situation)
+  const at = situationOf(draft.situation), { situationChoices, addable } = choices()
   const washington = draft.situation === 'NEWS_INTRO_WASHINGTON' && (row?.isDefault ?? false) && draft.source === 'original'
   const set = (patch: Partial<Draft>) => setDraft(value => ({ ...value, ...patch }))
   // 초를 정하는 것은 원문 뉴스 셋과 시각을 정해 더하는 뉴스뿐이다.
@@ -147,8 +151,11 @@ function Editor({ row, owner, situation, onDone, onClose }: {
 /** 새 문구가 처음 고르는 상황: 거르기로 고른 상황, 없으면 나라나 시각을 더 적지 않아도 나오는 첫 교전. */
 const firstSituation = (chosen: string) => situationOf(chosen)?.addable ? chosen : 'FIRST_ENGAGEMENT'
 
-export function ArgosCopyHome({ data, owner, situation = '' }: { data: CopyList; owner: string; situation?: string }) {
-  const [filter, setFilter] = useState({ genre: '', situation: situationOf(situation) ? situation : '', status: '', state: '', words: '' })
+export function ArgosCopyHome({ data, owner, situation = '', find = '' }: { data: CopyList; owner: string; situation?: string; find?: string }) {
+  knowPlaces(data.places)
+  const { situationChoices } = choices()
+  const deleted = data.items.some(row => row.id === find && row.item.deleted)
+  const [filter, setFilter] = useState({ genre: '', situation: situationOf(situation) ? situation : '', status: '', state: deleted ? 'deleted' : '', words: find })
   const narrow = (patch: Partial<typeof filter>) => setFilter(value => ({ ...value, ...patch }))
   const words = filter.words.trim().toLowerCase()
   const found = data.items.filter(row => {

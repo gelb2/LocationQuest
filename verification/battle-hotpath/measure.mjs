@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#장시간-플레이-최적화-계획)
 // 실행 인수는 계측판 주소, 비어 있는 출력 경로, chrome 또는 webkit.
 import { launchGameChrome } from '../cheat/chrome.mjs';
 import { webkit } from 'playwright-core';
@@ -7,6 +7,7 @@ import { writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { address, prepareScenario, exercise, assertScenario } from './scenario.mjs';
 import { installMeter, changes } from './meter.mjs';
+import { needFps, showFps } from '../fps-meter.mjs';
 const [origin, out, engine = 'chrome'] = process.argv.slice(2);
 if (!['chrome', 'webkit'].includes(engine) || new URL(origin).hostname !== '127.0.0.1') throw Error('로컬 계측 빌드만 지정한다.');
 mkdirSync(out, { recursive: true });
@@ -30,10 +31,12 @@ try {
   });
   page.on('response', r => { if (r.status()>=400) fault(new URL(r.url()).pathname+' '+r.status()); });
   page.on('request',r=>{if(!['HEAD','GET'].includes(r.method())) fault('write '+new URL(r.url()).pathname);});
+  await page.addInitScript(showFps);
   await page.addInitScript(installMeter);
   log({ engine, version: browser.version(), address, ...engineInfo });
   await page.goto(origin + address, { waitUntil:'domcontentloaded' });
   log({site:await prepareScenario(page)});
+  await needFps(page, '재기 전');
   await page.screenshot({path:join(out,'before.jpg'),quality:85});
   log({before:await page.evaluate(()=>window.hotpathMeter.begin())});
   let row, result;
@@ -46,6 +49,7 @@ try {
     console.log(JSON.stringify({counts:changes(result), faults}));
     await page.screenshot({path:join(out,'after.jpg'),quality:85});
   }
+  await needFps(page, '재는 동안');
   assertScenario(row);
   const d = changes(result);
   const a = result.poolsBefore.batches, b = result.poolsAfter.batches;

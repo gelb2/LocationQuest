@@ -4,13 +4,14 @@ import { cheatNames, clocks, kindNames, lastLevel, SECONDARY_IDS, SLOT_IDS, WEAP
 import { steps as weaponWords } from './judge.js';
 import { expected } from './sweep.js';
 import { strikes } from '../battle/breach.js';
+import { partKeys } from './parts/keys.js';
 import './panel.css';
 
 const slotNames = { turret_front: '포탑 앞', turret_left: '포탑 왼쪽', turret_rear: '포탑 뒤', hull_left: '차체 왼쪽', hull_right: '차체 오른쪽' };
 const words = { ...weaponWords, aim: '조준', launch: '발동', land: '착탄', tally: '집계', turn: '목표 전환', wreck: '파괴', loadout: '부포', escort: '호위전차', wave: '웨이브', rods: '신의 지팡이', collapse: '붕괴' };
 const make = (tag, props = {}, ...children) => { const element = Object.assign(document.createElement(tag), props); element.append(...children); return element; };
 
-export function mountPanel({ gate, run, stop }) {
+export function mountPanel({ gate, run, stop, turn, measure }) {
   const button = (text, press, props) => make('button', { type: 'button', textContent: text, onclick: press, ...props });
   const line = make('p', { className: 'cheat-line' }), table = make('div', { className: 'cheat-rows' });
   const say = text => { line.textContent = text; };
@@ -44,17 +45,19 @@ export function mountPanel({ gate, run, stop }) {
   });
   const runKey = button('모두 돌리기', () => { if (runKey.dataset.running) { stop(); return; } runKey.dataset.running = '1'; runKey.textContent = '멈추기'; void run(); }, { className: 'cheat-run' });
 
+  const parts = partKeys({ gate, turn, measure, stop, kit: { make, button, group, say } });
   const body = make('div', { className: 'cheat-body', hidden: true },
     make('header', {}, make('strong', { textContent: '치트 빌드' }), button('닫기', () => open(false))),
     runKey, line, table,
     group('켜고 끄기', ...toggles),
     group('부포 자리', ...arms),
-    group('즉시 투입', called('escortDeploy', '호위전차 네 대'), called('iffSpoof', '피아식별 반전'), called('cruiseSalvo', '순항 미사일 살보'), called('rodsFromGod', '신의 지팡이')),
+    group('즉시 투입', called('escortDeploy', '호위전차 네 대'), called('iffSpoof', '피아식별 반전'), called('cruiseSalvo', '순항 미사일 살보'), called('rodsFromGod', '신의 지팡이'), called('precisionStrike', '정밀공습')),
     group('적 부르기', ...kinds, ...[1, 4, 12].map(count => button(count + '기', () => say(kindNames[kind] + ' ' + gate.spawn(kind, count) + '기를 세웠습니다'))), button('모두 거두기', () => { gate.clear(); say('적을 거두고 웨이브를 멈췄습니다'); })),
     group('웨이브 단계', levelKey, button('시작', () => { gate.waves(level); say(level + '단계 웨이브를 시작했습니다'); })),
     group('회차', roundKey, button('적용하고 다시 열기', () => gate.round(round))),
     group('시각', ...Object.entries(clocks).map(([name, hour]) => button(name, () => { say(gate.clock(hour) ? name + ' ' + hour + '시로 옮겼습니다' : '시계가 아직 열리지 않았습니다'); }))),
     group('시작 위치', ...gate.places().map(({ name }) => button(name, () => { say(name + '(으)로 옮기는 중'); gate.move(name).then(() => say(name + ' 도착'), error => say(error.message)); }))),
+    ...parts.sections,
   );
   const key = button('치트', () => open(body.hidden), { className: 'cheat-open' });
   const hud = make('div', { id: 'cheat-panel' }, key, body);
@@ -95,7 +98,10 @@ export function mountPanel({ gate, run, stop }) {
       say(report.complete ? `${report.passed ? '전체 통과' : '전체 통과 아님'} · 통과 ${count.통과} · 실패 ${count.실패} · 미검사 ${count.미검사} · 미구현 ${count.미구현}${report.unheard ? ` · 소리 미검사 ${report.unheard}` : ''}${report.stopped ? ' · ' + report.stopped : ''}`
         : `${Math.min(report.rows.length + 1, expected.length)}/${expected.length} · ${report.running?.name ?? '준비'} 검사 중`);
     },
-    idle() { delete runKey.dataset.running; runKey.textContent = '모두 돌리기'; refresh(); },
+    showParts: parts.show,
+    /** 치트 단추와 판을 치우거나 되돌린다. */
+    away(on) { hud.hidden = on; },
+    idle() { parts.idle(); delete runKey.dataset.running; runKey.textContent = '모두 돌리기'; refresh(); },
     close() { hud.remove(); },
   };
 }

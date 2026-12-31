@@ -166,6 +166,8 @@ export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel,
     mesh.geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
     mesh.geometry.setAttribute('bankMoisture', new Float32BufferAttribute(moisture, 1));
     mesh.name = 'Wet banks';
+    // 원(stand-ring.js) 밖의 물가는 땅과 함께 먼 땅이 맡는다. 구역만 연 지도에는 원이 없어 그대로다.
+    mesh.userData.ringed = true;
   }
   return mesh;
 }

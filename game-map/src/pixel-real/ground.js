@@ -1,13 +1,14 @@
+import laneColors from '../world-real/lane-colors.json' with { type: 'json' };
 import { dot, drift, speck, stain } from './grain.js';
 import { ink } from './inks.js';
 import { land } from './world.js';
 
 const colors = {
   wood: '#4c6f42', shrub: '#738a4c', grass: '#86a04f', crop: '#b59b55', furrow: '#94783f', yard: '#b3a88f', bare: '#b99a6e', reeds: '#93a054', straw: '#c3b56a', water: '#2f7f94', deep: '#23667f', shoal: '#5aa6a4', foam: '#bfe3d8',
-  lawn: '#78a64c', pitch: '#b97f4c', court: '#c3b79b', road: '#5d6066', lane: '#706f6b', lot: '#585c63', line: '#d9d5c6', centre: '#efb93a', stripe: '#f1ecdb', hump: '#e5b23c', walk: '#c9bfa5', kerb: '#e6dcc2', trail: '#cdb27c', bike: '#a45a49', moss: '#6f8a4a',
+  lawn: '#78a64c', pitch: '#b97f4c', court: '#c3b79b', road: '#5d6066', lane: '#706f6b', lot: '#585c63', line: '#d9d5c6', centre: '#efb93a', white: laneColors.laneWhite, yellow: laneColors.laneYellow, blue: laneColors.laneBlue, stripe: '#f1ecdb', hump: '#e5b23c', walk: '#c9bfa5', kerb: '#e6dcc2', trail: '#cdb27c', bike: '#a45a49', moss: '#6f8a4a', none: '#8d9276', ballast: '#8b8078', rail: '#c9ccc8',
 };
 const inks = Object.fromEntries(Object.entries(colors).map(([name, color]) => [name, ink(color)])), names = Object.keys(land);
-const paved = new Set([land.road, land.lane, land.lot, land.line, land.centre, land.stripe, land.hump]);
+const paved = new Set([land.road, land.lane, land.lot, land.line, land.centre, land.white, land.yellow, land.blue, land.stripe, land.hump]);
 
 /** Colour of the street that runs over a bridge. */
 export const deckInk = kind => inks[names[kind]];
@@ -70,6 +71,9 @@ export function groundPaint(plan, metres) {
       }
       case land.trail: tone = 8.4 + (grain > 225 ? .9 : grain < 30 ? -1.1 : 0); break;
       case land.bike: tone = 8 + (grain < 20 ? -1 : 0); break;
+      case land.none: tone = 8; break;
+      case land.ballast: tone = 7.4 + (grain > 190 ? 1.2 : grain < 60 ? -1.2 : 0); break;
+      case land.rail: tone = 9.4; break;
       default: tone = 8.6 + (grain < 30 ? -1.2 : 0);
     }
     paint.ink = color;

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { areaIndex } from '../mapped/area-index.js';
 import { hashId } from '../mapped/spatial.js';
+import { box } from './detail-range/boxes.js';
 import { GeometryBatch } from './geometry.js';
 import { drain } from './steps.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
@@ -9,6 +10,11 @@ import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 const step = 4, capHeight = .09;
 // The stone on top is this part of the wall's height in the shared model. It makes 9 cm on a garden wall as it stands, and the shader sets 9 cm on every other.
 const capShare = capHeight / 2.15;
+
+// 먼 담장은 벽과 갓돌 두 상자, 더 멀면 벽 하나다. 벽의 색은 콘크리트 사진에 곱하는 값이라 사진의 평균색을 상자에 적는다.
+const concrete = '#8b826e', plain = { paint: true, rough: .85 };
+const wallFar = { middle: true, lod: [box([1, 1, .22], [.5, .5, 0], concrete, plain), box([1, capShare, .34], [.5, 1 + capShare / 2, 0], concrete, plain)], impostor: [box([1, 1 + capShare, .25], [.5, (1 + capShare) / 2, 0], concrete, plain)] };
+const rockFar = { lod: [], impostor: [box([1.02, 1, 1.02], [0, 0, 0], '#ffffff', { paint: true, rough: .92, taper: [.7, .7] })] };
 
 /** One length of wall, shared by every one of a tile: a metre long, a metre high, 22 cm thick, with a stone 34 cm wide on top.
  * The face under the stone is left out, for nobody sees it. 18 triangles. */
@@ -146,6 +152,7 @@ export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete
     } };
     for (let from = 0; from < lengths.length; from += 1500) { stand(from, Math.min(lengths.length, from + 1500)); yield; }
     mesh.name = 'Street walls';
+    mesh.userData.far = wallFar;
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   }
@@ -163,6 +170,7 @@ export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete
   };
   for (const [index, rock] of rocks.entries()) { lay(rock, index); if (index % 1000 === 999) yield; }
   mesh.name = 'Bank stones';
+  mesh.userData.far = rockFar;
   mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
 }

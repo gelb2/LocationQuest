@@ -243,6 +243,8 @@ class GameAudio extends HeavyTankAudio {
   playRodImpact() { if (!this._file('RodImpact', { bus: this.mainGun })) this.playImpactExplosion(1.4); }
   /** 전투기 기총소사 한 번(1초). 파일이 없으면 한 발만 낸다. */
   playJetStrafe(at) { if (!this._file('JetStrafe', { at })) this.playEnemyMG(.5, at); }
+  /** 마지막 착탄 때 한 번 부른다. 재생 장치가 예약을 맡아 전투를 닫으면 함께 멈춘다. */
+  playAS03Exit() { this._file('AS03Exit', { bus: this.mainGun, delay: .18 }); }
   playAGLShot(at) { if (!this._file('AGLShot', escortGun('AGLShot', at))) super.playAGLShot(); }
   playFlameBurst(at) { if (!this._file('FlameBurst', { at })) super.playFlameBurst(); }
   playAutocannonShot(at) { if (!this._file('AutocannonShot', { at })) super.playAutocannonShot(); }
@@ -323,6 +325,10 @@ class GameAudio extends HeavyTankAudio {
         watchQuiet(pass, 250, () => { pass.loop?.stop(); pass.loop = null; this._passes.delete(pass); });
       }
     } else if (this._passes.delete(pass)) cancelQuiet(pass);
+  }
+  /** 같은 미사일 소리를 쓰되 여섯 발의 잔향은 부포 자리에서만 겹친다. */
+  playMlrsShot(at) {
+    if (!this._file('MissileLaunch', { at, as: 'MlrsShot', voices: 6, priority: 1, gain: .27, bus: this.mainGun })) super.playMissileLaunch('MlrsShot');
   }
   playMissileLaunch(at) { if (!this._file('MissileLaunch', { at })) super.playMissileLaunch(); }
   playHatchSound(isOpen = true) { if (!this._file(isOpen ? 'HatchSound_open' : 'HatchSound_close')) super.playHatchSound(isOpen); }
@@ -468,7 +474,7 @@ export const AUDITION = {
   CasingDrop_small: a => a.lib.play('CasingDrop_small'), CasingDrop_large: a => a.lib.play('CasingDrop_large'), CasingPile: a => a.lib.play('CasingPile'),
   BulletWhiz: a => a.playBulletWhiz(), BulletHit_concrete: a => a.playBulletHit('concrete'), BulletHit_metal: a => a.playBulletHit('metal'), BulletHit_ground: a => a.playBulletHit('ground'),
   JetApproach_loop: a => !a._forceSynth && a.jetDemo(), JetAway: a => !a._forceSynth && a.lib.play('JetAway'),
-  BreachLaunch: a => a.playBreachLaunch(), RodDescent: a => a.playRodDescent(), RodImpact: a => a.playRodImpact(), JetStrafe: a => a.playJetStrafe(),
+  BreachLaunch: a => a.playBreachLaunch(), RodDescent: a => a.playRodDescent(), RodImpact: a => a.playRodImpact(), JetStrafe: a => a.playJetStrafe(), AS03Exit: a => a.playAS03Exit(),
   SalvoRush: a => a.playNamed('SalvoRush'), SalvoBurst: a => a.playNamed('SalvoBurst'),
   JetFlyby: a => a.playJetFlyby(), BombWhistle: a => a.playBombWhistle(),
 };

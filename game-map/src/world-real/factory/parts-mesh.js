@@ -686,7 +686,7 @@ export function buildParts(spec, lib, { atlas } = {}) {
   run('rails', S => rails(ctx, layout, S));
   run('signs', S => signBoards(ctx, S, atlas));
   if (typeof process !== 'undefined' && process.env?.FACTORY_DEBUG) (await_import_fs ??= import('node:fs')).then(fs => fs.appendFileSync(process.env.FACTORY_DEBUG, JSON.stringify({ id: spec.id, roof: spec.roof, roofShape: spec.roofShape, drawn: ctx.roofDrawn, floors: spec.floors, ring: spec.ring.length - 1, height: spec.height, fronts: spec.fronts, entrance: ctx.entrance ? { type: ctx.entrance.type, edge: ctx.entrance.e.i, o: ctx.entrance.o } : null, point: spec.entrance?.point, origin: spec.origin, edgeLens: ctx.edges.map(e => +e.length.toFixed(1)), entryEdge: ctx.entryEdge.i, spot: ctx.entrance && (([x, , z]) => [+x.toFixed(2), +z.toFixed(2)])(at(ctx.entrance.e, (ctx.entrance.o.u0 + ctx.entrance.o.u1) / 2, 0)), edgeA: ctx.entryEdge.a.map(v => +v.toFixed(2)), edgeT: [+ctx.entryEdge.tx.toFixed(2), +ctx.entryEdge.tz.toFixed(2)] }) + '\n'));
-  const props = ctx.propsRoot.index.length ? ctx.propsRoot.build() : undefined;
+  const props = ctx.propsRoot.index.length ? ctx.propsRoot.build({ compact: true }) : undefined;
   const facade = mergeParts(lists.facade), glass = mergeParts(lists.glass), signs = mergeParts(lists.signs);
   const partStats = {};
   for (const g of [facade, glass, signs]) for (const [name, perGroup] of Object.entries(g?.userData.parts ?? {})) for (const [part, s] of Object.entries(perGroup)) {
