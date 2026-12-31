@@ -39,9 +39,9 @@ function reads(text, picture) {
 
 test('마지막 셰이더가 화소마다 읽는 횟수와 번짐을 빼거나 합친 뒤의 횟수', () => {
   const { frame } = stage(), own = frame().at(-1).material.fragmentShader, each = text => ['picture', 'depthMap', 'air', 'mirror', 'glow'].map(name => reads(text, name));
-  // picture 는 가장자리 다듬기의 함수 안에 한 줄(부르는 곳은 아홉)과 그림 자체 한 번이다.
+  // picture 는 가장자리 다듬기의 함수 안에 한 줄(부르는 곳은 여덟)과 그림 자체 한 번이다.
   assert.deepEqual(each(own), [2, 1, 4, 4, 16]);
-  assert.equal(own.match(/\btame\(uv/g).length, 9);
+  assert.equal(own.match(/\btame\(uv/g).length, 8);
   assert.deepEqual(each(glowCuts.glowGone(own)), [2, 1, 4, 4, 0]);
   assert.deepEqual(each(glowCuts.glowJoined(own)), [2, 1, 4, 4, 4]);
   assert.equal(reads(meanShader, 'source'), 4);

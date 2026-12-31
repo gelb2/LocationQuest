@@ -50,7 +50,7 @@ const update = new Map([
       buildingGap = () => 0, buildingsNear = () => homes, damageBuilding = (b, d) => built.push(d), spawnBuildingDebris = () => {}, spawnFloorDust = () => {},
       overBuilding = () => true, collapseBuilding = () => {};`)],
   ['./spawn.js', data(`import { burst } from '${log}'; export const flameStreams = [], groundFires = [], igniteGround = () => {}, projectiles = [], releaseCasingAt = () => {}, releaseFireAt = i => groundFires.splice(i, 1),
-    releaseFlameAt = i => flameStreams.splice(i, 1), releaseSpriteAt = () => {}, shellCasings = [], spawnImpactExplosion = (p, s) => burst.push(s), spawnSprite = () => {}, vfxParticles = [];`)],
+    releaseFlameAt = i => flameStreams.splice(i, 1), releaseSpriteAt = () => {}, shellCasings = [], spawnImpactExplosion = (p, s) => burst.push(s), spawnSprite = () => {}, sweepSprites = () => {}, vfxParticles = [];`)],
   ['../enemies/wrecks.js', data('export const retireHull = () => {}')],
   ['../weapons/guns.js', data('export const fireSalvo = null, matchesTargetMode = () => true')],
   ['../weapons/projectile-pool.js', data('export const releaseProjectileAt = (list, i) => list.splice(i, 1)')],

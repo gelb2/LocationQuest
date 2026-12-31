@@ -1,10 +1,11 @@
 // 정본: [기여도 분해](../../../../design/BATTLE-CANON.md#기여도-분해)
 // 그리는 것을 하나씩 끄고 켠다. 전투의 물체는 그릴 목록에서 빼고, 지도의 물체는 그리기 명령을 보내지 않는다. 게임의 코드와 물체의 값은 바꾸지 않는다.
-import { MeshBasicMaterial, StaticDrawUsage } from 'three';
+import { MeshBasicMaterial } from 'three';
 import { field } from '../../../../game-mode/src/field/hook.js';
 import { crushedWrecks, enemyGroup, fcsLinesGroup } from '../../../../game-mode/src/enemies/assets.js';
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { ink } from '../../battle/ink.js';
+import { renew } from '../../battle/row-uploads.js';
 import { drawn, scene } from '../../battle/scene.js';
 import { battleKind, clashes, kindOfMap, mapKind, switchOf, union } from '../parts/kinds.js';
 import { openWreckActs } from './wreck-acts.js';
@@ -63,16 +64,6 @@ function openSorting() {
       scene.parent?.traverse(object => { if (object.isMesh || object.isLine || object.isPoints || object.isSprite) { const kind = ofMap(object); if (kind !== 'battle') present.add(kind); } });
     },
   };
-}
-
-/** 그리지 않은 동안 밀린 부분 올리기를 통째로 다시 올리게 한다. 바뀌지 않는 도형은 배열을 놓았을 수 있어 건드리지 않는다. */
-function renew({ geometry, instanceMatrix, instanceColor }) {
-  for (const attribute of [...Object.values(geometry?.attributes ?? {}), geometry?.index, instanceMatrix, instanceColor]) {
-    const own = attribute?.isInterleavedBufferAttribute ? attribute.data : attribute;
-    if (!own?.clearUpdateRanges || !own.array || own.usage === StaticDrawUsage) continue;
-    own.clearUpdateRanges();
-    own.needsUpdate = true;
-  }
 }
 
 /** 재는 동안에만 그리기에 끼어든다. `set([])` 이면 모두 켠 채로 세기만 하고, `close()` 가 모두 되돌린다. `unitShade` 는 움직이는 전투 물체의 그림자(battle/shadow.js)다. */

@@ -31,14 +31,15 @@ function battle(steps, before = () => {}) {
   return { batches, pictures, objects };
 }
 test('묶음은 멈춘 잔해를 훑지 않아도 장마다 같은 값을 같은 차례로 적는다', () => {
-  const { turn, counts } = opened(), plain = battle(300).pictures;
+  const { turn, counts, lean } = opened(), plain = battle(300).pictures;
   // 백 번째 장에서 켜고 이백 번째 장에서 끈다.
   const { pictures } = battle(300, step => { if (step === 100) turn('idleLists'); if (step === 200) { assert.ok(counts.idleLists > 100, String(counts.idleLists)); turn(); } });
   assert.deepEqual(pictures, plain);
   assert.equal(walked.entries, undefined);
+  lean.close();
 });
 test('멈춘 묶음이 바뀐 장에는 모두 훑고, 바뀌지 않은 장에는 움직이는 것만 훑는다', () => {
-  const { turn, counts } = opened(), batches = makeBatches({ draw() {} }), shape = new BoxGeometry(), paint = new MeshStandardMaterial();
+  const { turn, counts, lean } = opened(), batches = makeBatches({ draw() {} }), shape = new BoxGeometry(), paint = new MeshStandardMaterial();
   batches.reserve(shape, paint, 8, true, false, 8);
   const add = still => { const mesh = new Mesh(shape, paint); mesh.castShadow = true; mesh.userData.still = still; batches.add(mesh); return mesh; };
   add(false); add(true); const wreck = add(true);
@@ -50,6 +51,7 @@ test('멈춘 묶음이 바뀐 장에는 모두 훑고, 바뀌지 않은 장에�
   turn(); batches.sync(); assert.equal(counts.idleLists, 3);
   assert.equal(batches.has(wreck), false);
   assert.equal(batches.inventory().registered, 2);
+  lean.close();
 });
 
 const part = { count: 3, position: new Float32Array(9), normal: new Float32Array(9), uv: new Float32Array(6) };
@@ -74,13 +76,37 @@ function cuts(steps, before = () => {}) {
   return log.sort();
 }
 test('절단 조각은 쓰는 칸만 살펴도 멈추고 되돌리는 때가 같다', () => {
-  const { turn, counts } = opened(), plain = cuts(400), room = cutCounts().reduce((sum, { size }) => sum + size, 0);
+  const { turn, counts, lean: gate } = opened(), plain = cuts(400), room = cutCounts().reduce((sum, { size }) => sum + size, 0);
   let before;
   const lean = cuts(400, step => { if (step === 100) turn('idleLists'); if (step === 101) before = counts.idleLists ?? 0; if (step === 102) assert.ok(counts.idleLists - before > room * .8, `${counts.idleLists - before} / ${room}`); if (step === 300) turn(); });
   assert.ok(plain.filter(line => line.includes('stir')).length > 20);
   assert.deepEqual(lean, plain);
   assert.equal(watched.slots, undefined);
+  gate.close();
 });
+test('반납한 칸의 그림자는 비워진 뒤에도 칸 번호 순서대로 지운다', t => {
+  stockPieces();
+  const scene = new Group(), after = [], drawn = [], stirred = [], paint = new MeshStandardMaterial();
+  const shadows = { rest: mesh => drawn.push(mesh), stir: mesh => stirred.push(mesh) };
+  mountPieces(scene, { defer: each => after.push(each) }, new MeshBasicMaterial());
+  t.after(() => { for (const each of after) each(); });
+  const carriers = Array.from({ length: 4 }, () => new Group());
+  const meshes = carriers.map(carrier => {
+    const mesh = piece(part, paint);
+    mesh.layers.enable(castLayer);
+    bindPiece(mesh, carrier);
+    return mesh;
+  });
+  const order = [...meshes].sort((a, b) => a.geometry.drawRange.start - b.geometry.drawRange.start);
+  const frame = () => { scene.updateMatrixWorld(); restCuts(shadows); };
+  for (let i = 0; i < 15; i++) frame();
+  assert.deepEqual(drawn, order);
+  for (const carrier of [...carriers].reverse()) releaseCuts(carrier.userData);
+  frame();
+  frame();
+  assert.deepEqual(stirred, order);
+});
+
 test('닫으면 두 자리를 비운다', () => {
   const { turn, lean } = opened();
   turn('idleLists');

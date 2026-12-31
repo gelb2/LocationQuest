@@ -3,6 +3,7 @@
 // 켜면 그림자 지도 안에 드는 물체의 자리와 모양을 마지막으로 얹은 때와 견줘, 같으면 그 장의 옮겨 적기와 두 패스를 건너뛴다. 서 있는 그림자가 바뀌었거나 새로 멈춘 것이 있으면 언제나 얹는다.
 import { Box3, Sphere, StaticDrawUsage } from 'three';
 import { composing } from '../../battle/shadow.js';
+import { shadowRows } from '../../battle/moving-rows.js';
 import { castLayer, castManyLayer } from '../../shared/unit-layers.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:shadow-dirty');
@@ -91,7 +92,7 @@ export function makeWatch(tables) {
     }
     if (!mesh.count) return true;
     // 묶음은 저마다의 자리를 세계 좌표로 적는다. 묶음 자신이 옮겨진 것은 빼지 않고 모두 견준다.
-    const { array } = mesh.instanceMatrix, still = m[0] === 1 && m[5] === 1 && m[10] === 1 && !m[12] && !m[13] && !m[14];
+    const array = mesh.inspectRows ?? mesh.instanceMatrix.array, still = m[0] === 1 && m[5] === 1 && m[10] === 1 && !m[12] && !m[13] && !m[14];
     let seen = 0;
     for (let i = 0, k = 0; i < mesh.count; i++, k += 16) {
       if (still && !lands(array[k + 12], array[k + 13], array[k + 14], reach * grown(array, k))) continue;
@@ -122,6 +123,13 @@ export function openShadowDirty({ renderer, count }) {
   }
   return {
     has: () => true,
-    start() { composing.spare = spare; return () => { if (composing.spare === spare) composing.spare = undefined; watch.forget(); }; },
+    start() {
+      composing.spare = spare;
+      shadowRows.inspect = true;
+      return () => {
+        if (composing.spare === spare) { composing.spare = undefined; shadowRows.inspect = false; }
+        watch.forget();
+      };
+    },
   };
 }
