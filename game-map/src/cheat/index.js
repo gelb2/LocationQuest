@@ -89,6 +89,7 @@ export function openCheat(game) {
   // 치트 앱은 켜자마자 극단시험을 시작한다. 로딩 막이 걷힌 뒤 첫 걸음을 기다린다.
   if (globalThis.lqStress) void gate.until(() => gate.clockNow > 1, 60).then(() => runStress(globalThis.lqStress));
   if (globalThis.lqParts) void gate.until(() => gate.clockNow > 1, 60).then(() => runParts(globalThis.lqParts));
+  const sumBytes = value => typeof value === 'number' ? value : value && typeof value === 'object' ? Object.values(value).reduce((sum, item) => sum + (sumBytes(item) ?? 0), 0) : null;
   function logResources(phase) {
     try {
       const state = gate.state(), memory = game.renderer?.info?.memory, resources = window.__lqResources?.();
@@ -98,6 +99,8 @@ export function openCheat(game) {
         textures: memory?.textures ?? resources?.map?.textures ?? null,
         programs: game.renderer?.info?.programs?.length ?? resources?.map?.programs ?? null,
         tiles: resources?.map?.tiles ?? null,
+        heldBytes: sumBytes(resources?.map?.heldBytes),
+        propBytes: sumBytes(resources?.map?.propBytes),
         shelf: resources?.shelf ?? null,
         soundtrack: resources?.soundtrack ?? null,
       }));

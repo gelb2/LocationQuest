@@ -248,6 +248,11 @@ test('watchMemory 는 시각별 합계와 PID 교체를 기록하고, 첫 바퀴
   const sum = mem.summary(report);
   assert.equal(sum.unit, 'MiB');
   assert.deepEqual(sum.runPeak, { app: 90, web: 720, gpu: 510, total: 1320 });
+  assert.deepEqual(sum.runPeakDetails, {
+    app: { at: base, pid: 11 }, web: { at: base, pid: 22 }, gpu: { at: base, pid: 33 },
+    total: { at: base, pids: { app: 11, web: 22, gpu: 33 } },
+  });
+  assert.deepEqual(sum.samples[2], { at: base + 20_000, pids: { app: 11, web: 44, gpu: 33 }, now: { app: 80, web: 500, gpu: 400 }, total: 980 });
   assert.deepEqual(sum.steady, { app: 80, web: 526.7, gpu: 410, total: 1016.7 });
   assert.deepEqual(sum.growth, { app: 0, web: 30, gpu: 20, total: 50 });
   assert.deepEqual(sum.missing, []);
@@ -262,6 +267,7 @@ test('watchMemory 는 시각별 합계와 PID 교체를 기록하고, 첫 바퀴
   blind.hear('[프로세스] 1.0 app=11');
   blind.stop();
   assert.deepEqual(blind.summary().missing, ['web', 'gpu']);
+  assert.equal(blind.summary().runPeakDetails.gpu, null);
 });
 test('withMemory 는 오류가 나도 stop() 을 호출하고 비활성 시 감시하지 않는다', async () => {
   let stopped = 0, created = 0;

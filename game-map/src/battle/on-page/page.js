@@ -48,7 +48,7 @@ export async function openBattlePage(configuration, initialCover, billboards) {
   try { store = sessionStorage; } catch { /* Recovery requires storage. */ }
   const field = battleStage({ store, apart: touch, cover });
   const plan = operationPlan({ city, base, files, guard: field.guard });
-  const prefetch = battlePrefetch({ base, files, shelf, intro });
+  const prefetch = battlePrefetch({ base, files, shelf, intro: direct ? undefined : intro });
   const { clock, named } = openingLight(configuration);
   const day = dayClock({ stage, clock: recovery?.clock ?? clock, named, battle: true, storageKey: 'lq-battle-time-speed', layout: battleClockLayout, spaceToPlay: false,
     flow() { map.renderer?.flow(day.now); }, relight() { map.renderer?.light(day.now); },
@@ -65,19 +65,19 @@ export async function openBattlePage(configuration, initialCover, billboards) {
     },
     coming({ index, signal }) {
       preparing = Promise.all([
-        seoul && plan.ready(index, signal), prefetch.battle(signal),
+        !direct && plan.ready(index, signal), prefetch.battle(signal),
         seoul && !isLocalApp() && prefetch.starts(signal), music.ready,
       ]);
       preparing.catch(() => {});
     },
     make({ makeMappedWorld, battleOnMap }, mount, { data, signal, index, opened }) {
       return makeMappedWorld(mount, data, undefined, signal, day.now, undefined, {
-        index, region: opened, base, city, battle: direct, battleReady: true, battleSoon: true,
+        index, region: opened, base, city, battle: direct, battleReady: true, battleSoon: true, deferOpening: !direct,
         operation, recovery, at: at && map.frame().point(at[1], at[0]), shelf, received: amount => initialCover?.phase('tiles', amount),
       }, { mode: battleOnMap, billboards });
     },
-    async prepare(candidate) {
-      await Promise.all([preparing, !direct && candidate.mode.prepareBattle()]);
+    async prepare() {
+      await preparing;
       field.guard.ready();
     },
     shown() {

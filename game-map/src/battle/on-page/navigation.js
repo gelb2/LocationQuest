@@ -59,10 +59,13 @@ export function battleNavigation({ map, plan, field, intro, host, city, day, cov
       document.getElementById('go-home').hidden = false;
       tellFailure('battle_failed');
     } finally {
-      if (!signal.aborted) plan.end(map.views());
-      intro.drop();
-      field.over();
-      switching = false;
+      try { if (!signal.aborted) plan.end(map.views()); }
+      finally {
+        plan.release();
+        intro.dispose();
+        field.over();
+        switching = false;
+      }
     }
   }
 

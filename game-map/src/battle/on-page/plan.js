@@ -4,21 +4,22 @@ import { readyOperation } from '../operation-ready.js';
 
 /** 작전 화면. 첫 화면에서는 자료를 미리 받아 두고, 고른 작전을 돌려준다. */
 export function operationPlan({ city, base, files, guard }) {
+  const lifetime = new AbortController();
   let prepared, open = false;
   return {
     /** 작전 화면이 떠 있거나 여는 중이다. */
     get open() { return open; },
     /** 작전 선택에 쓸 지도 자료를 준비한다. */
     async ready(index, signal) {
+      const active = AbortSignal.any([signal, lifetime.signal]);
       const made = await readyOperation(async life => {
         const { courseReady, prepareOperation } = await import('../operation.js');
         await courseReady();
         return prepareOperation({ index, base, city, signal: life });
-      }, signal);
-      prepared ??= made;
-      return made;
+      }, active);
+      if (!active.aborted) prepared ??= made;
     },
-    release() { prepared?.releasePanel?.(); },
+    release() { lifetime.abort(); prepared = undefined; },
     /** 화면을 닫으면 undefined 다. `map` 은 뒤에 보이는 지도, `center()` 는 처음 가운데에 둘 위도와 경도, `cancelled()` 는 뒤로 가기로 떠나는 중인지, `launch()` 는 출격하기를 누른 그 자리에서 로딩 화면을 여는 일, `immediate()` 는 오프닝이 준비돼 출발지 준비를 기다리지 않고 곧장 떠날 수 있는지다. */
     async choose({ center, cancelled, map, cover, launch, immediate, signal }) {
       const index = await files.index();
