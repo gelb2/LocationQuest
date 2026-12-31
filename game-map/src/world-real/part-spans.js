@@ -610,9 +610,9 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
 /** 구간의 자리와 개수를 담는 목록. 단계마다 머무는 것, 나가는 것, 들어오는 것을 따로 담는다. */
 const listOf = () => ({ starts: undefined, counts: undefined, drawn: 0, total: 0, end: -1 });
 const single = [listOf()];
-function put(list, from, some) {
+function put(list, from, some, bytes) {
   if (list.end === from) list.counts[list.drawn - 1] += some;
-  else { list.starts[list.drawn] = from; list.counts[list.drawn++] = some; }
+  else { list.starts[list.drawn] = from * bytes; list.counts[list.drawn++] = some; }
   list.end = from + some;
   list.total += some;
 }
@@ -636,6 +636,7 @@ function crop(anchor, metres, boxes, b, sides, place) {
 const ended = new Set(['bridge', 'rail', 'fence']);
 /** 원에서 먼 상자에 넘겨주는 종류. 그림자는 원으로 자르지 않으므로 본 카메라에서 끝까지만 드리운다. 위에서 볼 때는 원이 없어 그대로 둔다. */
 const handed = new Set(['wall', 'roof']);
+const coverFirstKinds = new Set(['wall', 'roof', 'landmark', 'ruin']);
 /** 원에 걸친 구간의 목록 번호. */
 const rim = 3;
 const planes = new Float64Array(24), facingMost = new Float64Array(ways), square = new Float64Array(4), around = new THREE.Matrix4();
@@ -673,8 +674,9 @@ function sunlitWays(sun, lit, open) {
  * `ring` 이 참이면 조각의 벽과 땅이 서는 원(stand-ring.js) 밖의 구간을 빼고, 원에 걸친 구간은 `lists` 의 3번에 담는다.
  * 그림자 지도의 네모 하나만 다시 그릴 때는(battle/shadow-patch.js) 카메라가 `userData.patch` 에 그 네 변을 적는다. 단계와 방향은 지도 전체의 카메라로 고르고 시야만 네모로 좁힌다.
  * 벽, 지붕, 흙, 나무의 그림자 끝은 지도의 기준 눈과 거기에 더한 눈(`userData.eye`, shadow-seat.js)에서 잰다. 통째로 굽거나, 네모만 다시 그리거나, 네 조각으로 나눠 그려도 같은 칸을 고른다. 그 눈이 없는 지도와 `ended` 의 종류는 지금 보는 카메라에서 잰다.
- * `lit` 은 해의 그림자를 그릴 때만 준다: 그림자 지도에 그리는 면(three.js 의 `FrontSide`·`BackSide`·`DoubleSide`)이다. */
-export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged, part, line, ring = false, lit) {
+ * `lit` 은 해의 그림자를 그릴 때만 준다: 그림자 지도에 그리는 면(three.js 의 `FrontSide`·`BackSide`·`DoubleSide`)이다.
+ * 전송 경로에서 `bytes` 를 주면 시작점만 바이트로 적는다. 기본값은 색인 단위다. */
+export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged, part, line, ring = false, lit, bytes = 1) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
   const { patch } = camera.userData;
   for (let i = 0; i < 6; i++) {
@@ -684,7 +686,8 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   const scale = height / 2 * camera.projectionMatrix.elements[5], eye = camera.matrixWorld.elements, place = matrixWorld.elements;
   const ex = eye[12] - place[12], ey = eye[13] - place[13], ez = eye[14] - place[14], { count: many, boxes, sizes, start, asleep, rough, whole, turns, flocks } = spans, flat = camera.isPerspectiveCamera !== true;
   // 눈 쪽으로 당겨 그리는 산줄기는 카메라가 보는 끝보다 멀어도 보인다.
-  const sides = spans.squeezed ? 20 : 24, lists = staged?.lists ?? single, { mirror } = camera.userData, landmark = staged?.rule?.kind === 'landmark';
+  const sides = spans.squeezed ? 20 : 24, lists = staged?.lists ?? single, { mirror } = camera.userData, kind = staged?.rule?.kind, landmark = kind === 'landmark';
+  const coverFirst = side === 2 && coverFirstKinds.has(kind ?? spans.kind), coverAfter = coverFirst ? 0 : side;
   if (!staged) { single[0].starts = starts; single[0].counts = counts; }
   for (const list of lists) { list.drawn = list.total = 0; list.end = -1; }
   const plainFrom = part ? line.lod.m[0] : 0, stops = line && ended.has(line.kind), end = line && (spans.beyond || stops && !(camera.userData.mapAerial && line.end.m === stageEye().rules.reach.draw)) ? line.end.m * (1 + (spans.room ?? 0)) : Infinity;
@@ -729,8 +732,9 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       out = planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0;
     }
     if (out) continue;
+    if (coverFirst && !region.touches(boxes[b] + place[12], boxes[b + 1] + place[13], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 4] + place[13], boxes[b + 5] + place[14])) continue;
     if (!flat && coveredByBuildings(camera, boxes[b] + place[12], boxes[b + 1] + place[13], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 4] + place[13], boxes[b + 5] + place[14])) continue;
-    if (side && region.touches(boxes[b] + place[12], boxes[b + 1] + place[13], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 4] + place[13], boxes[b + 5] + place[14]) !== (side === 2)) continue;
+    if (coverAfter && region.touches(boxes[b] + place[12], boxes[b + 1] + place[13], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 4] + place[13], boxes[b + 5] + place[14]) !== (coverAfter === 2)) continue;
     let away = 1;
     if (!flat) {
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
@@ -755,11 +759,11 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       for (let band = 0, at = i * bands.length * turned; band <= bandOf[level]; band++) for (let w = 0; w < turned; w++, at++) {
         const some = turns.sizes[at];
         if (!some || !(faced >> w & 1)) continue;
-        put(list, turns.start[at], some);
+        put(list, turns.start[at], some, bytes);
       }
       continue;
     }
-    put(list, start[i], count);
+    put(list, start[i], count, bytes);
   }
   spans.total = 0;
   for (const { total } of lists) spans.total += total;
@@ -846,11 +850,11 @@ export function spanSender(renderer, within, region) {
     if (!spans || drawRange.count !== (spans.drawn ?? Infinity)) return;
     // 그림자는 색을 내지 않아 단계가 없다. 그림자는 원으로 자르지도 않는다.
     set = camera.isPerspectiveCamera ? stagesOf(material) ?? (spans.far && farWaterOf(material)) : undefined;
-    if (set) { set.refresh(stageFrame()); cut = !camera.userData.mirror && (side === 2 || side !== 1 && set.fades(material)); }
+    const ringed = mesh.userData.ringed && ringOn(camera), frame = set || ringed ? stageFrame() : undefined;
+    if (set) { set.refresh(frame); cut = !camera.userData.mirror && (side === 2 || side !== 1 && set.fades(material)); }
     staged.rule = set && ruleOf(set.kind);
-    edge = mesh.userData.ringed && ringOn(camera) ? edgeOf(material, stageFrame()) : undefined;
-    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, undefined, undefined, near, side, region, lit === undefined ? narrowest(camera) : shadowPixels, staged, mesh.userData.groundPart, ruleOf(mesh.userData.groundPart ? 'ground' : spans.kind ?? endOf(material, lit)), Boolean(edge), lit);
-    for (const { starts, drawn } of lists) for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
+    edge = ringed ? set?.edge ?? edgeOf(material, frame) : undefined;
+    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, undefined, undefined, near, side, region, lit === undefined ? narrowest(camera) : shadowPixels, staged, mesh.userData.groundPart, ruleOf(mesh.userData.groundPart ? 'ground' : spans.kind ?? endOf(material, lit)), Boolean(edge), lit, spans.indexBytes);
     now = lists[0];
   };
   /** 구간이 없는 메시는 통째로 그리는 끝 밖이거나 건물에 가렸을 때 보내지 않는다. 자른 조각(battle/cut.js)은 화면 밖을 거를 때 끝과 가림까지 보고, 여기서는 단계만 고른다. */
@@ -914,13 +918,11 @@ export function spanSender(renderer, within, region) {
           if (!where && camera.userData.mirror && unmirrored(camera, found?.kind === 'landmark', x - radius, y + radius - 1, z - radius, x + radius, y + radius, z + radius)) continue;
           at = where ? rim : found ? stageAt(state, ruleOf(found.kind), i, metres, camera, scale, 1) : 0;
         }
-        put(lists[at], i * corners, corners);
+        put(lists[at], i * corners, corners, bytes);
       }
       let only = -1, kinds = 0;
       for (let at = 0; at < lists.length; at++) {
-        const { starts, drawn } = lists[at];
-        if (!drawn) continue;
-        for (let i = 0; i < drawn; i++) starts[i] *= bytes;
+        if (!lists[at].drawn) continue;
         only = at; kinds++;
       }
       if (!kinds) { now = hidden; return; }

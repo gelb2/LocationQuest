@@ -227,6 +227,58 @@ function wallOf(kind, cut = 4) {
   return group.children[0];
 }
 
+test('Uint16와 Uint32 벽 구간은 이어 붙인 뒤 색인 개수와 바이트 위치를 차례대로 보낸다', () => {
+  const mode = 4, height = 520, starts = new Int32Array(128), counts = new Int32Array(128);
+  for (const [Index, type] of [[Uint16Array, 5123], [Uint32Array, 5125]]) {
+    for (const multi of [false, true]) {
+      const sent = [], counted = [];
+      const gl = {
+        drawElements: (...args) => sent.push(args),
+        getExtension: () => multi ? {
+          multiDrawElementsWEBGL(mode, counts, a, type, starts, b, drawn) {
+            for (let i = 0; i < drawn; i++) sent.push([mode, counts[a + i], type, starts[b + i]]);
+          },
+        } : null,
+      };
+      const info = { update: (...args) => counted.push(args) }, renderer = { getContext: () => gl, info, getRenderTarget: () => ({ height }) };
+      const sender = spanSender(renderer);
+      try {
+        const geometry = new THREE.BufferGeometry(), mesh = new THREE.Mesh(geometry, material);
+        geometry.setIndex(new THREE.BufferAttribute(new Index(18), 1));
+        const box = [-2, 0, -2, 2, 8, 2];
+        geometry.userData.spans = {
+          count: 4, kind: 'wall', whole: true, asleep: new Uint8Array([0, 1, 0, 0]),
+          boxes: new Float32Array([...box, ...box, ...box, ...box]), start: new Uint32Array([3, 6, 9, 12]),
+          sizes: Uint32Array.from({ length: steps * 4 }, (_, i) => i < steps * 3 ? 3 : 6),
+        };
+        function send(mesh, camera, ranges) {
+          const { geometry } = mesh, { spans } = geometry.userData, bytes = Index.BYTES_PER_ELEMENT;
+          const n = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, undefined, 0, undefined, narrowest(camera));
+          const picked = Array.from({ length: n }, (_, i) => [starts[i], counts[i]]);
+          if (ranges) assert.deepEqual(picked, ranges);
+          else assert.ok(n > 0 && spans.total < geometry.index.count && picked.some(([start]) => start > 0));
+          const total = picked.reduce((sum, [, count]) => sum + count, 0);
+          assert.equal(spans.total, total);
+          sender.attach(mesh);
+          sent.length = counted.length = 0;
+          mesh.onBeforeRender(renderer, null, camera);
+          gl.drawElements(mode, geometry.index.count, type, 0);
+          info.update(geometry.index.count, mode, 3);
+          mesh.onAfterRender();
+          assert.deepEqual(sent, picked.map(([start, count]) => [mode, count, type, start * bytes]));
+          assert.deepEqual(counted, [[total, mode, 1]]);
+        }
+        send(mesh, eye(0), [[3, 3], [9, 9]]);
+        const turned = wallOf('facade 12');
+        turned.geometry.setIndex(new THREE.BufferAttribute(new Index(turned.geometry.index.array), 1));
+        send(turned, eye(30, 400));
+      } finally {
+        sender.close();
+      }
+    }
+  }
+});
+
 test('멀리 있는 벽은 카메라를 등진 면을 빼고, 가깝거나 옥상이 내려다보이거나 삼각형이 60개보다 적으면 모두 보낸다', () => {
   const starts = new Int32Array(256), counts = new Int32Array(256), spansOf = mesh => mesh.geometry.userData.spans;
   const sent = (mesh, z, y = 5) => { const camera = eye(30, z); camera.position.y = y; camera.updateMatrixWorld(); chooseSpans(spansOf(mesh), mesh.matrixWorld, camera, 520, starts, counts, undefined, 0, undefined, 0); return spansOf(mesh).total / 3; };

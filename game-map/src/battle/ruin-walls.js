@@ -66,6 +66,18 @@ function append(index, at, start, order) {
   for (let i = 0; i < order.length; i++) index[at++] = start + order[i];
   return at;
 }
+function appendDiff(index, at, start, order, diff) {
+  for (let i = 0; i < order.length; i++) {
+    const value = start + order[i];
+    if (index[at] !== value) {
+      index[at] = value;
+      if (at < diff.low) diff.low = at;
+      diff.high = at + 1;
+    }
+    at++;
+  }
+  return at;
+}
 function include(slot, index, at, simple) {
   const { attributes, drawRange } = slot.geometry, local = attributes.position.array;
   for (let i = 0, start = slot.first; i < drawRange.count * 3; i += 36, start += 6) {
@@ -75,6 +87,14 @@ function include(slot, index, at, simple) {
       if (a) at = append(index, at, start, left);
       if (b) at = append(index, at, start, right);
     }
+  }
+  return at;
+}
+function includeDiff(slot, index, at, diff) {
+  const { attributes, drawRange } = slot.geometry, local = attributes.position.array;
+  for (let i = 0, start = slot.first; i < drawRange.count * 3; i += 36, start += 6) {
+    if (local[i + 1] !== -1e4) at = appendDiff(index, at, start, left, diff);
+    if (local[i + 19] !== -1e4) at = appendDiff(index, at, start, right, diff);
   }
   return at;
 }
@@ -88,17 +108,19 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
   const local = new Float32Array(wallIndices * 3);
   const shape = front.geometry, depth = shadow.geometry;
   let warm = true, dirty = true, shade = true, lost = 0;
+  let depthDirty = true, depthUploaded = 0;
+  const depthDiff = { low: 0, high: 0 };
   /** 치운 벽의 상자. 다 차면 마지막 상자에 합친다. 궤도에 밟힌 한 칸의 자리는 부순 쪽이 알린다(crumble-grind.js). */
   const holes = Array.from({ length: 16 }, () => emptyBox(new Float64Array(6)));
   function change({ bounds: { min, max } }, more) {
     if (!more && lost < holes.length) emptyBox(holes[lost++]);
     addBox(holes[lost - 1], min.x, min.y, min.z, max.x, max.y, max.z);
-    dirty = shade = true;
+    dirty = shade = depthDirty = true;
   }
   const pool = new ReusePool(slots, i => {
-    const position = { array: local.subarray(i * room * 3, (i + 1) * room * 3), addUpdateRange() { dirty = shade = true; }, needsUpdate: false };
+    const position = { array: local.subarray(i * room * 3, (i + 1) * room * 3), addUpdateRange() { dirty = shade = depthDirty = true; }, needsUpdate: false };
     const geometry = { attributes: { position }, drawRange: { count: 0 }, userData: { room } };
-    return { geometry, first: i * room / 2, ...boundsOf(), box: [0, 0, 0, 0], material: null, owner: null, shown: false, at: 0, turn: i };
+    return { geometry, first: i * room / 2, ...boundsOf(), box: [0, 0, 0, 0], material: null, owner: null, shown: false, shadowShown: false, at: 0, turn: i };
   });
   for (const attr of [...Object.values(shape.attributes), shape.index, depth.index]) attr.range = { start: 0, count: 0 };
   depth.setAttribute('position', shape.attributes.position);
@@ -149,10 +171,25 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
   };
   shadow.intersectsFrustum = frustum => {
     if (warm) return true;
+    for (const { parts } of styles) for (const slot of parts) {
+      const shown = frustum.intersectsBox(slot.bounds);
+      if (slot.shadowShown !== shown) depthDirty = true;
+      slot.shadowShown = shown;
+    }
+    if (!depthDirty) return depth.drawRange.count > 0;
+    depthDirty = false;
+    depthDiff.low = Infinity; depthDiff.high = 0;
     let at = 0;
-    for (const style of styles) for (const slot of style.parts) if (frustum.intersectsBox(slot.bounds)) at = include(slot, depth.index.array, at, false);
+    for (const { parts } of styles) for (const slot of parts) if (slot.shadowShown) at = includeDiff(slot, depth.index.array, at, depthDiff);
     depth.setDrawRange(0, at);
-    if (at) changed(depth.index, 0, at);
+    if (at > depthUploaded && depthDiff.high < at) {
+      if (depthUploaded < depthDiff.low) depthDiff.low = depthUploaded;
+      depthDiff.high = at;
+    }
+    if (depthDiff.low < depthDiff.high) {
+      changed(depth.index, depthDiff.low, depthDiff.high);
+      depthUploaded = Math.max(depthUploaded, depthDiff.high);
+    }
     return at > 0;
   };
   function release(owner) {
@@ -178,18 +215,18 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
         const slot = pool.dequeue();
         slot.material = material;
         slot.owner = owner;
-        slot.shown = false; slot.at = 0;
+        slot.shown = slot.shadowShown = false; slot.at = 0;
         write(slot, source, source.first + start, Math.min(room, source.count - start), b, shape.attributes);
         parts.push(slot);
         owner.cuts.push(slot);
       }
-      dirty = shade = true;
+      dirty = shade = depthDirty = true;
     },
     opened() {
       warm = false;
       shadow.layers.set(castLayer);
       front.visible = shadow.visible = pool.active > 0;
-      dirty = shade = true;
+      dirty = shade = depthDirty = true;
     },
     sync(shadows) {
       if (warm || !shade) return;
