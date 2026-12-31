@@ -29,9 +29,9 @@ export function battleNavigation({ map, plan, field, intro, host, city, day, cov
       field.drop();
       panel.over?.();
     } finally {
-      close();
       if (standalone) page.history.replaceState(null, '');
-      void goHome(page);
+      close();
+      void goHome();
     }
   }
 

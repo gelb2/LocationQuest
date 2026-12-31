@@ -119,7 +119,7 @@ export function modeOf(path, query) {
 
 const homeStateKey = 'lq:home-state';
 
-export function goHome(page = globalThis, { href, state = { homeBehind: true } } = {}) {
+export function goHome(page = globalThis.window ?? globalThis, { href, state = { homeBehind: true } } = {}) {
   const standalone = standaloneMode(page);
   if (standalone) return openPage(standaloneEntry(standalone), page, { replace: true });
   if (!href) {
