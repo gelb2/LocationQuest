@@ -36,34 +36,24 @@ v1.0.72, measured on 2026-12-27, ran at 37.0 frames per second on an iPhone Air 
 
 ### Converting simulator values to device values
 
-Device frame time (ms) = CPU factor × (web main thread work + WebGL thread) + GPU factor × GPU time. A result above 20ms fails. Do not wait for values from a physical iPhone or iPad (user instruction, 2026-12-28).
+Device frame time (ms) is the sum of weighted main-thread, WebGL, and GPU times. The iPhone Air weights were calibrated on 2026-12-31 using six paired sections measured on a thermally soaked iPhone Air and the M4 Pro simulator running the same game code at Euljiro. Do not wait for values from a physical iPhone or iPad (user instruction, 2026-12-28).
 
 The user's instructions: HeavyMach 1 attached Instruments, reasoned from the approximate CPU and GPU performance of iPhone Air and iPad Air, and verified its builds and cheat builds in the simulator, so stop bringing up physical devices. Do not claim that per-model CPU and GPU limits cannot be calculated from the Xcode simulator and Instruments. CPU and GPU performance can be inferred from official product information.
 
 The reference is an M4 Pro Mac (8 performance cores, 4 efficiency cores, 16 GPU cores). Do not apply the factors to values measured on another Mac. The source of the numbers is [scale.mjs](../../verification/test-gate/scale.mjs).
 
-| Device | CPU factor | GPU factor | Picture size |
-| --- | --- | --- | --- |
-| iPhone Air | 1.67 (measured) | 3.2 (estimate) | 1440×663 |
-| iPad Air 13-inch (M2) | 1.67 (estimate) | 2.0 (estimate) | 1387×1040 |
+| Device | CPU factor | WebGL factor | GPU factor | Picture size |
+| --- | --- | --- | --- | --- |
+| iPhone Air | 1.85 (measured ratio) | 0.11 (fitted) | 1.86 (fitted) | 1440×663 |
+| iPad Air 13-inch (M2) | 1.67 (estimate) | 1.67 (estimate) | 2.0 (estimate) | 1387×1040 |
 
-- **iPhone Air CPU.** On 2026-12-28 the same build ran the same lap in the Mac app and on a hot iPhone Air. The ratios of the six sections were 1.48 to 1.67. Use the largest.
-- **iPhone Air GPU.** 16 ÷ 5, from the GPU core count in [Apple's specifications](https://www.apple.com/iphone-air/specs/). Geekbench 6 Metal scores give about 2.3, so use the slower 3.2.
+- **iPhone Air CPU.** Take the largest ratio of physical-device CPU time to simulator main-thread time across the six sections and round up to two decimal places.
+- **iPhone Air WebGL and GPU.** Both weights were fitted to total frame times across the six sections. Han River rounds use the weights calibrated at Euljiro. [Paired measurements](../../verification/test-gate/scale.test.mjs)
 - **iPad Air CPU.** Geekbench 6 single-core scores: [M4 Pro Mac mini](https://browser.geekbench.com/v6/cpu/baseline/8885732) 3,939 ÷ [iPad Air 13-inch M2](https://browser.geekbench.com/ios_devices/ipad-air-13-inch-m2) 2,359.
+- **iPad Air WebGL.** Use the CPU factor.
 - **iPad Air GPU.** The core count gives 16 ÷ 9 = 1.8 and Geekbench 6 Metal scores give about 89,000 ÷ 44,473 = 2.0. Use the slower value.
 
-The sum was chosen against values measured on the iPhone. On a hot iPhone Air the three stages run almost one after another. The table applies two formulas to the six sections of the build measured on 2026-12-28 (e6dabf67d, 39.90ms average per lap).
-
-| Section | Measured on iPhone, ms | Sum of the three, ms | Larger one plus waiting, ms |
-| --- | --- | --- | --- |
-| Zooming out | 35.0 | 37.0 | 22.1 |
-| Far | 44.6 | 41.6 | 24.9 |
-| Zooming in | 37.9 | 34.2 | 20.3 |
-| Near | 31.1 | 27.4 | 16.6 |
-| Turning | 41.5 | 33.4 | 20.8 |
-| Menu open | 44.0 | 37.6 | 23.5 |
-
-The sum was at most 19.5% shorter than the measurement. The pass line is 20ms: the 25ms of 40 frames per second minus 20% (session decision). The Mac GPU times in this check came from Chrome drawing a different battle at phone size (3.13 to 4.54ms), and the WebGL thread times came from the time per draw call in another iPhone run. No simulator run had been made by 2026-12-28. The first round runs a build with nearly the same game code, compares it with 39.90ms, and corrects the factors. On a cool iPhone the three stages overlap, so the formula gives a longer time than the real one.
+The converted frame budget is 25 × 0.80 = 20 ms (`shortfall = 0.20`). Divide the converted time by 0.80 for the verdict. A result above 25 ms fails the 40 fps floor. Across the six paired sections, judged times exceeded measured times by 1.0% to 17.0%. The median of the slowest section's frame rate in each of the four laps after warm-up was 12.3 fps with the old weights and 24.3 fps with the calibrated weights on the same simulator recording. The physical iPhone measured 27.2 fps, and all six sections fell below 40 fps. [Test with the four recorded laps](../../verification/test-gate/scale.test.mjs) · [2026-12-28 estimate (Korean)](../../records/HISTORY-RENDERING-STRATEGY-20261230.md#시뮬레이터-환산식-검산-2026-12-28)
 
 Discard a round when the simulator did not draw WebGL on the Mac GPU, when the picture size differs from the table, or when the FPS display was off. The gate [recalculates](../../verification/test-gate/scale.test.mjs) the frame rate from the section values.
 
@@ -190,7 +180,7 @@ The four rows below change for a round next to the Han River. The river covers m
 | Trees and street props | 0.6 | 0.2 | 0.4 | 0.4 | 35 | 60k |
 | Water and mirror | 1.5 | 0.3 | 1.2 | 1.0 | 55 | 110k |
 
-- **The pass line is 20 ms.** 40 fps is 25 ms, but in one phase the converted value came out 19% shorter than the iPhone's own, so the line is cut at 25 × 0.81.
+- **The pass line is 20 ms.** Apply the 20% margin from the [conversion formula](#converting-simulator-values-to-device-values) to the 25 ms frame time at 40 fps (25 × 0.80 = 20 ms).
 - **`Not settled` means the 95% interval crosses zero.** With all twelve items off, 16.7 ms was left. That value is held at the 60 Hz screen period, so it does not show the real amount of work. The first round measures it without waiting time.
 - **There is no separate table per phase.** The slowest phase is compared with this table. The phase with menus open must also be within 20 ms.
 - **The Mac is measured directly.** At 1920×1080: 15.0 ms per frame, 10.0 ms on the web main thread, 7.0 ms on the WebGL thread, 9.0 ms on the GPU, 450 draw calls, and 1000k triangles. On the Mac the main thread, the WebGL thread, and the GPU overlap, so the longest of the three counts as the frame. The main thread includes time spent waiting for WebGL to answer and excludes time spent waiting for the display (session decision). The frame rate counted from the frames shown on screen must also be at least 60.
@@ -628,7 +618,7 @@ On 2026-12-28, Node compared 448 frames: seven inner-city places and Han River P
 | 100m, 0.12 | 48% | 56% | 48% | 34% | 54% | 26.8 → 22.3 |
 | 185m, 0.12 | 26% | 31% | 27% | 30% | 31% | 29.1 → 27.3 |
 
-At Euljiro 3-ga on a Mac, choosing and drawing the hiders and choosing every span takes 0.48 ms per frame at 34m, 0.60 ms at 100m and 0.64 ms at 185m. That includes the 0.15–0.18 ms that choosing spans already took. Converted to an iPhone (×1.67) it is 0.80, 1.00 and 1.07 ms. Other work was running on the Mac, so the regression session measures it again. `occlusion.cull` in the cheat build turns off only this culling.
+At Euljiro 3-ga on a Mac, choosing and drawing the hiders and choosing every span takes 0.48 ms per frame at 34m, 0.60 ms at 100m and 0.64 ms at 185m. That includes the 0.15–0.18 ms that choosing spans already took. Converted to an iPhone using the 2026-12-28 CPU multiplier (×1.67; superseded by the 2026-12-31 calibrated weights above) it is 0.80, 1.00 and 1.07 ms. Other work was running on the Mac, so the regression session measures it again. `occlusion.cull` in the cheat build turns off only this culling.
 
 [Depth picture](../../game-map/src/shared/building-cover.js) · [Choosing the walls](../../game-map/src/world-real/occlusion-houses.js) · [Tests](../../game-map/src/building-cover.test.js)
 

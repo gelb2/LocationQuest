@@ -9,10 +9,20 @@ export const floor = 40;
 const keys = ['main', 'webgl', 'gpu'], whole = part => keys.every(key => Number.isFinite(part?.[key]) && part[key] > 0);
 /** 맥에서 잰 항목의 몫 셋({ value, low })을 기기의 { ms, low } 로 바꾼다. 셋은 따로 돌린 회차의 값이라 흔들린 폭을 제곱해 더한다. */
 export function partOf(id, costs) {
-  const { cpu, gpu } = scales[id], each = [[cpu, costs.main], [cpu, costs.webgl], [gpu, costs.gpu]];
+  const { cpu, webgl, gpu } = scales[id];
+  const each = [[cpu, costs.main], [webgl, costs.webgl], [gpu, costs.gpu]];
   if (each.some(([, cost]) => !Number.isFinite(cost?.value))) return undefined;
-  const ms = each.reduce((sum, [times, { value }]) => sum + times * value, 0);
-  return { ms, low: ms - Math.hypot(...each.map(([times, { value, low }]) => times * (value - (low ?? value)))), cpu: cpu * (costs.main.value + costs.webgl.value), gpu: gpu * costs.gpu.value };
+
+  const mainMs = cpu * costs.main.value;
+  const glMs = webgl * costs.webgl.value;
+  const gpuMs = gpu * costs.gpu.value;
+  const ms = mainMs + glMs + gpuMs;
+  return {
+    ms,
+    low: ms - Math.hypot(...each.map(([weight, { value, low }]) => weight * (value - (low ?? value)))),
+    cpu: mainMs + glMs,
+    gpu: gpuMs,
+  };
 }
 /** 구간마다 바퀴들의 가운데값. `over` 는 예산의 한 장보다 긴 ms 다. */
 export const sectionsOver = (id, laps) => (laps[0] ?? []).map(({ name }, i) => {

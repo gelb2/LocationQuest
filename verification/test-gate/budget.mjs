@@ -28,7 +28,7 @@ const itemOf = ([name, ids, ms, cpu, gpu, goal, calls, triangles]) => ({ name, i
 export const items = rows.map(itemOf), riverside = rows.map(row => itemOf(beside.find(([name]) => name === row[0]) ?? row));
 /** 달린 자리의 항목표. */
 export const itemsAt = river => river ? riverside : items;
-/** 휴대폰과 태블릿의 한 장. 시뮬레이터 값에 기기 배수를 곱해 견준다. 40프레임은 25ms이고, 환산이 실측보다 19%까지 짧게 나와 20ms에서 자른다. */
+/** 휴대폰과 태블릿의 환산 시간 예산. 2026-12-31 아이폰 보정은 40fps의 25ms에 기존 여유 20%를 적용해 합격선 20ms를 유지했다. */
 export const phone = { line: 20, goal: 13.5, cpu: 8.7, gpu: 11.3, calls: 360, triangles: 700_000 };
 /** 맥은 맥에서 바로 잰다. 60프레임은 16.7ms다. */
 export const mac = { line: 15, main: 10, webgl: 7, gpu: 9, calls: 450, triangles: 1_000_000 };
@@ -47,11 +47,13 @@ export function judge({ total, redraw, frame = {}, parts = {}, river = false }) 
   for (const item of itemsAt(river)) {
     const found = item.ids.map(id => parts[id]);
     if (found.some(each => !Number.isFinite(each?.ms))) { missing.push(item.name); continue; }
-    const ms = round(found.reduce((sum, each) => sum + each.ms, 0)), low = found.reduce((sum, each) => sum + (each.low ?? each.ms), 0), by = round(ms - item.ms);
+    const ms = found.reduce((sum, each) => sum + each.ms, 0);
+    const low = found.reduce((sum, each) => sum + (each.low ?? each.ms), 0);
+    const by = ms - item.ms;
     if (by > 0) (low > item.ms ? over : warn).push({ name: item.name, budget: item.ms, ms, by });
     crowd(item.name, item, found);
   }
-  const { share, whole } = parts.shadow ?? {}, again = '그림자를 다시 그린 장', added = share === 0 ? 0 : redraw, sum = round(total + added);
+  const { share, whole } = parts.shadow ?? {}, again = '그림자를 다시 그린 장', added = share === 0 ? 0 : redraw, sum = total + added;
   if (!Number.isFinite(share)) missing.push(again + '의 몫');
   else {
     if (share >= redrawn.share) crowded.push({ name: again, what: '100장 가운데 장 수', budget: redrawn.share * 100, count: round(share * 100), by: round((share - redrawn.share) * 100) });
@@ -59,7 +61,8 @@ export function judge({ total, redraw, frame = {}, parts = {}, river = false }) 
     if (!Number.isFinite(added)) missing.push(again + '의 시간');
   }
   for (const list of [over, warn]) list.sort((a, b) => b.by - a.by);
-  const late = Number.isFinite(total) ? Math.max(0, round(total - phone.line)) : undefined, spike = Number.isFinite(sum) ? { ms: sum, by: Math.max(0, round(sum - phone.line)) } : undefined;
+  const late = Number.isFinite(total) ? Math.max(0, total - phone.line) : undefined;
+  const spike = Number.isFinite(sum) ? { ms: sum, by: Math.max(0, sum - phone.line) } : undefined;
   return { ok: late === 0 && spike?.by === 0 && !over.length && !crowded.length && !missing.length, late, spike, over, warn, crowded, missing };
 }
 
