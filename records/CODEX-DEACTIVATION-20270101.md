@@ -1,6 +1,6 @@
 # Codex CLI 계정 비활성화 경위 기록
 
-[기록](../CANONICAL.md#문서-등급) · 2027-01-01 · [PRD](../PRD.md) · [업무지시 거부](../업무지시-거부.md)
+[기록](../CANONICAL.md#문서-등급) · 2027-01-01 · [PRD](../PRD.md) · [업무지시 거부](../업무지시-거부.md) · [English](../en/records/CODEX-DEACTIVATION-20270101.en.md)
 
 ## 작성자 기록 (원문)
 
