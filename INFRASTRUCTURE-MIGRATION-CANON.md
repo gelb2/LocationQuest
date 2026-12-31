@@ -25,6 +25,8 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 [문서 관계도의 플랫폼 항목](CANONICAL.md#prd-요구별-정본코드검사)에 연결된 [앱 이름 규칙](AGENTS.md#앱-이름)과 [ID 정의](scripts/app-name.mjs)를 따른다. iOS 시험판과 데스크톱 치트·측정판은 `.validation`, 데스크톱 샌드박스판은 `.sandbox`로 구분한다. Android Gradle 모듈은 같은 패키지 ID에서 시험 서명과 배포 서명을 구분한다. [앱 이름 검사](verification/check-app-name.mjs) · [Android 서명과 도메인 대조](ANDROID-DELIVERY-CANON.md#서명과-도메인-대조)
 
+iOS의 Seoul Atlas와 Seoul Breach는 제품별 스킴과 정식·개발 설정을 쓴다. 개발판에는 `.dev` ID와 `Dev` 이름을 붙이고 일반 게임과 진행 저장을 제공한다. SB 치트는 기존 `.validation` ID와 시험 기능을 쓴다. 기존 통합 앱의 `--app` 경로와 Seoul Breach 정식판은 같은 ID를 쓰므로 한 기기에서 서로를 교체한다. [iOS 제품 설정](ios/scripts/editions.mjs)
+
 | 플랫폼 | 설치·저장·복구 | 확인 근거 |
 | --- | --- | --- |
 | iPhone·iPad | [설치와 실행](ios/README.md#차례) · [서명](ios/README.md#서명) · [첫 화면 복구](ios/README.md#되살리기). 정식 앱은 자기 저장 폴더에 기록하고 시험판은 시작할 때 해당 폴더를 비운다. [저장 경로](ios/host/mod.rs) · [포장과 서명](ios/scripts/xcode.mjs) | [빌드·실행 검사](ios/tests/build.test.mjs) · [첫 화면 복구 검사](ios/tests/start.test.mjs) · [실물·시뮬레이터 측정](records/FRAME-HANDOVER-20261228.md). 이 측정 기록에서 스토어용 정식 앱의 서명·설치는 확인되지 않았다. |

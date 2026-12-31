@@ -18,8 +18,11 @@ const hooks = registerHooks({ resolve(id, context, next) {
 } });
 async function edition(tail) {
   const load = path => import(new URL(path, src).href + tail);
-  const [boot, overlay, failure, freshPage, words, arrivals, copy] = await Promise.all(['boot.js', 'mapped/overlay.js', 'mapped/open-failure.js', 'mapped/fresh-page.js', 'shared/opening-words.js', '../../game-mode/src/arrivals.js', 'shared/copy/index.js'].map(load));
-  return { boot, overlay, failure, freshPage, words, arrivals, copy };
+  const [boot, loading, entry, overlay, failure, words, arrivals, copy] = await Promise.all([
+    'boot.js', 'shared/loading-cover.js', 'shared/page-entry.js', 'mapped/overlay.js', 'mapped/open-failure.js',
+    'shared/opening-words.js', '../../game-mode/src/arrivals.js', 'shared/copy/index.js',
+  ].map(load));
+  return { boot, loading, entry, overlay, failure, words, arrivals, copy };
 }
 // 진입 파일이 아닌 모듈은 바꿔 넣기를 거쳐야 하므로, 글은 그것을 읽는 모듈의 눈으로 다시 읽는다.
 const web = await edition(''), app = await edition(mark);
@@ -54,9 +57,9 @@ for (const [name, made, cover, map] of [
 ]) {
   test(name + '의 로딩 막은 네 언어로 알리고, 다시 오면 거두고, 단추는 페이지를 새로 연다', async t => {
     let copy;
-    const page = stand(t, made, { getElementById: () => ({ content: { firstElementChild: { cloneNode: () => copy = curtain() } } }) }), said = [], keys = [];
+    const page = stand(t, made, { getElementById: id => id === 'loading-template' ? { content: { firstElementChild: { cloneNode: () => copy = curtain() } } } : null }), said = [], keys = [];
     for (page.tongue of tongues) {
-      const shown = made.boot.coverLoading(true), { '.boot-stalled': word, '.boot-retry': retry } = copy.nodes;
+      const shown = made.loading.coverLoading(true), { '.boot-stalled': word, '.boot-retry': retry } = copy.nodes;
       await pass(t, 9500);
       assert.deepEqual([word.textContent, retry.hidden], ['', true], '10초 전에는 알리지 않는다');
       await pass(t, 750);
@@ -87,18 +90,14 @@ for (const [name, made, cover, map] of [
   });
 
   test(name + '의 지도 코드가 오지 않을 때의 판도 같은 글과 다시 열기 단추를 쓴다', async t => {
-    const source = readFileSync(new URL('main.js', src), 'utf8'), offer = source.slice(source.indexOf('function offerReload('), source.indexOf('\n}\n', source.indexOf('function offerReload(')) + 2);
-    assert.match(source, /import \{ stalledMap \} from '\.\/shared\/opening-words\.js';/);
-    assert.match(source, /watchQuiet\(stalled => stalled && offerReload\(stalledMap\)\)/);
     const host = element('div'), page = stand(t, made, { getElementById: () => host });
-    let allowed = 0;
-    new Function('say', 'allowReopen', 'openPage', offer + '\nreturn offerReload;')(text => text, () => allowed++, made.freshPage.openPage)(made.words.stalledMap);
+    made.entry.offerReload(made.words.stalledMap);
     const [heading, retry] = host.children;
     assert.deepEqual([heading.textContent, heading.next?.textContent].filter(Boolean), map);
     assert.equal(retry.textContent, '다시 열기');
-    assert.equal(allowed, 0, '누르기 전에는 통행증을 남기지 않는다');
+    assert.equal(page.reloads, 0);
     retry.onclick();
-    assert.deepEqual([allowed, page.reloads], [1, 1]);
+    assert.equal(page.reloads, 1);
 
     // 로컬 앱(tauri://)에서는 offerReload -> openPage가 /__app/open-page로 창 교체를 요청한다.
     const sent = [];
@@ -109,7 +108,6 @@ for (const [name, made, cover, map] of [
     t.after(() => { if (fetchDesc) Object.defineProperty(globalThis, 'fetch', fetchDesc); else delete globalThis.fetch; });
     retry.onclick();
     await settle();
-    assert.equal(allowed, 2);
     assert.equal(sent.length, 1);
     assert.equal(sent[0][0], '/__app/open-page');
     assert.equal(sent[0][1].url, tauriLocation.href);
@@ -150,7 +148,7 @@ test('앱의 글은 네 언어에 모두 있고 웹에만 맞는 말이 없다',
   assert.deepEqual(Object.keys(stalledCover), tongues);
   for (const text of [...texts, lateLink, ...Object.values(stalledCover).flat()]) assert.doesNotMatch(text, wrong);
   for (const tongue of ['en', 'ja', 'de']) {
-    const packs = await Promise.all(['', 'explore/'].map(folder => import(new URL(`shared/copy/${folder}${tongue}.js`, src).href)));
+    const packs = await Promise.all(['common/', '', 'explore/'].map(folder => import(new URL(`shared/copy/${folder}${tongue}.js`, src).href)));
     for (const text of texts) {
       const said = packs.map(({ ui }) => ui[text]).find(Boolean);
       assert.ok(said, tongue + ': ' + text);

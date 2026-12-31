@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
-import { districtPages, eventFile, seoulDirectory } from '../../scripts/seoul-directory.mjs';
+import { districtPages, eventFile, seoulDirectory, seoulDirectoryData } from '../../scripts/seoul-directory.mjs';
 import { serveCheat } from '../../verification/cheat/serve.mjs';
 import { build } from '../../src/features/manage-sources/districts/pages.mjs';
 import { sourceLink } from '../../game-map/src/explore/events/list.js';
@@ -15,7 +15,13 @@ function published(t) {
   const day = '2026-12-26', at = [37.57, 126.98], district = 'jongno';
   const events = [{ id: 'a1', district, kind: 'festival', title: '<빛>축제', place: '광장', start: day, end: '2027-01-02', at, address: 'https://example.test/?a=1&b=2', links: { en: 'https://example.test/en/event', ja: 'https://example.test/ja/event' }, free: true }];
   const places = [{ id: 'p1', district, kind: 'luggage', name: { ko: '서울역' }, address: {}, street: {}, hours: {}, closed: {}, way: {}, at }];
-  const pages = build({ events, places, day, received: day, memory: {}, origin: 'https://example.test' });
+  const online = { ...events[0], id: 'online', at: undefined, title: '온라인 <전시>', place: '온라인', names: { en: 'Online exhibition' }, start: '2027-02-02', end: '2027-02-02', hours: '10:00~11:00' };
+  const cancelled = { ...online, id: 'cancelled', off: 'cancelled' };
+  const listPlace = { ...places[0], id: 'p2', at: undefined, name: { ko: '보관소' }, hours: { ko: '10:00–11:00' } };
+  const pages = build({ events: [...events, online], off: [cancelled], places: [...places, listPlace], day, received: day, memory: {}, origin: 'https://example.test' });
+  const map = JSON.parse(pages.get('/' + eventFile));
+  for (const entry of [...map.events, ...map.places]) delete entry.district;
+  pages.set('/' + eventFile, JSON.stringify(map));
   for (const [name, text] of pages) {
     const path = join(folder, name);
     mkdirSync(dirname(path), { recursive: true });
@@ -63,12 +69,33 @@ test('서울 네 언어의 구별 화면과 지도를 한 날짜의 자료로 �
   for (const lang of ['ko', 'en', 'ja', 'de']) {
     assert.equal(sourceLink(event, lang), index.records['/' + lang + '/seoul/jongno#a1']);
   }
-  assert.deepEqual(directory, { origin: index.origin, districts: { a1: 'jongno', p1: 'jongno' } });
+  assert.deepEqual(directory.districts, { a1: 'jongno', online: 'jongno', cancelled: 'jongno', p1: 'jongno', p2: 'jongno' });
   assert.match(jongno, /&lt;빛&gt;축제/u);
   assert.match(jongno, /region=jongno-gu&amp;at=37\.57%2C126\.98&amp;event=a1/u);
   assert.match(jongno, /region=jongno-gu&amp;at=37\.57%2C126\.98"/u);
   assert.ok(files.get('seoul-events/districts.css') && files.get('seoul-events/districts.js'));
   assert.equal(files.has('seoul-events/sitemap.xml'), false);
+});
+
+test('Atlas exports only map and reader data, with the same checked sources as legacy', t => {
+  const folder = published(t), data = seoulDirectoryData(folder), legacy = seoulDirectory(folder);
+  assert.deepEqual([...data.keys()], [eventFile, 'seoul-events/reader-directory.json', 'seoul-events/reader-index.json']);
+  for (const [name, text] of data) assert.equal(text, legacy.get(name));
+  const map = JSON.parse(data.get(eventFile)), directory = JSON.parse(data.get('seoul-events/reader-directory.json'));
+  assert.deepEqual(map.events.map(({ id }) => id), ['a1']);
+  assert.deepEqual(map.places.map(({ id }) => id), ['p1']);
+  assert.ok([...map.events, ...map.places].every(entry => !Object.hasOwn(entry, 'district')));
+  assert.deepEqual(directory.events.map(({ id }) => id), ['online']);
+  const [online] = directory.events;
+  assert.equal(online.at, undefined);
+  assert.equal(online.title.ko, '온라인 <전시>');
+  assert.equal(online.title.en, 'Online exhibition');
+  assert.equal(online.start, '2027-02-02');
+  assert.equal(online.place.ko, '온라인');
+  assert.equal(online.hours, '10:00–11:00');
+  assert.deepEqual(online.fee, []);
+  assert.equal(sourceLink(online, 'en'), 'https://example.test/en/event');
+  assert.deepEqual(directory.places.map(({ id, at, name }) => [id, at, name.ko]), [['p2', undefined, '보관소']]);
 });
 
 test('화면 누락, 수집 날짜가 다른 자료, 알 수 없는 스크립트와 빈 핀 목록은 설치판에 넣지 않는다', t => {

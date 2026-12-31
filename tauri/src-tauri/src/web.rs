@@ -158,7 +158,7 @@ pub fn plain(status: StatusCode) -> Response<Vec<u8>> {
     response
 }
 
-pub fn respond(root: &Path, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
+pub fn respond(root: &Path, request: &Request<Vec<u8>>, entry: Option<&str>) -> Response<Vec<u8>> {
     let path = request.uri().path();
     if decoded(path).as_deref() == Some("/seoul-events/reader-index.json") {
         return plain(StatusCode::NOT_FOUND);
@@ -168,6 +168,25 @@ pub fn respond(root: &Path, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     }
     if request.method() != Method::GET {
         return plain(StatusCode::METHOD_NOT_ALLOWED);
+    }
+    if let Some(entry) = entry {
+        let Some(decoded) = decoded(path) else {
+            return plain(StatusCode::NOT_FOUND);
+        };
+        if is_map_page(path) || district_page(&decoded) || decoded.to_ascii_lowercase().ends_with(".html") {
+            if !Url::parse(&request.uri().to_string()).is_ok_and(|url| standalone_allowed(&url, entry)) {
+                return plain(StatusCode::NOT_FOUND);
+            }
+            if path == "/" {
+                // Use the real document URL so relative dependencies and mode admission agree.
+                return Response::builder()
+                    .status(StatusCode::TEMPORARY_REDIRECT)
+                    .header(header::LOCATION, entry)
+                    .header(header::CACHE_CONTROL, "no-cache")
+                    .body(Vec::new())
+                    .expect("valid standalone redirect");
+            }
+        }
     }
     match file_for(root, path) {
         Some(file) => deliver(&file, request),
@@ -254,6 +273,43 @@ pub fn regular(url: &Url) -> bool {
         .any(|(key, _)| matches!(key.as_ref(), "measure" | "debug" | "cheat"))
 }
 
+fn standalone_allowed(url: &Url, entry: &str) -> bool {
+    let Some(path) = entry.strip_prefix("tauri://localhost").and_then(|rest| rest.split('?').next()) else {
+        return false;
+    };
+    if !url.as_str().starts_with(HOMES[0]) {
+        return false;
+    }
+    if url.path() == "/" {
+        return url.query().is_none();
+    }
+    if url.path() != path || !regular(url) {
+        return false;
+    }
+    let (mut city, mut view, mut battle) = (None, None, false);
+    for (key, value) in url.query_pairs() {
+        match key.as_ref() {
+            "city" if city.is_none() && matches!(value.as_ref(), "seoul" | "gwangju") => city = Some(value),
+            "view" if view.is_none() && matches!(value.as_ref(), "2d" | "3d") => view = Some(value),
+            "battle" if !battle && value == "1" => battle = true,
+            "city" | "view" | "battle" | "operation" | "tiles" | "argos" | "editor" | "still" | "scene" | "seed" => return false,
+            _ => {}
+        }
+    }
+    city.is_some() && match path {
+        "/game-map/explore.html" => view.is_some() && !battle,
+        "/game-map/battle.html" => view.as_deref() == Some("3d") && battle,
+        _ => false,
+    }
+}
+
+pub fn navigation_allowed(url: &Url, entry: Option<&str>) -> bool {
+    match entry {
+        Some(entry) => standalone_allowed(url, entry),
+        None => allowed(url) && (cfg!(feature = "validation") || regular(url)),
+    }
+}
+
 pub struct OpenPageRequest {
     pub url: Url,
     pub session: Vec<(String, String)>,
@@ -268,7 +324,7 @@ pub fn is_open_page_path(path: &str) -> bool {
     )
 }
 
-pub fn parse_open_page(body: &[u8]) -> Result<OpenPageRequest, StatusCode> {
+pub fn parse_open_page(body: &[u8], entry: Option<&str>) -> Result<OpenPageRequest, StatusCode> {
     if body.len() > 256 * 1024 {
         return Err(StatusCode::PAYLOAD_TOO_LARGE);
     }
@@ -276,7 +332,7 @@ pub fn parse_open_page(body: &[u8]) -> Result<OpenPageRequest, StatusCode> {
         serde_json::from_slice(body).map_err(|_| StatusCode::BAD_REQUEST)?;
     let url_text = parsed["url"].as_str().ok_or(StatusCode::BAD_REQUEST)?;
     let url = Url::parse(url_text).map_err(|_| StatusCode::BAD_REQUEST)?;
-    if !allowed(&url) || !(cfg!(feature = "validation") || regular(&url)) {
+    if !navigation_allowed(&url, entry) {
         return Err(StatusCode::FORBIDDEN);
     }
     let mut session = Vec::new();
@@ -347,6 +403,9 @@ pub fn handoff_script(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Mutex;
+
+    static MAP_RESPONSES: Mutex<()> = Mutex::new(());
 
     #[test]
     fn regular_only() {
@@ -382,7 +441,7 @@ mod tests {
         if let Some(part) = part {
             request = request.header(header::RANGE, part);
         }
-        respond(root, &request.body(Vec::new()).unwrap())
+        respond(root, &request.body(Vec::new()).unwrap(), None)
     }
 
     fn folder(name: &str) -> PathBuf {
@@ -398,6 +457,7 @@ mod tests {
 
     #[test]
     fn reads_only_inside_the_folder() {
+        let _responses = MAP_RESPONSES.lock().unwrap();
         let root = folder("inside");
         let web = root.join("web");
         for path in [
@@ -644,6 +704,7 @@ mod tests {
             })
             .to_string()
             .as_bytes(),
+            None,
         )
         .expect("valid open-page");
         assert_eq!(
@@ -671,15 +732,72 @@ mod tests {
         assert!(!same_origin(&win_origin, &apple_origin));
 
         // Blocks external or disallowed URLs
-        let blocked = parse_open_page(br#"{"url":"https://evil.example/game-map/home.html"}"#);
+        let blocked = parse_open_page(br#"{"url":"https://evil.example/game-map/home.html"}"#, None);
         assert_eq!(blocked.err(), Some(StatusCode::FORBIDDEN));
 
         // Regular app blocks debug/cheat/measure URLs
-        let debug = parse_open_page(br#"{"url":"tauri://localhost/game-map/home.html?cheat=1"}"#);
+        let debug = parse_open_page(br#"{"url":"tauri://localhost/game-map/home.html?cheat=1"}"#, None);
         if cfg!(feature = "validation") {
             assert!(debug.is_ok());
         } else {
             assert_eq!(debug.err(), Some(StatusCode::FORBIDDEN));
         }
+    }
+
+    #[test]
+    fn standalone_navigation_and_handoffs_allow_only_the_selected_document() {
+        let explore = "tauri://localhost/game-map/explore.html?city=seoul&view=3d";
+        let battle = "tauri://localhost/game-map/battle.html?city=seoul&view=3d&battle=1";
+        for (entry, other) in [(explore, battle), (battle, explore)] {
+            let opens = |address: &str| {
+                let body = serde_json::json!({ "url": address, "session": { "language": "ko" }, "state": { "clock": 12 } }).to_string();
+                parse_open_page(body.as_bytes(), Some(entry)).is_ok()
+            };
+            assert!(opens(entry));
+            assert!(opens(&entry.replace("seoul", "gwangju")));
+            assert!(opens(&format!("{entry}&region=jongno&at=37.5,127")));
+            assert!(!opens(other));
+            assert!(!opens(&entry.replace("tauri://localhost", "https://example.test")));
+            assert!(!opens(&entry.replace("tauri://localhost", "http://tauri.localhost")));
+            for path in ["game-map/index.html", "game-map/home.html", "ko/seoul/jongno"] {
+                assert!(!opens(&format!("tauri://localhost/{path}?city=seoul&view=3d")));
+            }
+            for query in ["debug", "%6deasure=1", "cheat=1", "editor=argos", "still=1", "scene=illustration", "city=seoul", "view=3d", "operation=1"] {
+                assert!(!opens(&format!("{entry}&{query}")), "{entry} {query}");
+            }
+        }
+        assert!(navigation_allowed(&explore.replace("3d", "2d").parse().unwrap(), Some(explore)));
+        assert!(!navigation_allowed(&battle.replace("3d", "2d").parse().unwrap(), Some(battle)));
+    }
+
+    #[test]
+    fn standalone_root_alias_and_file_delivery_do_not_expose_other_documents() {
+        let _responses = MAP_RESPONSES.lock().unwrap();
+        let root = folder("standalone");
+        let web = root.join("web");
+        for mode in ["explore", "battle"] {
+            let path = format!("/game-map/{mode}.html");
+            std::fs::write(web.join(&path[1..]), mode).unwrap();
+        }
+        for mode in ["explore", "battle"] {
+            let query = if mode == "battle" { "&battle=1" } else { "" };
+            let path = format!("/game-map/{mode}.html?city=seoul&view=3d{query}");
+            let entry = format!("tauri://localhost{path}");
+            let get = |path: &str| {
+                let request = Request::builder().uri(format!("tauri://localhost{path}")).body(Vec::new()).unwrap();
+                respond(&web, &request, Some(&entry))
+            };
+            let alias = get("/");
+            assert_eq!(alias.status(), StatusCode::TEMPORARY_REDIRECT);
+            assert_eq!(alias.headers()[header::LOCATION], entry.as_str());
+            assert_eq!(get(&path).body(), mode.as_bytes());
+            assert_eq!(get("/game-map/a.json").body(), b"0123456789");
+            for blocked in ["/game-map/home.html", "/game-map/%68ome.html", "/game-map/index.html", "/ko/seoul", "/seoul-events/reader-index.json", "/../secret.json"] {
+                assert_eq!(get(blocked).status(), StatusCode::NOT_FOUND, "{blocked}");
+            }
+            let other = if mode == "explore" { "battle" } else { "explore" };
+            assert_eq!(get(&path.replace(mode, other)).status(), StatusCode::NOT_FOUND);
+        }
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

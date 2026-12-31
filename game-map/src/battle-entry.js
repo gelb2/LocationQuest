@@ -13,9 +13,9 @@ if (page.entered === 'battle') {
     await import('./visits.js');
     const { openBattlePage } = await import('./battle/on-page/page.js');
     const { billboards } = await import('./ads/register-3d.js');
-    await openBattlePage(new URLSearchParams(location.search), cover, billboards);
+    await openBattlePage(page.configuration, cover, billboards);
   }, { cover });
-} else if (!page.top && page.configuration.get('editor') === 'argos') {
+} else if (page.tool && !page.top && page.configuration.get('editor') === 'argos') {
   startPage(page);
   await openPageWork(async () => {
     const { openCourseEditor } = await import('./battle/course-editor.js');

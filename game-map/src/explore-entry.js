@@ -3,6 +3,11 @@ import { openPageWork, pageEntry, savePageState, startPage } from './shared/page
 
 const page = pageEntry();
 if (page.entered === 'explore' || page.tool) {
+  if (page.standalone) {
+    document.querySelector('.brand').removeAttribute('href');
+    document.querySelector('.bar nav').hidden = true;
+    document.getElementById('next').hidden = true;
+  }
   startPage(page);
   const { configuration } = page;
   const cover = coverLoading(false);

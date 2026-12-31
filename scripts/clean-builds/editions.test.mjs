@@ -19,8 +19,8 @@ function stage(t) {
   const tree = realpathSync(mkdtempSync(join(tmpdir(), 'lq-editions-')));
   t.after(() => rmSync(tree, { recursive: true, force: true }));
   const data = join(tree, '.local-data');
-  const web = (at, hours, { cheat = false } = {}) => {
-    const path = join(data, at), page = join(path, 'game-map/index.html');
+  const web = (at, hours, { cheat = false, entry = 'index.html' } = {}) => {
+    const path = join(data, at), page = join(path, 'game-map', entry);
     write(page); write(join(path, 'game-map/assets/main.js'));
     if (cheat) write(join(path, 'game-map/cheat-wall.js'));
     aged(page, hours);
@@ -33,11 +33,11 @@ function stage(t) {
   };
   const pack = (at, hours, { cheat = true } = {}) => { const path = join(data, at); fill(path, cheat); aged(join(path, 'builds.json'), hours); return path; };
   /** `inner` 는 앱에 담긴 것: pack, cheat(치트 웹), plain(정식 웹), none. `signed` 면 서명이 있다. */
-  const app = (at, hours, { id = own, program = 'SeoulBreach', platform = 'iPhoneOS', inner = 'plain', at: place = 'assets/web', body = 'x', signed = false } = {}) => {
+  const app = (at, hours, { id = own, program = 'SeoulBreach', platform = 'iPhoneOS', inner = 'plain', entry = 'index.html', at: place = 'assets/web', body = 'x', signed = false } = {}) => {
     const path = join(data, at), mac = platform === 'MacOSX', base = mac ? join(path, 'Contents') : path, files = join(base, mac ? 'Resources/web' : place);
     write(join(base, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>${id}</string><key>CFBundleExecutable</key><string>${program}</string>${platform ? `<key>CFBundleSupportedPlatforms</key><array><string>${platform}</string></array>` : ''}</dict></plist>`);
     if (signed) write(join(base, '_CodeSignature/CodeResources'));
-    if (inner === 'pack') fill(files, false); else if (inner !== 'none') write(join(files, 'game-map', inner === 'cheat' ? 'cheat-wall.js' : 'index.html'));
+    if (inner === 'pack') fill(files, false); else if (inner !== 'none') write(join(files, 'game-map', inner === 'cheat' ? 'cheat-wall.js' : entry));
     if (!program.includes('/')) { const main = join(base, mac ? 'MacOS' : '.', program); write(main, body); aged(main, hours); }
     return path;
   };
@@ -51,6 +51,28 @@ function look(tree) {
     note: path => notes.find(each => each.path === path)?.why,
   };
 }
+
+test('standalone editions keep their newest staged, simulator and device artifacts independently', t => {
+  const { tree, web, app } = stage(t);
+  const newest = [], older = [], broken = [];
+  for (const product of ['atlas', 'breach']) for (const channel of ['dev', 'prod']) {
+    const path = `ios/variants/${product}/${channel}/`;
+    const id = `studio.sass.argos.seoul${product}` + (channel === 'dev' ? '.dev' : '');
+    const entry = product === 'atlas' ? 'explore.html' : 'battle.html';
+    const program = product === 'atlas' ? 'SeoulAtlas' : 'SeoulBreach';
+    assert.equal(ownId(id), id);
+    newest.push([web(path + 'assets/web', 3, { entry }), id, 'web']);
+    newest.push([app(path + `derived/Build/Products/Release-iphoneos/${program}.app`, 3, { id, entry, program, signed: true }), id, 'iphone']);
+    newest.push([app(path + products('simulator') + program + '.app', 3, { id, entry, program, platform: 'iPhoneSimulator' }), id, 'simulator']);
+    older.push(app(path + products('device') + program + '.app', 9, { id, entry, program, signed: true }));
+    broken.push(app(path + products('unsigned') + 'Wrong.app', 2, { id, program }));
+  }
+  assert.equal(ownId('studio.sass.argos.seoulatlas.dev.other'), undefined);
+  const seen = look(tree);
+  for (const [path, id, platform] of newest) assert.deepEqual([seen.said(path), seen.of(path)?.id, seen.of(path)?.platform], ['남김', id, platform], path);
+  for (const path of older) assert.equal(seen.said(path), '지움', path);
+  for (const path of broken) assert.match(seen.note(path) ?? '', /진입 문서/u);
+});
 const products = kind => `derived-${kind}/Build/Products/Release-${kind === 'simulator' ? 'iphonesimulator' : 'iphoneos'}/`;
 
 test('시험판의 작업 폴더에서 앱과 묶음만 찾고, 서명한 기기용, 서명 없는 것, 맥에서 켤 것, 시뮬레이터용을 따로 남긴다', t => {

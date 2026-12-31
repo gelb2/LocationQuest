@@ -1,6 +1,6 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -14,7 +14,7 @@ const map = fileURLToPath(new URL('../../game-map/', import.meta.url)), repo = f
 const bundle = `
 import { build, loadConfigFromFile } from 'vite';
 const [, , root, outDir] = process.argv;
-const { config } = await loadConfigFromFile({ command: 'build', mode: 'production' }, root + 'vite.config.js');
+const { config } = await loadConfigFromFile({ command: 'build', mode: 'production' }, root + 'vite.config.js', root, 'error', undefined, 'runner');
 config.plugins = config.plugins.filter(each => each && each.name !== 'packed-layers');
 await build({ ...config, configFile: false, root, base: '/game-map/', logLevel: 'error', build: { ...config.build, outDir, emptyOutDir: true } });`;
 function made(env, folder) {
@@ -103,4 +103,27 @@ test('표는 일부만 돌린 검사를 전체 통과로 적지 않는다', () =
   const sheet = arsenalSheet({ engine: 'chrome', rows: [], count: { 통과: 1, 실패: 0, 미검사: 3, 미구현: 0 }, missing: ['pod'], passed: false });
   assert.match(sheet, /전체 통과 아님/);
   assert.match(sheet, /돌리지 않은 항목: pod/);
+});
+
+test('mode CLI needs only the selected entry and still rejects marked chunks and walls', t => {
+  const folder = mkdtempSync(join(tmpdir(), 'lq-cheat-mode-')), scripts = join(folder, 'game-map/assets');
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  mkdirSync(scripts, { recursive: true });
+  const cli = fileURLToPath(new URL('./cheat-free.mjs', import.meta.url));
+  const check = (...args) => spawnSync(process.execPath, [cli, folder, ...args], { encoding: 'utf8' });
+  for (const [mode, other] of [['explore', 'battle'], ['battle', 'explore']]) {
+    const page = join(folder, 'game-map', mode + '.html');
+    writeFileSync(page, '<title>App</title>');
+    const result = check('--mode=' + mode);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(check().status, 1);
+    assert.match(check('--mode=' + other).stderr, new RegExp(other + '\\.html'));
+    for (const [path, text] of [[join(scripts, 'late.js'), 'window.__lqCheat = true;'], [join(folder, 'game-map', 'cheat-wall.js'), '']]) {
+      writeFileSync(path, text);
+      assert.equal(check('--mode=' + mode).status, 1);
+      rmSync(path);
+    }
+    rmSync(page);
+  }
+  assert.equal(check('--mode=home').status, 1);
 });

@@ -60,6 +60,27 @@ function everything(folder, at = folder, out = []) {
   return out;
 }
 
+test('Atlas cleanup removes the older reader files and preserves user files', t => {
+  const { place, data, other } = stage(t);
+  const at = 'ios/variants/atlas/prod/assets/web', older = join(data, at), latest = join(other, at);
+  for (const [path, hours] of [[older, 9], [latest, 3]]) {
+    const entry = join(path, 'game-map/explore.html');
+    write(entry);
+    aged(entry, hours);
+    write(join(path, 'game-map/assets/main.js'));
+    write(join(path, 'source-reader/reader.css'));
+  }
+  const note = join(older, 'note.txt');
+  write(note, 'keep');
+  const planned = look(place);
+  assert.deepEqual(verdict(planned, older).build.extra, ['note.txt']);
+  assert.deepEqual(clean(place, planned).removed.map(build => build.path), [older]);
+  assert.deepEqual(readdirSync(older), ['note.txt']);
+  assert.equal(readFileSync(note, 'utf8'), 'keep');
+  assert.ok(existsSync(join(latest, 'source-reader/reader.css')));
+  assert.equal(said(look(place), latest), '남김');
+});
+
 test('종류마다 최신 하나만 남고, 최신은 본체와 작업 사본을 함께 보아 정한다', t => {
   const { place, web, app, data, other } = stage(t), mac = '.local-data/tauri/target/release/bundle/macos/', xcode = 'ios/xcode/App-abc/Build/Products/';
   const gone = [web(join(data, 'dist/a'), 9), web(join(other, 'dist/b'), 5), web(join(data, 'cheat-build'), 9, { cheat: true }),
@@ -230,7 +251,7 @@ test('표에 없는 자리는 찾지도 지우지도 않는다', t => {
 
 test('미리보기와 --left 는 아무것도 쓰거나 지우지 않는다', t => {
   const { base, place, web, data, root } = stage(t); web(join(data, 'dist/old'), 9); web(join(data, 'dist/new'), 3);
-  for (const path of ['scripts/clean-builds.mjs', 'scripts/clean-builds', 'game-map/tools/build-commit.mjs']) cpSync(join(source, path), join(root, path), { recursive: true });
+  for (const path of ['scripts/clean-builds.mjs', 'scripts/app-name.mjs', 'scripts/clean-builds', 'game-map/tools/build-commit.mjs']) cpSync(join(source, path), join(root, path), { recursive: true });
   const before = everything(base), planned = look(place);
   assert.equal(planned.verdicts.filter(each => each.verdict === '지움').length, 1);
   assert.match(sheet(planned, root), /\| 지움 \| 웹 정식 게임 \| \.local-data\/dist\/old \|/);

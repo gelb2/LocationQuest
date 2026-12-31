@@ -3,7 +3,7 @@ import { withClock } from '../mapped/flight-clock.js';
 import { modeHistory } from '../mapped/mode-history.js';
 import { acrossAddress } from '../mapped/opening/across.js';
 import { regionFor } from '../mapped/regions.js';
-import { goHome, openCity } from '../shared/entry-pass.js';
+import { goHome, openCity, standaloneMode } from '../shared/entry-pass.js';
 import { buttonStep } from '../world-real/camera/explore-zoom.js';
 
 function addressAcross(map, city, clock, pin) {
@@ -23,8 +23,8 @@ export function exploreNavigation({ map, explore, city, day, chrome, trail, home
   listen(window, 'lq:language', rename);
   if (chrome) {
     trail.querySelector('.place-close').hidden = false;
-    homeKey.hidden = false;
-    listen(homeKey, 'click', () => { close(); void goHome(); });
+    homeKey.hidden = standaloneMode() === 'explore';
+    if (!homeKey.hidden) listen(homeKey, 'click', () => { close(); void goHome(); });
     listen(window, 'popstate', () => visits.visit(new URLSearchParams(location.search)));
     listen(trail, 'click', event => {
       const link = event.target.closest('.cities a');

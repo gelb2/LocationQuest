@@ -6,7 +6,19 @@ import { takeNear, writeNear } from './mapped/opening/near-pin.js';
 
 const keep = { at: '37.551200,126.988200', clock: '19:10', run: 'run-42', region: 'namsan' };
 const checkKeep = q => Object.entries(keep).forEach(([k, v]) => assert.equal(q.get(k), v));
-const noNear = q => { assert.equal(q.has('nearEvent'), false); assert.equal(q.has('nearPlace'), false); };
+const noNear = q => { assert.equal(q.has('nearEvent'), false); assert.equal(q.has('nearPlace'), false); assert.equal(q.has('nearDistrict'), false); };
+
+test('서울 2D⇄3D 전환은 자치구 문맥이 있는 핀을 함께 옮기고 한 번만 복원한다', () => {
+  const q = new URLSearchParams({ ...keep, city: 'seoul', view: '3d', nearDistrict: 'stale' });
+  writeNear(q, 'seoul', { kind: 'event', id: 'mapo-fac-2744', district: 'mapo' });
+  assert.equal(q.get('nearEvent'), 'mapo-fac-2744');
+  assert.equal(q.get('nearDistrict'), 'mapo');
+  assert.deepEqual(takeNear(q, 'seoul', '3d'), { kind: 'event', id: 'mapo-fac-2744', district: 'mapo' });
+  noNear(q);
+  const bad = new URLSearchParams({ city: 'seoul', view: '3d', nearEvent: 'ev', nearDistrict: 'INVALID!' });
+  assert.equal(takeNear(bad, 'seoul', '3d'), undefined);
+  noNear(bad);
+});
 
 test('서울 2D⇄3D 전환은 한글·공백 포함 ID를 한 번만 복원하고 기존 좌표를 보존한다', () => {
   for (const [view, kind, key, id, oldKey] of [

@@ -24,8 +24,19 @@ export function desktop({ sandbox = false, cheat = false, measure = false } = {}
 /** 아이폰과 아이패드의 정식 앱과 시험 앱. 이름은 홈 화면에 보이는 것이고, 시험 앱은 따로 깔린다. */
 export const ios = { app: { name: 'Seoul Breach', id }, trial: { name: 'SB 치트', id: id + '.validation' } };
 
+const atlas = { id: 'studio.sass.argos.seoulatlas', name: 'Seoul Atlas' };
+
+export function iosVariant(product, channel) {
+  if (product !== 'atlas' && product !== 'breach') throw new RangeError('Unknown iOS product: ' + product);
+  if (channel !== 'dev' && channel !== 'prod') throw new RangeError('Unknown iOS channel: ' + channel);
+  const identity = product === 'atlas' ? atlas : ios.app;
+  return channel === 'dev' ? { id: identity.id + '.dev', name: identity.name + ' Dev' } : { ...identity };
+}
+
+export const nameable = path => /\.(?:html|m?js|webmanifest)$/.test(path);
+
 /** 완성된 웹 빌드의 파일을 앱에 넣을 때 화면에 보이는 이름만 바꾼다. 바꿀 것이 없으면 받은 바이트를 그대로 돌려준다. */
-export function named(path, bytes) {
-  if (!/\.(?:html|js|webmanifest)$/.test(path) || !bytes.includes(service)) return bytes;
-  return Buffer.from(bytes.toString('utf8').replaceAll(service, title));
+export function named(path, bytes, appTitle = title) {
+  if (!nameable(path) || !bytes.includes(service)) return bytes;
+  return Buffer.from(bytes.toString('utf8').replaceAll(service, () => appTitle));
 }

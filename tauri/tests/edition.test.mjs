@@ -1,14 +1,40 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
+import { build, loadConfigFromFile } from 'vite';
+import { checkAppBundles } from '../../game-map/tools/app-bundles.mjs';
+import { outputs, tainted } from '../../verification/cheat/cheat-free.mjs';
+import { standaloneBundle } from '../../verification/standalone-bundle.mjs';
 import { appEdition } from '../scripts/edition.mjs';
+import { integrityFile, recordModeIntegrity } from '../scripts/files.mjs';
 import { appFiles } from '../web/files.js';
 import { appTransport, visitTransport } from '../web/visits.js';
 import * as offline from '../web/offline.js';
 const { byAddress, lateLink, youtubeItems } = offline;
+
+test('the app Vite configuration emits both standalone dependency graphs with the offline replacements', async t => {
+  const root = fileURLToPath(new URL('../../game-map/', import.meta.url));
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), 'lq-app-manifests-')));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const map = join(folder, 'game-map');
+  const configFile = fileURLToPath(new URL('../scripts/site.config.mjs', import.meta.url));
+  const { config } = await loadConfigFromFile({ command: 'build', mode: 'production' }, configFile, root, 'error', undefined, 'runner');
+  const plugins = config.plugins.filter(plugin => plugin && plugin.name !== 'packed-layers');
+  await build({ ...config, plugins, configFile: false, root, base: '/game-map/', logLevel: 'error', build: { ...config.build, outDir: map, emptyOutDir: true } });
+  checkAppBundles(map);
+  assert.deepEqual(tainted(outputs(map)), []);
+  recordModeIntegrity(folder);
+  const integrity = JSON.parse(readFileSync(join(folder, integrityFile)));
+  for (const [mode, kind] of [['explore', 'tourism'], ['battle', 'battle']]) {
+    const paths = JSON.parse(readFileSync(join(map, kind + '-files.json')));
+    const files = [`game-map/${mode}.html`, ...paths.map(name => 'game-map/' + name)];
+    standaloneBundle(mode, files);
+    assert.deepEqual(Object.keys(integrity[mode].files).sort(), files.sort());
+  }
+});
 
 function fixture(t, debug) {
   const root = mkdtempSync(join(tmpdir(), 'lq-edition-'));
@@ -58,6 +84,7 @@ test('앱에 들어가는 곡은 기기에서 읽는 음원뿐이고 치트판�
   assert.ok(tracks.length && tracks.every(item => item.audio && !item.videoId));
   const battle = join(map, 'battle/index.js');
   assert.match(app.resolveId('../shared/storage.js', battle), /records\.js$/);
+  assert.match(app.resolveId('./armory-storage.js', battle), /armory\.js$/);
   assert.equal(cheat.resolveId('../shared/storage.js', battle), undefined);
   const plan = join(map, 'battle/operation.js');
   assert.match(app.resolveId('./argos-run.js', plan), /route\.js$/);

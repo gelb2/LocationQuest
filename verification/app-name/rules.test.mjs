@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { desktop, file, id, ios, named, service, title } from '../../scripts/app-name.mjs';
-import { inside, judge, places } from './rules.mjs';
+import { desktop, file, id, ios, iosVariant, named, service, title } from '../../scripts/app-name.mjs';
+import { inside, judge, judgeIosVariants, places } from './rules.mjs';
 
 const conf = { productName: file, mainBinaryName: file, identifier: id, app: { windows: [{ title }] } };
 const good = {
@@ -72,4 +72,16 @@ test('화면 글의 이름만 바꾸고, 바꿀 것이 없는 파일과 지도 �
   assert.equal(named('home.html', page).toString(), `<h1>${title}</h1><p>${title} · 서울</p><a href="https://locationquest.example">`);
   assert.equal(named('a.json', data), data);
   assert.equal(named('a.js', plain), plain);
+});
+
+test('독립 앱의 이름과 설치 ID 네 쌍을 검사하고 각 화면에 선택한 이름을 넣는다', () => {
+  assert.deepEqual(judgeIosVariants(), []);
+  assert.match(judgeIosVariants((product, channel) => product === 'atlas' && channel === 'dev' ? iosVariant('atlas', 'prod') : iosVariant(product, channel)).join(), /atlas\/dev.*Seoul Atlas Dev/u);
+  for (const path of ['game-map/explore.html', 'game-map/battle.html']) {
+    assert.match(run({ ...good, [path]: 'LOCATION QUEST' }).join(), /앱을 묶을 때 바뀌지 않는/u);
+  }
+  for (const product of ['atlas', 'breach']) for (const channel of ['dev', 'prod']) {
+    const { name } = iosVariant(product, channel);
+    assert.equal(named('manifest.webmanifest', Buffer.from(`{"name":"${service}"}`), name).toString(), `{"name":"${name}"}`);
+  }
 });

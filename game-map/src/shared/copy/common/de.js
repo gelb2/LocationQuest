@@ -33,6 +33,7 @@ export const ui = {
   '확대': 'Vergrößern',
   '축소': 'Verkleinern',
   '메인화면으로 나가기': 'Zum Hauptmenü',
+  '작전 선택으로 돌아가기': 'Zur Einsatzauswahl',
   '오픈소스': 'Open Source',
   '지도 자료': 'Kartendaten',
   '서울 지도와 코스': 'Karten und Routen in Seoul',
