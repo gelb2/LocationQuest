@@ -23,13 +23,17 @@ targets:
     sources:
       - path: ${LQ_IOS}/native/main.mm
       - path: ${LQ_IOS}/native/Assets.xcassets
+      - path: ${LQ_IOS}/native/PrivacyInfo.xcprivacy
     info:
       path: Info.plist
       properties:
+        CFBundleDevelopmentRegion: ko
+        CFBundleLocalizations: [ko, en, ja, de]
         CFBundleDisplayName: $(LQ_DISPLAY_NAME)
         CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         UIRequiredDeviceCapabilities: [arm64, metal]
         UILaunchScreen:
@@ -57,7 +61,7 @@ targets:
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         LQ_VARIANT_DIR: $(PROJECT_DIR)/../../variants/${LQ_PRODUCT}/$(LQ_CHANNEL)
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_APPICON_NAME: ${LQ_APPICON}
         ARCHS: arm64
         ENABLE_BITCODE: NO
         # 실행 파일이 곧 앱이어야 시작 때 표준 출력을 잡고, 묶음 검사가 실행 파일에서 글자를 찾는다.

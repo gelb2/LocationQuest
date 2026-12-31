@@ -2,6 +2,7 @@
 // 임포스터 한 묶음. 로딩에서 조각마다 `shoot()` 으로 찍어 그림 한 벌에 모으고, 매 장 `begin()`, `put()`, `end()` 로 자리를 적어 드로우콜 하나로 그린다.
 // 방향의 수와 칸의 화소는 `rule`(shared/draw-rules.js 의 `pictures`)에서 받는다.
 import * as T from 'three';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 import { packCards, packsCards } from '../pictures/pack.js';
 import { halfFacing, halfPicture, keepThin } from '../pictures/astc-rgba.js';
 import { touch } from '../world-real/picture-size.js';
@@ -120,14 +121,19 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
           if (studio) studio.resize(room); else studio = openStudio(renderer, room);
           return studio.take({ meshes, burnt, centre, reach, views, asked, scale }, turn);
         });
-        await film?.read;
-        if (closed || !film) return;
-        let { sources, same, rects, tall, page } = await turn(() => {
-          const same = !spins && lopsided(film, views, room, film.at) < alike, sources = every.map(i => sourceOf(views, { same, spins }, i)), rects = cropCells(film, asked.filter(i => sources[i] === i), room), tall = shelve(rects);
-          return { same, sources, rects, tall, page: layPage(film, rects, tall, relief) };
-        });
-        // 읽기 버퍼와 페이지 참조를 압축 대기열로 넘긴 직후 놓아 수 MB 임시 배열이 겹쳐 남지 않게 한다.
-        film = undefined;
+        let page, sources, same, rects, tall;
+        try {
+          await film?.read;
+          if (closed || !film) return;
+          ({ sources, same, rects, tall, page } = await turn(() => {
+            const same = !spins && lopsided(film, views, room, film.at) < alike, sources = every.map(i => sourceOf(views, { same, spins }, i)), rects = cropCells(film, asked.filter(i => sources[i] === i), room), tall = shelve(rects);
+            return { same, sources, rects, tall, page: layPage(film, rects, tall, relief) };
+          }));
+        } finally {
+          // 읽기 버퍼를 풀로 즉시 돌려보내 7~15MB 임시 배열이 쌓이지 않게 한다.
+          if (film?.pixels) mapBuffers.recycle(film.pixels);
+          film = undefined;
+        }
         let { color: colorPixels, surface: surfacePixels, relief: reliefPixels } = page;
         page = undefined;
         const colorJob = smaller(colorPixels, pageWidth, tall, steps, { alpha: true, thin: true });
@@ -143,6 +149,7 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
           if (!at) return;
           send(colour, a, at.x, at.y); send(surface, b, at.x, at.y);
           if (relief) send(low, c, at.x / 2, at.y / 2);
+          for (const mip of [...a, ...b, ...(Array.isArray(c) ? c : [])]) mip?.data?.buffer?.transfer?.(0);
           a = b = c = undefined;
           // 방향마다 셰이더에 넘길 값: 그림에서의 네모, 판의 자리와 반 크기, 찍은 방향, 앞으로 당길 거리(아래, 위)와 반지름, 뒤집기.
           const cells = new Float32Array(views.count * 16), aimed = [0, 0, 0, 0], half = room / scale / 2, places = new Map(rects.map(rect => [rect.index, rect]));
@@ -159,7 +166,7 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
       } finally { releaseSlot(); }
     },
     /** 앞서 부른 것을 다 찍으면 필름과 찍는 재질을 놓는다. */
-    done: () => inLine(() => { studio?.close(); studio = undefined; }),
+    done: () => inLine(() => { studio?.close(); studio = undefined; mapBuffers.trimSurplus(); }),
 
     /** 한 장의 자리를 적기 시작한다. `camera` 는 본 화면의 카메라, `scale` 은 1m가 1m 앞에서 차지하는 그림 화소(shared/draw-rules.js 의 `pixelScale`)다. */
     begin(camera, scale) {

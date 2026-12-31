@@ -86,7 +86,7 @@ onmessage = ({ data: { id, settings, gzip, models, layer, scene, ring, tile, lan
         const entries = early.take(tile.settings);
         applyBuildingSettings(own, entries);
         if (entries && Object.keys(entries).length) markRidges(own);
-        shapes = tileShapes(own, replaced, owned, tile.town, tile.packed);
+        shapes = tileShapes(own, replaced, owned, tile.town, tile.packed, Boolean(tile.skipShells));
       }
       data = paintedTile({ ...own, places: { landmarks } });
     } else {

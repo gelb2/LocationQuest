@@ -25,7 +25,7 @@ function shellMesh(shell, mats) {
 
 function* wallSteps(group, tile, { shapes, mats, replaced }) {
   const { data, terrainAt } = tile;
-  if (shapes) {
+  if (shapes?.shells) {
     for (const shell of shapes.shells) { group.add(shellMesh(shell, mats)); yield; }
     if (shapes.cars?.length) { pilotisCars(group, shapes.cars); yield; }
     // The meshes drop their arrays once the GPU has them; the worker's list would keep them all.
