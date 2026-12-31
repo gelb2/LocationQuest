@@ -1,0 +1,5 @@
+Seoul Atlas TestFlight Checklist
+1. Confirm the 3D Seoul quarter-view home screen renders cleanly on launch.
+2. Enter Explore mode and verify smooth panning, zooming, orbiting, and 24-hour lighting changes.
+3. Open Settings and district info panels to verify layout and dismissal.
+4. Confirm offline operation in Airplane Mode.
