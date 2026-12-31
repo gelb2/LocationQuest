@@ -26,9 +26,9 @@ Explore 3D maps of Seoul and Gwangju, Gyeonggi-do, in your browser. In ARGOS Bat
 
 </div>
 
-Development began on December 2, 2026. Public quest courses and photo missions have been paused since December 12. You can view walking routes in Seoul exploration mode or connect an AI app to create a private course. [Service direction](PRD.md#서비스-방향) · [Seoul walking routes](QUEST-COURSE-CANON.md#서울-관광코스) · [Create a private course](en/AI-CONNECT-GUIDE.en.md)
+Development began on December 2, 2026. Public quest courses and photo missions have been paused since December 12. You can view walking routes and 25-district Seoul events and places in exploration mode, or connect an AI app to create a private course. [Service direction](en/PRD.en.md#service-direction) · [Seoul walking routes](en/QUEST-COURSE-CANON.en.md#seoul-sightseeing-courses) · [Create a private course](en/AI-CONNECT-GUIDE.en.md)
 
-[Intro Video](#intro-video) · [Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [Development status](#development-status) · [A Word from the Developer](#a-word-from-the-developer) · [License](#license)
+[Intro Video](#intro-video) · [Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [Development status](#development-status) · [Why I Built This](#why-i-built-this) · [A Word from the Developer](#a-word-from-the-developer) · [License](#license)
 
 ## Intro Video
 
@@ -38,7 +38,7 @@ Development began on December 2, 2026. Public quest courses and photo missions h
 
 ## Home Screen
 
-In the development build, choose Seoul or Gwangju, Gyeonggi-do, on the home screen. Select `둘러보기` (Explore) to open the map or `아르고스 투입` (Deploy ARGOS) to enter battle in that city. To change modes, choose `메인화면으로 나가기` (Exit to the home screen), then pick the other mode. The button is at the upper right in both 2D and 3D exploration and on the battle pause screen. A URL or browser history entry cannot start a battle on its own. [Home and mode entry](en/design/UI-CANON.en.md#choosing-a-city-on-the-home-screen)
+In the development build, choose Seoul or Gwangju, Gyeonggi-do, on the home screen (`/game-map/index.html`). Select `둘러보기` (Explore) to open the map in its own document (`/game-map/explore.html`) or `아르고스 투입` (Deploy ARGOS) to enter battle in a separate document (`/game-map/battle.html`). To change modes, choose `메인화면으로 나가기` (Exit to the home screen), then pick the other mode. The button is at the upper right in both 2D and 3D exploration and on the battle pause screen. A URL or browser history entry cannot start a battle on its own. [Home and mode entry](en/design/UI-CANON.en.md#choosing-a-city-on-the-home-screen)
 
 <img src="records/screens-20261224/home.jpg" alt="December 24, 2026 live home screen. Explore Seoul and Deploy ARGOS appear above Seoul City Hall and Deoksugung Palace at sunset" width="860">
 
@@ -62,7 +62,7 @@ The tank drives, aims, and fires automatically on the streets you saw in explora
 - **On screen.** A minimap and gun camera, the current neighborhood, a log on the left, radio messages at the top, and speech bubbles above the tank.
 - **Languages.** Battle text is available in Korean, English, Japanese, and German.
 
-Both modes show ads on the 3D map in the development build. Seoul has digital screens, billboards, buses, trucks, and aerial ads. Gwangju has ad trucks and aerial ads. [Map ads](en/SKY-ADS-CANON.en.md)
+Both modes show ads on the 2D and 3D maps in the development build. Seoul has digital screens, billboards, buses, trucks, and aerial ads. Gwangju has ad trucks and aerial ads. [Map ads](en/SKY-ADS-CANON.en.md)
 
 ### Controls
 
@@ -73,7 +73,7 @@ Choose a city on the home screen and select `아르고스 투입` (Deploy ARGOS)
 | Drive yourself | Arrow keys, WASD | Pad on the left |
 | Main guns, missiles | Space, Q | Main gun and missile buttons on the right; the tank also fires by itself |
 | Next target | R | Target button |
-| Strategic strikes | 1, 2, 4 | Strike buttons |
+| Strategic strikes | 1, 2, 3, 4, 5 | Open the Tools button and tap a strike |
 | Command menu | Tab | Command button |
 | Records | H | Records button |
 | Pause | Esc | Pause button |
@@ -84,13 +84,15 @@ On phones and tablets, use the on-screen pad to steer and the pocket watch to ch
 
 ### Strategic Strikes
 
-Destroying and damaging enemies and scanning places fill the `Breach` gauge. You spend it to call a strike yourself; autopilot never fires one.
+Destroying and damaging enemies and scanning places fill the `Breach` gauge. You spend it to call five strikes yourself; autopilot never fires one.
 
-| Strike | Gauge | What it does |
-| --- | ---: | --- |
-| Escort tanks | 35% | Four unmanned HT-01 escort tanks drop in and fight alongside you until they are destroyed |
-| IFF invert | 50% | For 45 seconds enemy fighters attack enemy ground forces |
-| Rods from God | 100% | A white-hot column strikes the ground you pick and a mushroom cloud rises. Buildings reached by the shock wave collapse |
+| Key | Strike | Gauge | What it does |
+| --- | --- | ---: | --- |
+| 1 | Escort tanks | 35% | Four unmanned HT-01 escort tanks drop in and fight alongside you until they are destroyed |
+| 2 | IFF invert | 50% | For 45 seconds enemy fighters attack enemy ground forces |
+| 3 | Cruise missile salvo | 25% | Eight cruise missiles automatically target and split across enemy tanks and armored vehicles |
+| 4 | Rods from God | 25% | A white-hot column strikes the ground you pick and a mushroom cloud rises. Buildings reached by the shock wave collapse |
+| 5 | Precision airstrike | 15% | An AS-03 drone strafes a chosen ground line with cannon fire and rockets |
 
 <table>
 <tr>
@@ -107,13 +109,13 @@ Reaching Sillim-dong or stopping a Seoul operation opens a debrief with time, di
 
 ### Armory
 
-Open it from the `Armory` tab on the operation map or the `Armory` button on the pause screen. Orbit the tank, mount or remove secondary turrets on six hardpoints, and set each weapon to Ground, Air, or Both. Loadout and rules of engagement are saved on the device.
+Open it from the `Armory` tab on the operation map or the `Armory` button on the pause screen. Orbit the tank, mount or remove secondary turrets on five hardpoints, and set each turret (main gun, missile pod, and five secondary mounts) to Ground, Air, or Both. Loadout and rules of engagement are saved on the device.
 
 <img src="records/screens-20261224/armory-en.jpg" alt="Armory screen with the tank on the left and the mount list and weapon data on the right" width="860">
 
 ## Game Screens
 
-Gwangju course demo on December 6, 2026. The green image is the test camera feed. [Demo steps](DEMO-SCRIPT.md)
+Gwangju course demo on December 6, 2026. The green image is the test camera feed. [Demo steps](en/DEMO-SCRIPT.en.md)
 
 <table>
 <tr>
@@ -191,6 +193,7 @@ flowchart LR
 | [src/shared](src/shared/) | Database connection, authentication sessions, photo storage, shared UI |
 | [db/migrations](db/migrations/) | SQL migrations for the PostgreSQL schema |
 | [game-map](game-map/) | 2D and 3D maps and source data processing code |
+| [game-mode](game-mode/) | Tank, weapon, enemy, audio, and input engine (built to `/game-mode/` and linked into city battle) |
 
 Dependencies follow `app → features → entities → shared`. For write requests, the server checks the origin, session, and role, then processes the write in a transaction. [Web Architecture Canonical Spec](en/WEB-ARCHITECTURE-CANON.en.md) · [Infrastructure Canonical Spec](en/INFRASTRUCTURE-MIGRATION-CANON.en.md)
 
@@ -225,7 +228,7 @@ flowchart LR
 | Quest publisher | Previews and publishes courses, and stops new issuance |
 | Photo reviewer | Decides photo outcomes and reviews them again when needed |
 
-To try public courses and photo submissions, open a test server with the full game enabled. [Full game setting](PRD.md#서비스-방향) · [Pipeline Canonical Spec](en/SOURCE-PIPELINE-CANON.en.md) · [Operator Guide](en/OPERATOR-GUIDE.en.md) · [Operations Security Canonical Spec](en/OPERATOR-SECURITY-CANON.en.md)
+To try public courses and photo submissions, open a test server with the full game enabled. [Full game setting](en/PRD.en.md#service-direction) · [Pipeline Canonical Spec](en/SOURCE-PIPELINE-CANON.en.md) · [Operator Guide](en/OPERATOR-GUIDE.en.md) · [Operations Security Canonical Spec](en/OPERATOR-SECURITY-CANON.en.md)
 
 ## Source Data Count
 
@@ -268,6 +271,8 @@ Choose the city and mode on the [local home screen](http://127.0.0.1:3000/).
 
 Run `npm run check:cheat` to test exploration, Gwangju battles, Seoul ARGOS, all 32 units, maps, quests, and photo submission in a separate build with a disposable database. Results and screenshots go to `.local-data/validation/`. [Cheat test specification](design/BATTLE-CANON.md#치트-검증판) · [Gwangju and Seoul test record](records/CHEAT-20261221.md)
 
+Run `npm test` for the automated test suite (4,856 tests), `npm run check:docs` for document authority, links, and copy checks, and `npm run check:fsd` for module boundary checks.
+
 Courses, login, and the operator interface require PostgreSQL. [Environment setup](en/INFRASTRUCTURE-MIGRATION-CANON.en.md#1-setup-and-validation-by-environment) · [Map build commands](en/game-map/README.en.md)
 
 ## Namsan validation results
@@ -305,15 +310,36 @@ When research began on 2026-12-02, the repository contained 0 working files and 
 
 ## Development status
 
-v1.0.73 added the opening, music player, radio messages and speech bubbles, and strategic strike buttons. The development branch reduces shader and shadow work during the home screen and battle loading. [v1.0.73](https://github.com/gelb2/LocationQuest/releases/tag/v1.0.73) · [Initial load changes](https://github.com/gelb2/LocationQuest/pull/1014)
+v1.0.73 added the opening, music player, radio messages and speech bubbles, and strategic strike buttons. On the development branch, home, exploration, and battle now load as independent documents (`index.html`, `explore.html`, `battle.html`), map and battle code is isolated across 10 module boundaries with zero violations, and iOS WebView memory and reload recovery fixes have landed. [v1.0.73](https://github.com/gelb2/LocationQuest/releases/tag/v1.0.73) · [Independent entry split](https://github.com/gelb2/LocationQuest/pull/1121) · [10-module isolation complete](https://github.com/gelb2/LocationQuest/pull/1125) · [10-module architecture record](records/TEN-MODULE-ARCHITECTURE-20261231.md)
 
-In the December 28, 2026 record, a 120-second battle in the iPhone Air app averaged 26.2 fps and fell to 18.3 fps at the slowest camera angle. The minimum is 40 fps on phones and tablets and 60 fps on Mac and Windows. [Frame measurements](records/FRAME-HANDOVER-20261228.md) · [Device thresholds](design/RENDERING-STRATEGY-CANON.md#프레임-절대-방어선)
+In the December 28, 2026 record, a 120-second battle in the iPhone Air app averaged 26.2 fps and fell to 18.3 fps at the slowest camera angle. The minimum is 40 fps on phones and tablets and 60 fps on Mac and Windows. [Frame measurements](records/FRAME-HANDOVER-20261228.md) · [Device thresholds](en/design/RENDERING-STRATEGY-CANON.en.md#absolute-frame-rate-floor)
+
+## Why I Built This
+
+It started at a business meetup in Gangnam. Someone walked up and asked, "You've built a lot of things—could you make something for me?" They were tinkering around with ChatGPT, so I figured I might as well build it properly: a 3D Pokémon GO-style map, starting with Gwangju, Gyeonggi-do.
+
+I quoted 10 million KRW (roughly standard local freelance rate). Here is how the negotiation went:
+
+- "I thought it'd be under 1 million KRW."
+- "I was thinking 1 to 3 million KRW."
+- Me: "Fine, 3 million KRW and I'll hand over the entire source code. You handle the backend from there."
+- "Actually, I asked you to build it without any capital..."
+
+So I said, "Then I'll build it myself and use it myself—go ahead and leave." Their parting shot on the way out:
+
+> "Still, building something like this will be great experience for you."
+
+That pissed me off enough that I didn't stop at Gwangju—I **crammed all of Seoul into 3D.**
+
+Once the city was standing there, a thought hit me: what's the point of just building a city? Let's wreck the whole thing. I took the motif from a short story I wrote (*The Deer Demon: The Nameless Monster*) and dropped a tank battle mode right onto the Seoul map so you can drive through the streets and blow the buildings and bridges to pieces.
+
+After grinding through endless debugging and burning mountains of tokens, it grew into what LocationQuest is today: a measured 3D map of Seoul and Gwangju, urban-destruction tank combat, and 4,856 automated tests.
+
+I've honestly hung out in Gangnam fewer than ten times in my life. Why did I still bother putting Gangnam into the battle mode? Because that Gangnam business meetup is where I met that client.
 
 ## A Word from the Developer
 
 > Roam all of Seoul freely, or smash the whole thing. Built by a solo developer, the project is past the PoC stage and is now in debugging and optimization.
-
-Someone asked me to build a 3D map of Gyeonggi Province in the browser for 1 million won, so I dropped it. I then offered to hand over all the source code for 3 million, and they confessed they had actually been asking me to build it with no capital at all. So I told them to just go, and, set on seeing it through to the very end, I put in Seoul's data, whittled it down, added a free-roam mode and a battle mode, and put this project up. I judge that it is past the PoC stage and has reached the level of debugging and optimization, so I am making it public.
 
 CRUD, MSA, clean architecture, hexagonal architecture: we live in an age when one click supposedly gets you all of it, web, iOS, Android, and server included. I heard somewhere that being a developer these days is no different from getting your face tattooed in America, or an irezumi across your back in Japan. So I figured I might as well go for 3D, supposedly the most brutal thing you can do on the web. I wanted to see it through to the bitter end: how much of what do you have to rework before it runs, right up to the limit where a mobile browser's memory blows out? Mixed into this project are the greed to put an entire city in a browser, the stubbornness to finish a game I designed myself from start to finish, and one last desperate struggle to push all the way through what they say is the hardest territory on the web.
 
@@ -357,5 +383,6 @@ The project's original code and documentation are licensed under the [Apache Lic
 | Public data and map files derived from it | Varies by dataset. [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Place source data](db/places/sources.csv) |
 | Data from OpenStreetMap | ODbL 1.0 |
 | Fonts | [SIL Open Font License](src/app/fonts/OFL.txt) |
+| 3D map time-lapse | Modeled after [fifteenmania (Magpie Labs)'s lqm-viewer](https://lqm.magpielabs.co.kr/). [MIT License text](game-map/src/mapped/timeline.js) |
 | three.js skill documentation | [Original author's MIT License](.agents/skills/LICENSE.threejs-skills) |
 | Copies of other repositories in `references/` | [Terms for each repository](en/SOURCE-INDEX.en.md) |
