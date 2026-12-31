@@ -198,6 +198,7 @@ export function closePlanWorker() {
   failures = 0;
   for (const job of waiting.values()) job.reject(new Error('지면 평면도 작업자가 닫혔습니다.'));
   waiting.clear();
+  mapBuffers.trimSurplus();
 }
 
 function drawn(data, width, streets, bounds, bytes) {

@@ -221,8 +221,15 @@ test('월드컵대교 북쪽의 가운데 길은 연결로를 이은 뒤에도 �
   const south = [-20203, -113], tip = [-20037, -413], { metres } = routeLegs(net, south, [[...tip, 0]]);
   assert.ok(metres < 1.1 * Math.hypot(tip[0] - south[0], tip[1] - south[1]), `${metres}m`);
   // 연결로의 이음(37381446)은 서쪽 갈래의 (-20165, -248)에 붙는다. 동쪽 갈래의 선은 8.5m 틈 건너 (-20132, -253)을 지난다.
-  const crossing = net.edges.flat().filter(({ a, b }) => [[a, b], [b, a]].some(([p, q]) => Math.hypot(net.nodes[p][0] + 20165, net.nodes[p][1] + 248) < 4 && Math.hypot(net.nodes[q][0] + 20132, net.nodes[q][1] + 253) < 12));
-  assert.deepEqual(crossing, []);
+  const { nodes, starts, targets } = net;
+  const near = (node, x, z, radius) => Math.hypot(nodes[node * 2] - x, nodes[node * 2 + 1] - z) < radius;
+  const crosses = (a, b) => near(a, -20165, -248, 4) && near(b, -20132, -253, 12);
+  for (let a = 0; a < net.size; a++) {
+    for (let i = starts[a]; i < starts[a + 1]; i++) {
+      const b = targets[i];
+      assert.ok(!crosses(a, b) && !crosses(b, a), `다리 양쪽을 잇는 링크 ${a} → ${b}`);
+    }
+  }
 });
 
 test('합류하는 이음은 같은 바닥의 두 길목에만 더하고, 있던 이음은 남긴다', () => {

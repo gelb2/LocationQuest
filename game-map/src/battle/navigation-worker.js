@@ -1,11 +1,11 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { onArrival } from '../../../game-mode/src/arrivals.js';
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
-import { cityGraph, roadOrigin, routeLegs } from './navigation-graph.js';
+import { cityGraph, roadOrigin, routeDistanceOnly, routeLegs } from './navigation-graph.js';
 
 import { readRoads } from './navigation-data.js';
 
-let graph, raw, told = 0;
+let graph, told = 0;
 // 작업 스레드에서 받는 도로망도 페이지의 로딩 화면이 오고 있는 줄 알게 한다.
 onArrival(() => { if (Date.now() - told > 1000) { told = Date.now(); self.postMessage({ arrived: true }); } });
 function raster({ nodes, links, water }, ratio) {
@@ -38,20 +38,25 @@ function raster({ nodes, links, water }, ratio) {
   }
   return { bounds: [x, z, east, south], image: draw('#304e56', '#62736a', 20, full * ratio), large: draw('#285873', '#526662', 15, full) };
 }
-self.onmessage = async ({ data: { url, id, from, stops, bans, breaks, map, plans } }) => {
+self.onmessage = async ({ data: { url, id, from, stops, bans, breaks, map, plans, distance, ready } }) => {
   try {
-    if (!graph) graph = fetchAgain(url).then(readRoads).then(roads => { raw = roads; return cityGraph(raw); }).catch(error => { graph = undefined; throw error; });
+    graph ??= fetchAgain(url).then(readRoads).then(cityGraph).catch(error => { graph = undefined; throw error; });
     const net = await graph;
-    if (map) { const picture = raster(raw, map); self.postMessage({ id, map: picture }, [picture.image, picture.large]); return; }
+    if (ready) { self.postMessage({ id }); return; }
+    if (map) { const picture = raster(net, map); self.postMessage({ id, map: picture }, [picture.image, picture.large]); return; }
     if (plans) {
       const snapped = roadOrigin(net, from);
       if (!snapped) throw new Error('출발할 도로를 찾지 못했습니다.');
       self.postMessage({ id, snapped, routes: plans.map(order => routeLegs(net, snapped, order)) });
       return;
     }
+    if (distance) {
+      const metres = routeDistanceOnly(net, from, stops, bans, breaks, distance.grid, distance.from);
+      self.postMessage({ id, metres });
+      return;
+    }
     self.postMessage({ id, ...routeLegs(net, from, stops, bans, breaks) });
   } catch (error) {
-    graph = undefined;
     self.postMessage({ id, error: error.message });
   }
 };

@@ -74,9 +74,9 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
       switches.set(plan.off); went++;
       const programs = gate.programs().length, heat = heatNow(), at = clock();
       switches.counts();
-      const { began: left, taken, cut, shares, shade, done, faults, foes, wrecks } = await trip.lap((name, away) => mark(`${went}/${asked}바퀴`, plan.off, name, away), { hud }), counts = switches.counts(), made = gate.programs().length - programs;
+      const { began: left, ended: end, taken, cut, shares, shade, done, faults, foes, wrecks } = await trip.lap((name, away) => mark(`${went}/${asked}바퀴`, plan.off, name, away), { hud }), counts = switches.counts(), made = gate.programs().length - programs;
       if (made > 0) faults.push('셰이더 ' + made + '개를 새로 엮음');
-      if (faults.length) { (report.thrown ??= []).push({ at, off: plan.off, faults, done }); if (tries < 2) { asked++; continue; } }
+      if (faults.length) { (report.thrown ??= []).push({ at, left: Math.round(left), end: Math.round(end), off: plan.off, faults, done }); if (tries < 2) { asked++; continue; } }
       const { size } = taken, gapList = Array.from(taken.gaps.subarray(0, size), tenth), busyList = Array.from(taken.busies.subarray(0, size), tenth);
       return { ...plan, ...faults.length && { kind: '버림', was: plan.kind }, at, left: Math.round(left), ...summed(gapList, busyList), ...cut.whole, phases: cut.phases, bins: cut.bins, shares, shade, done, foes, wrecks, heat, heatAfter: heatNow(), heatLevel: heat ? heatLevels.indexOf(heat) : undefined, counts, gaps: gapList, busies: busyList };
     }

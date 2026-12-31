@@ -7,7 +7,7 @@ import test from 'node:test';
 import { Script } from 'node:vm';
 import { pageScript } from '../../tauri/scripts/mac-app.mjs';
 import { gather } from '../scripts/pack.mjs';
-import { items, memoryLimits } from '../../verification/test-gate/budget.mjs';
+import { items, judgeMemory, memoryLimits } from '../../verification/test-gate/budget.mjs';
 import { macVerdict, picture as macPicture } from '../../verification/test-gate/mac.mjs';
 import { floorChecks, judgeRow, median } from '../../verification/test-gate/rules.mjs';
 import { bench, scales, spots } from '../../verification/test-gate/scale.mjs';
@@ -269,6 +269,29 @@ test('watchMemory 는 시각별 합계와 PID 교체를 기록하고, 첫 바퀴
   assert.deepEqual(blind.summary().missing, ['web', 'gpu']);
   assert.equal(blind.summary().runPeakDetails.gpu, null);
 });
+test('버린 바퀴의 시작, 끝, 표본을 남기고 안정 구간과 메모리 판정에는 기존 기준을 쓴다', () => {
+  const mem = watchMemory(), start = 1_800_000_000_000;
+  const sample = (seconds, web) => ({ at: start + seconds * 1000, pids: { app: 11, web: 22, gpu: 33 }, now: { app: 80, web, gpu: 400 }, total: 480 + web });
+  mem.samples.push(sample(5, 500), sample(22, 620), sample(40, 980), sample(41, 1050), sample(52, 1040), sample(53, 640), sample(70, 600), sample(88, 900));
+  const report = { at: new Date(start).toISOString(), scene: { legs: [['멀리', 15]] },
+    spans: [0, 18, 66].map(s => ({ kind: 'base', left: start + s * 1000 })) };
+  const { excludedLaps, ...baseline } = mem.summary(report);
+  assert.deepEqual(excludedLaps, []);
+  const retry = { at: 38, left: start + 39_000, end: start + 52_000, faults: ['주포 미발사'], off: [], done: { main: 0 } };
+  const terminal = { kind: '버림', at: 86, left: start + 87_000 };
+  const round = mem.summary({ ...report, spans: [...report.spans, terminal], thrown: [retry, { at: 86, faults: ['주포 미발사'] }] });
+  assert.deepEqual(round.excludedLaps, [
+    { ...retry, estimated: false, samples: mem.samples.slice(2, 5) },
+    { at: 86, left: terminal.left, end: terminal.left + 15_000, estimated: true, faults: ['주포 미발사'], off: undefined, done: undefined, samples: [mem.samples.at(-1)] },
+  ]);
+  const { excludedLaps: skipped, ...judged } = round;
+  assert.deepEqual(judged, baseline);
+  assert.equal(judged.runPeak.web, 1050);
+  assert.equal(judged.steady.web, 610);
+  assert.equal(judgeMemory('iphone', judged).ok, judgeMemory('iphone', baseline).ok);
+  assert.equal(judgeMemory('iphone', judged).ok, false, '제외한 바퀴도 전체 최고값 판정에는 들어간다');
+});
+
 test('withMemory 는 오류가 나도 stop() 을 호출하고 비활성 시 감시하지 않는다', async () => {
   let stopped = 0, created = 0;
   const watch = () => { created++; return { hear() {}, stop() { stopped++; }, summary() { return {}; } }; };

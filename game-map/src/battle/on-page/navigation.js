@@ -1,3 +1,4 @@
+import { mapBuffers } from '../../mapped/buffer-pool.js';
 import { mapModeAddress } from '../../mapped/mode-address.js';
 import { reloadInFront, shouldReload, tellFailure } from '../../mapped/open-failure.js';
 import { coverLoading } from '../../shared/loading-cover.js';
@@ -64,6 +65,7 @@ export function battleNavigation({ map, plan, field, intro, host, city, day, cov
         plan.release();
         intro.dispose();
         field.over();
+        if (!signal.aborted) mapBuffers.trimSurplus();
         switching = false;
       }
     }

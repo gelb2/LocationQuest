@@ -6,8 +6,10 @@ import { touch as touchPage } from '../world-real/picture-size.js';
 const least = 16384;
 
 export class BufferPool {
-  constructor({ limit, largest, surplus = 0 }) {
-    Object.assign(this, { limit, largest, surplusLimit: surplus });
+  #surplusTimer;
+
+  constructor({ limit, largest, surplus = 0, surplusIdle = 0 }) {
+    Object.assign(this, { limit, largest, surplusLimit: surplus, surplusIdle });
     this.free = [];
     this.surplus = [];
     this.lent = new WeakSet();
@@ -79,6 +81,10 @@ export class BufferPool {
     if (this.surplusHeld + buffer.byteLength <= this.surplusLimit) {
       this.surplus.push(buffer);
       this.surplusHeld += buffer.byteLength;
+      if (this.surplusIdle) {
+        clearTimeout(this.#surplusTimer);
+        this.#surplusTimer = setTimeout(() => this.trimSurplus(), this.surplusIdle);
+      }
     } else {
       this.dropped++;
       buffer.transfer(0);
@@ -87,17 +93,26 @@ export class BufferPool {
 
   /** 넘친 버퍼를 다른 스레드로 보내려고 꺼낸다. */
   spare() {
+    clearTimeout(this.#surplusTimer);
+    this.#surplusTimer = undefined;
     const buffers = this.surplus;
     this.surplus = [];
     this.surplusHeld = 0;
     return buffers;
   }
 
+  trimSurplus() {
+    for (const buffer of this.spare()) {
+      this.dropped++;
+      buffer.transfer(0);
+    }
+  }
+
   clear() {
     for (const { buffer } of this.free) buffer.transfer(0);
-    for (const buffer of this.surplus) buffer.transfer(0);
-    this.free.length = this.surplus.length = 0;
-    this.held = this.surplusHeld = 0;
+    for (const buffer of this.spare()) buffer.transfer(0);
+    this.free.length = 0;
+    this.held = 0;
   }
 
   counts() {
@@ -110,4 +125,4 @@ const MB = 2 ** 20, touchWorker = 'touch';
 export const workerName = () => touchPage ? touchWorker : '';
 /** 이 스레드의 지도 버퍼 풀. 휴대폰과 데스크톱이 같은 크기를 쓴다. 명소 모형 묶음은 558개 가운데 하나만 12MB를 넘는다(중간값 0.8MB, 가장 큰 것 18MB, 2026-12-28).
  * 32MB를 넘는 것은 돌아오는 즉시 비운다. */
-export const mapBuffers = new BufferPool({ limit: 12 * MB, largest: 32 * MB, surplus: 8 * MB });
+export const mapBuffers = new BufferPool({ limit: 12 * MB, largest: 32 * MB, surplus: 8 * MB, surplusIdle: 1500 });

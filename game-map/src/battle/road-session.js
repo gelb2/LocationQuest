@@ -8,13 +8,16 @@ import { loadDongs } from './navigation-dongs.js';
 const cities = new Map();
 
 function open(base, url) {
-  const controller = new AbortController(), pending = new Map();
-  let next = 0, worker, raster, bitmap, names;
+  const controller = new AbortController(), pending = new Map(), distances = [];
+  let next = 0, worker, raster, bitmap, names, ready = false;
   function fail(error) {
     worker?.terminate();
     worker = undefined;
+    ready = false;
     for (const job of pending.values()) job.reject(error);
     pending.clear();
+    for (const job of distances) { job.detach(); job.reject(error); }
+    distances.length = 0;
   }
   function connect() {
     const source = new Worker(new URL('./navigation-worker.js', import.meta.url), { type: 'module' });
@@ -27,15 +30,17 @@ function open(base, url) {
         return;
       }
       pending.delete(data.id);
-      if (data.error) job.reject(new Error(data.error));
-      else job.resolve(data);
+      ready = !data.error;
+      if (ready) job.resolve(data);
+      else job.reject(new Error(data.error));
+      if (!job.loadingGraph) queueMicrotask(nextDistance);
     };
     source.onerror = source.onmessageerror = () => {
       if (worker === source) fail(new Error('도로망을 읽지 못했습니다.'));
     };
     return source;
   }
-  function request(fields) {
+  function send(fields) {
     return expecting(new Promise((resolve, reject) => {
       controller.signal.throwIfAborted();
       worker ??= connect();
@@ -45,13 +50,37 @@ function open(base, url) {
       const wait = () => { clearTimeout(timer); timer = setTimeout(() => fail(new Error('도로망 응답 시간이 지났습니다.')), 45000); };
       wait();
       pending.set(id, {
-        wait,
+        wait, loadingGraph: fields.ready,
         resolve(value) { clearTimeout(timer); resolve(value); },
         reject(reason) { clearTimeout(timer); reject(reason); },
       });
       try { worker.postMessage({ ...fields, id, url }); }
       catch (error) { fail(error); }
     }));
+  }
+  // Keep label queries on the page until the graph is loaded and the worker is free.
+  function nextDistance() {
+    if (pending.size || !distances.length) return;
+    if (!ready) {
+      const loading = send({ ready: true }), source = worker;
+      loading.then(nextDistance, error => { if (worker === source) fail(error); });
+      return;
+    }
+    const job = distances.shift();
+    job.detach();
+    send(job.fields).then(job.resolve, job.reject);
+  }
+  function request(fields, signal) {
+    if (!fields.distance) return send(fields);
+    return new Promise((resolve, reject) => {
+      controller.signal.throwIfAborted();
+      signal?.throwIfAborted();
+      const cancel = () => { distances.splice(distances.indexOf(job), 1); reject(signal.reason); };
+      const job = { fields, resolve, reject, detach: () => signal?.removeEventListener('abort', cancel) };
+      signal?.addEventListener('abort', cancel, { once: true });
+      distances.push(job);
+      nextDistance();
+    });
   }
   return {
     users: 0,

@@ -1,6 +1,7 @@
 // 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지)
 // 작은 지도와 큰 지도(game-map/src/battle/navigation-maps.js)를 가짜 문서 위에 열고, 손짓과 시간마다 그린 것·적은 글·전투에 시킨 것을 적는다.
 // 다시 적기: node verification/navigation-maps/record.mjs
+import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -72,7 +73,12 @@ export async function sessions() {
     if (!argos) for (const each of presets) delete each.id;
     const plans = [{ id: 'short', label: '짧은 길', stops: [presets[0], final] }, { id: 'long', label: '긴 길', stops: [presets[0], presets[1], presets[2] ?? presets[0], final] }];
     const been = new Set(), button = new El('button'), asked = [];
-    const nav = { map, grid: [10, 20], stops: argos ? plans[0].stops.slice() : [], paths: [], cursor: 0, remaining: 1200, followingMetres: 800, preview(stops, answer) { wrote('시킴 길찾기', stops.map(stop => stop.name || stop.at)); asked.push(answer); }, showMap() { wrote('시킴 지도'); } };
+    const request = (stops, answer) => { wrote('시킴 길찾기', stops.map(stop => stop.name || stop.at)); asked.push(answer); };
+    const nav = { map, grid: [10, 20], stops: argos ? plans[0].stops.slice() : [], paths: [], cursor: 0, remaining: 1200, followingMetres: 800,
+      preview: request,
+      // 작업 스레드에 보낸 거리 요청은 취소 뒤에도 응답할 수 있다.
+      previewDistance(stops, answer) { request(stops, (_, length) => answer(length)); },
+      showMap() { wrote('시킴 지도'); } };
     let active = 'short';
     const routes = { set(stops, plan) { wrote('시킴 목적지', stops.map(stop => stop.name || stop.at), plan); }, departing: stops => { wrote('시킴 고른 길', stops.length); return stops; }, chosen: () => active };
     let far = '서쪽동';
@@ -117,7 +123,19 @@ export async function sessions() {
     t.row('빈 곳을 찍음', () => t.tap(320, 420)); t.row('답 둘', () => t.answer()); t.row('찍은 핀을 끎', () => t.drag([[320, 420], [330, 400], [360, 350]])); t.row('핀을 밖으로', () => t.drag([[360, 350], [380, 330], [900, 330]])); t.row('핀 위에 얹음', () => { const [x, y] = at(t.presets[0]); t.drag([[360, 350], [340, 300], [x, y]]); });
     t.row('장소를 끎', () => { const [x, y] = at(t.presets[0]); t.drag([[x, y], [x + 30, y + 30], [x + 90, y + 100]]); }); t.row('장소 위에 얹음', () => { const [x, y] = at(t.presets[0]); t.drag([[x, y], [x + 30, y + 30], at(t.presets[2])]); }); t.row('마지막을 끎', () => { const [x, y] = at(t.final); t.drag([[x, y], [x - 30, y - 30], [x - 90, y - 60]]); }); t.row('마지막을 길게', () => { t.touch('pointerdown', ...at(t.final)); t.wait(); t.touch('pointerup', ...at(t.final)); });
     t.row('끌다 끊김', () => { const [x, y] = at(t.presets[0]); t.drag([[x, y], [x + 30, y + 30]], 'pointercancel'); }); t.row('조금 떨림', () => { const [x, y] = at(t.presets[0]); t.touch('pointerdown', x, y); t.touch('pointermove', x + 3, y + 2); }); t.row('떨리다 길게', () => { t.wait(); t.touch('pointerup', ...at(t.presets[0])); }); t.row('두 손가락', () => { t.touch('pointerdown', ...at(t.presets[2])); t.touch('pointerdown', 100, 100, { pointerId: 2 }); t.wait(); t.touch('pointermove', 60, 60, { pointerId: 2 }); t.touch('pointerup', 60, 60, { pointerId: 2 }); t.touch('pointerup', 300, 300); });
-    t.row('오른쪽 누름', () => t.touch('contextmenu', 300, 200)); t.row('고른 길에서 조금 끎', () => { t.choices[1].press(); const [x, y] = at(t.presets[0]); t.drag([[x, y], [x + 7, y + 6], [x + 9, y + 4]]); }); t.row('고른 길에 더함', () => t.tap(320, 420)); t.row('핀 머리', () => t.drag([[320, 390], [340, 380], [360, 380]])); t.row('핀에서 40', () => t.tap(320 + 80, 400)); t.row('핀을 땅 밖으로', () => t.drag([[400, 400], [420, 440], [420, 590]])); t.row('들른 뒤 고른 길로 출발', () => { t.been.add('a'); t.choices[1].press(); t.go.press(); t.been.clear(); }); t.row('늦은 길이', () => { t.asked.length = 0; t.open(); const old = t.asked.splice(0); t.shown.close(); t.open(); for (const each of old) each([], 99000); t.answer(); t.resize(); }); t.row('누른 채 닫음', () => { t.touch('pointerdown', ...at(t.presets[1])); t.shown.close(); t.wait(); t.open(); });
+    t.row('오른쪽 누름', () => t.touch('contextmenu', 300, 200)); t.row('고른 길에서 조금 끎', () => { t.choices[1].press(); const [x, y] = at(t.presets[0]); t.drag([[x, y], [x + 7, y + 6], [x + 9, y + 4]]); }); t.row('고른 길에 더함', () => t.tap(320, 420)); t.row('핀 머리', () => t.drag([[320, 390], [340, 380], [360, 380]])); t.row('핀에서 40', () => t.tap(320 + 80, 400)); t.row('핀을 땅 밖으로', () => t.drag([[400, 400], [420, 440], [420, 590]])); t.row('들른 뒤 고른 길로 출발', () => { t.been.add('a'); t.choices[1].press(); t.go.press(); t.been.clear(); });
+    t.row('늦은 길이', () => {
+      t.asked.length = 0;
+      t.open();
+      const old = t.asked.splice(0), labels = () => t.choices.map(choice => choice.querySelector('small').textContent);
+      assert.equal(old.length, t.choices.length);
+      t.shown.close(); t.open();
+      const before = labels();
+      for (const answer of old) answer([], 99000);
+      assert.deepEqual(labels(), before);
+      t.answer(); t.resize();
+    });
+    t.row('누른 채 닫음', () => { t.touch('pointerdown', ...at(t.presets[1])); t.shown.close(); t.wait(); t.open(); });
     t.row('추천 장소를 찍음', () => t.nav.onMap(raster)); t.row('찍음', () => t.tap(...at(t.presets[1]))); t.row('지움', () => { t.clear.press(); t.answer(); }); t.row('출발', () => t.go.press()); t.row('다시 엶', () => { t.open(); t.resize(); }); t.row('그대로 출발', () => t.go.press()); t.row('골라 출발', () => { t.open(); t.choices[0].press(); t.go.press(); }); t.row('누른 채 치움', () => { t.open(); t.resize(); t.touch('pointerdown', ...at(t.presets[1])); });
   });
   await large('갈 곳 없는 아르고스', { argos: true }, t => { t.nav.stops = []; t.row('엶', () => { t.open(); t.resize(); }); });

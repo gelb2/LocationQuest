@@ -71,10 +71,68 @@ test('작전 화면과 공용 지도에서 도로망·경로·동 이름·그림
   const request = game.request({ from: [x, z], stops: [] });
   await self.onmessage({ data: worker.messages.at(-1) });
   assert.deepEqual((await request).paths, []);
+  const from = [x + .125, z - .375], grid = [32000.5, -19000.7], scene = [from[0] + grid[0], from[1] + grid[1]];
+  const fields = { from, stops: [[x + 500, z - 250, 50]] };
+  const full = game.request(fields), distance = game.request({ ...fields, distance: { grid, from: scene } });
+  await self.onmessage({ data: worker.messages.at(-1) });
+  const { paths } = await full;
+  assert.equal(paths.length, 1);
+  let metres = 0, last = scene;
+  for (const [px, pz] of paths[0]) {
+    const point = [px + grid[0], pz + grid[1]];
+    metres += Math.hypot(point[0] - last[0], point[1] - last[1]); last = point;
+  }
+  const { id } = worker.messages.at(-1);
+  await self.onmessage({ data: worker.messages.at(-1) });
+  assert.deepEqual(await distance, { id, metres });
   assert.equal(workers.length, 1);
   game.close(); game.close();
   assert.equal(closed, 2);
   assert.equal(worker.closed, true);
+});
+
+test('거리를 표시할 지도에서 나가거나 다시 열면 대기 중인 옛 요청을 작업자에게 보내지 않는다', async t => {
+  const { workers } = fixture(t), game = roadSession(base);
+  t.after(game.close);
+  const old = new AbortController(), latest = new AbortController();
+  const drive = game.request({ stops: [] }), worker = workers[0];
+  const label = (n, signal) => game.request({ distance: { grid: [0, 0], from: [0, 0] }, stops: [[n, 0]] }, signal);
+  const stale = [label(10, old.signal), label(20, old.signal)];
+  assert.equal(worker.messages.length, 1);
+  old.abort();
+  for (const request of stale) await assert.rejects(request, { name: 'AbortError' });
+  const a = label(30, latest.signal), b = label(40, latest.signal);
+  worker.answer({ id: worker.messages[0].id, paths: [] });
+  await drive;
+  assert.deepEqual(worker.messages.at(-1).stops, [[30, 0]]);
+  assert.equal(worker.messages.length, 2);
+  latest.abort();
+  await assert.rejects(b, { name: 'AbortError' });
+  const replacement = label(50);
+  assert.equal(worker.messages.length, 2, '한 건이 끝날 때까지 다음 거리는 페이지에서 기다린다');
+  worker.answer({ id: worker.messages[1].id, metres: 30 });
+  await a;
+  assert.deepEqual(worker.messages.at(-1).stops, [[50, 0]]);
+  worker.answer({ id: worker.messages[2].id, metres: 50 });
+  assert.equal((await replacement).metres, 50);
+});
+
+test('도로망을 처음 받는 동안 지도를 닫으면 거리 계산을 시작하지 않는다', async t => {
+  const { workers } = fixture(t), game = roadSession(base), view = new AbortController();
+  t.after(game.close);
+  const fields = { distance: { grid: [0, 0], from: [0, 0] }, stops: [[15, 0]] };
+  const distance = game.request(fields, view.signal), worker = workers[0];
+  assert.deepEqual(worker.messages.map(({ ready, stops }) => [ready, stops]), [[true, undefined]]);
+  view.abort();
+  await assert.rejects(distance, { name: 'AbortError' });
+  worker.answer({ id: worker.messages[0].id });
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(worker.messages.length, 1);
+  const next = game.request(fields);
+  assert.deepEqual(worker.messages[1].stops, fields.stops);
+  worker.answer({ id: worker.messages[1].id, metres: 15 });
+  assert.equal((await next).metres, 15);
 });
 
 test('도로망 작업자가 멈추면 대기 중인 지도와 경로를 함께 거부하고 새 요청은 다시 시작한다', async t => {

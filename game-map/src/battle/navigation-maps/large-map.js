@@ -32,7 +32,7 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
   const names = mapNames(ctx, places, presets, visited), { words } = names, pins = mapPins({ ctx, view, words, name, visited, numbered: Boolean(argos) });
   const draft = routeDraft({ nav, argos, routes, isOpen, changed, answered() { showRoute(); paint(); } });
   const picture = mapPainter({ ctx, view, names, contacts, draft, pins, name });
-  let here, drawn = -Infinity;
+  let here, planContext, drawn = -Infinity;
   function paint(now = performance.now()) { drawn = now; picture(now, hand); }
   function centre() {
     view.centre(argos?.final.at ?? draft.stops[0]?.at, argos ? presets.concat(draft.stops) : []);
@@ -48,6 +48,11 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
     go.disabled = !stops.length;
     clear.disabled = stops.length <= (argos ? 1 : 0);
     showRoute(); paint();
+  }
+  function close() {
+    plans?.cancel();
+    hand.letGo();
+    if (dialog.open) dialog.close();
   }
   /** 찍은 곳에서 13px, 손가락으로 누르는 낮은 화면에서는 22px 안에 있는 추천 장소, 없으면 그 자리. */
   function tap(a, b) {
@@ -82,12 +87,14 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
   nav.onMap = map => { view.city(map); if (dialog.open) centre(); };
   button.addEventListener('click', () => {
     if (dialog.open) return;
+    planContext = routes.returning?.();
     draft.start(); hand.opened(); dialog.showModal(); draft.refresh(); nav.showMap(); plans?.measure(nav, routes.departing, isOpen);
   });
-  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  dialog.addEventListener('close', hand.letGo);
+  dialog.addEventListener('click', event => { if (event.target === dialog) close(); });
+  dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+  dialog.addEventListener('close', () => { if (!dialog.open) { plans?.cancel(); hand.letGo(); } });
   clear.addEventListener('click', () => { draft.clear(); draft.refresh(); });
-  go.addEventListener('click', () => { draft.send(); dialog.close(); });
+  go.addEventListener('click', () => { draft.send(); close(); });
   return {
     dongs(value) { words.setDongs(value); if (dialog.open) showRoute(); },
     current(id, label) { here = label; words.setCurrent(id, label); if (dialog.open) showRoute(); },
@@ -96,8 +103,13 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
       if (!dialog.open) return;
       if (draft.follow()) draft.refresh();
       else if (now - drawn >= 100) { if (draft.live) showRoute(); paint(now); }
+      const returning = routes.returning?.();
+      if (returning !== planContext) {
+        planContext = returning;
+        plans?.measure(nav, routes.departing, isOpen);
+      }
     },
-    close() { if (dialog.open) dialog.close(); },
-    dispose() { hand.dispose(); measure.disconnect(); view.dispose(); dialog.remove(); },
+    close,
+    dispose() { plans?.cancel(); hand.dispose(); measure.disconnect(); view.dispose(); dialog.remove(); },
   };
 }
