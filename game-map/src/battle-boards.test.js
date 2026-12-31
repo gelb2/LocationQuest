@@ -15,7 +15,7 @@ const three = import.meta.resolve('three');
 const log = data('export const projectiles = [], bursts = [], hurt = [], hits = [], near = []');
 const { projectiles, bursts, hurt, hits, near } = await import(log);
 const spawn = data(`import { bursts, projectiles } from '${log}'; export { projectiles };
-  export const flameStreams = [], groundFires = [], igniteGround = () => {}, shellCasings = [], vfxParticles = [], releaseCasingAt = () => {}, releaseFireAt = () => {}, releaseFlameAt = () => {}, releaseSpriteAt = () => {},
+  export const flameStreams = [], groundFires = [], igniteGround = () => {}, shellCasings = [], vfxParticles = [], releaseCasingAt = () => {}, releaseFireAt = () => {}, releaseFlameAt = () => {}, releaseSpriteAt = () => {}, sweepSprites = () => {},
     spawnImpactExplosion = (at, scale) => bursts.push([at.x, at.y, at.z, scale]), spawnSprite = () => {};`);
 const assets = data('export const enemies = [], crushedWrecks = [], enemyGroup = null');
 const { enemies } = await import(assets);

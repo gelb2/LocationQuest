@@ -187,8 +187,8 @@ export function effectPoolCounts() {
     groundFires: counts(session.fires), impact: counts(session.impact) };
 }
 
-export function releaseSpriteAt(index) {
-  const p = vfxParticles[index], run = p[owner];
+function stopSprite(p) {
+  const run = p[owner];
   p.sp.visible = false;
   if (run.layer) {
     run.layer.stop(p.sp);
@@ -197,8 +197,35 @@ export function releaseSpriteAt(index) {
   }
   p.wind = p.colorStart = p.colorEnd = null;
   p.trailRank = 0;
+}
+export function releaseSpriteAt(index) {
+  const p = vfxParticles[index];
+  stopSprite(p);
   removeAt(vfxParticles, index);
   p.pool.release(p);
+}
+
+/** 새 입자부터 갱신하고, 남는 입자의 발사 순서와 사라지는 입자의 반납 순서를 지킨다. */
+export function sweepSprites(advance, dt) {
+  const list = vfxParticles;
+  let i = list.length - 1, to = list.length;
+  try {
+    for (; i >= 0; i--) {
+      const p = list[i];
+      if (advance(p, dt)) {
+        if (--to !== i) list[to] = p;
+      } else {
+        stopSprite(p);
+        p.pool.release(p);
+      }
+    }
+  } finally {
+    const first = i + 1;
+    if (to !== first) {
+      list.copyWithin(first, to);
+      list.length -= to - first;
+    }
+  }
 }
 
 export function releaseCasingAt(index) {

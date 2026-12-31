@@ -27,12 +27,26 @@ function stage(edges) {
 test('가운데는 읽어 둔 화소를 쓰고, 뒤의 네 번은 평평하지 않은 화소에서만 읽는다', () => {
   const { own } = stage(true), next = flatEdges(own.fragmentShader), body = next.slice(next.indexOf('vec3 smoothEdges'), next.indexOf('#endif', next.indexOf('vec3 smoothEdges')));
   const [before, after] = body.split(/if \(all\(lessThan.+\n/), reads = text => text.match(/\btame\(uv/g).length;
-  assert.deepEqual([own.fragmentShader.match(/\btame\(uv/g).length, reads(before), reads(after)], [9, 4, 4]);
+  assert.deepEqual([own.fragmentShader.match(/\btame\(uv/g).length, reads(before), reads(after)], [8, 4, 4]);
   assert.match(body, /lessThan\(abs\(way\), texel \* 0\.125\)/);
   assert.match(next, /smoothEdges\(at, 1\. \/ vec2\(textureSize\(picture, 0\)\), color\.rgb\);/);
-  // 고친 곳이 하나라도 달라진 판에서는 손대지 않는다.
-  const other = own.fragmentShader.replace('m = dot(tame(uv), eyes);', 'm = dot(tame(uv).rgb, eyes);');
-  assert.equal(flatEdges(other), other);
+});
+test('이전 smoothEdges와 필요한 구문이 하나라도 달라진 셰이더는 그대로 쓴다', () => {
+  const { own: { fragmentShader } } = stage(true);
+  const signature = 'vec3 smoothEdges(vec2 uv, vec2 texel, vec3 mid) {';
+  const center = '    mid = mid / (1. + max(mid.r, max(mid.g, mid.b)));\n';
+  const call = 'smoothEdges(at, 1. / vec2(textureSize(picture, 0)), color.rgb);';
+  const old = fragmentShader.replace(signature, 'vec3 smoothEdges(vec2 uv, vec2 texel) {')
+    .replace(center, '').replace('m = dot(mid, eyes);', 'm = dot(tame(uv), eyes);')
+    .replace(call, 'smoothEdges(at, 1. / vec2(textureSize(picture, 0)));');
+  assert.notEqual(old, fragmentShader);
+  assert.equal(flatEdges(old), old);
+
+  for (const anchor of [signature, center, call, 'vec3 color = texture2D(picture, uv).rgb;', '-6., 6.) * texel;']) {
+    assert.ok(fragmentShader.includes(anchor), anchor);
+    const changed = fragmentShader.replace(anchor, '');
+    assert.equal(flatEdges(changed), changed, anchor);
+  }
 });
 test('켜면 고친 재질로 그리고 끄면 원래 재질이다. MSAA 로 그리는 화면에서는 세지 않는다', () => {
   const { own, turn, frame, counts } = stage(true);

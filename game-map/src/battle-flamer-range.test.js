@@ -16,7 +16,7 @@ const { hurt, flameStreams } = await import(log);
 const spawn = data(`import { flameStreams } from '${log}'; import { Vector3 } from '${three}';
   export { flameStreams };
   export const groundFires = [], igniteGround = () => {}, projectiles = [], shellCasings = [], vfxParticles = [],
-    releaseCasingAt = () => {}, releaseFireAt = () => {}, releaseFlameAt = i => flameStreams.splice(i, 1), releaseSpriteAt = () => {},
+    releaseCasingAt = () => {}, releaseFireAt = () => {}, releaseFlameAt = i => flameStreams.splice(i, 1), releaseSpriteAt = () => {}, sweepSprites = () => {},
     spawnImpactExplosion = () => {}, spawnShellCasing = () => {}, spawnSprite = () => {}, brassCasingMat = null, steelCasingMat = null,
     takeFlame = () => ({ from: new Vector3(), pos: new Vector3(), vel: new Vector3(), emitPos: new Vector3(), emitVel: new Vector3(), offset: new Vector3(), age: 0, emitAcc: 0 });`);
 const assets = data('export const enemies = [], CRUSHER_LEVEL = 0, FCS_SPECS = {}, applyScorchedWreckMaterials = null, crushedWrecks = [], detachAndFlingTurret = null, enemyGroup = null, wreckMatHeavy = null, wreckMatLight = null, wreckScrapGeo = null');

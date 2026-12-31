@@ -263,6 +263,7 @@ function unlink(slot) {
     if (at >= 0) { list.copyWithin(at, at + 1); list.pop(); }
   }
   slot.busy = false;
+  slot.bin.returned = true;
   slot.owner = slot.carrier = null;
   slot.shell.visible = false;
   slot.mesh.material = slot.fallback;
@@ -347,7 +348,7 @@ function makeCutSlot(bin) {
   shell.visible = false;
   shell.matrixAutoUpdate = false;
   shell.add(mesh);
-  const slot = { bin, mesh, shell, at, first, lanes, colors: colors && { 3: lanes.color, 4: laneOf(colors[4], first, room) }, box: new Float64Array(6), bank: faceAt[kind], group: groups.ruin, paint: undefined, cell: 0, owner: null, carrier: null, busy: false, order: 0, resting: false, calm: 0, drawn: -1, end: ends.ruin.end.m, painted: false, place: new Float32Array(16), laid: new Float64Array(6) };
+  const slot = { bin, mesh, shell, at, first, lanes, colors: colors && { 3: lanes.color, 4: laneOf(colors[4], first, room) }, box: new Float64Array(6), bank: faceAt[kind], group: groups.ruin, paint: undefined, cell: 0, owner: null, carrier: null, busy: false, listed: false, order: 0, resting: false, calm: 0, drawn: -1, end: ends.ruin.end.m, painted: false, place: new Float32Array(16), laid: new Float64Array(6) };
   bank.slots.push(slot);
   pickCut(slot);
   // 장면에서는 같은 자리에 둔다. 층이나 교량의 변환과 가시성만 가져온다.
@@ -374,7 +375,7 @@ function fixedStock() {
   banks = {}; faces = poses = undefined;
   for (const kind in shapes) { banks[kind] = makeBank(kind, total); total += banks[kind].count; }
   for (const [kind, room, count] of stock) {
-    const bin = { kind, room, bank: banks[kind] };
+    const bin = { kind, room, bank: banks[kind], active: [], returned: false };
     bin.pool = new ReusePool(count, () => makeCutSlot(bin), unlink);
     bin.bank.pools.push(bin.pool);
     bins.push(bin);
@@ -390,13 +391,14 @@ const bounds = new T.Sphere();
 export function watchCuts(view) { inSight = view; }
 /** 이만큼(m) 안에서 떨리는 조각은 멈춘 것으로 본다. 그림자 지도의 한 칸은 가장 촘촘할 때도 10cm 를 넘는다. 맞은 건물의 떨림은 몇 초에 걸쳐 잦아들어, 1mm 로 재면 선 벽 60장을 매 장 그림자에 다시 그렸다. */
 const stillWithin = .03;
-/** 한 장에 살필 칸을 고르는 자리. `slots(칸의 풀)` 이 주는 것만 살핀다. 비어 있으면 모두 살핀다. */
-export const watched = { slots: undefined };
+/** 치트 빌드에서 전체 순회와 대조하고 건너뛴 칸을 센다. */
+export const watched = { full: false, slots: undefined };
 /** 그림자를 드리우며 열두 장 동안 제자리인 조각을 멈춘 것으로 옮기고, 그 뒤에 움직이거나 사라진 조각을 되돌린다. */
 export function restCuts(shadows) {
   if (!fixed) return;
   for (let b = 0; b < fixed.length; b++) {
-    const { pool } = fixed[b], items = watched.slots?.(pool) ?? pool.items;
+    const bin = fixed[b], { pool, active } = bin, items = watched.full ? pool.items : active;
+    watched.slots?.(pool.items.length - items.length);
     for (let i = 0; i < items.length; i++) {
       const slot = items[i], { mesh, place } = slot;
       const seen = slot.busy && slot.shell.visible && mesh.visible;
@@ -416,6 +418,15 @@ export function restCuts(shadows) {
       slot.calm = 0;
       place.set(at);
       if (slot.resting) { slot.resting = false; shadows.stir(mesh, mesh.castShadow, slot.laid); }
+    }
+    if (bin.returned) {
+      let kept = 0;
+      for (const slot of active) {
+        if (slot.busy) active[kept++] = slot;
+        else slot.listed = false;
+      }
+      active.length = kept;
+      bin.returned = false;
     }
   }
 }
@@ -480,6 +491,17 @@ function takeCut(kind, count, first) {
   slot.group = groups.ruin;
   mesh.geometry.userData.stage?.seen.fill(0);
   slot.busy = true;
+  if (!slot.listed) {
+    // 반납한 칸은 그림자를 한 번 지울 때까지 두고, 같은 장에 다시 빌리면 그 자리를 쓴다.
+    const { active } = slot.bin;
+    let low = 0, high = active.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (active[mid].first < slot.first) low = mid + 1; else high = mid;
+    }
+    active.splice(low, 0, slot);
+    slot.listed = true;
+  }
   slot.shell.visible = true;
   mesh.visible = true;
   mesh.userData.torn = false;
@@ -594,7 +616,6 @@ function releaseStock(mine) {
   for (const name of fieldNames) block[name] = undefined;
   cutCollector();
   inSight = null;
-  watched.slots = undefined;
   releaseBattleWork();
   releaseClipRoom();
 }

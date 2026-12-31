@@ -49,7 +49,7 @@ const updateStubs = new Map([
       overBuilding = (b, x, z, pad) => Math.abs(x - b.x) <= b.w * .5 + pad && Math.abs(z - b.z) <= b.d * .5 + pad,
       collapseBuilding = (b, dir, at, mode) => { b.state = 'ruined'; collapsed.push([b.name, mode]); };`)],
   ['./spawn.js', data(`export const flameStreams = [], groundFires = [], igniteGround = () => {}, projectiles = [], releaseCasingAt = () => {}, releaseFireAt = () => {},
-    releaseFlameAt = () => {}, releaseSpriteAt = () => {}, shellCasings = [], spawnImpactExplosion = () => {}, spawnSprite = () => {}, vfxParticles = [];`)],
+    releaseFlameAt = () => {}, releaseSpriteAt = () => {}, shellCasings = [], spawnImpactExplosion = () => {}, spawnSprite = () => {}, sweepSprites = () => {}, vfxParticles = [];`)],
   ['../enemies/wrecks.js', data(`import { retired } from '${wreckLog}'; export const retireHull = w => retired.push(w);`)],
   ['../weapons/guns.js', data('export const fireSalvo = null, matchesTargetMode = () => true')],
   ['../enemies/assets.js', data('export const crushedWrecks = [], enemies = [], enemyGroup = null')],

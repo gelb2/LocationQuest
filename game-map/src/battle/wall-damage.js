@@ -3,6 +3,7 @@ import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { Sphere, Vector3 } from 'three';
 import { stages, view } from '../render/effect-view.js';
 import { locate } from './shown.js';
+import { markRange, sendRows, trackRows } from './row-uploads.js';
 
 // 아직 떼지 않은 건물은 방향 세 값만 저장한다. 조각을 돌려주면 벡터도 골조에 남긴다.
 export const upright = Object.freeze(new Vector3(1, 0, 0));
@@ -53,6 +54,7 @@ export function wallDamage() {
 /** 금을 한 번에 그린다. 자리가 정해진 금(`marks`)만 화면마다 다시 골라 먼 것부터 적는다. 겹친 금이 따로 그릴 때와 같은 차례로 얹힌다. */
 function cracksAtDraw(mesh, marks) {
   const seen = new Array(marks.length).fill(null), { instanceMatrix: places } = mesh, whole = mesh.boundingSphere = new Sphere();
+  trackRows(places);
   mesh.intersectsFrustum = from => {
     if (view.rehearsing) return true;
     const { normal } = from.planes[5];
@@ -69,10 +71,19 @@ function cracksAtDraw(mesh, marks) {
     }
     for (let i = 0; i < count; i++) {
       const { elements } = seen[i].matrixWorld;
-      for (let k = 0; k < 16; k++) if (places.array[i * 16 + k] !== Math.fround(elements[k])) { places.array[i * 16 + k] = elements[k]; places.needsUpdate = true; }
+      const at = i * 16;
+      let changed = false;
+      for (let k = 0; k < 16; k++) {
+        const value = Math.fround(elements[k]);
+        if (places.array[at + k] === value) continue;
+        places.array[at + k] = value;
+        changed = true;
+      }
+      if (changed) markRange(places, at, at + 16);
       if (!i) whole.center.set(elements[12], elements[13], elements[14]);
       far = Math.max(far, Math.hypot(elements[12] - whole.center.x, elements[13] - whole.center.y, elements[14] - whole.center.z) + Math.hypot(elements[0], elements[1], elements[2]));
     }
+    sendRows(places);
     whole.radius = far;
     mesh.count = count;
     return count > 0;
