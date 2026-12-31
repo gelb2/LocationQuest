@@ -4,7 +4,7 @@ import { tellFailure } from './mapped/open-failure.js';
 import { openSoundSettings } from './shared/sound-settings.js';
 import { turnCity } from './boot-city.js';
 import { relabel, say } from './shared/copy/index.js';
-import { aimedPlace, forgetPlace, openBattle, openCity } from './shared/entry-pass.js';
+import { aimedPlace, forgetPlace, openBattle, openCity, standaloneMode } from './shared/entry-pass.js';
 import { openAgain, phases, watchLine, worded } from './shared/loading-cover.js';
 import { cityFor } from './mapped/city.js';
 
@@ -21,6 +21,14 @@ export function mountBoot() {
   const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (posterOnly) screen.dataset.still = '';
   const menu = screen.querySelector('nav');
+  const standalone = standaloneMode(window);
+  if (standalone) {
+    screen.dataset.standalone = standalone;
+    menu.querySelector(`[data-entry]:not([data-entry="${standalone}"])`)?.remove();
+    worded(screen.querySelector('.boot-description'), standalone === 'explore'
+      ? '서울과 경기도 광주시를 둘러봅니다.'
+      : '서울과 경기도 광주시에서 아르고스 전투를 시작합니다.');
+  }
   const preferences = screen.querySelector('.boot-settings');
   preferences?.addEventListener('click', openSoundSettings);
   const aimed = aimedPlace();
@@ -97,7 +105,7 @@ export function mountBoot() {
     query.set('view', '3d');
     if (mode === 'battle') query.set('battle', '1');
     const address = mode === 'explore' && place && cityOf(place) === city ? place : '/game-map/index.html?' + query;
-    if ((mode === 'battle' ? openBattle : openCity)(address)) {
+    if ((mode === 'battle' ? openBattle : openCity)(address, window)) {
       gate(true);
       counts.hidden = true;
       worded(label, phases[mode === 'battle' ? 'battle' : 'page']);

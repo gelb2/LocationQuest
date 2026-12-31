@@ -138,7 +138,7 @@ pub fn run() {
                 let response = game
                     .progress
                     .respond(&request)
-                    .unwrap_or_else(|| web::respond(&game.web, &request, platform::standalone_entry()));
+                    .unwrap_or_else(|| web::respond(&game.web, &request, platform::standalone_mode()));
                 platform::answered(&request, &response);
                 responder.respond(response);
             });
@@ -172,7 +172,7 @@ pub(crate) fn open<M: Manager<Wry>>(app: &M) -> tauri::Result<()> {
 
     let game = WebviewWindowBuilder::from_config(app, &settings)?
         .on_new_window(|_, _| NewWindowResponse::Deny)
-        .on_navigation(|url| web::navigation_allowed(url, platform::standalone_entry()));
+        .on_navigation(|url| web::navigation_allowed(url, platform::standalone_mode()));
     let created = platform::dress(app, game).build()?;
     state.set(label);
     platform::opened(&created)
@@ -192,8 +192,8 @@ fn open_page(
     if !is_active_window(app, caller_label) {
         return Some((web::plain(StatusCode::FORBIDDEN), None));
     }
-    let entry = platform::standalone_entry();
-    let parsed = match web::parse_open_page(request.body(), entry) {
+    let mode = platform::standalone_mode();
+    let parsed = match web::parse_open_page(request.body(), mode) {
         Ok(parsed) => parsed,
         Err(status) => return Some((web::plain(status), None)),
     };
@@ -209,7 +209,7 @@ fn open_page(
     let Ok(current_url) = current.url() else {
         return Some((web::plain(StatusCode::FORBIDDEN), None));
     };
-    let current_allowed = if entry.is_some() { web::navigation_allowed(&current_url, entry) } else { web::allowed(&current_url) };
+    let current_allowed = if mode.is_some() { web::navigation_allowed(&current_url, mode) } else { web::allowed(&current_url) };
     if !current_allowed || !web::same_origin(&parsed.url, &current_url) {
         return Some((web::plain(StatusCode::FORBIDDEN), None));
     }
@@ -241,7 +241,7 @@ fn open_page(
     let game = game
         .initialization_script(script)
         .on_new_window(|_, _| NewWindowResponse::Deny)
-        .on_navigation(move |url| web::navigation_allowed(url, entry));
+        .on_navigation(move |url| web::navigation_allowed(url, mode));
     let Ok(created) = platform::dress(app, game).build() else {
         return Some((web::plain(StatusCode::INTERNAL_SERVER_ERROR), None));
     };

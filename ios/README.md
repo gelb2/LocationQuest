@@ -6,9 +6,9 @@
 
 | 앱 | 홈 화면 이름 | 번들 ID | 하는 일 |
 | --- | --- | --- | --- |
-| Atlas 정식판 | Seoul Atlas | `studio.sass.argos.seoulatlas` | 서울 3D 탐색으로 시작한다 |
+| Atlas 정식판 | Seoul Atlas | `studio.sass.argos.seoulatlas` | 서울 비행 화면의 `둘러보기`로 탐색을 시작한다 |
 | Atlas 개발판 | Seoul Atlas Dev | `studio.sass.argos.seoulatlas.dev` | 개발판 전용 공간에 탐색 기록을 저장한다 |
-| Breach 정식판 | Seoul Breach | `studio.sass.argos.seoulbreach` | 서울 작전 선택으로 시작한다. 기존 통합 앱의 진행 기록을 이어 쓴다 |
+| Breach 정식판 | Seoul Breach | `studio.sass.argos.seoulbreach` | 서울 비행 화면의 `아르고스 투입`으로 전투를 시작한다. 기존 통합 앱의 진행 기록을 이어 쓴다 |
 | Breach 개발판 | Seoul Breach Dev | `studio.sass.argos.seoulbreach.dev` | 개발판 전용 공간에 작전 기록을 저장한다 |
 | 시험판 | SB 치트 | `studio.sass.argos.seoulbreach.validation` | 완성된 웹 빌드를 여러 벌 담아 실행 조건으로 고르고, 잰 결과를 적는다. 홈 화면에서 눌러 켜면 재지 않고 첫 판의 첫 화면을 연다(소리와 FPS 표시 켬). 저장은 켤 때마다 비운다 |
 

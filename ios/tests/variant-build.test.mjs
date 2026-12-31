@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { standaloneEntry } from '../../src/shared/server/map-entry.mjs';
 import { buildOptions } from '../scripts/build.mjs';
 import { app, root, trial } from '../scripts/local.mjs';
 import { rustEnvironment, rustPaths } from '../scripts/rust.mjs';
@@ -43,7 +42,7 @@ test('Rust receives complete iOS window settings and explicit entry and variant 
     assert.equal(env.LQ_VARIANT_MARKER, `LQ_VARIANT:${product}:${channel}:${edition.mode}`);
     assert.deepEqual(config, {
       ...ios, identifier: edition.id, version: '1.2.3', productName: edition.name,
-      app: { ...ios.app, windows: [{ ...ios.app.windows[0], title: edition.name, url: standaloneEntry(edition.mode).slice(1) }] },
+      app: { ...ios.app, windows: [{ ...ios.app.windows[0], title: edition.name, url: 'game-map/home.html' }] },
     });
   }
   for (const legacy of [app, trial]) {

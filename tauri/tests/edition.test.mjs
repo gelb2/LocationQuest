@@ -15,7 +15,7 @@ import { appTransport, visitTransport } from '../web/visits.js';
 import * as offline from '../web/offline.js';
 const { byAddress, lateLink, youtubeItems } = offline;
 
-test('the app Vite configuration emits both standalone dependency graphs with the offline replacements', async t => {
+test('the app Vite configuration emits the home and standalone dependency graphs with the offline replacements', async t => {
   const root = fileURLToPath(new URL('../../game-map/', import.meta.url));
   const folder = realpathSync(mkdtempSync(join(tmpdir(), 'lq-app-manifests-')));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
@@ -28,9 +28,12 @@ test('the app Vite configuration emits both standalone dependency graphs with th
   assert.deepEqual(tainted(outputs(map)), []);
   recordModeIntegrity(folder);
   const integrity = JSON.parse(readFileSync(join(folder, integrityFile)));
+  const home = JSON.parse(readFileSync(join(map, 'home-files.json')));
+  assert.match(readFileSync(join(map, 'home.html'), 'utf8'), /<section id="boot"[^>]*data-loading/u);
   for (const [mode, kind] of [['explore', 'tourism'], ['battle', 'battle']]) {
     const paths = JSON.parse(readFileSync(join(map, kind + '-files.json')));
-    const files = [`game-map/${mode}.html`, ...paths.map(name => 'game-map/' + name)];
+    const files = ['game-map/home.html', `game-map/${mode}.html`,
+      ...[...new Set(['home-files.json', kind + '-files.json', ...home, ...paths])].map(name => 'game-map/' + name)];
     standaloneBundle(mode, files);
     assert.deepEqual(Object.keys(integrity[mode].files).sort(), files.sort());
   }

@@ -7,6 +7,7 @@ import { moduleOf } from '../../verification/map-structure/layers.mjs';
 const apps = [
   ['tourism', 'explore.html', 'explore-app'],
   ['battle', 'battle.html', 'battle-app'],
+  ['home', 'home.html', 'entry-shell'],
 ];
 const prefetch = 'battle-prefetch.json';
 const battleInitialization = new Set([
@@ -44,9 +45,9 @@ function collectApp({ bundle, workers, root, base, kind, html, owner }) {
     const next = [...route, name];
     for (const id of Object.keys(item.modules)) {
       const path = localModule(root, id);
-      if (forbiddenAppModule(owner, moduleOf(path)) || kind === 'tourism' && battleInitialization.has(path)) violations.push([...next, path].join(' → '));
+      if (forbiddenAppModule(owner, moduleOf(path)) || kind !== 'battle' && battleInitialization.has(path)) violations.push([...next, path].join(' → '));
     }
-    if (kind === 'tourism' && item.code.includes(battlePointLight)) violations.push([...next, battlePointLight].join(' → '));
+    if (kind !== 'battle' && item.code.includes(battlePointLight)) violations.push([...next, battlePointLight].join(' → '));
     for (const dependency of [...item.imports, ...item.dynamicImports, ...item.viteMetadata?.importedCss ?? [], ...item.viteMetadata?.importedAssets ?? []]) visit(dependency, next);
     // Vite emits worker bundles separately and stores their emitted filenames in the importing JS.
     for (const worker of workers.keys()) {

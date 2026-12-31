@@ -64,6 +64,8 @@ for (const [mode, modeAssets, opposite] of [
     'source.json': '{"version":"1.2.3"}',
     'game-map/tiles/index.json': '{}',
     'game-map/cities/seoul/tiles/index.json': '{}',
+    'game-map/home.html': '<!doctype html>',
+    'game-map/entry/seoul.webp': 'poster',
     [`game-map/${mode}.html`]: '<!doctype html>',
     ...Object.fromEntries(modeAssets.map(name => [name, name.endsWith('.ogg') ? 'OggS' : '{}'])),
   };
@@ -87,6 +89,11 @@ for (const [mode, modeAssets, opposite] of [
     for (const root of [staged, delivered]) {
       rmSync(join(root, opposite));
       put(root, asset, 'const value = "__lqCheat";');
+    }
+    assert.throws(() => verifyWeb(staged, delivered, mode), /cheat-free\.mjs/);
+    for (const root of [staged, delivered]) {
+      put(root, asset, 'export const content = 1;');
+      put(root, 'game-map/home.html', '<script>window.__lqCheat</script>');
     }
     assert.throws(() => verifyWeb(staged, delivered, mode), /cheat-free\.mjs/);
   });

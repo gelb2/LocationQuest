@@ -6,11 +6,14 @@ import { mountBoot } from './boot.js';
 import { coverLoading } from './shared/loading-cover.js';
 import { openDocument } from '../../verification/explore-page/dom.mjs';
 import { prepareAmbience } from './sound/ambience-synth.js';
+import { ui as en } from './shared/copy/common/en.js';
+import { ui as ja } from './shared/copy/common/ja.js';
+import { ui as de } from './shared/copy/common/de.js';
 
 const origin = 'https://quest.test';
 const markup = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 
-function page(t, { state = null, storage = new Map(), stopped = false, decode = () => Promise.resolve() } = {}) {
+function page(t, { state = null, storage = new Map(), stopped = false, decode = () => Promise.resolve(), standalone } = {}) {
   const document = openDocument('<html><head><title></title></head><body>' + markup('./boot.inc') + '</body></html>');
   document.querySelector('img').decode = decode;
   const create = document.createElement;
@@ -24,12 +27,20 @@ function page(t, { state = null, storage = new Map(), stopped = false, decode = 
   put('matchMedia', () => ({ matches: stopped }));
   put('navigator', { connection: {} });
   put('history', { state, replaceState(next) { this.state = next; } });
-  put('location', { href: origin + '/', pathname: '/', search: '', assign: href => went.push(href) });
+  const location = standalone ? new URL('tauri://localhost/game-map/home.html') : { href: origin + '/', pathname: '/', search: '', assign: href => went.push(href) };
+  put('location', location);
   put('fetch', async () => new Response());
   put('sessionStorage', { getItem: key => storage?.get(key) ?? null, setItem(key, value) {
     if (!storage) throw new Error('Storage blocked');
     storage.set(key, value);
   }, removeItem: key => storage?.delete(key) });
+  const window = { location, history, sessionStorage };
+  window.top = window;
+  if (standalone) {
+    Object.defineProperty(window, '__LQ_ENTRY_MODE__', { value: standalone });
+    window.fetch = async (_path, request) => { went.push(JSON.parse(request.body).url); return { ok: true }; };
+  }
+  put('window', window);
   const boot = mountBoot(), press = entry => document.querySelector('[data-entry=' + entry + ']').click();
   t.after(boot.close);
   const menu = document.querySelector('nav');
@@ -62,6 +73,33 @@ test('고른 도시에 따라 새 문서를 열고 출발 중의 누름은 듣�
   assert.equal(went.length, 1);
   assert.equal(went[0], origin + '/game-map/explore.html?city=gwangju&view=3d');
   assert.equal(boot.loading, true);
+});
+
+for (const [standalone, description] of [
+  ['explore', '서울과 경기도 광주시를 둘러봅니다.'],
+  ['battle', '서울과 경기도 광주시에서 아르고스 전투를 시작합니다.'],
+]) test(`${standalone} keeps its own launch button, city selector, settings and live flyover`, async t => {
+  const { boot, document, menu, press, storage, went } = page(t, { standalone });
+  assert.deepEqual(menu.querySelectorAll('[data-entry]').map(button => button.dataset.entry), [standalone]);
+  const help = document.querySelector('.boot-description');
+  assert.equal(help.dataset.say, description);
+  assert.equal(help.textContent, description);
+  for (const copy of [en, ja, de]) assert.ok(copy[description]?.trim());
+  assert.ok(document.querySelector('.boot-settings').disabled);
+  let flights = 0;
+  await boot.ready({ flyingOver: true, startFlight() { flights++; } });
+  assert.equal(flights, 1);
+  assert.ok(document.getElementById('boot').hasAttribute('data-live'));
+  assert.equal(document.querySelector('.boot-settings').disabled, false);
+  document.querySelector('.boot-turn').click();
+  press(standalone);
+  const query = 'city=gwangju&view=3d' + (standalone === 'battle' ? '&battle=1' : '');
+  const address = `tauri://localhost/game-map/${standalone}.html?${query}`;
+  assert.deepEqual(went, [address]);
+  const pass = JSON.parse(storage.get('lq:entry-pass'));
+  assert.equal(pass.href, address);
+  assert.equal(pass.mode, standalone);
+  assert.equal(pass.homeBehind, true);
 });
 
 test('받은 링크는 둘러보기에서만 쓰고 읽은 뒤에 지운다', async t => {

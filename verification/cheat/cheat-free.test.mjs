@@ -105,20 +105,23 @@ test('표는 일부만 돌린 검사를 전체 통과로 적지 않는다', () =
   assert.match(sheet, /돌리지 않은 항목: pod/);
 });
 
-test('mode CLI needs only the selected entry and still rejects marked chunks and walls', t => {
+test('mode CLI requires home and the selected entry, and rejects marked pages, chunks and walls', t => {
   const folder = mkdtempSync(join(tmpdir(), 'lq-cheat-mode-')), scripts = join(folder, 'game-map/assets');
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   mkdirSync(scripts, { recursive: true });
   const cli = fileURLToPath(new URL('./cheat-free.mjs', import.meta.url));
   const check = (...args) => spawnSync(process.execPath, [cli, folder, ...args], { encoding: 'utf8' });
+  const home = join(folder, 'game-map', 'home.html');
   for (const [mode, other] of [['explore', 'battle'], ['battle', 'explore']]) {
     const page = join(folder, 'game-map', mode + '.html');
     writeFileSync(page, '<title>App</title>');
+    assert.match(check('--mode=' + mode).stderr, /home\.html/u);
+    writeFileSync(home, '<title>Home</title>');
     const result = check('--mode=' + mode);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(check().status, 1);
     assert.match(check('--mode=' + other).stderr, new RegExp(other + '\\.html'));
-    for (const [path, text] of [[join(scripts, 'late.js'), 'window.__lqCheat = true;'], [join(folder, 'game-map', 'cheat-wall.js'), '']]) {
+    for (const [path, text] of [[join(scripts, 'late.js'), 'window.__lqCheat = true;'], [join(folder, 'game-map', 'cheat-wall.js'), ''], [home, '<title>치트</title>']]) {
       writeFileSync(path, text);
       assert.equal(check('--mode=' + mode).status, 1);
       rmSync(path);

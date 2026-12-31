@@ -19,8 +19,8 @@ mod validation;
 
 const ENTRY: entry::EntryMode = entry::EntryMode::built();
 
-pub fn standalone_entry() -> Option<&'static str> {
-    ENTRY.standalone_url()
+pub fn standalone_mode() -> Option<&'static str> {
+    ENTRY.standalone_mode()
 }
 
 pub(crate) fn source_reader(window: &WebviewWindow, command: crate::reader::Command) -> i32 {
@@ -132,7 +132,7 @@ pub fn answered(_: &Request<Vec<u8>>, _: &Response<Vec<u8>>) {}
 pub fn prepare<M: Manager<Wry>>(_app: &M, _settings: &mut WindowConfig) {
     #[cfg(feature = "validation")]
     validation::prepare(_app, _settings);
-    if let Some(url) = standalone_entry() {
+    if let Some(url) = ENTRY.standalone_url() {
         _settings.url = tauri::utils::config::WebviewUrl::CustomProtocol(
             url.parse().expect("valid standalone entry URL"),
         );

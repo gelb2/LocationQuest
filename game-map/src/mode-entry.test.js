@@ -6,7 +6,7 @@ import { battleStart } from './battle/entry.js';
 import { centerOf, mapModeAddress, readCenter } from './mapped/mode-address.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
 import { descentMs, flightDescent, flightTiles, makeFlyover, openingTiles, landingArea } from './world-real/flyover.js';
-import { hasMapEntry, mapEntry, standaloneEntry } from '../../src/shared/server/map-entry.mjs';
+import { hasMapEntry, homePage, mapEntry, standaloneEntry } from '../../src/shared/server/map-entry.mjs';
 import { pageEntry } from './shared/page-entry.js';
 
 const local = name => new URL(name, import.meta.url);
@@ -60,9 +60,9 @@ test('주소는 서버가 보낼 문서만 고른다. 모드는 entry-pass.js �
   assert.equal(mapEntry(home, true), null);
 });
 
-test('mode entry starts a trusted standalone document directly and still gates legacy documents', () => {
-  for (const mode of ['explore', 'battle']) for (const native of [true, false]) {
-    const place = new URL(standaloneEntry(mode), 'tauri://localhost/');
+test('mode entry starts at home and gates direct mode documents for both standalone and legacy apps', () => {
+  for (const mode of ['explore', 'battle']) for (const native of [true, false]) for (const address of [homePage, standaloneEntry(mode)]) {
+    const place = new URL(address, 'tauri://localhost/');
     const win = { location: place, history: { state: null }, fetch: async () => ({ ok: true }) };
     win.top = win;
     if (native) Object.defineProperty(win, '__LQ_ENTRY_MODE__', { value: mode });
@@ -71,8 +71,9 @@ test('mode entry starts a trusted standalone document directly and still gates l
       Object.defineProperty(globalThis, 'window', { configurable: true, value: win });
       Object.defineProperty(globalThis, 'location', { configurable: true, value: place });
       const entry = pageEntry();
-      assert.equal(entry.entered, native ? mode : 'home');
-      assert.equal(entry.configuration.get('city'), 'seoul');
+      assert.equal(entry.entered, 'home');
+      assert.equal(entry.configuration.get('city'), address === homePage ? null : 'seoul');
+      assert.equal(entry.standalone, native ? mode : undefined);
       assert.equal(entry.tool, false);
     } finally {
       for (const [i, key] of ['window', 'location'].entries()) {

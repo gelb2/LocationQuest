@@ -47,8 +47,17 @@ test('standalone admission requires the document-start marker, exact origin and 
   for (const [mode, address] of [['explore', seoul], ['battle', battle]]) {
     const native = nativePage(mode, address);
     assert.equal(standaloneMode(native), mode);
-    assert.equal(admitEntry(native), mode);
-    assert.deepEqual(native.calls, []);
+    assert.equal(admitEntry(native), 'home');
+    assert.equal(native.calls[0].url, 'tauri://localhost' + home);
+    const menu = nativePage(mode, home);
+    assert.equal(admitEntry(menu), 'home');
+    assert.deepEqual(menu.calls, []);
+    assert.equal((mode === 'explore' ? openCity : openBattle)(address, menu), true);
+    const entered = nativePage(mode, address, { store: menu.store });
+    assert.equal(admitEntry(entered), mode);
+    assert.deepEqual(entered.history.state, { homeBehind: true });
+    assert.deepEqual(entered.calls, []);
+    assert.equal(admitEntry(nativePage(mode, address, { store: menu.store })), 'home', 'a pass cannot be reused');
     const legacy = page(new URL(address + `&mode=${mode}`, 'tauri://localhost/'));
     legacy.__LQ_ENTRY_MODE__ = mode;
     legacy.fetch = async () => ({ ok: true });
@@ -61,16 +70,28 @@ test('standalone admission requires the document-start marker, exact origin and 
 
 test('standalone documents reject cross-mode paths, tools and invalid query values', () => {
   for (const [mode, valid, invalid] of [['explore', seoul, battle], ['battle', battle, seoul]]) {
-    for (const address of [invalid, home, map, valid + '&city=seoul', valid + '&view=3d', valid + '&operation=1', valid + '&editor=argos', valid + '&still=1', valid + '&scene=illustration', valid + '&%64ebug=0', valid + '&measure=1']) {
+    const blocked = ['operation=1', 'editor=argos', 'still=1', 'scene=illustration', '%64ebug=0', 'measure=1', 'tiles=0', 'argos=1', 'seed=2', 'cheat=1', 'tool=1'];
+    for (const address of [invalid, map, '/?lang=en', ...['city=seoul', 'view=3d', ...blocked].flatMap(query => [valid + '&' + query, home + '?' + query])]) {
       const one = nativePage(mode, address);
-      assert.equal(admitEntry(one), undefined, address);
-      assert.equal(one.calls[0].url, 'tauri://localhost' + valid, address);
+      assert.equal(admitEntry(one), 'home', address);
+      assert.equal(one.calls[0].url, 'tauri://localhost' + home, address);
+    }
+    for (const pass of [{ at: Date.now() - 60_000 }, { at: Date.now() + 60_000 }, { mode: mode === 'explore' ? 'battle' : 'explore' }, { href: 'tauri://localhost' + valid + '#elsewhere' }]) {
+      const store = new Map([['lq:entry-pass', JSON.stringify({ at: Date.now(), href: 'tauri://localhost' + valid, mode, ...pass })]]);
+      const one = nativePage(mode, valid, { store, state: { argosOperation: {} } });
+      assert.equal(admitEntry(one), 'home');
+      assert.equal(one.history.state, null);
+      assert.equal(store.has('lq:entry-pass'), false);
+      assert.equal(one.calls[0].url, 'tauri://localhost' + home);
     }
   }
 });
 
-test('Atlas can switch cities, transfer a visit and reopen a restored map without the home page', () => {
-  const first = nativePage('explore', seoul);
+test('Atlas can switch cities, transfer a visit and return a restored map to the home page', () => {
+  const menu = nativePage('explore', home);
+  assert.equal(admitEntry(menu), 'home');
+  assert.equal(openCity(seoul, menu), true);
+  const first = nativePage('explore', seoul, { store: menu.store });
   assert.equal(admitEntry(first), 'explore');
   continueVisit(() => ({ id: 7 }));
   assert.equal(openBattle(battle, first), false);
@@ -78,15 +99,36 @@ test('Atlas can switch cities, transfer a visit and reopen a restored map withou
   const { url } = first.calls[0];
   const next = nativePage('explore', url, { store: first.store });
   assert.equal(admitEntry(next), 'explore');
-  assert.deepEqual(continueVisit(() => ({})), { id: 7 });
+  assert.deepEqual(continueVisit(() => ({ id: 8 })), { id: 7 });
   let closed = 0;
   watchReturn(next, () => closed++);
   next.show(false);
   assert.equal(closed, 0);
   next.show(true);
   assert.equal(closed, 1);
-  assert.equal(next.calls[0].url, url);
-  assert.equal(admitEntry(nativePage('explore', url)), 'explore');
+  assert.equal(next.calls[0].url, 'tauri://localhost' + home);
+  const returned = nativePage('explore', home, { store: next.store, state: { argosOperation: {} } });
+  assert.equal(admitEntry(returned), 'home');
+  assert.deepEqual(returned.history.state, { homeBehind: true });
+  assert.deepEqual(continueVisit(() => ({})), { id: 8 });
+  assert.equal(admitEntry(nativePage('explore', url)), 'home');
+});
+
+test('a standalone home restored from BFCache reloads only after leaving it', async () => {
+  const menu = nativePage('battle', home + '?lang=en');
+  assert.equal(admitEntry(menu), 'home');
+  let closed = 0;
+  watchReturn(menu, () => closed++);
+  menu.show(true);
+  assert.equal(closed, 0);
+  // A native handoff swaps away this window. Simulate its fallback so this document can reappear.
+  menu.fetch = async () => ({ ok: false });
+  assert.equal(openBattle(battle, menu), true);
+  await new Promise(setImmediate);
+  menu.fetch = async (_path, request) => { menu.calls.push(JSON.parse(request.body)); return { ok: true }; };
+  menu.show(true);
+  assert.equal(closed, 1);
+  assert.equal(menu.calls.at(-1).url, 'tauri://localhost' + home);
 });
 /** 단추로 고른 모드의 페이지가 스스로 다시 열린다. */
 function reopened(mode, address, state) {

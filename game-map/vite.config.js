@@ -52,14 +52,13 @@ function loadingMarkup(html) {
 }
 
 const packedLayers = () => {
-  let out, files, plugins;
+  let out, files;
   return {
     name: 'packed-layers',
     apply: 'build',
     configResolved(config) {
       out = resolve(config.root, config.build.outDir);
       files = config.publicDir;
-      plugins = config.plugins;
     },
     async closeBundle() {
       const index = join(out, 'index.html');
@@ -68,12 +67,6 @@ const packedLayers = () => {
       const codeOnly = cheat && process.env.LQ_CODE_ONLY === '1';
       // 원본과 빌드 파일을 함께 두는 동안 복제 가능한 볼륨에서는 같은 디스크 블록을 쓴다.
       if (files && !codeOnly) cpSync(files, out, { recursive: true, mode: constants.COPYFILE_FICLONE });
-      // 첫 화면의 글을 달리 쓰는 빌드는 플러그인의 `api.bootMarkup` 으로 바꾼 글을 준다. 웹 빌드에는 그런 플러그인이 없다.
-      const markup = plugins.reduce((text, { api }) => api?.bootMarkup?.(text) ?? text, bootMarkup());
-      const page = readFileSync(index, 'utf8');
-      writeFileSync(join(out, 'home.html'), homeMarkup(page, markup));
-      // 지도 페이지는 터치 기기가 모드를 새로 열 때 같은 로딩 막을 꺼내 쓴다.
-      writeFileSync(index, page.replace('<!-- boot -->', bootInTemplate(markup)));
       // 이미 만든 치트 빌드에 코드만 다시 넣는다(npm run build:cheat -- code). 지도 자료는 앞의 빌드 것을 쓴다.
       if (codeOnly) return;
       const seoul = join(out, 'cities/seoul');
@@ -152,13 +145,30 @@ const bootTemplate = {
   } },
 };
 
+function bootDocument() {
+  let plugins;
+  return {
+    name: 'boot-document',
+    enforce: 'post',
+    configResolved(config) { plugins = config.plugins; },
+    generateBundle(_options, bundle) {
+      const index = bundle['index.html'];
+      const page = String(index.source);
+      // 첫 화면의 글을 달리 쓰는 앱 빌드는 `api.bootMarkup`으로 문구를 바꾼다.
+      const markup = plugins.reduce((text, { api }) => api?.bootMarkup?.(text) ?? text, bootMarkup());
+      this.emitFile({ type: 'asset', fileName: 'home.html', source: homeMarkup(page, markup) });
+      index.source = page.replace('<!-- boot -->', bootInTemplate(markup));
+    },
+  };
+}
+
 // Both editions use the same build flag. A client without this definition cannot start visit collection.
 const define = { __LQ_CHEAT__: String(cheat), 'import.meta.env.LQ_VISITS': String(!cheat) };
 const bundles = appBundles();
 const input = Object.fromEntries(['index', 'explore', 'battle'].map(name => [name, resolve(import.meta.dirname, name + '.html')]));
 export default {
   define,
-  plugins: [bootTemplate, lighterThree(), battleModules(), bundles.plugin, oneAtATime(), packedLayers(), cheat && cheatWall()],
+  plugins: [bootTemplate, lighterThree(), battleModules(), bootDocument(), bundles.plugin, oneAtATime(), packedLayers(), cheat && cheatWall()],
   worker: { plugins: () => [bundles.worker()] },
   build: { copyPublicDir: false, rollupOptions: { input, output: { chunkFileNames } } },
 };

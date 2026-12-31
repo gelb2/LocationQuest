@@ -46,13 +46,13 @@ function battlePage(t, { fails = false, standalone = false } = {}) {
   return { calls, leave, life, navigation };
 }
 
-test('Breach drops the abandoned battle and reopens Seoul operation selection', t => {
+test('Breach drops the abandoned battle and returns to the flyover', t => {
   const { calls, leave, life } = battlePage(t, { standalone: true });
   leave('home');
   assert.equal(life.signal.aborted, true);
   assert.equal(window.history.state, null);
   assert.deepEqual(calls, ['저장 중지', '음악 중지', '복구 기록 지움', '결산 닫음', '전투 닫음', '워커 종료', [
-    '/__app/open-page', { url: 'tauri://localhost/game-map/battle.html?city=seoul&view=3d&battle=1', session: {}, state: null },
+    '/__app/open-page', { url: 'tauri://localhost/game-map/home.html', session: {}, state: null },
   ]]);
 });
 

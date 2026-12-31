@@ -11,14 +11,13 @@ import { regionFiles } from '../../mapped/region-files.js';
 import { regionFor } from '../../mapped/regions.js';
 import { closePackWorkers } from '../../pictures/pack.js';
 import { placeName, say } from '../../shared/copy/index.js';
-import { standaloneEntry } from '../../../../src/shared/server/map-entry.mjs';
-import { isLocalApp, standaloneMode } from '../../shared/entry-pass.js';
+import { isLocalApp } from '../../shared/entry-pass.js';
 import { coverLoading } from '../../shared/loading-cover.js';
 import { offerReload, pageLifetime, savePageState } from '../../shared/page-entry.js';
 import { touch } from '../../world-real/picture-size.js';
 import { battleOpening } from '../opening/index.js';
 import { battleClockLayout } from './clock.js';
-import { battleToResume, dropBattle, returnBattle } from './kept.js';
+import { battleToResume, returnBattle } from './kept.js';
 import { keepPlace } from './keeper.js';
 import { battleMusic } from './music.js';
 import { battleNavigation } from './navigation.js';
@@ -34,10 +33,6 @@ function useRecovery() {
 }
 
 export async function openBattlePage(configuration, initialCover, billboards) {
-  if (standaloneMode() === 'battle' && location.pathname + location.search === standaloneEntry('battle')) {
-    dropBattle(window);
-    history.replaceState(null, '');
-  }
   if (!history.state?.mapRecovery && battleToResume(window, cityFor(configuration).id) && returnBattle(window)) tellFailure('page_closed');
   configuration = new URLSearchParams(location.search);
   const city = cityFor(configuration), seoul = city.id === 'seoul';

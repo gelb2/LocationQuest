@@ -37,7 +37,8 @@ async function reach(extra = [], workerModules = {}) {
     chunk('assets/unit-worker-ab.js', { modules: { '/repo/game-map/src/battle/unit-worker.js': {}, ...workerModules.unit } }),
   ]));
   plugin.generateBundle.call({ emitFile({ fileName, source }) { lists.set(fileName, JSON.parse(source)); } }, {}, Object.fromEntries([
-    entry('explore', 'assets/walk-ab.js'), entry('battle', 'assets/fight-ab.js'),
+    entry('home', 'assets/home-ab.js'), entry('explore', 'assets/walk-ab.js'), entry('battle', 'assets/fight-ab.js'),
+    chunk('assets/home-ab.js', { isEntry: true, imports: ['assets/map-ab.js'] }),
     chunk('assets/walk-ab.js', { isEntry: true, code: 'assets/tile-worker-ab.js', imports: ['assets/map-ab.js'] }),
     chunk('assets/fight-ab.js', { isEntry: true, code: 'assets/unit-worker-ab.js', dynamicImports: ['assets/hud-ab.js'], imports: ['assets/map-ab.js'] }),
     chunk('assets/map-ab.js'),
@@ -53,6 +54,7 @@ async function reach(extra = [], workerModules = {}) {
 
 test('두 문서는 도달한 3D 공용 청크를 쓰고 서로 다른 워커만 받는다', async () => {
   const lists = await reach();
+  assert.deepEqual(lists.get('home-files.json'), ['assets/home-ab.js', 'assets/map-ab.js']);
   assert.deepEqual(lists.get('tourism-files.json'), ['assets/map-ab.js', 'assets/tile-worker-ab.js', 'assets/walk-ab.js']);
   assert.deepEqual(lists.get('battle-prefetch.json'), [
     'assets/fight-ab.js', 'assets/hud-ab.css', 'assets/hud-ab.js', 'assets/map-ab.js', 'assets/unit-worker-ab.js',
