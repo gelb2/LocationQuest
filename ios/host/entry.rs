@@ -1,3 +1,5 @@
+use std::ffi::{c_char, CStr};
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum EntryMode {
     Legacy,
@@ -20,16 +22,23 @@ impl EntryMode {
         }
     }
 
-    pub const fn standalone_url(self) -> Option<&'static str> {
+    const fn recovery_address(self) -> &'static CStr {
+        match self {
+            Self::Legacy => c"tauri://localhost/game-map/home.html",
+            Self::Explore => c"tauri://localhost/game-map/explore.html?city=seoul&view=3d",
+            Self::Battle => c"tauri://localhost/game-map/battle.html?city=seoul&view=3d&battle=1",
+        }
+    }
+
+    pub fn standalone_url(self) -> Option<&'static str> {
         match self {
             Self::Legacy => None,
-            Self::Explore => Some("tauri://localhost/game-map/explore.html?city=seoul&view=3d"),
-            Self::Battle => Some("tauri://localhost/game-map/battle.html?city=seoul&view=3d&battle=1"),
+            _ => Some(self.recovery_url()),
         }
     }
 
     pub fn recovery_url(self) -> &'static str {
-        self.standalone_url().unwrap_or("tauri://localhost/game-map/home.html")
+        self.recovery_address().to_str().expect("entry URL is UTF-8")
     }
 
     pub fn initialization(self) -> Option<String> {
@@ -43,6 +52,31 @@ impl EntryMode {
              Object.defineProperty(window, '__LQ_ENTRY_MODE__', {{ value: '{mode}' }});"
         ))
     }
+}
+
+const VARIANT: &str = match (EntryMode::built(), option_env!("LQ_VARIANT_MARKER")) {
+    (EntryMode::Explore | EntryMode::Battle, Some(marker)) => marker,
+    _ => "",
+};
+
+#[used]
+static VARIANT_MARKER: [u8; VARIANT.len() + 2] = {
+    let mut bytes = [0; VARIANT.len() + 2];
+    let mut i = 0;
+    while i < VARIANT.len() {
+        bytes[i + 1] = VARIANT.as_bytes()[i];
+        i += 1;
+    }
+    bytes
+};
+
+#[no_mangle]
+extern "C" fn lq_recovery_url() -> *const c_char {
+    // Keep the marker in the linked Mach-O even when Xcode strips unused data.
+    if !VARIANT.is_empty() {
+        std::hint::black_box(&VARIANT_MARKER);
+    }
+    EntryMode::built().recovery_address().as_ptr()
 }
 
 #[cfg(all(test, not(feature = "validation")))]
@@ -62,6 +96,7 @@ mod tests {
         assert_eq!(EntryMode::built(), mode);
         let url = format!("tauri://localhost{path}");
         assert_eq!(mode.recovery_url(), url);
+        assert_eq!(lq_recovery_url(), mode.recovery_address().as_ptr());
         if let Some(entry) = mode.standalone_url() {
             assert_eq!(entry, url);
             let init = mode.initialization().unwrap();

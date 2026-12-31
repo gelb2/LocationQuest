@@ -2,17 +2,21 @@
 
 [안내](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md) · 정본: [플랫폼 폴더](../AGENTS.md#플랫폼-폴더) · [앱 이름](../AGENTS.md#앱-이름) · [치트 검증판](../design/BATTLE-CANON.md#치트-검증판)
 
-아이폰과 아이패드에 Seoul Breach를 설치한다. 맥·윈도 앱과 함께 쓰는 타우리 코드는 `tauri/`에 있고, 아이폰·아이패드 전용 코드와 Xcode 설정, 빌드 명령은 이 폴더에 있다. 앱은 `game-map/`, `game-mode/`의 웹 빌드를 담는다. [네이티브 앱 후보와 설치](../INFRASTRUCTURE-MIGRATION-CANON.md#네이티브-앱-후보와-설치)에서 플랫폼별 서명과 확인 범위를, [프레임 인계](../records/FRAME-HANDOVER-20261228.md#아이폰)에서 측정 기록을 찾는다.
+아이폰과 아이패드에 Seoul Atlas, Seoul Breach, SB 치트를 설치한다. 맥·윈도 앱과 함께 쓰는 타우리 코드는 `tauri/`에 있고, 아이폰·아이패드 전용 코드와 Xcode 설정, 빌드 명령은 이 폴더에 있다. [네이티브 앱 후보와 설치](../INFRASTRUCTURE-MIGRATION-CANON.md#네이티브-앱-후보와-설치)에서 플랫폼별 서명과 확인 범위를, [프레임 인계](../records/FRAME-HANDOVER-20261228.md#아이폰)에서 측정 기록을 찾는다.
 
 | 앱 | 홈 화면 이름 | 번들 ID | 하는 일 |
 | --- | --- | --- | --- |
-| 정식 앱 | Seoul Breach | `studio.sass.argos.seoulbreach` | 맥 앱과 같은 웹 파일을 담는다. 진행 기록은 앱을 지울 때까지 남는다 |
+| Atlas 정식판 | Seoul Atlas | `studio.sass.argos.seoulatlas` | 서울 3D 탐색으로 시작한다 |
+| Atlas 개발판 | Seoul Atlas Dev | `studio.sass.argos.seoulatlas.dev` | 개발판 전용 공간에 탐색 기록을 저장한다 |
+| Breach 정식판 | Seoul Breach | `studio.sass.argos.seoulbreach` | 서울 작전 선택으로 시작한다. 기존 통합 앱의 진행 기록을 이어 쓴다 |
+| Breach 개발판 | Seoul Breach Dev | `studio.sass.argos.seoulbreach.dev` | 개발판 전용 공간에 작전 기록을 저장한다 |
 | 시험판 | SB 치트 | `studio.sass.argos.seoulbreach.validation` | 완성된 웹 빌드를 여러 벌 담아 실행 조건으로 고르고, 잰 결과를 적는다. 홈 화면에서 눌러 켜면 재지 않고 첫 판의 첫 화면을 연다(소리와 FPS 표시 켬). 저장은 켤 때마다 비운다 |
 
 | 자리 | 하는 일 |
 | --- | --- |
 | [host](host) | 아이폰에만 있는 러스트. 화면 설정(`screen`), 웹 화면이 꺼진 뒤 되살리기(`revive`), 시험판의 재는 기능(`validation`), 게임보다 먼저 도는 글(`start.js`) |
-| [native](native) | XcodeGen 설정, 시작 파일, 첫 화면 복구(`Retry.mm`), 트랙패드(`Trackpad.mm`)와 외장 키보드(`Keyboard.mm`)의 입력, 아이콘, Swift 꾸러미의 커밋(`Package.resolved`). Xcode 프로젝트는 구울 때 `.local-data/ios`에 생기고 커밋하지 않는다 |
+| [native](native) | XcodeGen 설정, 두 앱과 SB 치트가 함께 쓰는 `main.mm`과 아이콘, 타우리가 쓰는 Swift 패키지의 커밋(`Package.resolved`) |
+| [LQSharedHost](packages/LQSharedHost) | 첫 화면 복구, 트랙패드와 외장 키보드 입력을 제공하는 로컬 Swift 패키지 |
 | [scripts](scripts) | 묶기(`pack`), 굽기(`build`, 러스트는 `rust`와 `borrow`, Xcode의 명령은 `xcode`), 깔고 돌리기(`device`, 맥에서는 `mac`), 번갈아 재기(`pair`)와 메모리(`memory`), Instruments 기록(`trace`), 시뮬레이터 회차와 판정(`round`, 기록 읽기는 `scaled`) |
 | [tests](tests) | 대본과 러스트의 시험. `npm test`에 들어 있다 |
 
@@ -31,6 +35,30 @@ cargo fetch --locked --manifest-path src-tauri/Cargo.toml
 첫 굽기 때 타우리가 제 Swift 코드에 쓰는 꾸러미 [swift-rs](https://github.com/Brendonovich/swift-rs) 하나를 GitHub에서 받는다. 받을 커밋은 [Package.resolved](native/Package.resolved)에 적어 두었고, 구운 뒤에 다른 커밋이 쓰였으면 멈춘다.
 
 ## 차례
+
+- [Seoul Atlas와 Seoul Breach 빌드·설치](#seoul-atlas와-seoul-breach)
+- [SB 치트와 기존 통합 앱 빌드·설치](#sb-치트와-기존-통합-앱)
+- [맥에서 켜기](#맥에서-켜기)
+
+## Seoul Atlas와 Seoul Breach
+
+`node ios/scripts/workspace.mjs`는 `.local-data/ios/workspace/LocationQuest.xcworkspace`에 두 Xcode 프로젝트와 로컬 Swift 패키지를 연결한다. `SeoulAtlas`와 `SeoulBreach` 스킴은 Release, `SeoulAtlasDev`와 `SeoulBreachDev` 스킴은 Development 설정을 쓴다. Debug도 개발판 이름과 ID를 쓴다. Xcode에서 직접 빌드하려면 먼저 아래 빌드 명령으로 해당 제품·채널·SDK의 Rust 라이브러리와 웹 파일을 준비한다.
+
+```sh
+node ios/scripts/build.mjs --product=atlas --channel=dev --for=simulator
+node ios/scripts/verify-variant.mjs --product=atlas --channel=dev --for=simulator
+node ios/scripts/device.mjs install "sim:iPad (A16)" --product=atlas --channel=dev
+node ios/scripts/device.mjs open "sim:iPad (A16)" --product=atlas --channel=dev
+node ios/scripts/device.mjs stop "sim:iPad (A16)" --product=atlas --channel=dev
+```
+
+`--for`에는 `simulator`, `unsigned`, `device`, `mac`, `archive` 중 하나를 지정한다. `device`와 `mac`은 서명하며, 기기 등록을 요청할 때만 `--register`를 붙인다. `mac`은 Apple Silicon에서 실행하는 iPad 앱을 만든다. `archive`는 서명 없이 보관용 묶음을 만든다. `--built`는 만들어 둔 공용 웹 빌드를 사용한다. 제품·채널별 입력 파일과 결과는 `.local-data/ios/variants/<product>/<channel>/`에 둔다.
+
+확인 명령은 앱의 이름과 번들 ID, 실행 파일의 제품·채널·모드 표식과 입력 클래스를 검사한다. 모드별 필수 웹 파일을 찾고, 준비한 폴더와 `staged-manifest.json`의 파일 목록 및 SHA-256 해시를 완성된 앱과 대조한다.
+
+실기기에서는 시뮬레이터 이름 자리에 `iphone` 또는 `ipad`를 쓴다. 앱과 저장 기록을 지울 때는 `remove`를 쓴다. 측정, 코드 전송, Instruments 추적은 SB 치트 명령에서 쓴다.
+
+## SB 치트와 기존 통합 앱
 
 아이콘을 누르거나 `--scene=open`으로 켜면 첫 화면에서 기다린다. 검증판에서 두 판 비교, 부하 시험, 항목별 측정을 시작하면 측정 대본이 첫 화면의 **아르고스 투입**을 누른다. 작전 화면에서 출발한 뒤 지정한 시각과 위치를 확인하고 기록을 시작한다.
 
@@ -69,7 +97,7 @@ node verification/cheat/parts-sheet.mjs .local-data/ios/runs/iphone-parts-h5.jso
 node ios/scripts/device.mjs remove iphone
 ```
 
-정식 앱에는 `--app`을 붙인다. 묶기는 하지 않는다. `build.mjs`가 맥 앱과 같은 [대본](../tauri/scripts/stage.mjs)으로 웹 빌드를 만들어 넣는다. `--built`를 더하면 만들어 둔 웹 빌드를 쓴다.
+기존 통합 앱에는 `--app`을 붙인다. 이 앱과 Seoul Breach 정식판은 같은 번들 ID를 쓰므로 설치할 때 서로 교체된다. `build.mjs`가 맥 앱과 같은 [대본](../tauri/scripts/stage.mjs)으로 웹 빌드를 만들어 넣는다. `--built`를 더하면 만들어 둔 웹 빌드를 쓴다.
 
 ```sh
 node ios/scripts/build.mjs --app --for=simulator
@@ -139,7 +167,7 @@ node ios/scripts/round.mjs mac --build=판
 
 ## 외장 키보드
 
-[Keyboard.mm](native/Keyboard.mm)이 애플의 GameController에서 외장 키보드의 누름과 뗌을 받아 페이지에 `lq:key` 사건으로 알린다. 웹 화면이 키를 받지 못하는 동안에도 게임이 키를 듣게 하려는 것이다. 웹 화면이 같은 키를 함께 알리면 [웹의 입력 코드](../game-mode/src/input/hardware-keys.js)가 하나만 쓴다. [주행 입력 정본](../design/BATTLE-CANON.md#주행-입력과-길-막힘)
+[Keyboard.mm](packages/LQSharedHost/Sources/LQSharedHost/Keyboard.mm)이 애플의 GameController에서 외장 키보드의 누름과 뗌을 받아 페이지에 `lq:key` 사건으로 알린다. 웹 화면이 키를 받지 못하는 동안에도 게임이 키를 듣게 하려는 것이다. 웹 화면이 같은 키를 함께 알리면 [웹의 입력 코드](../game-mode/src/input/hardware-keys.js)가 하나만 쓴다. [주행 입력 정본](../design/BATTLE-CANON.md#주행-입력과-길-막힘)
 
 - 보내는 키는 W·A·S·D, Q, R, H, 방향키, Space, Tab, Esc, Enter, 1~4, Shift다. 다른 키와 적은 글자는 보내지 않는다. 키마다 할 일은 앱이 모른다.
 - Cmd, Ctrl, Alt를 누른 동안의 누름은 보내지 않는다. 뗌은 늘 보낸다.
@@ -187,5 +215,13 @@ node tauri/scripts/aqua.mjs codesign --force --sign 인증서 파일
 Xcode의 Accounts에 개발자 계정이 로그인되어 있어야 한다. 서명에 드는 프로필은 `xcodebuild`가 받아 온다. 기기는 `--register`를 붙인 굽기에서만 등록한다. 한 해에 등록할 수 있는 기기는 종류마다 100대이고 [그해에는 자리를 되돌릴 수 없다](https://developer.apple.com/help/account/devices/devices-overview/). 맥도 `--for=mac`으로 구우려면 등록해야 한다. 무료 계정은 기기마다 개발용 앱을 세 개까지 깐다. 두 기기에 이미 있는 다른 앱은 지우거나 덮어쓰지 않는다.
 
 ## 맥에서 켜기
+
+Apple Silicon 맥에서 Seoul Atlas 개발판을 빌드하고 켠 뒤 끄는 명령이다. Seoul Breach는 `--product=breach`, 정식판은 `--channel=prod`를 쓴다.
+
+```sh
+node ios/scripts/build.mjs --for=mac --product=atlas --channel=dev
+node ios/scripts/device.mjs open mac --product=atlas --channel=dev
+node ios/scripts/device.mjs stop mac --product=atlas --channel=dev
+```
 
 macOS는 기기용 앱을 바로 열지 않는다. App Store에서 받은 iPad 앱처럼 `Wrapper` 폴더에 앱을 넣고 `WrappedBundle` 링크를 단 묶음이어야 연다. [mac.mjs](scripts/mac.mjs)가 켤 때마다 그 묶음을 만들어 `open`으로 켜고, 끝나면 켠 앱의 프로세스만 끄고 묶음을 지운다. Xcode는 열지 않는다. 애플의 문서에 있는 방법은 아니다. [NativeScript](https://github.com/NativeScript/nativescript-cli/pull/6205)와 [Expo](https://github.com/expo/expo/pull/53219)가 같은 방법으로 켜는 것을 읽고 따랐다.

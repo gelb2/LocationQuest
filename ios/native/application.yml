@@ -1,0 +1,130 @@
+# 정본: ../../AGENTS.md 앱 이름
+# workspace.mjs에서 제품별로 한 프로젝트씩 만든다.
+name: ${LQ_TARGET}
+options:
+  deploymentTarget:
+    iOS: '17.0'
+  createIntermediateGroups: false
+configs:
+  Debug: debug
+  Release: release
+  Development: release
+configFiles:
+  Debug: development.xcconfig
+  Release: release.xcconfig
+  Development: development.xcconfig
+packages:
+  LQSharedHost:
+    path: ${LQ_IOS}/packages/LQSharedHost
+targets:
+  ${LQ_TARGET}:
+    type: application
+    platform: iOS
+    sources:
+      - path: ${LQ_IOS}/native/main.mm
+      - path: ${LQ_IOS}/native/Assets.xcassets
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: $(LQ_DISPLAY_NAME)
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UIRequiredDeviceCapabilities: [arm64, metal]
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIStatusBarHidden: true
+        UIRequiresFullScreen: true
+        # 트랙패드의 휠과 벌리기를 손가락과 갈라 받는다(Trackpad.mm).
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
+        # iOS 27 SDK 로 구운 앱은 장면의 설정이 여기 적혀 있어야 켜진다(tauri #15719). 클래스는 tao 가 앱을 시작할 때 만든다.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: TaoSceneDelegate
+    settings:
+      base:
+        PRODUCT_NAME: ${LQ_TARGET}
+        MARKETING_VERSION: ${LQ_VERSION}
+        CURRENT_PROJECT_VERSION: ${LQ_VERSION}
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: '1,2'
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
+        LQ_VARIANT_DIR: $(PROJECT_DIR)/../../variants/${LQ_PRODUCT}/$(LQ_CHANNEL)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ARCHS: arm64
+        ENABLE_BITCODE: NO
+        # 실행 파일이 곧 앱이어야 시작 때 표준 출력을 잡고, 묶음 검사가 실행 파일에서 글자를 찾는다.
+        ENABLE_DEBUG_DYLIB: NO
+        # 러스트 라이브러리는 기기용과 시뮬레이터용이 따로다. 나머지 둘은 그 안에 든 타우리의 Swift 코드가 쓰는 자리다.
+        LIBRARY_SEARCH_PATHS:
+          - $(inherited)
+          - $(LQ_VARIANT_DIR)/rust/$(PLATFORM_NAME)
+          - $(SDKROOT)/usr/lib/swift
+          - $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)
+        OTHER_LDFLAGS: $(inherited) -ObjC -lapp
+        ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES: YES
+    postBuildScripts:
+      - name: Copy staged web assets
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(LQ_VARIANT_DIR)/assets/web
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/assets
+        script: |
+          set -eu
+          source="$SCRIPT_INPUT_FILE_0"
+          destination="$SCRIPT_OUTPUT_FILE_0/web"
+          if [ ! -s "$source/game-map/$LQ_MODE.html" ]; then
+            echo "error: Missing staged $LQ_MODE web files at $source" >&2
+            exit 1
+          fi
+          rm -rf "$destination"
+          mkdir -p "$(dirname "$destination")"
+          cp -R "$source" "$destination"
+    dependencies:
+      - package: LQSharedHost
+      - sdk: AVFAudio.framework
+      - sdk: CoreGraphics.framework
+      - sdk: GameController.framework
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: QuartzCore.framework
+      - sdk: Security.framework
+      - sdk: UIKit.framework
+      - sdk: WebKit.framework
+schemes:
+  ${LQ_TARGET}:
+    build:
+      targets:
+        ${LQ_TARGET}: all
+    run:
+      config: Release
+    profile:
+      config: Release
+    analyze:
+      config: Release
+    test:
+      config: Release
+    archive:
+      config: Release
+  ${LQ_TARGET}Dev:
+    build:
+      targets:
+        ${LQ_TARGET}: all
+    run:
+      config: Development
+    profile:
+      config: Development
+    analyze:
+      config: Development
+    test:
+      config: Development
+    archive:
+      config: Development

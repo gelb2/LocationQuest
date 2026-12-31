@@ -127,7 +127,11 @@ function tell(path, top) {
   console.log(lines.join('\n'));
 }
 if (direct(import.meta)) {
-  const [task, ...rest] = process.argv.slice(2), { plain: [name], value } = options(rest);
+  const [task, ...rest] = process.argv.slice(2), { all, plain: [name], value } = options(rest);
+  if (all.product !== undefined || all.channel !== undefined) {
+    console.error('iOS 추적은 SB 치트에서 실행합니다.');
+    process.exit(2);
+  }
   if (task === 'record' && name) await record(name, value);
   else if (task === 'hot' && name) tell(name, Number(value('top', 25)));
   else { console.error('쓸 수 있는 것: record <기기>, hot <기록.trace>'); process.exit(2); }

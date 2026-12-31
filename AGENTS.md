@@ -94,11 +94,14 @@ Claude와 Codex 모두 이전의 검사 의무보다 이 지시를 우선한다.
 | --- | --- |
 | 스토어, 창 제목, 앱 화면의 이름, 안드로이드 앱 이름 | ARGOS: Seoul Breach |
 | 데스크톱의 앱 파일과 실행 파일 | ARGOS Seoul Breach |
-| 아이폰·아이패드 홈 화면 | Seoul Breach |
-| 번들 ID와 안드로이드 패키지 | `studio.sass.argos.seoulbreach` |
+| 아이폰·아이패드 정식판 홈 화면 | Seoul Atlas, Seoul Breach |
+| 아이폰·아이패드 개발판 홈 화면 | Seoul Atlas Dev, Seoul Breach Dev |
+| 데스크톱·Seoul Breach 정식판 번들 ID와 안드로이드 패키지 | `studio.sass.argos.seoulbreach` |
 | 아이폰·아이패드 시험 앱 | SB 치트, `studio.sass.argos.seoulbreach.validation` |
 
 데스크톱의 치트판과 측정판은 번들 ID 끝에 `.validation`을 붙이고, 샌드박스판은 그 앞에 `.sandbox`를 붙인다. 값은 [app-name.mjs](scripts/app-name.mjs) 한 곳에서 정한다. 게임의 글은 웹과 앱이 함께 쓰므로 `LocationQuest`로 적고, 앱을 묶는 대본이 완성된 빌드에서 앱의 이름으로 바꾼다. `npm run check:fsd`의 [앱 이름 검사](verification/check-app-name.mjs)가 설정 파일의 값이 다르거나 앱 폴더에 LocationQuest가 다시 들어오면 실패한다.
+
+iOS의 Atlas 정식판은 `studio.sass.argos.seoulatlas`, Breach 정식판은 `studio.sass.argos.seoulbreach`를 쓴다. 개발판은 각 ID 끝에 `.dev`를 붙인다. 두 앱은 한 Xcode 워크스페이스에서 정식·개발 설정별 Rust 라이브러리와 웹 파일을 묶는다. 공용 iOS 호스트는 로컬 Swift 패키지 [LQSharedHost](ios/packages/LQSharedHost/Package.swift)에 두고 SB 치트도 함께 쓴다. [빌드와 설치](ios/README.md#seoul-atlas와-seoul-breach)
 
 ## 프레임 최적화는 표부터 (2026-12-27 사용자 지시, 절대 규칙)
 

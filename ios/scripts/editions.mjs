@@ -2,6 +2,8 @@ import { join } from 'node:path';
 import { iosVariant } from '../../scripts/app-name.mjs';
 import { own, web } from './local.mjs';
 
+export const variantMarker = ({ product, channel, mode }) => `LQ_VARIANT:${product}:${channel}:${mode}`;
+
 export function edition(product, channel) {
   const identity = iosVariant(product, channel);
   const atlas = product === 'atlas', dev = channel === 'dev';

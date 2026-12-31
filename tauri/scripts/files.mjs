@@ -30,12 +30,15 @@ export function sources(root, cheat) {
     ['game-mode/audio', cheat ? join(root, 'game-mode/public/audio') : join(built, 'game-mode/audio')]];
 }
 
-export function walk(folder, name = '') {
+export function walk(folder, name = '', options = {}) {
   const type = lstatSync(folder);
   if (type.isSymbolicLink()) throw new Error('링크는 넣지 않습니다: ' + folder);
-  if (!type.isDirectory()) return [[name, folder]];
-  return readdirSync(folder, { withFileTypes: true }).filter(entry => entry.name !== '.DS_Store')
-    .flatMap(entry => walk(join(folder, entry.name), name ? name + '/' + entry.name : entry.name));
+  if (!type.isDirectory()) {
+    if (options.exact && !type.isFile()) throw new Error('일반 파일이 아닙니다: ' + folder);
+    return [[name, folder]];
+  }
+  return readdirSync(folder, { withFileTypes: true }).filter(entry => options.exact || entry.name !== '.DS_Store')
+    .flatMap(entry => walk(join(folder, entry.name), name ? name + '/' + entry.name : entry.name, options));
 }
 
 export function chosen(root, cheat) {
@@ -199,8 +202,8 @@ export const unnamed = folder => walk(folder)
   .filter(([name, path]) => /\.(?:html|m?js|css|svg|webmanifest)$|^api\/|^seoul-events\/.*\.json$/.test(name) && readFileSync(path).includes(service)).map(([name]) => name);
 
 /** 파일마다 SHA-256을 견준다. 전체 해시에는 이름과 앱용으로 만든 서버 답도 넣는다. */
-export function differences(files, texts, out) {
-  const inside = new Map(walk(out)), wrong = [], hashes = [];
+export function differences(files, texts, out, options) {
+  const inside = new Map(walk(out, '', options)), wrong = [], hashes = [];
   let bytes = 0;
   function compare(name, expected) {
     if (!inside.has(name)) { wrong.push('빠짐 ' + name); return; }
@@ -213,6 +216,7 @@ export function differences(files, texts, out) {
   for (const [name, path] of files) compare(name, readFileSync(path));
   for (const [name, text] of texts) compare(name, text);
   for (const name of inside.keys()) wrong.push('더 있음 ' + name.split(sep).join('/'));
-  const digest = wrong.length ? undefined : sha(JSON.stringify(hashes.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)));
-  return { wrong, count: files.size + texts.size, bytes, digest };
+  hashes.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  const digest = wrong.length ? undefined : sha(JSON.stringify(hashes));
+  return { wrong, count: files.size + texts.size, bytes, digest, hashes };
 }
