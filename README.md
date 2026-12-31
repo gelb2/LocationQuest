@@ -293,6 +293,7 @@ npm run dev
 | 고장의 원인과 고친 방법 찾기 | [트러블슈팅](TROUBLESHOOTING.md) |
 | 홍대입구 다음 대흥동 경로와 원고 복구 | [경위서](records/INCIDENT-DAEHEUNG-20261227.md) |
 | 에이전트가 하지 않은 업무지시와 거부한 곳 찾기 | [업무지시 거부](업무지시-거부.md) |
+| 게임 개발 중 Codex CLI 계정 비활성화(「폭력 행위」 통보) 경위 보기 | [Codex 계정 비활성화 기록](records/CODEX-DEACTIVATION-20270101.md) |
 | 운영 화면 사용 | [운영자 안내서](OPERATOR-GUIDE.md) |
 | AI 앱에서 개인 코스 만들기 | [참가자 AI 연결](AI-CONNECT-GUIDE.md) |
 | 원천자료의 제공처와 판본 | [지형 자료 목록](design/TERRAIN-DATA-CANON.md#원천-자료) · [서울 수집 기록](records/SEOUL-SOURCES-20261212.md) |
