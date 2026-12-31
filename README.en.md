@@ -293,6 +293,7 @@ The map data includes 523 candidate places in Namsan, but checking each building
 | Find the cause and fix of a failure | [Troubleshooting](en/TROUBLESHOOTING.en.md) |
 | Daeheung-dong route and script restoration | [Incident report](en/records/INCIDENT-DAEHEUNG-20261227.en.md) |
 | Find work orders the agent did not carry out and who refused them | [Refused work orders](en/REFUSED-WORK-ORDERS.en.md) |
+| Codex CLI account deactivation ("Violence" notice) during game development | [Codex deactivation forensic record (Korean)](records/CODEX-DEACTIVATION-20270101.md) |
 | Use the operator interface | [Operator guide](en/OPERATOR-GUIDE.en.md) |
 | Create a personal course from an AI app | [Participant AI connection](en/AI-CONNECT-GUIDE.en.md) |
 | Find source data providers and versions | [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Seoul data collection record](en/records/SEOUL-SOURCES-20261212.en.md) |
