@@ -1,0 +1,23 @@
+App Review Notes — Seoul Atlas (iOS / iPadOS)
+
+1. App Purpose, Target Audience, and Core Value
+Seoul Atlas is a standalone, completely offline 3D urban map and exploration atlas covering the entire city of Seoul (plus Gwangju, Gyeonggi-do) built by independent developer S∆SS Studio. It is designed for general users, travelers, architecture/GIS enthusiasts, and urban map fans who want to fly smoothly over real-scale 3D Seoul districts, Han River bridges, landmarks, and 24-hour sun/night lighting without an internet connection.
+
+2. How to Access and Test Main Features (No Login Required)
+- No account, sign-in, or demo credentials are required. All features work immediately on launch, including in Airplane Mode.
+- Launch Screen: A live 3D quarter-view of downtown Seoul loads automatically.
+- Tap "둘러보기" (Explore) in the center to enter full 3D exploration mode.
+- Drag to pan/orbit, pinch to zoom, use the time dial to switch between daylight, sunset, and night lighting, and open district/landmark info panels or Settings (top-right).
+- Tap the city switch button on the home screen to also explore Gwangju, Gyeonggi-do.
+
+3. External Services, APIs, and Third-Party Platforms
+None at runtime. All 3D terrain tiles, building meshes, district records, and rendering libraries (Three.js, bundled locally under MIT license) are packaged inside the app bundle. No remote code execution, analytics SDKs, advertising SDKs, or user tracking are used.
+
+4. Regional Variations
+Features and content are identical across all distributed regions. The app provides Korean and English interface/metadata support.
+
+5. Regulated Industry or Third-Party Protected Content
+Not applicable. Public geographic datasets used to pre-bake the offline 3D geometry are properly attributed inside the in-app Credits / Data Sources panel (accessible from Settings) along with open-source licenses.
+
+6. Monetization / In-App Purchases
+No in-app purchases, subscriptions, or ads. Completely self-contained standalone app.
