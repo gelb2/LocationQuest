@@ -135,3 +135,12 @@ test('조각을 닫으면 지우기 전 값을 옮겨 둔 버퍼도 놓는다', 
   putBack(saved);
   assert.equal(readable(position), false);
 });
+
+test('keepOwned가 false이면 owners·whole 도형의 position 배열도 업로드 후 페이지에서 비운다', () => {
+  const mesh = wall(), { position } = mesh.geometry.attributes;
+  mesh.geometry.userData.owners = [['a', 0, 1000]];
+  keepOnGpuOnly(mesh, undefined, { keepOwned: false });
+  assert.equal(typeof position.onUploadCallback, 'function');
+  position.onUploadCallback();
+  assert.equal(position.array, null);
+});

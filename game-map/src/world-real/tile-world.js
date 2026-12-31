@@ -844,7 +844,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       useRelief(slot.near, relief);
       tile.lifetime.push(() => dropRelief(slot.near, relief));
     };
-    const sentSettings = yield* sendSettingsSteps(tile.entries, tile.controller.signal), plan = drawTilePlan(slot.textures, data, tile.bytes, placesIn(tile), replaced, Boolean(data.manifest.namsanTower), sentSettings, true, () => slot.tile === tile, town)
+    const deferBuildings = isDeferredFlightTile(tile, flightSeen, frame, arrivedFromFlight, openingFlight, keeper);
+    if (deferBuildings) tile.deferredBuildings = true;
+    const sentSettings = yield* sendSettingsSteps(tile.entries, tile.controller.signal), plan = (deferBuildings
+      ? drawTilePlan(slot.textures, data, tile.bytes, placesIn(tile), replaced, Boolean(data.manifest.namsanTower), sentSettings, true, () => slot.tile === tile, town, false, true)
+      : drawTilePlan(slot.textures, data, tile.bytes, placesIn(tile), replaced, Boolean(data.manifest.namsanTower), sentSettings, true, () => slot.tile === tile, town))
       .then(found => {
         if (!found || slot.tile !== tile) return;
         plans.drawn(tile);
@@ -873,8 +877,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const civicLandmarks = seoul?.civicLandmarks(landmarksHere) ?? [];
     const fields = seoulCity ? namsanFields(data.surface.green) : [];
     const landmark = battle && (each => battle.landmark(each));
-    const deferBuildings = isDeferredFlightTile(tile, flightSeen, frame, arrivedFromFlight, openingFlight, keeper);
-    if (deferBuildings) tile.deferredBuildings = true;
     const buildHouses = function* (group) {
       yield* planDrawn();
       yield* tileBuildingSteps(tile.housesGroup = group, tile, { shapes, mats, replaced, modelled: partIds, civic: civicLandmarks, fronts, seoul, profile: () => profile, landmark, stands: () => [...seoul?.standsIn(landmarksHere, data.structures.covers) ?? [], ...battle?.fallen.get(tile.id) ?? []] });
@@ -893,7 +895,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       // Road paint comes with the building walls from the worker.
       function* (group) {
         yield* planDrawn();
-        if (!shapes) assembleRoadPaint(group, data, roadAt, mats, terrainAt);
+        if (!shapes?.shells) assembleRoadPaint(group, data, roadAt, mats, terrainAt);
       },
       ...deferBuildings ? [] : [buildHouses],
       // These wait for nothing, so the near parts that read `tile.rails` always come after them.
@@ -1106,7 +1108,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (tile.deferredBuildings && group === tile.housesGroup) delete tile.deferredBuildings;
     reach.add(group);
     cover?.add(group, false, tile);
-    keepOnGpuOnly(group, arrays);
+    keepOnGpuOnly(group, arrays, { keepOwned: Boolean(battle) });
     tile.group.updateMatrixWorld(true);
     if (battle) onStage(tile, () => battle.joined(tile, group));
     // 움직이는 동안 새로 선 묶음은 셰이더를 따로 엮은 뒤에 보인다. 그동안은 먼 땅이 대신한다. 막 뒤에서 준비하는 조각은 화면을 열기 전에 엮는다.

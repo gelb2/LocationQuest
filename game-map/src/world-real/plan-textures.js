@@ -342,7 +342,7 @@ class SentSettings {
 
 /** Draws a tile's plan into its slot's textures, in the worker where it can. Only the first plan (with a replacement set, even if empty) returns scene lists.
  * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. `entries` are the settings, or what `sendSettingsSteps` gave back for them. */
-export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town, early = false) {
+export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town, early = false, skipShells = false) {
   // 설정을 받은 작업자가 그사이 죽었으면 설정을 통째로 실어 다른 작업자에 맡긴다.
   const sent = entries instanceof SentSettings, held = sent && sendingSettings.delete(entries.id), settings = held ? entries.id : sent ? entries.entries : entries;
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = held ? entries.by : tileWorker();
@@ -375,7 +375,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
     // 이미 조립한 조각의 고운 평면도에는 그림만 필요하다. 작업자가 없을 때도 같은 목록을 다시 만들지 않는다.
     const fine = replaced === undefined;
     return { pixels, built, levels: planLevels(plan, touch), woods: fine ? undefined : woodland(painted),
-      roadWords: fine ? undefined : roadWords(data), shapes: replaced && tileShapes(data, replaced, owned, undefined, packed) };
+      roadWords: fine ? undefined : roadWords(data), shapes: replaced && tileShapes(data, replaced, owned, undefined, packed, skipShells) };
   };
   // 앞당긴 요청이 실패해도 작전창의 입력 스레드에서 큰 그림을 그리지 않는다. 원래 준비 차례에 다시 시도한다.
   const fallback = () => !early && current() ? done(here()) : undefined;
@@ -384,7 +384,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
     const spare = mapBuffers.spare();
     const tile = {
       manifest: data.manifest, layers: bytes, settings, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving,
-      roads: data.roadPaving, packed, lanes: data.lanePaving, tunnels: data.tunnelRecords, bridges: data.settledBridges, town,
+      roads: data.roadPaving, packed, lanes: data.lanePaving, tunnels: data.tunnelRecords, bridges: data.settledBridges, town, skipShells,
     };
     thread.postMessage({ id, spare, tile, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned, small: touch },
       [...Object.values(bytes).map(part => part.buffer), ...spare]);

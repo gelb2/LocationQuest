@@ -55,6 +55,9 @@ test('the worker transfers the relief raster and crown lighting without copying 
   assert.deepEqual(received.texture.image, expected.texture.image);
   assert.deepEqual(received.area, expected.area);
   for (const x of [-125, -60, 0, 60, 121]) assert.deepEqual(received.crown(x, 9), expected.crown(x, 9));
+  assert.equal(typeof received.texture.onUpdate, 'function');
+  received.texture.onUpdate(received.texture);
+  assert.equal(received.texture.image.data, null);
 });
 
 /** 조각 하나만 한 땅(960m 안팎)과 건물 600채, 등 300개. 값은 난수가 아니라 식으로 정한다. */

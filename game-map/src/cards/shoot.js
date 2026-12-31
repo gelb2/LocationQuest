@@ -1,6 +1,7 @@
 // 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 // 조각을 방향마다 찍어 필름 한 장으로 읽어 온다. 로딩에서만 부른다. 빛은 담지 않고 재질의 값만 담으므로, 그릴 때의 해로 다시 비춘다.
 import * as T from 'three';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 import { patchMaterial } from '../world-real/lod.js';
 import { aimOf, axesOf } from './views.js';
 
@@ -235,13 +236,13 @@ export function openStudio(renderer, room) {
           renderer.autoClear = autoClear; renderer.setClearColor(clear, alpha); renderer.setRenderTarget(target);
         }
       }
-      const pixels = new Uint8Array(film.width * film.height * 4), read = {};
+      const pixels = mapBuffers.array(Uint8Array, film.width * film.height * 4), read = {};
       // 닫은 뒤에 찍으면 놓은 필름과 재질이 다시 생긴다.
       for (let row = 0; row < rows && !closed; row++) await turn(() => closed || borrowed(() => {
         line(row);
         if (row === rows - 1) read.done = renderer.readRenderTargetPixelsAsync(film, 0, 0, film.width, film.height, pixels);
       }));
-      if (!read.done) return;
+      if (!read.done) { mapBuffers.recycle(pixels); return; }
       const place = index => { const i = asked.indexOf(index); return [i % across * room, Math.floor(i / across) * band]; };
       return { read: read.done, pixels, width: film.width, face: room, at: place, small: index => { const [x, y] = place(index); return [x / 2, y + room * 2]; } };
     },

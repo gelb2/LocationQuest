@@ -1,5 +1,6 @@
 // 정본: [지형 기복 음영](../../../design/LIGHTING-EFFECTS-CANON.md#지형-기복-음영)
 import * as THREE from 'three';
+import { dropOnUpload, letGo } from '../webgl-resources.js';
 import { patchMaterial } from './lod.js';
 
 // The ground's sky: a 4 m raster of the ground and the roofs on it looks 6 m and 16 m away in six directions. What stands higher there
@@ -130,7 +131,7 @@ export function* reliefArrays(elevation, { buildings = [], lamps = [] } = {}) {
 /** The worker transfers the three arrays. Only the page creates the GPU texture and tree light sampler. */
 export function reliefFromArrays({ origin, pitch, cols, rows }, { bytes, slope, open }) {
   const { size, node } = reliefGrid(origin, pitch, cols, rows);
-  const texture = new THREE.DataTexture(bytes, size[0], size[1]);
+  const texture = dropOnUpload(new THREE.DataTexture(bytes, size[0], size[1]));
   Object.assign(texture, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
   return {
     texture, area: new THREE.Vector4(origin[0], origin[1], size[0] * cell, size[1] * cell),
@@ -164,7 +165,7 @@ export function useRelief(near, relief) {
 /** A tile leaving its slot gives its relief back. */
 export function dropRelief(near, relief) {
   if (near.relief?.value === relief.texture) near.relief.value = neutral();
-  relief.texture.dispose();
+  letGo(relief.texture);
 }
 
 let flat;

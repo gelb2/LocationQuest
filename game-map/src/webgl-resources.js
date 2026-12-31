@@ -201,7 +201,7 @@ function farthest(array, from, to, { x, y, z }, most) {
 /** Once the GPU holds the bytes of a part that never changes, the page drops its own copy.
  * Bounds are worked out first, because the camera's culling reads them later. Instances, which move, keep theirs.
  * 전투에서 자를 도형은 페이지에 남긴다. `arrays`(gpu-arrays.js)가 있으면 그것도 놓고, 읽을 때 되읽는다. */
-export function keepOnGpuOnly(root, arrays) {
+export function keepOnGpuOnly(root, arrays, { keepOwned = true } = {}) {
   const seen = new Set();
   root.traverse(object => {
     const { geometry } = object;
@@ -212,7 +212,7 @@ export function keepOnGpuOnly(root, arrays) {
       geometry.boundingSphere ?? geometry.computeBoundingSphere();
       for (const attribute of [...Object.values(geometry.attributes), geometry.index]) {
         // 전투를 켠 지도는 건물·다리마다 구간을 남긴 메쉬의 좌표를 들고 있다가, 무너진 것의 좌표만 고쳐 보낸다.
-        if (geometry.userData.whole || (geometry.userData.owners || geometry.userData.kept || geometry.userData.halos || geometry.userData.track) && attribute === geometry.attributes.position) { arrays?.keep(geometry, attribute); continue; }
+        if (keepOwned && (geometry.userData.whole || (geometry.userData.owners || geometry.userData.kept || geometry.userData.halos || geometry.userData.track) && attribute === geometry.attributes.position)) { arrays?.keep(geometry, attribute); continue; }
         if (attribute && !attribute.isInstancedBufferAttribute && !attribute.isInterleavedBufferAttribute && attribute.onUploadCallback !== dropArray) attribute.onUpload(dropArray);
       }
     }
