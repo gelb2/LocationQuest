@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
-import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, planWorkers, releasePlanBuffers, retainTilePlanWorker } from './world-real/plan-textures.js';
+import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker } from './world-real/plan-textures.js';
 
 test('메뉴와 전투에서 같은 지면 작업자를 쓰고 마지막 지도가 닫힐 때 한 번 종료한다', async t => {
   const saved = [globalThis.Worker, globalThis.OffscreenCanvas];
@@ -31,11 +31,10 @@ test('메뉴와 전투에서 같은 지면 작업자를 쓰고 마지막 지도�
   leave();
   leave();
   await draw();
-  const all = planWorkers();
-  assert.deepEqual([created, closed], [all, 0], '함께 일할 작업자까지 첫 조각에서 띄우고 다시 만들지 않는다');
+  assert.deepEqual([created, closed], [1, 0], '한 번에 한 조각만 그리면 주 작업자 하나만 띄우고 다시 만들지 않는다');
   next();
   next();
-  assert.deepEqual([created, closed], [all, all]);
+  assert.deepEqual([created, closed], [1, 1]);
 });
 
 test('칸을 돌려쓴 뒤에 도착한 옛 조각은 새 그림과 지면 버퍼를 바꾸지 않는다', async t => {
@@ -147,7 +146,7 @@ test('지면 작업자가 죽으면 다음 조각에서 새로 만들고, 이어
       else globalThis[key] = saved[i];
     }
   });
-  const read = () => inflateInWorker(gzipSync('{}')), firsts = () => made.length - (planWorkers() - 1);
+  const read = () => inflateInWorker(gzipSync('{}')), firsts = () => made.length;
   await read();
   dies = false;
   await read();

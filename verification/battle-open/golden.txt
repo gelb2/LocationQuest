@@ -6651,7 +6651,7 @@ battle/breach-hud mountBreach().draw()
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
-검수 창구 activate,advertise,argosTest,armory,audioInventory,batches,breach,camera,contacts,cost,deploy,destroy,dispose,drawn,effectInventory,enter,escort,field,game,held,hold,hooks,late,light,lit,mapBuffers,mend,mix,navigation,notice,opened,ordnanceInventory,picture,point,position,prepareEntry,prepareGpu,prepareMiniMap,previewLights,projectileInventory,recall,records,recoveryStart,redraw,reflectSky,renderer,resize,salvo,scene,show,sprites,squad,step,studio,tankRoot,target,trace,tuning,units,view,world,wreckInventory
+검수 창구 activate,advertise,argosTest,armory,audioInventory,batches,breach,camera,contacts,cost,deploy,destroy,dispose,drawn,effectInventory,enter,escort,field,game,held,hold,hooks,late,light,lit,mapBuffers,mend,mix,navigation,notice,opened,ordnanceInventory,picture,point,position,prepareEntry,prepareGpu,prepareMiniMap,previewLights,projectileInventory,recall,records,recoveryStart,redraw,reflectSky,renderer,resize,salvo,scene,show,sprites,squad,step,studio,tankRoot,target,trace,tuning,units,view,workers,world,wreckInventory
 battle/lifetime prepareBattleSession().step(60)
 battle/frame-clock frameClock().step(60, false)
 원본/ui/frame-meter openFrameMeter().begin(60)

@@ -515,7 +515,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   };
   const diagnostics = () => ({ mapBuffers: () => ({ page: mapBuffers.counts(), worker: workerPoolCounts() }), workers: workerCount, world, field });
   Object.defineProperty(battle, 'diagnostics', { value: diagnostics });
-  lifetime.defer(() => { battle.dispose(); if (inspector && window.__battle === inspector) delete window.__battle; inspector = undefined; });
+  lifetime.defer(() => { if (inspector && window.__battle === inspector) delete window.__battle; inspector = undefined; });
+  lifetime.defer(() => battle.dispose());
   if (debug) window.__battle = inspector = { ...diagnostics(), breach, salvo, escort, squad, drawn, records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
     audioInventory: () => audio.polyphony.snapshot(), hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/jet-art.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/field/secondary.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, scene, renderer, hooks };
   // 치트 빌드에만 남는 줄이다(vite.config.js 의 LQ_CHEAT). 운영 빌드에는 cheat 폴더가 들어가지 않는다.
