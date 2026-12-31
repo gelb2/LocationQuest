@@ -1,10 +1,13 @@
 // 정본: [서비스 화면](../../../../design/UI-CANON.md#서비스-화면)
 import { Vector3 } from 'three';
 import { waitWithShelf } from '../../mapped/shelf-wait.js';
+import { touch } from '../../world-real/picture-size.js';
+import { emptyPools } from '../../world-real/plan-textures.js';
 
 /** 탐색이나 비행에서 전투로 들어가기 직전까지 준비한다. */
 export function battleStage({ world, tiles, signal, prepare, cameras, flight, warm, veil, hold, models, session, spots, warmth, starts, rebuilt }) {
   const untilReady = waitWithShelf(tiles.shelf), place = new Vector3();
+  let settleEntry = touch && tiles.deferOpening;
   /** 첫 화면의 비행을 가린 채 끝내고 전투 시점의 첫 그림을 준비한다. 도시를 가까이 당겨 보이는 연출은 없다(2026-12-27 결정). */
   async function arrive(beat, until) {
     // 하늘에서 보던 조각을 땅에서 보는 조각으로 바꾼다. 남은 도로와 소품, 평면도는 `staged` 가 마저 짓는다.
@@ -63,6 +66,11 @@ export function battleStage({ world, tiles, signal, prepare, cameras, flight, wa
       else await warmth.staged(beat, until);
       until.throwIfAborted();
       await world.settleBattle();
+      if (settleEntry) {
+        emptyPools();
+        await world.settleMemory();
+        settleEntry = false;
+      }
     }), cover?.calm);
     progress(1);
   }

@@ -85,6 +85,7 @@ async function openWorld({ renderer, data, tiles, flyover, seat, reflection, lif
 }
 async function firstTiles({ world, heights, data, tiles, flyover, places, middle, start }) {
   world.places(data.places.landmarks);
+  if (tiles.deferOpening) return;
   // A map opened again where it was left builds the tiles there first.
   const spot = data.places.landmarks.find(place => place.id === 'mission'), kept = tiles.view;
   const at = places.modelAt(spot) ?? spot?.point;
@@ -121,9 +122,11 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     performance.mark('지도 재질 준비');
     const minute = measured('flight-minute');
     const lit = flyover && minute !== null && /^\d+$/.test(minute) ? { ...time, minute: Number(minute) } : time;
+    const deferred = tiles?.deferOpening;
 
     let guest;
     const riding = () => guest, gate = pictureGate(), sample = measuredView();
+    if (deferred) gate.veil(true, 'opening');
     const places = placeShots({ data, tiles, world, ground, narrow, now: () => light.time });
     const start = seat?.first(world.frame), heights = tiles && placeHeights(ground, world.stands);
     if (tiles) await firstTiles({ world, heights, data, tiles, flyover, places, middle, start });
@@ -147,7 +150,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // 가려진 지도가 서기를 기다리는 동안에는 평면도 작업자 여럿이 조각을 나눠 그린다. 첫 화면으로 돌아온 메뉴에서는 기다리는 사람이 없어 하나로 잇는다.
     const help = planHelper(), veil = (on, by) => { gate.veil(on, by); help(gate.awaited); };
     lifetime.defer(() => help(false));
-    guest = seat?.join({ world, prepare, ground, gate, places, flight, hover, warm, cameras, boards, light, veil, modeChanged: picture.modeChanged, hold: picture.hold, explored: () => picture.explored });
+    const modeChanged = on => { picture.modeChanged(on); if (deferred && on) veil(false, 'opening'); };
+    guest = seat?.join({ world, prepare, ground, gate, places, flight, hover, warm, cameras, boards, light, veil, modeChanged, hold: picture.hold, explored: () => picture.explored });
     if (tiles?.battle && guest) {
       await guest.open(start);
       cameras.release();
@@ -156,7 +160,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
     resize();
     // 먼 땅은 첫 그림이 부른다. 전투의 셰이더를 엮기 전에 장면에 있게 지도를 만들 때 받는다.
-    const beyond = !flyover && !guest?.now && world.receiveFar?.();
+    const beyond = !deferred && !flyover && !guest?.now && world.receiveFar?.();
     // 비행하는 첫 화면도 로딩에서 광고까지 준비를 끝낸다. 빛을 먼저 맞춰야 광고 셰이더가 그릴 때와 같게 엮인다.
     if (boards.wanted) { light.relight(); await boards.open(field => guest?.advertise(field)); performance.mark('광고 준비'); }
     const opened = guest?.now;
@@ -171,8 +175,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.update(0, opened.camera, reduced, opened.target, false, opened.view);
     }
     await beyond;
-    const { camera: first } = flyover ?? opened ?? cameras;
-    await firstPicture(renderer, world, first, undefined, work => previewStages(first, { battle: Boolean(opened), touch, alone: !tiles }, work));
+    if (!deferred) {
+      const { camera: first } = flyover ?? opened ?? cameras;
+      await firstPicture(renderer, world, first, undefined, work => previewStages(first, { battle: Boolean(opened), touch, alone: !tiles }, work));
+    }
     if (opened) await guest.ready();
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
@@ -221,6 +227,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       snapshot() {
         const flying = flight.now;
         if (gate.suspended) return renderer.domElement;
+        if (deferred && !guest?.now) return;
         if (flying) world.film.render(world.scene, flying.camera, performance.now() * .001, flying.target);
         else frames.redraw();
         return renderer.domElement;
@@ -236,12 +243,17 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       height: (x, z) => world.travelAt(x, z),
       refresh: gate.mark,
       light: setLight, flow: light.move,
-      resourceCounts: () => ({
-        tiles: world.openTiles?.().length ?? 0,
-        geometries: renderer.info.memory.geometries,
-        textures: renderer.info.memory.textures,
-        programs: renderer.info.programs?.length ?? 0,
-      }),
+      resourceCounts() {
+        const counts = world.count?.();
+        return {
+          tiles: counts?.tiles ?? 0,
+          geometries: renderer.info.memory.geometries,
+          textures: renderer.info.memory.textures,
+          programs: renderer.info.programs?.length ?? 0,
+          heldBytes: counts?.held,
+          propBytes: counts?.propBytes,
+        };
+      },
       destroy: lifetime.close,
     };
   } catch (error) {

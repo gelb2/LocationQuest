@@ -27,15 +27,17 @@ export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, ca
   }
   async function build(until, start, ids, tell) {
     const step = () => ear?.(), progress = part => { tell(part); ear?.(part); };
-    if (!session.prepared) await warmth.load(start, undefined, step);
+    // 작전 화면부터 연 지도는 전투를 만들기 전에 전차가 설 땅을 먼저 짓는다.
+    if (!tiles.deferOpening && !session.prepared) await warmth.load(start, undefined, step);
     until.throwIfAborted();
-    const { prepared } = session;
     if (!flight.now) {
       // 작전 화면 아래에서 고른 상태의 조각을 먼저 짓는다. 가림 없이 연 지도에는 파괴 흔적을 적용하지 않는다.
       if (warmth.covered() && session.recall(start.fresh)) rebuilt();
       await world.prepareBattle(start.at, progress, until, warmth.covered);
       until.throwIfAborted();
-      prepared.position(start, cameras.state);
+      if (!session.prepared) await warmth.load(start, undefined, step);
+      until.throwIfAborted();
+      session.prepared.position(start, cameras.state);
       await warmth.staged(step, until);
       return;
     }
@@ -44,6 +46,7 @@ export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, ca
     world.approach(wish);
     await world.prepareBattleDetails(wish, prepare);
     until.throwIfAborted();
+    const { prepared } = session;
     await world.prepareBattlePlans(prepared.camera, prepared.target, prepare, undefined, wish);
   }
   return {
@@ -51,7 +54,7 @@ export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, ca
     preview(at, progress = () => {}, fresh = false) {
       if (!tiles.battleReady || flight.landing || gate.closed) return;
       const spot = spots.point(at, wish), ids = flight.aim(spot), start = { at: [spot.x, spot.z], yaw: Math.PI, fresh };
-      if (!session.prepared) warmth.load(start).catch(() => {});
+      if (!tiles.deferOpening && !session.prepared) warmth.load(start).catch(() => {});
       return queue.begin(start, ids, progress);
     },
     /** 투입이 미리 짓던 일을 이어받는다. 기다리는 동안 나아간 몫을 `heard` 로 듣는다. 같은 출발지의 준비를 이어받았으면 참을 돌려준다. */

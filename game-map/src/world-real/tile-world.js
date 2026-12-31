@@ -388,7 +388,7 @@ function addSkylineStep(tile, far, buildings, replaced) {
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
 /** 가림과 거리 검사는 모든 모드에서 건물별 구간을 읽는다. */
-export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, flyover: openingFlight, received, shelf = mapShelf(), lost }, { reflection, lifetime, signal, time, guest }) {
+export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, deferOpening, flyover: openingFlight, received, shelf = mapShelf(), lost }, { reflection, lifetime, signal, time, guest }) {
   // `guest`는 지도에 얹은 모드가 조각을 함께 쓰는 자리(battle/hooks.js의 모양)다. 전투를 나중에 만드는 지도도 조각을 처음부터 전투가 쓸 수 있게 짓는다. 같은 조각을 이어 쓴다.
   guest?.catch(() => {});
   const frame = tileFrame(index, region), half = frame.half;
@@ -1190,7 +1190,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // 첫 화면이 칸을 다 쓰고 있으면 먼 조각을 놓고 연다. 놓지 않으면 출발지가 끝내 열리지 않는다.
     open: id => flying ? openFlight(id) : open(id),
     close, renew, requestTile, grow, arrive, queuePieces, busy, plans: prepareBattlePlans, details: (tank, schedule, progress) => prepareDetails('prepareBattle', tank, schedule, progress),
-    far: () => farOpening, firstPlan: fines.first,
+    far: () => farOpening ?? (deferOpening ? fetchFar() : undefined), firstPlan: fines.first,
   } });
   function stream(target, seconds, above, town, firstPicture) {
     const fighting = gaze.fighting(), staged = Boolean(staging.at || staging.ids.length), { open: near, keep } = tileReach(touch, { above, battle: fighting, staging: staged });
