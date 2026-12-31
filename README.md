@@ -8,6 +8,8 @@
 
 [게임 열기](https://locationquest.rainmaker8492.workers.dev/)
 
+> **공지 (2027-01-01)** · 게임 개발 중 OpenAI Codex CLI 계정 비활성화(「폭력 행위」 통보) 경위·원문·메일 캡처: **[Codex 계정 비활성화 기록 바로가기](records/CODEX-DEACTIVATION-20270101.md)**
+
 <div align="center">
 
 <p>
