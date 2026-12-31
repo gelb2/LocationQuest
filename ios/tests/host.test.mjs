@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { homeAddress, oldAddress } from '../../verification/cheat/home-entry.mjs';
 
 const rustc = join(process.env.CARGO_HOME ?? join(homedir(), '.cargo'), 'bin/rustc'), at = path => fileURLToPath(new URL('../../' + path, import.meta.url));
+const hostSources = 'packages/LQSharedHost/Sources/LQSharedHost';
 
 // 아이폰용 러스트 가운데 표준 라이브러리만 쓰는 파일의 시험을 맥에서 돌린다. 나머지는 앱을 구워 켜 보아야 안다.
 for (const file of ['ios/host/revive.rs', 'ios/host/validation/launch.rs', 'ios/host/validation/options.rs']) {
@@ -32,18 +33,18 @@ test('시험판이 여는 두 주소는 맥과 안드로이드가 쓰는 것과 
 
 test('웹 화면의 스크롤을 끈 앱은 트랙패드와 마우스의 휠을 받아 페이지에 넘긴다', () => {
   const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
-  const screen = read('host/screen.rs'), native = read('native/Trackpad.mm');
+  const screen = read('host/screen.rs'), native = read(hostSources + '/Trackpad.mm');
   assert.match(screen, /setScrollEnabled: false/);
   assert.match(screen, /class\(c"LQTrackpad"\), attach: page/);
-  assert.match(read('native/project.yml'), /native\/Trackpad\.mm/);
+  assert.match(read('native/project.yml'), /package: LQSharedHost/);
   for (const kind of ['UIScrollTypeMaskAll', 'UIEventTypeScroll', 'UIEventTypeTransform']) assert.ok(native.includes(kind), kind);
 });
 
 test('앱은 외장 키보드의 정해 둔 키와 누름·뗌·취소만 페이지에 넘긴다', () => {
   const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
-  const native = read('../native/Keyboard.mm'), project = read('../native/project.yml'), web = read('../../game-mode/src/input/hardware-keys.js');
+  const native = read('../' + hostSources + '/Keyboard.mm'), project = read('../native/project.yml'), web = read('../../game-mode/src/input/hardware-keys.js');
   assert.match(read('../host/screen.rs'), /class\(c"LQKeyboard"\), attach: page/);
-  assert.match(project, /native\/Keyboard\.mm\n\s+compilerFlags: \[-fobjc-arc\]/);
+  assert.match(read('../packages/LQSharedHost/Package.swift'), /cxxSettings:.*"-fobjc-arc"/);
   assert.match(project, /sdk: GameController\.framework/);
   for (const kind of ['GCKeyboardDidConnectNotification', 'GCKeyboardDidDisconnectNotification', 'UIApplicationWillResignActiveNotification', '__weak WKWebView', '{cancel:true}']) assert.ok(native.includes(kind), kind);
   // 알림을 받는 함수는 알림 하나를 인자로 받고, 다시 이을 때 앞 처리기와 그것이 대기열에 남긴 키를 버린다.
@@ -62,7 +63,7 @@ test('앱은 외장 키보드의 정해 둔 키와 누름·뗌·취소만 페이
 });
 
 test('직접 켠 첫 창의 웹 화면 위에 글자가 잘 보이게 띄우고, 재시도 단추를 보이기 전에 걷는다', () => {
-  const host = readFileSync(at('ios/host/validation.rs'), 'utf8'), native = readFileSync(at('ios/native/Retry.mm'), 'utf8');
+  const host = readFileSync(at('ios/host/validation.rs'), 'utf8'), native = readFileSync(at(`ios/${hostSources}/Retry.mm`), 'utf8');
   const opened = host.slice(host.indexOf('pub fn opened('), host.indexOf('pub fn loaded('));
   assert.match(opened, /options\.values\.is_empty\(\)[\s\S]*\.waiting\(\)[\s\S]*lq_loading\(page\.cast\(\), true\)/);
   assert.match(host, /Next::HideLoading => \{\s*with_page.*lq_loading\(page\.cast\(\), false\)/);
@@ -71,6 +72,8 @@ test('직접 켠 첫 창의 웹 화면 위에 글자가 잘 보이게 띄우고,
     'loading.backgroundColor = [UIColor colorWithRed:', 'loading.userInteractionEnabled = NO', '[loading removeFromSuperview]',
     '[host insertSubview:item aboveSubview:page]', '[host bringSubviewToFront:item]', 'placeAbove(page, loading)', 'style.baseBackgroundColor']) assert.ok(native.includes(part), part);
   assert.match(native, /lq_show_retry\([\s\S]*lq_loading\(page, false\);[\s\S]*placeAbove\(page, button\)/);
+  assert.match(native, /lq_open_home\([\s\S]*stringWithUTF8String:lq_recovery_url\(\)[\s\S]*loadRequest/);
+  assert.doesNotMatch(native, /tauri:\/\/localhost/);
 });
 
 test('시험판은 nonPersistentDataStore 대신 분리된 지속 저장소 ID를 쓰고 사이트 저장만 비워 Metal 셰이더 캐시를 보존한다', () => {

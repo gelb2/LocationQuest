@@ -1,13 +1,14 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 기기용 앱을 맥에서 iPad 앱으로 켜고 결과를 받는다. 다른 앱의 저장 자리는 macOS 가 막으므로 앱이 이 맥의 루프백 주소로 결과를 보낸다(ios/host/validation/report.rs).
 import { spawnSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
-import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { alive, atEnd } from '../../tauri/scripts/aqua.mjs';
-import { built } from './build.mjs';
 import { over, own, run, trial } from './local.mjs';
+import { built } from './xcode.mjs';
 
 const port = Number(process.env.LQ_IOS_PORT ?? 4644), runs = join(own, 'runs'), register = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
 
@@ -33,6 +34,43 @@ export function wrap(app, to) {
   symlinkSync(inside, join(to, 'WrappedBundle'));
   return to;
 }
+
+function manualLaunch({ work, target }) {
+  const token = createHash('sha256').update(work).digest('hex');
+  return { shell: join(work, 'mac-open', target + '.app'), mark: `--lq-open=${token}` };
+}
+
+export async function openOnMac(edition, command = run) {
+  const app = built('mac', edition), { shell, mark } = manualLaunch(edition);
+  await stopOnMac(edition, command);
+  try {
+    wrap(app, shell);
+    command(register, ['-f', shell]);
+    command('open', ['-n', shell, '--args', mark]);
+  } catch (error) {
+    rmSync(shell, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+export async function stopOnMac(edition, command = run) {
+  const { shell, mark } = manualLaunch(edition);
+  if (!existsSync(shell)) return;
+  // The argument identifies this work folder, including its product and channel.
+  const pattern = ['-f', '--', ` ${mark}( |$)`];
+  const match = (tool, args) => {
+    try { command(tool, args); return true; }
+    catch (error) { if (error.status !== 1) throw error; return false; }
+  };
+  match('pkill', ['-TERM', ...pattern]);
+  const deadline = Date.now() + 5000;
+  while (match('pgrep', pattern)) {
+    if (Date.now() >= deadline) throw new Error(`${edition.name} 앱이 종료되지 않았습니다.`);
+    await delay(100);
+  }
+  rmSync(shell, { recursive: true, force: true });
+}
+
 /** 시험판을 켠다. 돌려주는 `pid()` 는 이번에 켠 앱의 번호이고, `stop()` 은 그 번호만 끄고 사본을 지운다. */
 function start(args) {
   const mark = '--run=' + randomUUID(), shell = join(trial.work, 'mac', trial.target + '.app');

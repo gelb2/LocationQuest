@@ -2,6 +2,10 @@
 #import <UIKit/UIKit.h>
 #import <WebKit/WebKit.h>
 #import <objc/runtime.h>
+#import "LQSharedHost.h"
+
+// The Rust entry policy supplies the recovery URL for the compiled app.
+extern "C" const char *lq_recovery_url(void);
 
 static char retryKey;
 static char loadingKey;
@@ -26,7 +30,7 @@ extern "C" void lq_open_home(WKWebView *page) {
     UIStackView *loading = objc_getAssociatedObject(page, &loadingKey);
     UILabel *label = (UILabel *)loading.arrangedSubviews.lastObject;
     label.text = @"첫 화면 다시 여는 중";
-    NSURL *home = [NSURL URLWithString:@"tauri://localhost/game-map/home.html"];
+    NSURL *home = [NSURL URLWithString:[NSString stringWithUTF8String:lq_recovery_url()]];
     [page loadRequest:[NSURLRequest requestWithURL:home]];
 }
 

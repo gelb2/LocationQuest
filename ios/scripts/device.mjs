@@ -1,14 +1,17 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 기기와 시뮬레이터에서 앱을 깔고, 조건을 주어 돌리고, 결과를 가져온다. 기기 이름은 local.json 의 devices 에 적은 iphone, ipad 이고, 시뮬레이터는 `sim:이름`, 맥에서 도는 iPad 앱은 `mac` 이다.
 // node ios/scripts/device.mjs install <기기> | run <기기> --name=… [--build=판] [--scene=pair|stress|parts|open] [--seconds=60] [--fell=40] | code <기기> <판> <빌드폴더> | pull <기기> <이름> | shot <기기> <그림.png> | stop <기기> | remove <기기>
-// install, open, stop, remove 에 --app 을 붙이면 시험판 대신 정식 앱을 다룬다. open 은 켜 두기만 한다.
+// install, open, stop, remove는 --app 또는 --product와 --channel로 앱을 고른다. open은 켜 두기만 한다.
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { named } from '../../scripts/app-name.mjs';
-import { built } from './build.mjs';
+import { edition } from './editions.mjs';
 import { app, direct, local, options, over, own, run, trial } from './local.mjs';
-import { launchOnMac } from './mac.mjs';
+import { launchOnMac, openOnMac, stopOnMac } from './mac.mjs';
+import { built } from './xcode.mjs';
 
 const runs = join(own, 'runs'), control = (...args) => run('xcrun', ['devicectl', ...args]), sim = (...args) => run('xcrun', ['simctl', ...args]);
 /** 시뮬레이터면 그 번호, 아니면 undefined. 이름이 같은 것이 여럿이면 가장 새 iOS 를 고른다. */
@@ -27,7 +30,7 @@ export function boot(udid) {
 }
 
 export function install(name, edition = trial) {
-  if (name === 'mac') throw new Error('맥에는 깔지 않습니다. build.mjs --for=mac 뒤에 바로 run 이나 pair 를 실행하세요.');
+  if (name === 'mac') throw new Error('build.mjs --for=mac으로 구운 뒤 device.mjs open mac으로 켜세요.');
   const udid = simulator(name);
   if (udid) { boot(udid); sim('install', udid, built('simulator', edition)); console.log('설치함', name); return; }
   console.log(control('device', 'install', 'app', '--device', device(name), built('device', edition)).split('\n').filter(line => /bundleID|rror/.test(line)).join('\n'));
@@ -67,14 +70,36 @@ export function pull(name, label) {
   return out;
 }
 /** 이 앱의 프로세스만 끈다. */
-export function stop(name, { id, target } = trial) {
+export function stop(name, edition = trial, command) {
+  if (name === 'mac') return stopOnMac(edition, command);
+  const { id, target } = edition;
   const udid = simulator(name);
   if (udid) { try { sim('terminate', udid, id); } catch { /* 이미 꺼졌다. */ } return; }
-  const file = join(own, 'processes.json');
-  control('device', 'info', 'processes', '--quiet', '--device', device(name), '--json-output', file);
-  const mine = JSON.parse(readFileSync(file)).result.runningProcesses.filter(each => each.executable?.endsWith(`/${target}.app/${target}`));
-  rmSync(file);
-  for (const { processIdentifier } of mine) control('device', 'process', 'terminate', '--quiet', '--device', device(name), '--pid', String(processIdentifier));
+  const phone = device(name), folder = mkdtempSync(join(tmpdir(), 'lq-ios-stop-'));
+  try {
+    const query = (what, ...args) => {
+      const file = join(folder, what + '.json');
+      control('device', 'info', what, '--quiet', '--device', phone, '--json-output', file, ...args);
+      return JSON.parse(readFileSync(file)).result;
+    };
+    const { apps } = query('apps', '--bundle-id', id);
+    if (!apps.some(app => app.bundleIdentifier === id)) return;
+    const { runningProcesses } = query('processes');
+    for (const pid of appProcesses({ id, target }, apps, runningProcesses)) {
+      control('device', 'process', 'terminate', '--quiet', '--device', phone, '--pid', String(pid));
+    }
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+export function appProcesses({ id, target }, apps, processes) {
+  const installed = apps.find(app => app.bundleIdentifier === id);
+  if (!installed) return [];
+  const devicePath = path => (path.startsWith('file:') ? fileURLToPath(path) : path).replace(/^\/private(?=\/var\/)/, '');
+  if (!installed.url) throw new Error(`${id} 앱의 설치 경로를 읽을 수 없습니다.`);
+  const executable = join(devicePath(installed.url), target);
+  return processes.filter(process => process.executable && devicePath(process.executable) === executable).map(process => process.processIdentifier);
 }
 // 실제 기기에서 폴더를 교체하면 같은 시험판의 다른 판·기록을 잃을 수 있다. 덮어쓸 파일만 합친다.
 export function copyCode(id, source) {
@@ -96,13 +121,32 @@ function code(name, build, folder) {
 }
 function shot(name, to) { const udid = simulator(name); if (udid) sim('io', udid, 'screenshot', to); else control('device', 'capture', 'screenshot', '--device', device(name), '--destination', to); console.log(existsSync(to) ? statSync(to).size : '찍지 못함'); }
 function remove(name, { id } = trial) { const udid = simulator(name); if (udid) sim('uninstall', udid, id); else control('device', 'uninstall', 'app', '--device', device(name), id); console.log('지움', name); }
-function open(name, { id } = trial) { const udid = simulator(name); if (udid) { boot(udid); sim('launch', udid, id); } else control('device', 'process', 'launch', '--device', device(name), id); console.log('켬', name); }
+export async function open(name, edition = trial, command) {
+  if (name === 'mac') await openOnMac(edition, command);
+  else {
+    const udid = simulator(name), { id } = edition;
+    if (udid) { boot(udid); sim('launch', udid, id); }
+    else control('device', 'process', 'launch', '--device', device(name), id);
+  }
+  console.log('켬', name);
+}
+
+export function deviceEdition(task, { app: formal, product, channel }) {
+  const standalone = product !== undefined || channel !== undefined;
+  if ((formal || standalone) && !['install', 'open', 'stop', 'remove'].includes(task)) throw new Error('앱 선택은 install, open, stop, remove에서 씁니다.');
+  if (formal && standalone) throw new Error('--app은 --product 또는 --channel과 함께 쓸 수 없습니다.');
+  return standalone ? edition(product, channel) : formal ? app : trial;
+}
 
 if (direct(import.meta)) {
-  const [task, ...rest] = process.argv.slice(2), { all: { wait, app: formal, ...given }, plain: [name, ...more] } = options(rest), either = work => () => work(name, formal ? app : trial);
+  const [task, ...rest] = process.argv.slice(2), { all, plain: [name, ...more] } = options(rest);
+  const { wait, app: formal, product, channel, ...given } = all;
+  let selected;
+  try { selected = deviceEdition(task, { app: formal, product, channel }); }
+  catch (error) { console.error(error.message); process.exit(2); }
+  const either = work => () => work(name, selected);
   const tasks = { install: either(install), open: either(open), stop: either(stop), remove: either(remove), code, shot, pull: () => console.log(pull(name, more[0])), run: async () => console.log(await launch(name, given, { wait: Number(wait ?? patience(given)), hear: line => console.log(line.slice(0, 300)) })) };
-  if (!tasks[task] || !name) { console.error('쓸 수 있는 것: ' + Object.keys(tasks).join(' ') + ' <기기>'); process.exit(2); }
-  if (formal && !['install', 'open', 'stop', 'remove'].includes(task)) { console.error('--app 은 install, open, stop, remove 에만 씁니다.'); process.exit(2); }
+  if (!Object.hasOwn(tasks, task) || !name) { console.error('쓸 수 있는 것: ' + Object.keys(tasks).join(' ') + ' <기기>'); process.exit(2); }
   await tasks[task](name, ...more);
   process.exit();
 }

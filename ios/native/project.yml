@@ -7,18 +7,15 @@ options:
   deploymentTarget:
     iOS: '17.0'
   createIntermediateGroups: false
+packages:
+  LQSharedHost:
+    path: ${LQ_IOS}/packages/LQSharedHost
 targets:
   ${LQ_TARGET}:
     type: application
     platform: iOS
     sources:
       - path: ${LQ_IOS}/native/main.mm
-      - path: ${LQ_IOS}/native/Trackpad.mm
-        compilerFlags: [-fobjc-arc]
-      - path: ${LQ_IOS}/native/Retry.mm
-        compilerFlags: [-fobjc-arc]
-      - path: ${LQ_IOS}/native/Keyboard.mm
-        compilerFlags: [-fobjc-arc]
       - path: ${LQ_IOS}/native/Assets.xcassets
       # 타우리는 자원을 실행 파일 옆의 assets 에서 찾는다. 웹 파일은 그 안의 web 에 있다.
       - path: assets
@@ -65,9 +62,10 @@ targets:
         ENABLE_DEBUG_DYLIB: NO
         # 러스트 라이브러리는 기기용과 시뮬레이터용이 따로다. 나머지 둘은 그 안에 든 타우리의 Swift 코드가 쓰는 자리다.
         LIBRARY_SEARCH_PATHS: $(inherited) $(PROJECT_DIR)/rust/$(PLATFORM_NAME) $(SDKROOT)/usr/lib/swift $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)
-        OTHER_LDFLAGS: $(inherited) -lapp
+        OTHER_LDFLAGS: $(inherited) -ObjC -lapp
         ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES: YES
     dependencies:
+      - package: LQSharedHost
       - sdk: AVFAudio.framework
       - sdk: CoreGraphics.framework
       - sdk: GameController.framework

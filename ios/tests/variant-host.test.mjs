@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import test from 'node:test';
@@ -46,11 +46,22 @@ mod web;
   for (const [mode, validation] of [[undefined, false], ['explore', false], ['battle', false], ['battle', true]]) {
     const env = { ...process.env, PATH: bin + delimiter + process.env.PATH, CARGO_TARGET_DIR: join(folder, 'target') };
     delete env.LQ_ENTRY_MODE;
-    if (mode) env.LQ_ENTRY_MODE = mode;
-    const args = ['test', '--offline', '--quiet', ...validation ? ['--features', 'validation'] : []];
+    delete env.LQ_VARIANT_MARKER;
+    const marker = `LQ_VARIANT:${mode === 'explore' ? 'atlas' : 'breach'}:dev:${mode}`;
+    if (mode) {
+      env.LQ_ENTRY_MODE = mode;
+      env.LQ_VARIANT_MARKER = marker;
+    }
+    const args = ['test', '--offline', '--quiet', '--message-format=json', ...validation ? ['--features', 'validation'] : []];
     const run = spawnSync(cargo, args, { cwd: folder, env, encoding: 'utf8' });
     assert.ifError(run.error);
     assert.equal(run.status, 0, `${mode ?? 'legacy'}/${validation}\n${run.stdout}\n${run.stderr}`);
     assert.match(run.stdout, new RegExp(`test result: ok\\. ${validation ? 9 : 14} passed`, 'u'));
+    const artifact = run.stdout.split('\n').filter(line => line.startsWith('{')).map(line => JSON.parse(line))
+      .find(item => item.reason === 'compiler-artifact' && item.profile.test && item.executable);
+    assert.ok(artifact?.executable);
+    const executable = readFileSync(artifact.executable);
+    if (mode && !validation) assert.ok(executable.includes(`\0${marker}\0`));
+    else assert.equal(executable.includes('\0LQ_VARIANT:'), false);
   }
 });
