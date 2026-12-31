@@ -5,27 +5,27 @@ import { busiest, median } from './middle.mjs';
 
 /** 배수의 기준이 되는 맥. 다른 맥에서 잰 값에는 이 배수를 쓰지 않는다. */
 export const bench = { chip: 'Apple M4 Pro', cores: 12, gpuCores: 16 };
-/** `cpu`, `gpu` 는 기기가 이 맥보다 몇 배 오래 걸리는가. `measured` 가 아니면 공개 점수로 셈한 추정이다. 근거는 정본의 표에 있다. */
+/** 아이폰의 CPU는 2026-12-31 을지로 실측 비율이고, WebGL과 GPU는 같은 여섯 구간의 전체 프레임 시간에 맞춘 배수다. 아이패드는 기존 추정값을 쓴다. */
 export const scales = {
-  iphone: { name: '아이폰 에어', cpu: 1.67, gpu: 3.2, measured: ['cpu'], picture: [1440, 663] },
-  ipad: { name: '아이패드 에어 13형(M2)', cpu: 1.67, gpu: 2, measured: [], picture: [1387, 1040] },
+  iphone: { name: '아이폰 에어', cpu: 1.85, webgl: 0.11, gpu: 1.86, measured: ['cpu'], picture: [1440, 663] },
+  ipad: { name: '아이패드 에어 13형(M2)', cpu: 1.67, webgl: 1.67, gpu: 2, measured: [], picture: [1387, 1040] },
 };
 /** 바퀴를 떠나는 자리(위도, 경도). 도심은 을지로이고 한강 옆은 작전 장소의 한강공원(battle/argos-places.json)이다. */
 export const spots = { city: '37.566344,126.990997', river: '37.5284,126.9329' };
-/** 셈이 실제보다 짧게 맞힌 가장 큰 비율. scale.test.mjs 가 아이폰 d8 의 여섯 구간에서 다시 셈해 이 값보다 크면 실패한다. */
-export const shortfall = .2;
+/** 환산 시간의 여유 비율. 2026-12-31 보정에서 가장 짧게 맞힌 구간은 실측보다 약 19.18% 짧았다. */
+export const shortfall = 0.20;
 /**
  * 기기의 한 장(ms). `main` 은 웹 메인 스레드의 계산, `webgl` 은 GPU 프로세스의 WebGL 처리 스레드, `gpu` 는 그래픽 칩이 쓴 시간이다.
  * 열이 오른 아이폰에서는 셋이 거의 차례로 이어져, 가장 큰 것 하나가 아니라 합이 한 장의 시간과 맞는다. 메인이 WebGL 을 기다린 시간은 `webgl` 과 `gpu` 에 이미 들어 있다.
  */
-export const onDevice = ({ cpu, gpu: chip }, { main, webgl, gpu }) => cpu * (main + webgl) + chip * gpu;
+export const onDevice = ({ cpu, webgl: gl, gpu: chip }, { main, webgl, gpu }) => (gl === cpu ? cpu * (main + webgl) : cpu * main + gl * webgl) + chip * gpu;
 /** 그림자를 다시 그린 장에 더 든 맥의 ms 셋을 기기의 ms 로 바꾼다. 못 잰 칸이 있으면 undefined 다. 흔들려 음수로 나온 칸은 0으로 본다. */
 export const redrawOf = (scale, extra) => ['main', 'webgl', 'gpu'].every(key => Number.isFinite(extra?.[key])) ? onDevice(scale, Object.fromEntries(['main', 'webgl', 'gpu'].map(key => [key, Math.max(0, extra[key])]))) : undefined;
 /** 셈이 짧게 맞힌 만큼을 더한 한 장(ms). 판정에는 이 값만 쓴다. */
 export const judged = (scale, part) => onDevice(scale, part) / (1 - shortfall);
-const tenth = value => Math.round(value * 10) / 10, good = value => Number.isFinite(value) && value > 0;
+const good = value => Number.isFinite(value) && value > 0;
 /** 한 회차의 구간들에서 가장 느린 구간의 초당 장수. */
-export const slowest = (scale, sections) => tenth(Math.min(...sections.map(part => 1000 / judged(scale, part))));
+export const slowest = (scale, sections) => Math.min(...sections.map(part => 1000 / judged(scale, part)));
 
 /** 환산으로 낸 원자료(`raw.scaled`)를 다시 셈해 본다. 거절할 까닭을 `no(자리, 까닭)` 으로 말한다. */
 export function judgeScaled(no, at, { check, verdict }, raw) {

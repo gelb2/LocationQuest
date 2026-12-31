@@ -19,10 +19,32 @@ test('예산 안이면 통과하고 못 잰 항목이 있으면 통과하지 못
   assert.equal(told.ok, false); assert.deepEqual(told.missing, ['물과 거울']);
   assert.equal(judge({ frame, parts: within }).ok, false);
 });
+test('20.000ms는 통과하고 20.001ms는 프레임과 그림자를 다시 그린 장 모두 불합격이다', () => {
+  const at = total => judge({ total, frame, parts: within });
+  assert.equal(at(20.000).ok, true);
+  assert.equal(at(20.001).ok, false);
+
+  const parts = { ...within, shadow: { ...within.shadow, share: .02 } };
+  const withRedraw = redraw => judge({ total: 19, redraw, frame, parts });
+  assert.equal(withRedraw(1).ok, true);
+  const over = withRedraw(1.001);
+  assert.equal(over.ok, false);
+  assert.equal(over.late, 0);
+  assert.ok(over.spike.by > 0);
+});
+test('항목의 시간과 신뢰구간도 반올림 전에 예산과 견준다', () => {
+  const wall = low => judge({ total: 19, frame, parts: { ...within, walls: { ...within.walls, ms: 3.201, low } } });
+  const over = wall(3.2005);
+  assert.equal(over.ok, false);
+  assert.deepEqual(over.over.map(({ name }) => name), ['벽과 지붕']);
+  const warn = wall(3.2);
+  assert.equal(warn.ok, true);
+  assert.deepEqual(warn.warn.map(({ name }) => name), ['벽과 지붕']);
+});
 test('2026-12-28 아이폰 에어의 39.9ms는 불합격이고 넘은 항목이 큰 것부터 나온다', () => {
   const told = judge({ total: 39.9, parts: { ...within, walls: { ms: 6.1, low: 4.71 }, enemies: { ms: 5.65, low: 4.23 }, film: { ms: 3.24, low: 1.83 }, effects: { ms: 2.72, low: 1.39 }, ground: { ms: 2.24, low: .95 }, far: { ms: 1.63, low: .23 }, escort: { ms: 1.48, low: .14 } } });
-  assert.equal(told.ok, false); assert.equal(told.late, 19.9);
-  assert.deepEqual(told.over.map(each => [each.name, each.by]), [['벽과 지붕', 2.9], ['적과 잔해', 2.85]]);
+  assert.equal(told.ok, false); assert.ok(Math.abs(told.late - 19.9) < 1e-9);
+  assert.deepEqual(told.over.map(each => [each.name, each.by.toFixed(2)]), [['벽과 지붕', '2.90'], ['적과 잔해', '2.85']]);
   assert.deepEqual(told.warn.map(each => each.name), ['후처리', '하늘과 먼 배경', '땅과 도로, 다리', '호위전차', '폭발·연기·탄·파편']);
 });
 test('한강 옆에서는 벽, 땅, 나무의 몫을 물과 거울로 옮긴 표를 쓴다', () => {

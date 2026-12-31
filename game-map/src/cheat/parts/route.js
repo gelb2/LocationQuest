@@ -54,7 +54,7 @@ export function cutLap(taken, marks) {
   // 한 장이 여러 칸을 덮으면 빈 칸에는 그 앞의 장을 넣는다.
   for (let b = 1; b < bins.length; b++) if (!bins[b].length && bins[b - 1].length) bins[b] = [bins[b - 1].at(-1)];
   const of = list => bins.map(each => mean(each.map(i => list[i]))), columns = { mean: of(gaps), cpu: of(busies), script: of(works), calls: of(calls), triangles: of(triangles) };
-  const over = (list, inside) => cent(mean(list.filter((value, b) => value !== null && inside(b))));
+  const over = (list, inside) => mean(list.filter((value, b) => value !== null && inside(b)));
   const phases = {};
   for (const name of phaseNames) {
     const inside = b => viewAt((b + .5) * binSeconds).name === name;
