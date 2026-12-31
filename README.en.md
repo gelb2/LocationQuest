@@ -8,7 +8,7 @@ Explore 3D maps of Seoul and Gwangju, Gyeonggi-do, in your browser. In ARGOS Bat
 
 [Open the game](https://locationquest.rainmaker8492.workers.dev/)
 
-> **Notice (2027-01-01)** · OpenAI Codex CLI account deactivation ("Violence" notice) during game development — author statement, email capture, and local log record: **[Read the Codex deactivation record (Korean)](records/CODEX-DEACTIVATION-20270101.md)**
+> **Notice (2027-01-01)** · OpenAI Codex CLI account deactivation ("Violence" notice) during game development — author statement, email capture, and local log record: **[Read the Codex deactivation record (English)](en/records/CODEX-DEACTIVATION-20270101.en.md)** · **[한국어 원문](records/CODEX-DEACTIVATION-20270101.md)**
 
 <div align="center">
 
@@ -295,7 +295,7 @@ The map data includes 523 candidate places in Namsan, but checking each building
 | Find the cause and fix of a failure | [Troubleshooting](en/TROUBLESHOOTING.en.md) |
 | Daeheung-dong route and script restoration | [Incident report](en/records/INCIDENT-DAEHEUNG-20261227.en.md) |
 | Find work orders the agent did not carry out and who refused them | [Refused work orders](en/REFUSED-WORK-ORDERS.en.md) |
-| Codex CLI account deactivation ("Violence" notice) during game development | [Codex deactivation forensic record (Korean)](records/CODEX-DEACTIVATION-20270101.md) |
+| Codex CLI account deactivation ("Violence" notice) during game development | [Codex deactivation record (English)](en/records/CODEX-DEACTIVATION-20270101.en.md) · [한국어](records/CODEX-DEACTIVATION-20270101.md) |
 | Use the operator interface | [Operator guide](en/OPERATOR-GUIDE.en.md) |
 | Create a personal course from an AI app | [Participant AI connection](en/AI-CONNECT-GUIDE.en.md) |
 | Find source data providers and versions | [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Seoul data collection record](en/records/SEOUL-SOURCES-20261212.en.md) |
