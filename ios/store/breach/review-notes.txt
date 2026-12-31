@@ -1,0 +1,22 @@
+App Review Notes — Seoul Breach (iOS / iPadOS)
+
+1. App Purpose, Target Audience, and Core Value
+Seoul Breach is a standalone, completely offline single-player 3D urban tank action game set across a real-scale destructible 3D Seoul, developed by independent studio S∆SS Studio. Players command the super-heavy tank ARGOS through waves of hostile armor and aircraft with real-time building collapses, bridge destruction, customizable weapon loadouts, tactical skills, and an original soundtrack.
+
+2. How to Access and Test Main Features (No Login Required)
+- No account, sign-in, or demo credentials are required. All features work immediately on launch, including in Airplane Mode.
+- Launch Screen: A live 3D quarter-view of downtown Seoul loads automatically.
+- Tap "아르고스 투입" (Deploy ARGOS) to enter the operation briefing. You may tap the screen during the opening sequence to accelerate/skip directly to the operation deployment screen, then tap Start to deploy into live combat.
+- In Combat: Use touch controls to drive, aim, fire main/secondary weapons, trigger tactical skills (Escort Tank, Cruise Missile Salvo, Precision Airstrike, Orbital Rods, IFF Spoof), zoom/orbit the camera, and open the Armory, Full Map, Audio Player, or Pause menu.
+
+3. External Services, APIs, and Third-Party Platforms
+None at runtime. All 3D Seoul map data, unit models, audio tracks, and rendering libraries (Three.js, bundled locally under MIT license) are packaged inside the app bundle. No remote code execution, analytics SDKs, advertising SDKs, or user tracking are used.
+
+4. Regional Variations
+Features and content are identical across all distributed regions. The app provides Korean and English support.
+
+5. Regulated Industry or Third-Party Protected Content
+Not applicable. All gameplay code, 3D vehicle models, original soundtrack, and sound effects are original or properly licensed, with full open-source and public geographic data attributions displayed in the in-app Credits / Settings screen.
+
+6. Monetization / In-App Purchases
+No in-app purchases, subscriptions, or ads. Completely self-contained standalone game.
