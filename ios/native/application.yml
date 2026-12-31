@@ -23,13 +23,17 @@ targets:
     sources:
       - path: ${LQ_IOS}/native/main.mm
       - path: ${LQ_IOS}/native/Assets.xcassets
+      - path: ${LQ_IOS}/native/PrivacyInfo.xcprivacy
     info:
       path: Info.plist
       properties:
+        CFBundleDevelopmentRegion: ko
+        CFBundleLocalizations: [ko, en]
         CFBundleDisplayName: $(LQ_DISPLAY_NAME)
         CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         UIRequiredDeviceCapabilities: [arm64, metal]
         UILaunchScreen:

@@ -51,6 +51,9 @@ test('XcodeGen writes two projects, the package reference and four shared scheme
     assert.match(generated, /LQSharedHost in Frameworks/);
     assert.match(generated, /main\.mm in Sources/);
     assert.match(generated, /Assets\.xcassets in Resources/);
+    assert.match(generated, /PrivacyInfo\.xcprivacy in Resources/);
+    const plist = readFileSync(join(project, 'Info.plist'), 'utf8');
+    assert.match(plist, /<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/u);
     assert.doesNotMatch(generated, /(?:Trackpad|Keyboard|Retry)\.mm/);
     assert.match(generated, /LQ_VARIANT_DIR = .*\/variants\/\w+\/\$\(LQ_CHANNEL\)/u);
     assert.match(generated, /\$\(LQ_VARIANT_DIR\)\/rust\/\$\(PLATFORM_NAME\)/u);

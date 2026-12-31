@@ -75,6 +75,8 @@ export function verifyVariant(path, selected, kind) {
   const info = readInfo(path), wrong = strange(info, selected, version);
   if (info.CFBundleExecutable !== selected.target) wrong.push(`CFBundleExecutable은 ${selected.target}이어야 합니다.`);
   if (info.UIApplicationSupportsIndirectInputEvents !== true) wrong.push('간접 입력 설정이 없습니다.');
+  if (info.ITSAppUsesNonExemptEncryption !== false) wrong.push('ITSAppUsesNonExemptEncryption은 false여야 합니다.');
+  if (!existsSync(join(path, 'PrivacyInfo.xcprivacy'))) wrong.push('PrivacyInfo.xcprivacy가 없습니다.');
   const platforms = [kinds[kind].simulator ? 'iPhoneSimulator' : 'iPhoneOS'];
   if (JSON.stringify(info.CFBundleSupportedPlatforms) !== JSON.stringify(platforms)) wrong.push(`CFBundleSupportedPlatforms는 ${platforms[0]}이어야 합니다.`);
   if (wrong.length) throw new Error('앱 설정이 다릅니다.\n' + wrong.join('\n'));

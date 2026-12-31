@@ -17,6 +17,7 @@ targets:
     sources:
       - path: ${LQ_IOS}/native/main.mm
       - path: ${LQ_IOS}/native/Assets.xcassets
+      - path: ${LQ_IOS}/native/PrivacyInfo.xcprivacy
       # 타우리는 자원을 실행 파일 옆의 assets 에서 찾는다. 웹 파일은 그 안의 web 에 있다.
       - path: assets
         type: folder
@@ -24,9 +25,12 @@ targets:
     info:
       path: Info.plist
       properties:
+        CFBundleDevelopmentRegion: ko
+        CFBundleLocalizations: [ko, en]
         CFBundleDisplayName: ${LQ_APP_NAME}
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         UIRequiredDeviceCapabilities: [arm64, metal]
         UILaunchScreen:

@@ -1,0 +1,5 @@
+Seoul Breach TestFlight Checklist
+1. Tap Deploy ARGOS from the 3D Seoul home screen and confirm smooth transition into battle.
+2. Verify tank driving, main/secondary weapons, camera zoom/orbit, building collapse, and all 5 tactical skills.
+3. Verify Armory, Pause menu, Audio player, Full Map, and background/foreground resume.
+4. Confirm offline operation in Airplane Mode.
