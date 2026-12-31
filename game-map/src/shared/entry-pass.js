@@ -1,12 +1,26 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
 // 일반모드와 게임모드는 첫 화면의 두 단추로만 시작한다. 주소와 방문 기록은 모드를 시작하지 못한다.
 // 페이지를 새로 열어야 하는 일(광주 지도, 받은 링크의 장소, 닫혔던 전투, 그래픽 복구)은 한 번만 쓰는 통행증을 들고 간다.
-import { battlePage, explorePage, hasMapEntry, homePage, mapPage, mapQuery } from '../../../src/shared/server/map-entry.mjs';
+import { battlePage, explorePage, hasMapEntry, homePage, mapPage, mapQuery, standaloneEntry, standaloneQuery } from '../../../src/shared/server/map-entry.mjs';
 
 let swappingPage, beforeOpenPage;
 
 export const isLocalApp = (place = globalThis.location) =>
   place?.protocol === 'tauri:' || place?.hostname === 'tauri.localhost';
+
+function standaloneOrigin(place) {
+  return place?.protocol === 'tauri:' && place.host === 'localhost' && place.href?.startsWith('tauri://localhost/');
+}
+
+export function standaloneMode(page = globalThis) {
+  if (page.top !== page || !standaloneOrigin(page.location)) return;
+  const marker = Object.getOwnPropertyDescriptor(page, '__LQ_ENTRY_MODE__');
+  if (marker?.configurable === false && marker.writable === false && standaloneEntry(marker.value)) return marker.value;
+}
+
+function standaloneAllows(mode, path, query) {
+  return standaloneQuery(query) && modeOf(path, query) === mode;
+}
 
 export const isSwappingPage = (page = globalThis) =>
   typeof page === 'object' && page !== null && swappingPage === page;
@@ -50,10 +64,11 @@ export function openPage(href, page = globalThis, { reload = false, replace = fa
     else place[replace ? 'replace' : 'assign'](href);
     return Promise.resolve(true);
   }
+  const target = new URL(href, place.href), standalone = standaloneMode(page);
+  if (standalone && (!standaloneOrigin(target) || !standaloneAllows(standalone, target.pathname, target.searchParams))) return Promise.resolve(false);
   const token = typeof page === 'object' && page ? page : undefined;
   if (token && swappingPage === token) return Promise.resolve(false);
   if (token) swappingPage = token;
-  const target = new URL(href, place.href).href;
   try {
     if (typeof page?.dispatchEvent === 'function' && typeof Event === 'function') {
       page.dispatchEvent(new Event('pagehide'));
@@ -66,18 +81,17 @@ export function openPage(href, page = globalThis, { reload = false, replace = fa
   return send('/__app/open-page', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url: target, session, state }),
+    body: JSON.stringify({ url: target.href, session, state }),
   }).then(response => {
     if (!response?.ok) throw new Error('open-page ' + response?.status);
     return true;
   }).catch(() => {
     if (swappingPage === token) swappingPage = undefined;
     if (reload) place.reload();
-    else place[replace ? 'replace' : 'assign'](target);
+    else place[replace ? 'replace' : 'assign'](target.href);
     return false;
   });
 }
-
 const key = 'lq:entry-pass';
 /** 느린 회선에서 스크립트가 올 때까지 기다리는 시간(ms). */
 const life = 60_000;
@@ -106,6 +120,8 @@ export function modeOf(path, query) {
 const homeStateKey = 'lq:home-state';
 
 export function goHome(page = globalThis, { href, state = { homeBehind: true } } = {}) {
+  const standalone = standaloneMode(page);
+  if (standalone) return openPage(standaloneEntry(standalone), page, { replace: true });
   if (!href) {
     const query = new URLSearchParams(page.location.search);
     for (const name of mapOnly) query.delete(name);
@@ -184,8 +200,10 @@ function openMode(mode, address, page) {
   // Resolve old map links and relative map addresses before issuing the exact-URL pass.
   if (target.pathname === mapPage) target.pathname = mode === 'battle' ? battlePage : explorePage;
   if (modeOf(target.pathname, target.searchParams) !== mode || pictureOnly(target.searchParams) || target.searchParams.has('editor')) return false;
+  const standalone = standaloneMode(page);
+  if (standalone && (standalone !== mode || !standaloneAllows(mode, target.pathname, target.searchParams))) return false;
   const { href } = target;
-  try { issue(page, mode, href); } catch { return false; }
+  try { issue(page, mode, href); } catch { if (!standalone) return false; }
   chooseMode(mode);
   departed = true;
   forgetPlace(page);
@@ -253,6 +271,20 @@ export function admitEntry(page = window) {
   const { location, history } = page, query = new URLSearchParams(location.search), mode = modeOf(location.pathname, query);
   leaveMode();
   departed = false;
+  const standalone = standaloneMode(page);
+  if (standalone) {
+    const pass = take(page);
+    if (!standaloneAllows(standalone, location.pathname, query)) {
+      history.replaceState(null, '');
+      void goHome(page);
+      return;
+    }
+    const age = pass ? Date.now() - pass.at : -1;
+    if (age >= 0 && age < life && pass.mode === standalone && pass.href === location.href) previousVisit = pass.visit;
+    if (standalone === 'explore') withoutBattle(history);
+    chooseMode(standalone);
+    return standalone;
+  }
   const tool = page.top !== page || mode !== 'home' && pictureOnly(query);
   if (tool) {
     take(page);
@@ -296,6 +328,17 @@ export function watchReturn(page = window, close) {
     take(page);
     leaveMode();
     const { pathname, search } = page.location;
+    const standalone = standaloneMode(page);
+    if (standalone) {
+      const valid = standaloneAllows(standalone, pathname, new URLSearchParams(search));
+      if (valid) {
+        chooseMode(standalone);
+        allowReopen(page);
+      }
+      close?.();
+      void (valid ? openPage(page.location.href, page, { reload: true }) : goHome(page));
+      return;
+    }
     if (pathname === explorePage || pathname === battlePage) {
       const query = new URLSearchParams(search);
       for (const name of mapOnly) query.delete(name);

@@ -1,5 +1,5 @@
 // 정본: [지도의 서울 행사](../../../../design/UI-CANON.md#지도의-서울-행사)
-import { ahead, nearest } from './list.js';
+import { eventsForView, nearest } from './list.js';
 
 // 24칸 격자에 선으로 그린 갈래별 그림.
 export const drawings = {
@@ -24,7 +24,7 @@ const plain = (a, b) => (a.kind === 'luggage') - (b.kind === 'luggage') || a.nam
 
 /** 지도에 세울 마크. 고른 것, 가까운 행사, 가까운 가 볼 곳의 차례다. 마크마다 고른 항목이 앞에 온다.
  * `middle` 은 지도의 자리, `taken` 은 이미 표식이 선 구역의 장소, `chosen` 은 고른 항목의 번호다. */
-export function marksAround({ events, places, taken, middle, point, day, chosen }) {
+export function marksAround({ events, places, taken, middle, point, day, chosen, district }) {
   const known = new Map(taken.filter(({ point: at }) => at).map(({ title, point: at }) => [squeezed(title), at]));
   const marks = [], add = (entries, tone) => {
     const spots = new Map();
@@ -36,7 +36,7 @@ export function marksAround({ events, places, taken, middle, point, day, chosen 
     }
     marks.push(...[...spots.values()].filter((mark, i) => i < most || mark.entries.some(({ id }) => id === chosen)));
   };
-  add(ahead(events, day), 'event'); add(places, 'place');
+  add(eventsForView(events, day, district), 'event'); add(places, 'place');
   for (const mark of marks) {
     if (mark.tone === 'place') mark.entries.sort(plain);
     const at = mark.entries.findIndex(({ id }) => id === chosen);

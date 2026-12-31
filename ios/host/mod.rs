@@ -10,11 +10,18 @@ use tauri::utils::config::WindowConfig;
 use tauri::webview::{PageLoadEvent, WebviewWindowBuilder};
 use tauri::{App, AppHandle, Builder, Manager, RunEvent, WebviewWindow, WindowEvent, Wry};
 
+mod entry;
 #[cfg(not(feature = "validation"))]
 mod revive;
 mod screen;
 #[cfg(feature = "validation")]
 mod validation;
+
+const ENTRY: entry::EntryMode = entry::EntryMode::built();
+
+pub fn standalone_entry() -> Option<&'static str> {
+    ENTRY.standalone_url()
+}
 
 pub(crate) fn source_reader(window: &WebviewWindow, command: crate::reader::Command) -> i32 {
     crate::reader::apple(window, command)
@@ -46,7 +53,7 @@ fn revived(app: &AppHandle, ask: impl FnOnce(&mut revive::Watch) -> revive::Next
     let _ = match next {
         revive::Next::Nothing => Ok(()),
         revive::Next::Reload => window.reload(),
-        revive::Next::Home => match "tauri://localhost/game-map/home.html".parse::<tauri::Url>() {
+        revive::Next::Home => match ENTRY.recovery_url().parse::<tauri::Url>() {
             Ok(home) => window.navigate(home),
             Err(_) => window.reload(),
         },
@@ -125,6 +132,11 @@ pub fn answered(_: &Request<Vec<u8>>, _: &Response<Vec<u8>>) {}
 pub fn prepare<M: Manager<Wry>>(_app: &M, _settings: &mut WindowConfig) {
     #[cfg(feature = "validation")]
     validation::prepare(_app, _settings);
+    if let Some(url) = standalone_entry() {
+        _settings.url = tauri::utils::config::WebviewUrl::CustomProtocol(
+            url.parse().expect("valid standalone entry URL"),
+        );
+    }
 }
 
 /// 창에 이 플랫폼의 대본을 넣는다.
@@ -147,7 +159,10 @@ pub fn dress<'a, M: Manager<Wry>>(
     });
     #[cfg(feature = "validation")]
     let game = validation::dress(_app, game);
-    game
+    match ENTRY.initialization() {
+        Some(script) => game.initialization_script(script),
+        None => game,
+    }
 }
 
 pub fn opened(window: &WebviewWindow) -> tauri::Result<()> {

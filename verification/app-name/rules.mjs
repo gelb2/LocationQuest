@@ -1,6 +1,6 @@
 // 정본: [앱 이름](../../AGENTS.md#앱-이름)
 // 값을 적어 두는 설정 파일이 scripts/app-name.mjs 와 같은지, 앱 폴더에 웹 서비스의 이름이 다시 들어오지 않았는지 본다.
-import { file, former, id, title } from '../../scripts/app-name.mjs';
+import { file, former, id, ios, iosVariant, title } from '../../scripts/app-name.mjs';
 
 const tauri = 'tauri/src-tauri/tauri.conf.json', trial = 'tauri/src-tauri/tauri.validation.conf.json', phone = 'tauri/src-tauri/tauri.ios.conf.json', desk = 'desktop/tauri/src/mod.rs';
 const gradle = 'android/app/build.gradle', xcode = 'ios/native/project.yml';
@@ -40,10 +40,27 @@ export const inside = [
 
 const app = /^(?:desktop|ios|android|tauri)\/(?!.*(?:\.(?:md|lock|png|ico|icns)|package-lock\.json)$)/, anyway = /location[ _-]?quest/i;
 // 앱을 묶을 때 바꾸는 이름은 `LocationQuest` 한 꼴뿐이다. 다른 꼴로 적으면 앱에 그대로 남는다.
-const game = /^game-(?:map|mode)\/(?:index\.html|src\/(?!.*\.test\.js$).*\.(?:m?js|json|html|inc|css))$/, apart = /LOCATION[ _-]?QUEST|[Ll]ocation[ _-]Quest/;
+const game = /^game-(?:map|mode)\/(?:(?:index|explore|battle)\.html|src\/(?!.*\.test\.js$).*\.(?:m?js|json|html|inc|css))$/, apart = /LOCATION[ _-]?QUEST|[Ll]ocation[ _-]Quest/;
+
+export function judgeIosVariants(resolveVariant = iosVariant) {
+  const expected = [
+    ['atlas', 'prod', 'studio.sass.argos.seoulatlas', 'Seoul Atlas'],
+    ['atlas', 'dev', 'studio.sass.argos.seoulatlas.dev', 'Seoul Atlas Dev'],
+    ['breach', 'prod', 'studio.sass.argos.seoulbreach', 'Seoul Breach'],
+    ['breach', 'dev', 'studio.sass.argos.seoulbreach.dev', 'Seoul Breach Dev'],
+  ];
+  const errors = [];
+  for (const [product, channel, id, name] of expected) {
+    const edition = resolveVariant(product, channel);
+    if (edition?.id !== id || edition?.name !== name || edition?.id === ios.trial.id) {
+      errors.push(`scripts/app-name.mjs ${product}/${channel}의 이름과 번들 ID는 ${name}, ${id}여야 합니다.`);
+    }
+  }
+  return errors;
+}
 
 export function judge(paths, read, { values = places, allowed = inside } = {}) {
-  const errors = [], used = new Set();
+  const errors = judgeIosVariants(), used = new Set();
   for (const [path, what, take, wanted] of values) {
     const now = paths.includes(path) ? take(read(path)) : '(파일 없음)';
     if (now !== wanted) errors.push(`${path} 의 ${what}: ${now ?? '(없음)'}. ${wanted === undefined ? '여기에는 적지 않습니다.' : `${wanted} 여야 합니다(scripts/app-name.mjs).`}`);

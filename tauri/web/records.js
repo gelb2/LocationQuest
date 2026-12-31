@@ -1,6 +1,5 @@
-// 같은 전투 저장 시점과 무장고 판정을 쓰고, 두 기록이 마지막에 닿는 곳만 바꾼다.
+// 웹과 같은 저장 시점을 쓰고, 앱에서는 진행을 네이티브 파일에 적는다.
 import { battleStorage as records } from '../../game-map/src/shared/storage.js';
-import { createArmoryStorage as armory } from '../../game-map/src/battle/armory-storage.js';
 import { appFiles } from './files.js';
 
 let local;
@@ -9,4 +8,3 @@ const native = location.protocol === 'tauri:' || location.hostname === 'tauri.lo
 export const progress = native ? appFiles(local) : undefined;
 progress?.prepare();
 export const battleStorage = target => records(target ?? progress);
-export const createArmoryStorage = options => armory(native ? { idb: null, local: progress, ...options } : options);

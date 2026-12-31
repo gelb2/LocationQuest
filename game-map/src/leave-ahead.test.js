@@ -4,9 +4,10 @@ import test from 'node:test';
 import { battleNavigation } from './battle/on-page/navigation.js';
 import { pageLifetime } from './shared/page-entry.js';
 
-function battlePage(t, { fails = false } = {}) {
+function battlePage(t, { fails = false, standalone = false } = {}) {
   const calls = [], target = new EventTarget(), home = new EventTarget();
-  const url = new URL('https://game.test/game-map/battle.html?city=seoul&view=3d&battle=1');
+  const url = new URL('/game-map/battle.html?city=seoul&view=3d&battle=1&region=mapo', standalone ? 'tauri://localhost/' : 'https://game.test');
+  home.dataset = {};
   t.mock.method(console, 'error', error => calls.push(error.message));
   const globals = {
     addEventListener: target.addEventListener.bind(target),
@@ -15,6 +16,15 @@ function battlePage(t, { fails = false } = {}) {
     location: { href: url.href, search: url.search, pathname: url.pathname, replace: address => calls.push(address) },
     sessionStorage: { setItem() { calls.push('홈 기록'); } },
   };
+  if (standalone) {
+    const page = new EventTarget();
+    page.top = page;
+    Object.defineProperty(page, '__LQ_ENTRY_MODE__', { value: 'battle' });
+    page.location = url;
+    page.history = { state: { argosOperation: {}, argosCheckpoint: {} }, replaceState(next) { this.state = next; } };
+    page.fetch = async (path, options) => { calls.push([path, JSON.parse(options.body)]); return { ok: true }; };
+    globals.window = page;
+  }
   for (const [name, value] of Object.entries(globals)) {
     const previous = Object.getOwnPropertyDescriptor(globalThis, name);
     Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
@@ -35,6 +45,16 @@ function battlePage(t, { fails = false } = {}) {
   } }));
   return { calls, leave, life, navigation };
 }
+
+test('Breach drops the abandoned battle and reopens Seoul operation selection', t => {
+  const { calls, leave, life } = battlePage(t, { standalone: true });
+  leave('home');
+  assert.equal(life.signal.aborted, true);
+  assert.equal(window.history.state, null);
+  assert.deepEqual(calls, ['저장 중지', '음악 중지', '복구 기록 지움', '결산 닫음', '전투 닫음', '워커 종료', [
+    '/__app/open-page', { url: 'tauri://localhost/game-map/battle.html?city=seoul&view=3d&battle=1', session: {}, state: null },
+  ]]);
+});
 
 test('결산에서 나가면 저장과 음악을 멈추고 전투·워커를 치운 뒤 새 홈 문서를 연다', t => {
   const { calls, leave, life } = battlePage(t);

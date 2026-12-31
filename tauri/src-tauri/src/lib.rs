@@ -106,6 +106,8 @@ fn teardown_webview(window: &tauri::WebviewWindow) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(feature = "validation")]
+    std::hint::black_box("LQ_VALIDATION_MARKER");
     let mut context: tauri::Context = tauri::generate_context!();
     // 파일 이름에는 쌍점을 쓰지 못한다. 메뉴의 앱 정보와 오류 글에는 창 제목의 이름을 쓴다.
     let title = context.config().app.windows[0].title.clone();
@@ -136,7 +138,7 @@ pub fn run() {
                 let response = game
                     .progress
                     .respond(&request)
-                    .unwrap_or_else(|| web::respond(&game.web, &request));
+                    .unwrap_or_else(|| web::respond(&game.web, &request, platform::standalone_entry()));
                 platform::answered(&request, &response);
                 responder.respond(response);
             });
@@ -170,9 +172,7 @@ pub(crate) fn open<M: Manager<Wry>>(app: &M) -> tauri::Result<()> {
 
     let game = WebviewWindowBuilder::from_config(app, &settings)?
         .on_new_window(|_, _| NewWindowResponse::Deny)
-        .on_navigation(|url| {
-            web::allowed(url) && (cfg!(feature = "validation") || web::regular(url))
-        });
+        .on_navigation(|url| web::navigation_allowed(url, platform::standalone_entry()));
     let created = platform::dress(app, game).build()?;
     state.set(label);
     platform::opened(&created)
@@ -192,7 +192,8 @@ fn open_page(
     if !is_active_window(app, caller_label) {
         return Some((web::plain(StatusCode::FORBIDDEN), None));
     }
-    let parsed = match web::parse_open_page(request.body()) {
+    let entry = platform::standalone_entry();
+    let parsed = match web::parse_open_page(request.body(), entry) {
         Ok(parsed) => parsed,
         Err(status) => return Some((web::plain(status), None)),
     };
@@ -208,7 +209,8 @@ fn open_page(
     let Ok(current_url) = current.url() else {
         return Some((web::plain(StatusCode::FORBIDDEN), None));
     };
-    if !web::allowed(&current_url) || !web::same_origin(&parsed.url, &current_url) {
+    let current_allowed = if entry.is_some() { web::navigation_allowed(&current_url, entry) } else { web::allowed(&current_url) };
+    if !current_allowed || !web::same_origin(&parsed.url, &current_url) {
         return Some((web::plain(StatusCode::FORBIDDEN), None));
     }
 
@@ -239,9 +241,7 @@ fn open_page(
     let game = game
         .initialization_script(script)
         .on_new_window(|_, _| NewWindowResponse::Deny)
-        .on_navigation(|url| {
-            web::allowed(url) && (cfg!(feature = "validation") || web::regular(url))
-        });
+        .on_navigation(move |url| web::navigation_allowed(url, entry));
     let Ok(created) = platform::dress(app, game).build() else {
         return Some((web::plain(StatusCode::INTERNAL_SERVER_ERROR), None));
     };

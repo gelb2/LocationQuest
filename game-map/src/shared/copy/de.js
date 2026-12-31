@@ -66,6 +66,7 @@ export const ui = {
   '{N}회': '{N}×', '격파 {N}': 'Abschüsse {N}', '무장고 이동': 'Zur Waffenkammer', '재출격': 'Neuer Einsatz',
   '지금 회차를 끝내고 을지로3가에서 다음 회차를 새로 시작합니다.': 'Beendet diese Runde und startet die nächste in Euljiro 3-ga.',
   '전투를 끝내고 메인화면으로 나갑니다.': 'Beendet das Gefecht und kehrt zum Hauptmenü zurück.', '호위전차 투입': 'Begleitpanzer',
+  '전투를 끝내고 작전 선택으로 돌아갑니다.': 'Beendet das Gefecht und kehrt zur Einsatzauswahl zurück.',
   '피아식별 반전': 'IFF-Umkehr', '순항 미사일 살보': 'Lenkwaffensalve', '신의 지팡이': 'Stäbe Gottes',
 };
 // 소리대로 옮기면 알아보기 어려운 이름만 적는다.

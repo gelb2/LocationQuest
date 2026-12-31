@@ -33,6 +33,7 @@ export const ui = {
   '확대': 'Zoom in',
   '축소': 'Zoom out',
   '메인화면으로 나가기': 'Exit to main screen',
+  '작전 선택으로 돌아가기': 'Return to operation selection',
   '오픈소스': 'Open source',
   '지도 자료': 'Map data',
   '서울 지도와 코스': 'Seoul maps and routes',

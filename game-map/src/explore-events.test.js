@@ -2,13 +2,127 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { clearSpot, placeBeside } from './explore/events/beside.js';
+import { mountEvents } from './explore/events/index.js';
 import { ahead, feeText, nearby, sourceLink, spanText } from './explore/events/list.js';
 import { drawings, markOf, marksAround } from './explore/events/marks.js';
 import { eventBook, koreanDay } from './shared/seoul-events.js';
 import { settleSigns } from './world-real/signs.js';
+import { Element, Event, openDocument } from '../../verification/explore-page/dom.mjs';
 
 const point = (latitude, longitude) => [(longitude - 127) * 88000, (37.5 - latitude) * 111000];
 const event = (id, at, start = '2026-12-01', end = '2026-12-31') => ({ id, at, start, end, title: { ko: id }, link: 'https://example.test/' });
+
+test('Atlas lists every district item and restores long-range event pins in district view', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-26T03:00:00Z') });
+  const document = openDocument('<html><body data-places-open><div id="picker"></div><div id="map" data-mode="3d"></div><div id="places"></div></body></html>');
+  document.createElement = tag => Object.assign(new Element(tag), { scrollIntoView() {} });
+  const location = new URL('tauri://localhost/game-map/explore.html?city=seoul&view=3d');
+  const window = { location };
+  window.top = window;
+  Object.defineProperty(window, '__LQ_ENTRY_MODE__', { value: 'explore' });
+  class Option extends Element {
+    constructor(label, value) { super('option'); this.value = value; this.textContent = label; }
+  }
+  class MutationObserver { observe() {} }
+  const nearDate = '2027-01-25', laterDate = '2027-02-02';
+  const mapped = {
+    received: '2026-12-26',
+    events: [
+      event('near', [37.501, 127], nearDate, nearDate),
+      event('february', [37.502, 127], laterDate, laterDate),
+      event('other-district', [37.503, 127], laterDate, laterDate),
+      event('ended', [37.504, 127], '2026-12-25', '2026-12-25'),
+    ],
+    places: [{ id: 'museum', name: { ko: '박물관' }, at: [37.501, 127] }],
+  };
+  const directory = {
+    origin: 'https://example.test',
+    districts: { near: 'jongno', february: 'jongno', online: 'jongno', museum: 'jongno', 'other-district': 'gangnam', ended: 'gangnam' },
+    events: [{ id: 'online', title: { ko: '온라인 행사' }, start: laterDate, end: laterDate, links: { ko: 'https://example.test/online' } }],
+    places: [],
+  };
+  const fetched = [];
+  const fetch = async url => {
+    fetched.push(url);
+    if (url === '/seoul-events/reader-directory.json') return Response.json(directory);
+    if (url === '/seoul-events/map.json') return Response.json(mapped);
+    return new Response(null, { status: 404 });
+  };
+  for (const [name, value] of Object.entries({ document, window, location, Option, MutationObserver, fetch, requestAnimationFrame: queueMicrotask })) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+    t.after(() => original ? Object.defineProperty(globalThis, name, original) : delete globalThis[name]);
+  }
+  const byId = id => document.getElementById(id);
+  const signs = () => ({ set(pins) { this.pins = pins; } });
+  let board = signs();
+  const panned = [], stops = [];
+  const events = mountEvents({
+    after: byId('places'), picker: byId('picker'), host: byId('map'),
+    book: () => eventBook({ fetcher: fetch, store: undefined }),
+    map: {
+      ready: () => true, renderer: () => ({}), looking: () => [0, 0], stops: () => stops, signs: () => board, touring: () => false,
+      point(lat, lon) { assert.ok(Number.isFinite(lat) && Number.isFinite(lon)); return point(lat, lon); },
+      show(pin, keepView) { panned.push([pin.title, keepView, pin.point]); },
+      reveal() {}, view: () => ({ target: [0, 0, 0] }),
+    },
+  });
+  await new Promise(setImmediate);
+  assert.ok(fetched.includes('/seoul-events/reader-directory.json'));
+  const select = document.querySelector('select');
+  assert.equal(select.children.length, 26);
+  assert.equal(new Set(select.children.map(option => option.value).filter(Boolean)).size, 25);
+  assert.equal(document.querySelector('a.near-all'), null);
+  const rows = () => document.querySelectorAll('.stop');
+  const label = row => row.querySelector('span:not(.node)').childNodes[0].textContent;
+  const labels = () => rows().map(label);
+  const pins = () => board.pins.map(pin => pin.name);
+  function pickDistrict(district) { select.value = district; select.dispatchEvent(new Event('change')); }
+  assert.deepEqual(labels(), ['near', '박물관']);
+  assert.deepEqual(pins(), ['near', '박물관']);
+  pickDistrict('jongno');
+  assert.deepEqual(labels(), ['near', 'february', '온라인 행사', '박물관']);
+  assert.equal(rows().length, Object.values(directory.districts).filter(id => id === 'jongno').length);
+  assert.deepEqual(pins(), ['near', 'february', '박물관']);
+
+  rows().find(row => label(row) === '온라인 행사').click();
+  assert.deepEqual(panned, []);
+  assert.ok(document.querySelector('.near-link'));
+  assert.deepEqual(events.pin(), { kind: 'event', id: 'online', district: 'jongno' });
+  assert.ok(board.pins.every(pin => !pin.on));
+
+  board.pins.find(pin => pin.name === 'february').press();
+  const selected = { kind: 'event', id: 'february', district: 'jongno' };
+  assert.deepEqual(events.pin(), selected);
+  assert.deepEqual(panned.at(-1), ['february', false, point(37.502, 127)]);
+  events.pause();
+  board = signs();
+  events.resume(selected);
+  events.look();
+  assert.deepEqual(events.pin(), selected);
+  assert.deepEqual(panned.at(-1), ['february', true, point(37.502, 127)]);
+  assert.equal(board.pins.find(pin => pin.on)?.name, 'february');
+  assert.equal(label(rows().find(row => row.getAttribute('aria-pressed') === 'true')), 'february');
+
+  // Fresh page transition (selector reset to nearby) restores explicit district and >30-day event pin.
+  pickDistrict('');
+  events.pause();
+  board = signs();
+  events.resume(selected);
+  events.look();
+  assert.equal(select.value, 'jongno');
+  assert.deepEqual(events.pin(), selected);
+  assert.equal(board.pins.find(pin => pin.on)?.name, 'february');
+
+  pickDistrict('gangnam');
+  assert.deepEqual(labels(), ['other-district']);
+  pickDistrict('');
+  events.resume({ kind: 'event', id: 'february' });
+  events.look();
+  assert.equal(events.pin(), undefined);
+  assert.deepEqual(labels(), ['near', '박물관']);
+  assert.deepEqual(pins(), ['near', '박물관']);
+});
 
 test('보고 있는 자리에서 3km 안의 행사를 가까운 차례로 준다', () => {
   const list = nearby([event('먼 곳', [37.6, 127]), event('조금 먼 곳', [37.51, 127]), event('바로 옆', [37.501, 127])], [0, 0], point);

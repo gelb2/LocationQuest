@@ -20,7 +20,7 @@ export function flatAddress(query, map, city, region, selected, pin) {
 
 /** 핀을 고르면 카메라도 옮겨진다. 핀에서 멀리 끌어 놓은 경우에도 원래 보던 자리를 유지한다. */
 export function selectArrival(address, city, explore, renderer, places, next) {
-  const near = address.has('nearEvent') || address.has('nearPlace');
+  const near = address.has('nearEvent') || address.has('nearPlace') || address.has('nearDistrict');
   if (near) {
     const pin = takeNear(address, city, next);
     if (pin) explore.resumePin(pin);

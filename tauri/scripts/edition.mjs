@@ -22,7 +22,7 @@ export function appEdition(root, debug) {
   // 치트 앱의 wall.js가 저장을 나눈다. 치트판은 기기의 정식 진행 파일을 열지 않는다.
   if (!debug) {
     input.set(resolve(map, 'shared/storage.js'), 'records.js');
-    input.set(resolve(map, 'battle/armory-storage.js'), 'records.js');
+    input.set(resolve(map, 'battle/armory-storage.js'), 'armory.js');
   }
   const tracks = resolve(ui, 'music-tracks.json');
   const plan = resolve(map, 'battle/operation.js');

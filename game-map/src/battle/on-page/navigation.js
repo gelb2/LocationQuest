@@ -2,7 +2,8 @@ import { mapBuffers } from '../../mapped/buffer-pool.js';
 import { mapModeAddress } from '../../mapped/mode-address.js';
 import { reloadInFront, shouldReload, tellFailure } from '../../mapped/open-failure.js';
 import { coverLoading } from '../../shared/loading-cover.js';
-import { goHome } from '../../shared/entry-pass.js';
+import { say } from '../../shared/copy/index.js';
+import { goHome, standaloneMode } from '../../shared/entry-pass.js';
 import { offerReload } from '../../shared/page-entry.js';
 import { mountModeFade } from './mode-fade.js';
 
@@ -10,6 +11,13 @@ export function battleNavigation({ map, plan, field, intro, host, city, day, cov
   const fade = intro.instead(mountModeFade());
   let active = false, switching = false;
   const address = center => mapModeAddress(location.search, city, map.view().opened, true, center);
+  const home = document.getElementById('go-home');
+  const page = globalThis.window ?? globalThis;
+  const standalone = standaloneMode(page) === 'battle';
+  if (standalone) {
+    home.dataset.say = '작전 선택으로 돌아가기';
+    home.textContent = say(home.dataset.say);
+  }
 
   function leave(panel = {}) {
     if (signal.aborted) return;
@@ -22,7 +30,8 @@ export function battleNavigation({ map, plan, field, intro, host, city, day, cov
       panel.over?.();
     } finally {
       close();
-      void goHome();
+      if (standalone) page.history.replaceState(null, '');
+      void goHome(page);
     }
   }
 
@@ -83,7 +92,7 @@ export function battleNavigation({ map, plan, field, intro, host, city, day, cov
     } finally { shade?.close(); switching = false; }
   }
 
-  document.getElementById('go-home').addEventListener('click', () => leave(), { signal });
+  home.addEventListener('click', () => leave(), { signal });
   addEventListener('lq:argos-resortie', ({ detail }) => resortie(detail), { signal });
   addEventListener('lq:argos-leave', ({ detail: { to, ...panel } }) => to === 'home' ? leave(panel) : panel.failed?.(), { signal });
   return {

@@ -1,7 +1,7 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { continueVisit, admitEntry, aimedPlace, allowReopen, chooseMode, forgetPlace, leaveMode, openBattle, openCity, watchReturn } from './shared/entry-pass.js';
+import { continueVisit, admitEntry, aimedPlace, allowReopen, chooseMode, forgetPlace, leaveMode, openBattle, openCity, standaloneMode, watchReturn } from './shared/entry-pass.js';
 import { battlePage, explorePage, hasMapEntry, mapEntry, mapPage } from '../../src/shared/server/map-entry.mjs';
 import { reloadInFront } from './mapped/open-failure.js';
 import { pageLifetime, startPage } from './shared/page-entry.js';
@@ -19,6 +19,7 @@ function page(address, { state = null, store = new Map(), framed = false } = {})
     store, calls,
     location: {
       get href() { return url.href; }, get pathname() { return url.pathname; }, get search() { return url.search; },
+      get protocol() { return url.protocol; }, get host() { return url.host; }, get hostname() { return url.hostname; },
       reload: () => calls.push('reload'), assign: href => calls.push(href), replace: href => calls.push(href),
     },
     history: { state, replaceState(next, _title, to) { this.state = next; if (to) url = new URL(to, url); } },
@@ -30,6 +31,63 @@ function page(address, { state = null, store = new Map(), framed = false } = {})
   made.top = framed ? {} : made;
   return made;
 }
+
+function nativePage(mode, address, options) {
+  const one = page(new URL(address, 'tauri://localhost/'), options);
+  Object.defineProperty(one, '__LQ_ENTRY_MODE__', { value: mode });
+  one.fetch = async (path, request) => {
+    assert.equal(path, '/__app/open-page');
+    one.calls.push(JSON.parse(request.body));
+    return { ok: true };
+  };
+  return one;
+}
+
+test('standalone admission requires the document-start marker, exact origin and top-level page', () => {
+  for (const [mode, address] of [['explore', seoul], ['battle', battle]]) {
+    const native = nativePage(mode, address);
+    assert.equal(standaloneMode(native), mode);
+    assert.equal(admitEntry(native), mode);
+    assert.deepEqual(native.calls, []);
+    const legacy = page(new URL(address + `&mode=${mode}`, 'tauri://localhost/'));
+    legacy.__LQ_ENTRY_MODE__ = mode;
+    legacy.fetch = async () => ({ ok: true });
+    assert.equal(admitEntry(legacy), 'home');
+    assert.equal(standaloneMode(nativePage(mode, address, { framed: true })), undefined);
+    assert.equal(admitEntry(nativePage(mode, new URL(address, origin))), 'home');
+    assert.equal(standaloneMode(nativePage(mode, new URL(address, 'tauri://localhost:8080/'))), undefined);
+  }
+});
+
+test('standalone documents reject cross-mode paths, tools and invalid query values', () => {
+  for (const [mode, valid, invalid] of [['explore', seoul, battle], ['battle', battle, seoul]]) {
+    for (const address of [invalid, home, map, valid + '&city=seoul', valid + '&view=3d', valid + '&operation=1', valid + '&editor=argos', valid + '&still=1', valid + '&scene=illustration', valid + '&%64ebug=0', valid + '&measure=1']) {
+      const one = nativePage(mode, address);
+      assert.equal(admitEntry(one), undefined, address);
+      assert.equal(one.calls[0].url, 'tauri://localhost' + valid, address);
+    }
+  }
+});
+
+test('Atlas can switch cities, transfer a visit and reopen a restored map without the home page', () => {
+  const first = nativePage('explore', seoul);
+  assert.equal(admitEntry(first), 'explore');
+  continueVisit(() => ({ id: 7 }));
+  assert.equal(openBattle(battle, first), false);
+  assert.equal(openCity(gwangju.replace('3d', '2d'), first), true);
+  const { url } = first.calls[0];
+  const next = nativePage('explore', url, { store: first.store });
+  assert.equal(admitEntry(next), 'explore');
+  assert.deepEqual(continueVisit(() => ({})), { id: 7 });
+  let closed = 0;
+  watchReturn(next, () => closed++);
+  next.show(false);
+  assert.equal(closed, 0);
+  next.show(true);
+  assert.equal(closed, 1);
+  assert.equal(next.calls[0].url, url);
+  assert.equal(admitEntry(nativePage('explore', url)), 'explore');
+});
 /** 단추로 고른 모드의 페이지가 스스로 다시 열린다. */
 function reopened(mode, address, state) {
   const left = page(address);

@@ -2,13 +2,19 @@
 import { language, say, written } from '../../shared/copy/index.js';
 import { boxOf } from '../../../../game-mode/src/landscape.js';
 import { koreanDay, openEvents } from '../../shared/seoul-events.js';
+import { standaloneMode } from '../../shared/entry-pass.js';
+import { districtIds, districtName, say as districtWords } from '../../../../src/features/manage-sources/districts/words.mjs';
 import { clearSpot, placeBeside } from './beside.js';
-import { ahead, feeText, nearby, sourceLink, spanText } from './list.js';
+import { eventsForView, feeText, nearby, sourceLink, spanText } from './list.js';
 import { drawings, markOf, marksAround } from './marks.js';
 
 const make = (tag, className) => Object.assign(document.createElement(tag), { className });
 const inTongue = text => typeof text === 'string' ? text : text?.[language()] ?? text?.ko;
 const nameOf = entry => inTongue(entry.title ?? entry.name);
+function withListOnly(mapped, listOnly = []) {
+  const ids = new Set(mapped.map(({ id }) => id));
+  return [...mapped, ...listOnly.filter(({ id }) => !ids.has(id))];
+}
 let reader, directory;
 const getReader = () => reader ??= import('../../../../public/source-reader/reader.mjs').catch(() => { reader = undefined; });
 const getDirectory = () => directory ??= fetch('/seoul-events/reader-directory.json')
@@ -26,15 +32,28 @@ const getDirectory = () => directory ??= fetch('/seoul-events/reader-directory.j
 export function mountEvents({ after, picker, host, map, home = true, book = openEvents }) {
   const body = document.body, box = make('section', 'near-events'), rows = make('div', 'stops'), spots = make('div', 'stops');
   const text = (tag, className, fill) => written(make(tag, className), at => { at.textContent = fill(); });
-  const head = text('h3', '', () => say('지금 이 근처 행사')), more = text('h3', '', () => say('이 근처 가 볼 곳'));
-  const none = text('p', 'near-none', () => say('이 근처에서 열리는 행사가 없습니다.'));
-  const all = written(make('a', 'near-all'), at => { at.textContent = say('서울 25개 구 행사와 가 볼 곳'); at.href = `/${language()}/seoul`; });
-  let settling = new AbortController(), found = { events: [], places: [] }, chosen, pending, drawn = '', stood = [], middle;
+  const districtText = (key, nearby) => pickerForDistrict?.value ? inTongue(districtWords[key]) : say(nearby);
+  const directoryLabel = '서울 25개 구 행사와 가 볼 곳';
+  const pickerForDistrict = standaloneMode(globalThis.window ?? globalThis) === 'explore' ? make('select', 'near-all') : undefined;
+  const head = text('h3', '', () => districtText('events', '지금 이 근처 행사'));
+  const more = text('h3', '', () => districtText('places', '이 근처 가 볼 곳'));
+  const none = text('p', 'near-none', () => districtText('none', '이 근처에서 열리는 행사가 없습니다.'));
+  const all = pickerForDistrict ? written(pickerForDistrict, select => {
+    select.setAttribute('aria-label', say(directoryLabel));
+    const previous = select.value, lang = language();
+    select.replaceChildren(new Option(say(directoryLabel), ''), ...districtIds.map(id => new Option(districtName(id, lang), id)));
+    select.value = previous;
+  }) : written(make('a', 'near-all'), at => { at.textContent = say(directoryLabel); at.href = `/${language()}/seoul`; });
+  let settling = new AbortController(), found = { events: [], places: [] }, atlasDirectory, chosen, pending, drawn = '', stood = [], middle;
   let asked = home && new URLSearchParams(location.search).get('event'), requested = false, attached;
   const access = make('div', 'near-access');
   access.hidden = box.hidden = true;
   access.append(all); picker.insertBefore(access, picker.firstElementChild);
   box.append(head, rows, none, more, spots); after.after(box);
+  pickerForDistrict?.addEventListener('change', () => {
+    if (chosen && !selectable(chosen.entry.start ? 'event' : 'place').includes(chosen.entry)) leave();
+    look();
+  });
   const ready = () => host.dataset.mode && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready();
   // 광주에서 연 2D도 중심이 서울 조각에 닿으면 같은 목록을 받는다.
   const inSeoul = () => {
@@ -42,6 +61,13 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
     return renderer?.wide ? (renderer.cityAt(renderer.looking()) ?? (home ? 'seoul' : 'gwangju')) === 'seoul' : home;
   };
   const allowed = () => ready() && inSeoul() && found.events.length + found.places.length > 0;
+  const districtOf = (entry, index = atlasDirectory) => index?.districts?.[entry.id] ?? entry.district;
+  const inDistrict = (list, district) => district ? list.filter(entry => districtOf(entry) === district) : list;
+  const pointOf = entry => entry.at && map.point(...entry.at);
+  function selectable(kind) {
+    const district = pickerForDistrict?.value;
+    return kind === 'event' ? eventsForView(inDistrict(found.events, district), koreanDay(), district) : inDistrict(found.places, district);
+  }
 
   function row({ entry, at }) {
     const button = make('button', 'stop'), icon = make('span', 'node'), on = chosen?.entry === entry;
@@ -66,7 +92,7 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
       const places = module.inApp(location) ? await getDirectory() : undefined;
       if (!trigger.isConnected || chosen?.entry !== entry) return;
       module.showSource({
-        id: entry.id, district: entry.district ?? places?.districts?.[entry.id], lang: language(), origin: places?.origin,
+        id: entry.id, district: districtOf(entry, places), lang: language(), origin: places?.origin,
         title: nameOf(entry), original: sourceLink(entry, language()),
         details: [...button.querySelectorAll('small')].map(line => line.textContent),
       }, trigger);
@@ -74,23 +100,37 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
     return [button, trigger];
   }
   function draw() {
+    const district = pickerForDistrict?.value;
     const here = map.looking(), kept = list => chosen && list.includes(chosen.entry) ? chosen : undefined;
-    const near = list => { const shown = nearby(list, here, map.point), on = kept(list); if (on && !shown.some(({ entry }) => entry === on.entry)) shown.unshift(on); return shown; };
-    const events = near(ahead(found.events, koreanDay())), places = near(found.places);
-    const now = [...events, ...places].map(({ entry }) => entry.id).join() + '/' + chosen?.entry.id;
+    const near = list => {
+      if (district) return list.map(entry => ({ entry, at: pointOf(entry) }));
+      const shown = nearby(list, here, map.point), on = kept(list);
+      if (on?.at && !shown.some(({ entry }) => entry === on.entry)) shown.unshift(on);
+      return shown;
+    };
+    const events = near(selectable('event'));
+    const places = near(selectable('place'));
+    const now = [...events, ...places].map(({ entry }) => entry.id).join() + '/' + chosen?.entry.id + '/' + district;
     if (now === drawn) return;
     drawn = now;
+    if (pickerForDistrict) {
+      head.textContent = districtText('events', '지금 이 근처 행사');
+      more.textContent = districtText('places', '이 근처 가 볼 곳');
+      none.textContent = districtText('none', '이 근처에서 열리는 행사가 없습니다.');
+    }
     rows.replaceChildren(...events.flatMap(row)); none.hidden = events.length > 0;
     spots.replaceChildren(...places.flatMap(row)); more.hidden = !places.length;
   }
   /** 보고 있는 자리에 맞는 마크를 세운다. 자리가 300m 넘게 옮겨졌거나 고른 것·언어·날·구역의 장소가 바뀌었을 때만 다시 고른다. 코스를 보는 동안에는 내린다. */
   function stand() {
     const board = map.signs(), here = map.looking(), taken = map.stops(), day = koreanDay(), quiet = map.touring();
-    const now = [board, taken, quiet, language(), day, chosen?.entry], still = middle && Math.hypot(here[0] - middle[0], here[1] - middle[1]) < 300;
+    const district = pickerForDistrict?.value;
+    const now = [board, taken, quiet, language(), day, chosen?.entry, district], still = middle && Math.hypot(here[0] - middle[0], here[1] - middle[1]) < 300;
     if (!board || still && now.every((value, i) => value === stood[i])) return;
     stood = now; middle = here;
     if (body.hasAttribute('data-places-open')) draw();
-    board.set(quiet ? [] : marksAround({ ...found, taken, middle: here, point: map.point, day, chosen: chosen?.entry.id }).map(({ id, tone, at, entries, on }) => ({
+    const events = inDistrict(found.events, district), places = inDistrict(found.places, district);
+    board.set(quiet ? [] : marksAround({ events, places, taken, middle: here, point: map.point, day, chosen: chosen?.entry.id, district }).map(({ id, tone, at, entries, on }) => ({
       id, tone, on, point: at, icon: drawings[entries[0].kind] ?? drawings[tone === 'event' ? 'event' : 'sight'], count: entries.length, name: nameOf(entries[0]),
       press() { open(entries[0], at); map.reveal(); shown(); },
     })));
@@ -105,7 +145,7 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
   function choose(entry, at, keepView) {
     chosen = { entry, at };
     attached = map.signs();
-    map.show({ id: markOf(entry), title: nameOf(entry), point: at, named: () => nameOf(entry) }, keepView);
+    if (at) map.show({ id: markOf(entry), title: nameOf(entry), point: at, named: () => nameOf(entry) }, keepView);
   }
   // 행사 링크를 연 뒤 다른 장소를 골랐으면 공유·새로고침 때 옛 행사로 돌아가지 않는다.
   function replaceEvent(id, coords) {
@@ -118,12 +158,14 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
     else query.delete('at');
     history.replaceState(history.state, '', '?' + query + location.hash);
   }
-  function open(entry, at = map.point(...entry.at)) {
+  function open(entry, at = pointOf(entry)) {
     if (!allowed()) return;
     pending = undefined;
     choose(entry, at, false);
-    replaceEvent(entry.start ? entry.id : undefined, () => entry.at);
-    draw(); stand(); shown(); settle();
+    replaceEvent(entry.start && at ? entry.id : undefined, () => entry.at);
+    draw(); stand(); shown();
+    if (at) settle();
+    else settling.abort();
   }
   /** 고른 마크가 목록 뒤에 서지 않게 한다. */
   function settle() {
@@ -136,15 +178,21 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
   function load() {
     if (requested) return;
     requested = true;
-    book().arrived.then(answer => {
-      found = answer;
+    const arrived = book().arrived;
+    const receive = (answer, index) => {
+      atlasDirectory = index;
+      found = index ? { ...answer, events: withListOnly(answer.events, index.events), places: withListOnly(answer.places, index.places) } : answer;
       look();
-    });
+    };
+    if (pickerForDistrict) Promise.all([arrived, getDirectory()]).then(([answer, index]) => receive(answer, index));
+    else arrived.then(receive);
   }
   /** 주소에는 한 번만 쓸 식별자만 넣는다. 좌표와 제목은 방금 받은 자료를 따른다. */
   function pin() {
     const entry = chosen?.entry;
-    return entry ? { kind: entry.start ? 'event' : 'place', id: entry.id } : pending;
+    if (!entry) return pending;
+    const district = pickerForDistrict?.value;
+    return district ? { kind: entry.start ? 'event' : 'place', id: entry.id, district } : { kind: entry.start ? 'event' : 'place', id: entry.id };
   }
   function look() {
     if (!ready()) { access.hidden = box.hidden = true; return; }
@@ -165,10 +213,14 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
     const event = asked && found.events.find(({ id }) => id === asked);
     asked = undefined;
     if (pending || chosen && attached !== map.signs()) {
-      const target = pin(), list = target.kind === 'event' ? ahead(found.events, koreanDay()) : found.places;
+      const target = pin();
+      if (target?.district && pickerForDistrict && Array.from(pickerForDistrict.options ?? pickerForDistrict.children ?? []).some(option => option.value === target.district)) {
+        pickerForDistrict.value = target.district;
+      }
+      const list = selectable(target.kind);
       const entry = list.find(item => item.id === target.id);
       pending = chosen = undefined;
-      if (entry) choose(entry, map.point(...entry.at), true);
+      if (entry && (entry.at || pickerForDistrict?.value)) choose(entry, pointOf(entry), true);
     } else if (event) open(event);
     if (body.hasAttribute('data-places-open')) { draw(); if (back) shown(); }
     stand();

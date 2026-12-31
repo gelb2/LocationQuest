@@ -60,6 +60,7 @@ export const ui = {
   '{N}회': '×{N}', '격파 {N}': 'Kills {N}', '무장고 이동': 'To armory', '재출격': 'Start next run',
   '지금 회차를 끝내고 을지로3가에서 다음 회차를 새로 시작합니다.': 'Ends this run and starts the next one from Euljiro 3-ga.',
   '전투를 끝내고 메인화면으로 나갑니다.': 'Ends the battle and returns to the main screen.', '호위전차 투입': 'Escort tanks',
+  '전투를 끝내고 작전 선택으로 돌아갑니다.': 'Ends the battle and returns to operation selection.',
   '피아식별 반전': 'IFF invert', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
 };
 // 소리대로 옮기면 알아보기 어려운 이름만 적는다.

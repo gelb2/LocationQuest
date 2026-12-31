@@ -3,17 +3,18 @@ import { arrived, expecting } from '../../../game-mode/src/arrivals.js';
 import { openLandscape } from '../../../game-mode/src/landscape.js';
 import { claimPage, leaveState, returnState } from '../mapped/fresh-page.js';
 import { openFailure, reloadInFront, shouldReload, tellFailure, watchScripts } from '../mapped/open-failure.js';
-import { admitEntry, pictureOnly, watchReturn } from './entry-pass.js';
+import { admitEntry, pictureOnly, standaloneMode, watchReturn } from './entry-pass.js';
 import { openAgain, worded } from './loading-cover.js';
 
 const pageCleanups = new WeakMap();
 
 export function pageEntry() {
   const top = window.top === window;
+  const standalone = standaloneMode(window);
   if (top) returnState();
   const entered = admitEntry(window);
   const configuration = new URLSearchParams(location.search);
-  return { entered, configuration, top, tool: !top || pictureOnly(configuration) };
+  return { entered, configuration, top, standalone, tool: !standalone && (!top || pictureOnly(configuration)) };
 }
 
 export function startPage({ top, tool, entered }) {

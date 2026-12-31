@@ -5,6 +5,17 @@ export const explorePage = '/game-map/explore.html'
 export const battlePage = '/game-map/battle.html'
 export const hasMapEntry = searchParams => mapQuery.some(key => searchParams.has(key))
 
+export function standaloneEntry(mode) {
+  if (mode === 'explore') return explorePage + '?city=seoul&view=3d'
+  if (mode === 'battle') return battlePage + '?city=seoul&view=3d&battle=1'
+}
+
+export function standaloneQuery(query) {
+  const cities = query.getAll('city'), views = query.getAll('view')
+  return cities.length === 1 && ['seoul', 'gwangju'].includes(cities[0]) && views.length === 1 &&
+    !['operation', 'tiles', 'argos', 'editor', 'still', 'scene', 'debug', 'measure', 'cheat', 'seed'].some(key => query.has(key))
+}
+
 export function mapEntry(searchParams, fullGame) {
   if (fullGame && !mapQuery.some(key => key !== 'region' && searchParams.has(key))) return null
   return hasMapEntry(searchParams) ? mapPage : homePage

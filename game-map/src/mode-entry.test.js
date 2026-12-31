@@ -6,7 +6,8 @@ import { battleStart } from './battle/entry.js';
 import { centerOf, mapModeAddress, readCenter } from './mapped/mode-address.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
 import { descentMs, flightDescent, flightTiles, makeFlyover, openingTiles, landingArea } from './world-real/flyover.js';
-import { hasMapEntry, mapEntry } from '../../src/shared/server/map-entry.mjs';
+import { hasMapEntry, mapEntry, standaloneEntry } from '../../src/shared/server/map-entry.mjs';
+import { pageEntry } from './shared/page-entry.js';
 
 const local = name => new URL(name, import.meta.url);
 const seoul = JSON.parse(readFileSync(local('../public/cities/seoul/tiles/index.json')));
@@ -57,6 +58,29 @@ test('주소는 서버가 보낼 문서만 고른다. 모드는 entry-pass.js �
   assert.equal(mapEntry(home, false), '/game-map/home.html');
   assert.equal(mapEntry(battle, true), '/game-map/index.html');
   assert.equal(mapEntry(home, true), null);
+});
+
+test('mode entry starts a trusted standalone document directly and still gates legacy documents', () => {
+  for (const mode of ['explore', 'battle']) for (const native of [true, false]) {
+    const place = new URL(standaloneEntry(mode), 'tauri://localhost/');
+    const win = { location: place, history: { state: null }, fetch: async () => ({ ok: true }) };
+    win.top = win;
+    if (native) Object.defineProperty(win, '__LQ_ENTRY_MODE__', { value: mode });
+    const old = [Object.getOwnPropertyDescriptor(globalThis, 'window'), Object.getOwnPropertyDescriptor(globalThis, 'location')];
+    try {
+      Object.defineProperty(globalThis, 'window', { configurable: true, value: win });
+      Object.defineProperty(globalThis, 'location', { configurable: true, value: place });
+      const entry = pageEntry();
+      assert.equal(entry.entered, native ? mode : 'home');
+      assert.equal(entry.configuration.get('city'), 'seoul');
+      assert.equal(entry.tool, false);
+    } finally {
+      for (const [i, key] of ['window', 'location'].entries()) {
+        if (old[i]) Object.defineProperty(globalThis, key, old[i]);
+        else delete globalThis[key];
+      }
+    }
+  }
 });
 
 test('하강은 현재 비행 시점에서 시작해 같은 카메라로 도착한다', () => {

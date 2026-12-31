@@ -3,7 +3,8 @@
 // 진행 중인 전환이 끝나면 브라우저가 마지막으로 선택한 주소를 적용한다.
 // 전환 중에 누른 모드 단추도 같은 차례에 넣어, 주소와 단추 가운데 마지막에 고른 것만 따른다.
 // `rested()` 는 전환이 끝나고 더 적용할 주소가 없을 때 부른다.
-import { firstScreen } from '../shared/entry-pass.js';
+import { standaloneEntry } from '../../../src/shared/server/map-entry.mjs';
+import { firstScreen, standaloneMode } from '../shared/entry-pass.js';
 
 export function modeHistory(busy, restore, onError, rested = () => {}) {
   let pending, running = false;
@@ -52,5 +53,6 @@ export function recordMode(url, operation) {
 
 /** 지금 칸을 첫 화면의 주소로 바꿔 끼운다. 모드의 주소를 남기면 첫 화면에서 뒤로 갈 때 고르지 않은 모드의 주소가 나온다. */
 export function takeHomePlace() {
-  history.replaceState(homeMark(), '', firstScreen(location.pathname, new URLSearchParams()) ? location.pathname : '/game-map/home.html');
+  const entry = standaloneEntry(standaloneMode());
+  history.replaceState(entry ? null : homeMark(), '', entry ?? (firstScreen(location.pathname, new URLSearchParams()) ? location.pathname : '/game-map/home.html'));
 }

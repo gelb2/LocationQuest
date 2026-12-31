@@ -57,6 +57,9 @@ function whole(folder, all) {
   return all.every(list => Object.hasOwn(list, '/game-map/index.html') && Object.values(list).every(name => kept.has(name)));
 }
 const walled = all => all.some(list => Object.hasOwn(list, '/' + wall));
+const standaloneEntry = (web, entry) => file(join(web, 'game-map', entry))?.size &&
+  ['index.html', 'home.html', entry === 'explore.html' ? 'battle.html' : 'explore.html']
+    .every(name => !look(join(web, 'game-map', name)));
 /** 아이폰·아이패드 앱이 어디에서 켜지는지. 기기용인지 시뮬레이터용인지 적혀 있지 않거나 둘 다이면 undefined. 기기용은 서명(`seal`)이 있는지로 가르고, 맥에서 켤 것은 앱 안에 표시가 없어 굽는 대본(ios/scripts/xcode.mjs)이 정한 폴더 이름으로 안다. */
 function phone({ CFBundleSupportedPlatforms: listed, DTPlatformName: name }, path, seal) {
   const said = (Array.isArray(listed) && listed.length ? listed : [name]).map(each => String(each).toLowerCase());
@@ -67,10 +70,12 @@ function phone({ CFBundleSupportedPlatforms: listed, DTPlatformName: name }, pat
 /** 빌드 하나의 플랫폼, 치트·테스트·정식, 식별자, 대표 파일. 표의 모양이 아니면 `{ other: 까닭 }`. */
 const shapes = {
   web(path, place) {
-    const map = join(path, 'game-map'), page = join(map, 'index.html'), assets = join(map, 'assets'), marked = !!file(join(path, wall));
+    const map = join(path, 'game-map'), page = join(map, place.entry ?? 'index.html'), assets = join(map, 'assets'), marked = !!file(join(path, wall));
     if (look(map)?.isSymbolicLink()) return { other: '지도가 링크인 폴더' };
+    if (linked(path, join(path, 'source-reader/reader.css'))) return { other: '원문 안내가 링크인 폴더' };
     if (!look(map) && !look(join(path, 'game-mode'))) return { other: '웹 빌드의 모양이 아님' };
     if (place.cheat && !marked) return { other: '치트 빌드의 자리인데 치트 표식이 없음' };
+    if (place.entry && (marked || !standaloneEntry(path, place.entry))) return { other: '독립 앱의 진입 문서가 맞지 않음' };
     // index.html 하나만 따로 생긴 폴더가 최신이 되면 온전한 빌드가 지워진다.
     if (file(page)?.size && !names(assets).some(name => name.endsWith('.js') && file(join(assets, name))?.size)) return { other: '스크립트가 없는 웹 폴더' };
     return { platform: 'web', id: place.id, edition: marked ? cheat : formal, main: page, ...readCommit(path) };
@@ -99,6 +104,7 @@ const shapes = {
     // 타우리로 구운 아이폰 앱은 assets/web, 그 앞의 앱은 web 에 웹 파일을 담는다.
     const main = join(mac ? join(base, 'MacOS') : base, program), web = (mac ? ['Resources/web'] : ['assets/web', 'web']).map(at => join(base, at)).find(look);
     if (web && linked(path, join(web, 'game-map'))) return { other: '웹 파일이 링크인 앱' };
+    if (place.entry && (id !== place.id || !web || !standaloneEntry(web, place.entry))) return { other: '독립 앱의 ID나 진입 문서가 맞지 않음' };
     if (!web && file(main)?.size) return { other: '웹 파일이 없는 앱' };
     const all = web && lists(web) || [];
     // 지도 폴더가 없으면 묶음을 담은 앱이다. 묶음이 끊긴 앱도 최신이 되지 못한다.

@@ -1,5 +1,6 @@
 // 정본: [빌드 정리](../../INFRASTRUCTURE-MIGRATION-CANON.md#빌드-정리)
 // 빌드가 놓이는 자리의 표. 여기에 없는 자리는 찾지도 지우지도 않는다. 자리를 더할 때는 이 표에 한 줄을 더한다.
+import { former, id as now, iosVariant } from '../app-name.mjs';
 
 /** 화면과 기록에 적는 플랫폼 이름. 아이폰·아이패드는 서명한 기기용, 서명 없는 기기용, 맥에서 iPad 앱으로 켤 것, 시뮬레이터용이 서로를 대신하지 못해 따로 센다. */
 export const platforms = { web: '웹', mac: '맥', windows: '윈도', iphone: '아이폰·아이패드', unsigned: '아이폰·아이패드 서명 없음', ipadOnMac: '맥에서 켜는 아이패드 앱', simulator: '아이폰·아이패드 시뮬레이터', android: '안드로이드' };
@@ -10,6 +11,10 @@ export const platforms = { web: '웹', mac: '맥', windows: '윈도', iphone: '�
 // copy  실험하려고 원본을 다시 서명하거나 옮긴 사본. 원본이 있으면 최신으로 치지 않는다.
 // cheat 치트 빌드만 놓이는 자리. 치트 표식이 없으면 무엇인지 몰라 건드리지 않는다.
 const tauri = '.local-data/tauri/', release = 'release/bundle/', ios = '.local-data/ios/', products = 'derived-*/Build/Products/*/*.app';
+const variants = ['atlas', 'breach'].flatMap(product => ['prod', 'dev'].map(channel => ({
+  ...iosVariant(product, channel), directory: `${ios}variants/${product}/${channel}/`,
+  entry: product === 'atlas' ? 'explore.html' : 'battle.html',
+})));
 export const places = [
   { at: '.local-data/dist/*', shape: 'web', id: '게임' },
   { at: '.local-data/cheat-build', shape: 'web', id: '게임', cheat: true },
@@ -18,6 +23,7 @@ export const places = [
   { at: '.local-data/cheat-6ecaa3628', shape: 'web', id: '게임', cheat: true },
   ...['cheat-7e04514ad', 'astra-backup-1228', 'phone/web-a0', 'phone/web-d2', 'phone/web-d5', 'phone/web-d8', 'phone/web-d9'].map(name => ({ at: '.local-data/' + name, shape: 'web', id: '게임', cheat: true, copy: true })),
   { at: tauri + 'site', shape: 'web', id: '데스크톱 앱의 게임' },
+  { at: tauri + 'site-standalone', shape: 'web', id: 'iOS 앱의 공용 웹 빌드' },
   { at: tauri + 'site-validation', shape: 'web', id: '데스크톱 앱의 게임', cheat: true },
   { at: tauri + 'web', shape: 'web', id: '데스크톱 앱에 넣는 폴더' },
   { at: tauri + 'web-validation', shape: 'web', id: '데스크톱 앱에 넣는 폴더', cheat: true },
@@ -41,6 +47,11 @@ export const places = [
   { at: ios + 'trial-astra-before/' + products, shape: 'app', copy: true },
   { at: ios + 'app/assets/web', shape: 'web', id: '아이폰 정식 앱에 넣는 폴더' },
   { at: ios + 'app/' + products, shape: 'app' },
+  ...variants.flatMap(({ directory, id, entry }) => [
+    { at: directory + 'assets/web', shape: 'web', id, entry },
+    { at: directory + 'derived/Build/Products/*/*.app', shape: 'app', id, entry },
+    { at: directory + products, shape: 'app', id, entry },
+  ]),
   { at: 'android/app/build/outputs/apk/*/*.apk', shape: 'package' },
   { at: 'android/app/build/outputs/bundle/*/*.aab', shape: 'package' },
 ];
@@ -49,16 +60,16 @@ export const derived = { folder: 'Library/Developer/Xcode/DerivedData', at: 'Bui
 
 /** 웹 빌드가 만드는 이름. 이 밖의 파일이 폴더에 있으면 사람이 둔 것으로 보고 남긴다. */
 export const made = {
-  web: /^(?:game-map|game-mode|api|seoul-events|commit|source\.json|inputs\.json|favicon\.ico|manifest\.webmanifest|icon\.svg|(?:apple-touch-|icon-)[\w-]+\.png|game-map\.lock|\.DS_Store)$/,
+  web: /^(?:game-map|game-mode|api|seoul-events|source-reader|commit|source\.json|inputs\.json|favicon\.ico|manifest\.webmanifest|icon\.svg|(?:apple-touch-|icon-)[\w-]+\.png|game-map\.lock|\.DS_Store)$/,
   pack: /^(?:builds|files|builds\.json|api\.json|pair\.js|\.DS_Store)$/,
 };
 
 /** 이 저장소의 앱. 앞 이름으로 만든 앱은 새 이름의 앞 판이다. */
-const now = 'studio.sass.argos.seoulbreach', former = 'com.gelb2.locationquest';
 /** 아이폰 시험판의 실행 파일. LQCheat 는 앞 이름이다. */
 export const cheatPrograms = ['SBCheat', 'LQCheat'];
 /** 앱 식별자에서 실험마다 붙인 마디를 떼고 지금 이름으로 맞춘다. 이 저장소의 앱이 아니거나 모르는 마디가 남으면 undefined. */
 export function ownId(id) {
+  if (variants.some(variant => variant.id === id)) return id;
   const plain = id.replace(/\.astra\.[\w-]+/, '').replace(/\.(?:k|lq)[a-z]?\d{9,}/g, '').replace(/(\.(?:validation|cheat))\..*$/, '$1');
   for (const base of [now, former]) if (plain.startsWith(base) && /^(?:\.sandbox)?(?:\.(?:validation|cheat))?$/.test(plain.slice(base.length))) return now + plain.slice(base.length);
 }
