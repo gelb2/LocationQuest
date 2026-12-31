@@ -71,7 +71,7 @@ export function battleStage({ world, tiles, signal, prepare, cameras, flight, wa
         await world.settleMemory();
         settleEntry = false;
       }
-    }), cover?.calm);
+    }), cover ? () => Boolean(cover.calm) : false);
     progress(1);
   }
   return {

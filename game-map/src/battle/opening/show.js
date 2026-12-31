@@ -20,13 +20,13 @@ async function steady() {
 }
 
 /** 제미니가 만든 오프닝 v9를 화면 전체를 덮는 칸 하나에 그린다. 투입을 준비하는 동안의 로딩 화면이다. */
-export function openingShow({ pictures, files }) {
+export function openingShow({ pictures, files, onSkip }) {
   const audio = openingSound(files), reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const sound = { ...audio, end: stopPlaying };
   let request, tick, ended = true;
-  // `ready` 는 투입할 준비가 끝난 뒤, `leaving` 은 오프닝을 다 덮고 다음 화면을 여는 동안, `left` 는 뒤로 가기를 누른 뒤다.
+  // `ready` 는 투입할 준비가 끝난 뒤, `wanted` 는 준비 중에 건너뛰기를 누른 상태, `leaving` 은 오프닝을 다 덮고 다음 화면을 여는 동안, `left` 는 뒤로 가기를 누른 뒤다.
   let standby = prepareOpeningView(pictures, language(), reduced.matches);
-  let view, root, screen, fx, dark, began = 0, hidden, done = new Set(), over, finish, ready = false, leaving = false, left = false;
+  let view, root, screen, fx, dark, began = 0, hidden, done = new Set(), over, finish, ready = false, wanted = false, leaving = false, left = false;
   const once = (key, work) => { if (!done.has(key)) { done.add(key); work(); } };
 
   function step(now) {
@@ -75,14 +75,15 @@ export function openingShow({ pictures, files }) {
     sound.resume();
     schedule();
   }
-  /** 준비가 끝난 뒤에는 화면을 누르거나 키를 눌러 바로 전투로 간다. 오프닝이 덮은 동안의 손짓은 뒤의 지도에 닿지 않는다. */
+  /** 준비가 끝난 뒤에는 화면을 누르거나 키를 눌러 바로 전투로 간다. 준비 중 누르면 감속을 풀어 끝나는 대로 곧바로 넘어간다. 오프닝이 덮은 동안의 손짓은 뒤의 지도에 닿지 않는다. */
   function press(event) {
     event.stopPropagation();
     if (event.type === 'keydown') {
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || /^F\d/.test(event.key)) return;
       event.preventDefault();
     } else if (event.type !== 'pointerdown') return;
-    if (ready) finish();
+    if (ready) { wanted = true; finish(); }
+    else if (!wanted) { wanted = true; onSkip?.(); }
   }
   /** 검게 덮는다. */
   function darken() {
@@ -105,7 +106,7 @@ export function openingShow({ pictures, files }) {
     sound.end();
     view.dispose();
     view = root = screen = fx = dark = hidden = undefined;
-    leaving = left = false;
+    wanted = leaving = left = false;
     done = new Set();
     dispatchEvent(new CustomEvent('lq:opening', { detail: { on: false } }));
   }
@@ -126,7 +127,7 @@ export function openingShow({ pictures, files }) {
     begin() {
       if (root) return;
       dispatchEvent(new CustomEvent('lq:opening', { detail: { on: true } }));
-      ready = false;
+      ready = wanted = false;
       over = new Promise(resolve => { finish = resolve; });
       prepareStandby();
       view = standby;
@@ -146,6 +147,7 @@ export function openingShow({ pictures, files }) {
     async leave(sounds, commit) {
       ready = true;
       performance.mark('오프닝 뒤 준비 끝');
+      if (wanted) finish();
       await over;
       await darken();
       leaving = true;

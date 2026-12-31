@@ -161,3 +161,20 @@ test('wall 4200칸이 차면 900칸을 이어 담아 0으로 놀리지 않는다
     assert.ok(cutEvictions().spilled > before.spilled);
   } finally { giveBack(root); }
 });
+
+test('무너지는 건물 칸을 거둘 때는 외벽보다 내부 단면(torn)을 먼저 내준다', () => {
+  stockPieces();
+  const tier = new Group(), other = new Group();
+  tier.userData.house = other.userData.house = { state: 'collapsing' };
+  const borrow = carrier => { const mesh = piece(part(3, 'finish'), null); bindPiece(mesh, carrier); return mesh; };
+  const wall = borrow(tier), torn = borrow(tier);
+  torn.userData.torn = true;
+  torn.visible = true;
+  for (let i = detailRoom() - 2; i > 0; i--) borrow(other);
+  try {
+    const before = cutEvictions();
+    assert.ok(borrow(other) === torn, '같은 무너짐 순위에서는 내부 단면을 외벽보다 먼저 내준다');
+    assert.equal(cutEvictions().falling, before.falling + 1);
+    assert.ok(tier.userData.cuts.includes(wall));
+  } finally { giveBack(tier); giveBack(other); }
+});
