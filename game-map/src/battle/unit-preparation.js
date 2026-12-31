@@ -1,4 +1,5 @@
 // 정본: [60프레임](../../../design/BATTLE-CANON.md#60프레임)
+import { stopWorker, trackWorker } from '../worker-count.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import { sizes as pictureSizes, touch } from '../world-real/picture-size.js';
 
@@ -15,12 +16,12 @@ export function prepareUnits(start, renderer, arrived, { seed, waveRoster, model
   const queued = touch ? 2 : 3;
   function dispose() {
     stop.abort();
-    for (const worker of crew.splice(0)) worker.terminate();
+    for (const worker of crew.splice(0)) stopWorker(worker);
     models.clear();
   }
   function open() {
     stop.signal.throwIfAborted();
-    const worker = new Worker(new URL('./unit-worker.js', import.meta.url), { type: 'module' });
+    const worker = trackWorker(new Worker(new URL('./unit-worker.js', import.meta.url), { type: 'module' }));
     crew.push(worker);
     return worker;
   }

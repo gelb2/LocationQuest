@@ -1,4 +1,5 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { stopWorker, trackWorker } from '../worker-count.js';
 import * as THREE from 'three';
 import { drawPlan, planLayout } from './terrain-mask.js';
 import { levelsOf, planLevels } from './plan-levels.js';
@@ -18,9 +19,8 @@ import { touch } from './picture-size.js';
 
 // `failures` 는 답을 한 번도 받지 못하고 이어서 죽은 작업자의 수다.
 let worker, asked = 0, idle, failures = 0;
-// 지도가 가려진 동안에만 함께 일하는 작업자들. 첫 로딩에서 모두 띄우고, 지도가 보이면 재워 두었다가 다시 쓴다. 하나라도 죽으면 이 페이지에서는 더 만들지 않는다(`alone`).
-// 없앴다가 다시 띄우면 스크립트를 또 받는다. 받아 둔 글로 띄우는 길은 보안 정책(웹과 타우리 앱 모두 `worker-src 'self'`)이 막는다.
-const helpers = new Set(), resting = new WeakSet();
+// 지도가 가려진 동안 함께 일한다. 하나라도 실패하면 이 페이지에서는 새 보조 작업자를 띄우지 않는다.
+const helpers = new Set(), sendingSettings = new Map();
 let helping = 0, alone = false;
 /** 함께 일할 작업자의 수. 휴대폰은 메모리가 좁아 하나, 데스크톱은 코어 넷마다 하나씩 둘까지다. */
 export const helpersFor = (touch, cores = 4) => touch ? 1 : Math.min(2, Math.max(1, Math.floor(cores / 4)));
@@ -43,8 +43,23 @@ function levelPicture(plan) {
 const waiting = new Map();
 // 작업자가 이 조각에 양도한 배열만 다룬다. 건물 파괴에 쓰는 좌표는 조각이 떠날 때까지 필요하다.
 // GPU에 올린 자료는 그때 풀로 돌아가 길이가 0이므로 칸이 참조해도 메모리를 붙들지 않는다.
-/** 작업자 풀이 마지막 조각을 만든 뒤의 집계. 측정에 쓴다. */
-export let workerPool;
+const workerPools = new Map();
+
+/** 살아 있는 작업자마다 마지막 응답의 풀 집계를 더한다. */
+export function workerPoolCounts() {
+  if (!workerPools.size) return;
+  const total = {};
+  for (const pool of workerPools.values()) {
+    for (const [key, value] of Object.entries(pool)) total[key] = (total[key] ?? 0) + value;
+  }
+  return total;
+}
+
+function stopPlanWorker(thread) {
+  workerPools.delete(thread);
+  thread.onerror = null;
+  stopWorker(thread);
+}
 
 function discard({ plan, buffers, bytes }) {
   plan?.close?.();
@@ -75,8 +90,8 @@ const idleEnd = 1500;
 function settled(namsan) {
   clearTimeout(idle);
   // A region's worker keeps the region's bytes for the coarse plan that comes after its surroundings.
-  if (!liveMaps.size && !waiting.size && worker && !worker.keepsScene)
-    idle = setTimeout(() => { if (!waiting.size && !liveMaps.size) closePlanWorker(); }, namsan ? 10000 : idleEnd);
+  if (!liveMaps.size && !waiting.size && !sendingSettings.size && worker && !worker.keepsScene)
+    idle = setTimeout(() => { if (!waiting.size && !sendingSettings.size && !liveMaps.size) closePlanWorker(); }, namsan ? 10000 : idleEnd);
 }
 // The fine plan cannot start until the close-up meshes finish. A completed mesh
 // counts as activity during that gap, without creating a worker or retaining a scene.
@@ -86,11 +101,12 @@ export function keepNamsanPlanWorker() {
 
 /** 작업자를 하나 만든다. 죽으면 맡았던 일을 돌려주고 `died` 를 부른다. */
 function startWorker(died) {
-  const thread = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module', name: workerName() });
+  const thread = trackWorker(new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module', name: workerName() }));
   thread.onmessage = ({ data }) => {
-    failures = 0;
     const job = waiting.get(data.id);
-    if (!job) { discard(data); return; }
+    if (job?.by !== thread) { discard(data); return; }
+    failures = 0;
+    if (data.pool) workerPools.set(thread, data.pool);
     waiting.delete(data.id);
     settled(job.namsan);
     restHelpers();
@@ -100,8 +116,11 @@ function startWorker(died) {
   thread.onerror = event => {
     event.preventDefault();
     for (const [id, job] of waiting) if (job.by === thread) { waiting.delete(id); job.reject(new Error('지면 평면도를 그리지 못했습니다.')); }
-    thread.terminate();
+    stopPlanWorker(thread);
     died();
+    for (const [id, by] of sendingSettings) if (by === thread) sendingSettings.delete(id);
+    settled();
+    restHelpers();
   };
   return thread;
 }
@@ -112,10 +131,6 @@ function planWorker() {
     // 죽으면 다음 일에서 새로 만든다. 두 번 이어서 죽으면 이 기기에서는 작업자를 쓰지 않는다.
     worker = startWorker(() => {
       worker = ++failures < 2 ? undefined : null;
-      if (worker === null) {
-        for (const each of helpers) each.terminate();
-        helpers.clear();
-      }
     });
   } catch {
     worker = null;
@@ -129,7 +144,7 @@ function given(thread) {
   for (const { by, tile } of waiting.values()) if (tile && by === thread) count++;
   return count;
 }
-/** 함께 일할 작업자를 모두 띄운다. 전투가 있는 지도는 첫 조각을 맡길 때, 곧 첫 로딩에서 띄우므로 버튼을 누른 뒤에는 새로 받는 것이 없다. */
+/** 로딩에 필요한 보조 작업자를 띄운다. */
 function raiseHelpers() {
   while (!alone && helpers.size + 1 < planWorkers()) try {
     const made = startWorker(() => { helpers.delete(made); alone = true; });
@@ -139,11 +154,9 @@ function raiseHelpers() {
 /** 조각을 맡길 작업자. 지도가 가려진 동안에는 조각을 가장 덜 맡은 쪽이다. */
 function tileWorker() {
   const first = planWorker();
-  if (first && (helping || liveMaps.size)) raiseHelpers();
+  if (first && helping) raiseHelpers();
   if (!first || !helping) return first;
-  const best = leastBusy(first);
-  resting.delete(best);
-  return best;
+  return leastBusy(first);
 }
 function leastBusy(first) {
   let best = first, least = given(first);
@@ -157,43 +170,45 @@ export function canStartFine() {
   for (const { by } of waiting.values()) if (by === thread) return false;
   return true;
 }
-/** 지도가 다시 보이면 일을 마친 작업자의 빈 배열을 비우고 재운다. */
+/** 지도에 가림막이 없으면 요청과 건물 설정을 다 처리한 보조 작업자를 닫는다. */
 function restHelpers() {
-  if (helping) return;
+  if (helping || !helpers.size) return;
+  const busy = new Set(sendingSettings.values());
+  for (const { by } of waiting.values()) busy.add(by);
   for (const each of helpers) {
-    if (resting.has(each)) continue;
-    let busy = false;
-    for (const { by } of waiting.values()) busy ||= by === each;
-    if (busy) continue;
-    resting.add(each);
-    each.postMessage({ empty: true });
+    if (busy.has(each)) continue;
+    helpers.delete(each);
+    stopPlanWorker(each);
   }
 }
-/** 지도가 가려져 기다리는 동안(`true`) 조각의 평면도를 여러 작업자가 나눠 그리게 한다. 끝나면(`false`) 첫 작업자만 일하고 나머지는 메모리를 비우고 쉰다. */
+/** 가림막이 있는 동안 여러 작업자가 그린다. 막을 걷으면 주 작업자가 새 조각을 맡는다. */
 export function planHelper() {
   let on = false;
   return wanted => {
     if (wanted === on) return;
     on = wanted;
     helping += on ? 1 : -1;
-    if (!on) restHelpers();
+    if (on && worker) raiseHelpers();
+    else if (!on) restHelpers();
   };
 }
 
 /** 전투를 열기 직전에는 빈 배열만 돌려준다. 미리 전송한 설정과 그림은 계속 쓴다. */
 export function emptyPools() {
   mapBuffers.clear();
+  workerPools.clear();
   worker?.postMessage({ empty: 'buffers' });
-  for (const each of helpers) if (!resting.has(each)) each.postMessage({ empty: 'buffers' });
+  for (const each of helpers) each.postMessage({ empty: 'buffers' });
 }
 
 /** Lets the worker go once no plan is left to draw. */
 export function closePlanWorker() {
   if (liveMaps.size) return;
   clearTimeout(idle);
-  if (worker) worker.terminate();
-  for (const each of helpers) each.terminate();
+  if (worker) stopPlanWorker(worker);
+  for (const each of helpers) stopPlanWorker(each);
   helpers.clear();
+  sendingSettings.clear();
   worker = undefined;
   failures = 0;
   for (const job of waiting.values()) job.reject(new Error('지면 평면도 작업자가 닫혔습니다.'));
@@ -201,29 +216,37 @@ export function closePlanWorker() {
   mapBuffers.trimSurplus();
 }
 
-function drawn(data, width, streets, bounds, bytes) {
-  const thread = bytes && planWorker();
-  if (!thread) return Promise.resolve().then(() => drawPlan(data, width, streets, bounds));
+function postPlan(thread, send, { namsan, tile } = {}) {
   const id = ++asked;
   return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject, by: thread });
+    waiting.set(id, { resolve, reject, by: thread, namsan, tile });
+    try {
+      send(id);
+    } catch (error) {
+      waiting.delete(id);
+      settled(namsan);
+      restHelpers();
+      reject(error);
+    }
+  });
+}
+
+function drawn(data, width, streets, bounds, bytes) {
+  const thread = bytes && planWorker(), here = () => drawPlan(data, width, streets, bounds);
+  if (!thread) return Promise.resolve().then(here);
+  return postPlan(thread, id => {
     // The scene's bytes go once; a later plan of the same scene sends only its surroundings.
-    if (bytes.scene) thread.keepsScene = true;
     const buffers = [bytes.scene, bytes.ring].flatMap(part => part ? Object.values(part.layers).map(layer => layer.buffer) : []);
     const landmarks = data.places.landmarks.map(({ point, live }) => ({ point, live }));
     thread.postMessage({ id, scene: bytes.scene, ring: bytes.ring, landmarks, width, streets, bounds }, buffers);
-  }).catch(() => drawPlan(data, width, streets, bounds));
+    if (bytes.scene) thread.keepsScene = true;
+  }).catch(here);
 }
 
 /** 작업자에 일을 하나 보낸다. 작업자가 없으면 undefined 다. */
 function ask(message) {
   const thread = tileWorker();
-  if (!thread) return;
-  const id = ++asked;
-  return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject, by: thread });
-    thread.postMessage({ id, ...message });
-  });
+  if (thread) return postPlan(thread, id => thread.postMessage({ id, ...message }));
 }
 
 /** 건물 설정의 압축을 작업자에서 푼다. */
@@ -292,12 +315,26 @@ export function slotTextures(width, streets, anisotropy) {
 }
 
 /** 조각의 건물 설정을 나누어 작업자에 먼저 보내고, 평면도 요청에 실을 표(`id` 는 번호, `by` 는 받은 작업자)를 돌려준다. 설정을 받은 작업자가 그 조각을 그린다. */
-export function* sendSettingsSteps(entries) {
-  const thread = entries && tileWorker();
+export function* sendSettingsSteps(entries, signal) {
+  const thread = entries && !signal?.aborted && tileWorker();
   if (!thread) return entries;
   const id = ++asked;
-  yield* settingsParts(entries, settings => thread.postMessage({ id, settings }));
-  return new SentSettings(id, thread, entries);
+  const cancel = () => {
+    if (sendingSettings.delete(id)) { settled(); restHelpers(); }
+  };
+  sendingSettings.set(id, thread);
+  signal?.addEventListener('abort', cancel, { once: true });
+  let sent = false;
+  try {
+    yield* settingsParts(entries, settings => {
+      if (sendingSettings.has(id)) thread.postMessage({ id, settings });
+    });
+    sent = sendingSettings.has(id);
+    return sent ? new SentSettings(id, thread, entries) : entries;
+  } finally {
+    signal?.removeEventListener('abort', cancel);
+    if (!sent) cancel();
+  }
 }
 class SentSettings {
   constructor(id, by, entries) { Object.assign(this, { id, by, entries }); }
@@ -307,7 +344,7 @@ class SentSettings {
  * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. `entries` are the settings, or what `sendSettingsSteps` gave back for them. */
 export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town, early = false) {
   // 설정을 받은 작업자가 그사이 죽었으면 설정을 통째로 실어 다른 작업자에 맡긴다.
-  const sent = entries instanceof SentSettings, held = sent && (entries.by === worker || helpers.has(entries.by)), settings = held ? entries.id : sent ? entries.entries : entries;
+  const sent = entries instanceof SentSettings, held = sent && sendingSettings.delete(entries.id), settings = held ? entries.id : sent ? entries.entries : entries;
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = held ? entries.by : tileWorker();
   // 범위와 건물 번호가 든 조각은 셸을 재질별로 묶고 지면을 컬링 구간으로 나눈다.
   const packed = Boolean(owned);
@@ -316,7 +353,6 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
     // A recycled slot may already show a different tile. Discard only the incoming reply.
     if (!current()) { discard(result); return; }
     const { pixels, built, levels, woods, roadWords, shapes, buffers } = result;
-    workerPool = result.pool ?? workerPool;
     if (buffers) {
       releasePlanBuffers(slot);
       buffers.forEach(buffer => mapBuffers.adopt(buffer));
@@ -344,10 +380,13 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   // 앞당긴 요청이 실패해도 작전창의 입력 스레드에서 큰 그림을 그리지 않는다. 원래 준비 차례에 다시 시도한다.
   const fallback = () => !early && current() ? done(here()) : undefined;
   if (!thread) return Promise.resolve().then(fallback);
-  const id = ++asked;
-  return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject, namsan, by: thread, tile: true });
+  return postPlan(thread, id => {
     const spare = mapBuffers.spare();
-    thread.postMessage({ id, spare, tile: { manifest: data.manifest, layers: bytes, settings, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving, roads: data.roadPaving, packed, lanes: data.lanePaving, tunnels: data.tunnelRecords, bridges: data.settledBridges, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned, small: touch }, [...Object.values(bytes).map(part => part.buffer), ...spare]);
-  }).then(done, fallback);
+    const tile = {
+      manifest: data.manifest, layers: bytes, settings, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving,
+      roads: data.roadPaving, packed, lanes: data.lanePaving, tunnels: data.tunnelRecords, bridges: data.settledBridges, town,
+    };
+    thread.postMessage({ id, spare, tile, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned, small: touch },
+      [...Object.values(bytes).map(part => part.buffer), ...spare]);
+  }, { namsan, tile: true }).then(done, fallback);
 }

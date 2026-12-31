@@ -1,5 +1,6 @@
 // 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅) · [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 // 그리는 끝 너머로 보이는 능선. 4km까지는 높이를 읽는 고리, 그 너머는 작업 스레드가 구한 윤곽을 세운 임포스터다. 값은 조건표(shared/draw-rules.js)의 ridge 줄에서 읽는다.
+import { stopWorker, trackWorker } from '../worker-count.js';
 import * as THREE from 'three';
 import { drawRules, pictures } from '../shared/draw-rules.js';
 import { squeezeFrom } from './far-shaders.js';
@@ -98,7 +99,7 @@ export function pictureGeometry() {
   return geometryOf(position, index, ridgeReach + 700, spans);
 }
 
-const thread = () => typeof Worker === 'undefined' ? undefined : new Worker(new URL('./far-ridge-worker.js', import.meta.url), { type: 'module', name: 'far-ridges' });
+const thread = () => typeof Worker === 'undefined' ? undefined : trackWorker(new Worker(new URL('./far-ridge-worker.js', import.meta.url), { type: 'module', name: 'far-ridges' }));
 
 /** 능선의 메시 둘과 그것을 움직이는 일. `land` 는 높이 자료(far-ridge-profile.js), `lots` 는 자료를 칸으로 묶어 가장 낮은 곳과 높은 곳을 적은 것(far-ground-grid.js heightLots)이다. */
 export function farRidges(map, uniforms, land, lots, start = thread) {
@@ -148,7 +149,7 @@ export function farRidges(map, uniforms, land, lots, start = thread) {
     // 스레드가 멈추면 보낸 배열이 돌아오지 않는다. 배열을 새로 두고 그 뒤로는 여기서 구한다.
     worker.onerror = ({ message }) => {
       console.warn('먼 산줄기의 작업 스레드가 멈춰 화면의 스레드에서 구합니다.', message);
-      worker.terminate(); worker = null; waiting = false;
+      stopWorker(worker); worker = null; waiting = false;
       last.texture.image.data = new Float32Array(width * layers * 4);
     };
     worker.postMessage({ land });
@@ -244,7 +245,7 @@ export function farRidges(map, uniforms, land, lots, start = thread) {
       for (let i = 0; i < sectors; i++) arc(ring.geometry.userData.spans.boxes, i, begins, shifts);
     },
     dispose() {
-      worker?.terminate();
+      stopWorker(worker);
       for (const { geometry, material } of [ring, picture]) { geometry.dispose(); material.dispose(); }
       for (const { texture } of sets) texture.dispose();
     },

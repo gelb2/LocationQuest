@@ -8,7 +8,7 @@ import { readRoads } from './navigation-data.js';
 let graph, told = 0;
 // 작업 스레드에서 받는 도로망도 페이지의 로딩 화면이 오고 있는 줄 알게 한다.
 onArrival(() => { if (Date.now() - told > 1000) { told = Date.now(); self.postMessage({ arrived: true }); } });
-function raster({ nodes, links, water }, ratio) {
+function raster({ nodes, links, water }, ratio, large) {
   let x = Infinity, z = Infinity, east = -Infinity, south = -Infinity;
   for (let i = 0; i < nodes.length; i += 2) {
     x = Math.min(x, nodes[i]); z = Math.min(z, nodes[i + 1]);
@@ -36,14 +36,20 @@ function raster({ nodes, links, water }, ratio) {
     canvas.width = canvas.height = 0;
     return picture;
   }
-  return { bounds: [x, z, east, south], image: draw('#304e56', '#62736a', 20, full * ratio), large: draw('#285873', '#526662', 15, full) };
+  const bounds = [x, z, east, south];
+  return large ? { bounds, large: draw('#285873', '#526662', 15, full) }
+    : { bounds, image: draw('#304e56', '#62736a', 20, full * ratio) };
 }
-self.onmessage = async ({ data: { url, id, from, stops, bans, breaks, map, plans, distance, ready } }) => {
+self.onmessage = async ({ data: { url, id, from, stops, bans, breaks, map, largeMap, plans, distance, ready } }) => {
   try {
     graph ??= fetchAgain(url).then(readRoads).then(cityGraph).catch(error => { graph = undefined; throw error; });
     const net = await graph;
     if (ready) { self.postMessage({ id }); return; }
-    if (map) { const picture = raster(net, map); self.postMessage({ id, map: picture }, [picture.image, picture.large]); return; }
+    if (map || largeMap) {
+      const picture = raster(net, map, largeMap);
+      self.postMessage({ id, map: picture }, [picture.large ?? picture.image]);
+      return;
+    }
     if (plans) {
       const snapped = roadOrigin(net, from);
       if (!snapped) throw new Error('출발할 도로를 찾지 못했습니다.');

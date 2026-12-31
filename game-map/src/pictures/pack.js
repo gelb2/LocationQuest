@@ -1,19 +1,21 @@
 // 정본: [기기별 그림 크기](../../../design/RENDERING-STRATEGY-CANON.md#기기별-그림-크기)
+import { stopWorker, trackWorker } from '../worker-count.js';
 import { R11_EAC_Format, RGBA_ASTC_4x4_Format } from 'three';
 import { paper, touch } from '../world-real/picture-size.js';
 
-/** 지도를 여는 동안 둘이 나눠 압축하고, 할 일이 없으면 하나만 남긴다. */
+/** 지도를 여는 동안 둘이 나눠 압축한다. */
 const lanes = 2, restAfter = 4000, bandBytes = 2e6;
-const start = () => new Worker(new URL('./pack-worker.js', import.meta.url), { type: 'module' });
+const start = () => trackWorker(new Worker(new URL('./pack-worker.js', import.meta.url), { type: 'module' }));
 
 /** 압축을 맡는 작업 스레드. 조각이 기다리는 그림(`urgent`)을 재질의 그림보다 먼저 한다. */
 export function packLine(open = start) {
   const crew = [], waiting = [];
   let asked = 0, broken = false, rest;
+  const stop = () => { for (const { worker } of crew.splice(0)) stopWorker(worker); };
   function next() {
     clearTimeout(rest);
     if (!waiting.length) {
-      if (crew.every(({ job }) => !job)) rest = setTimeout(() => { for (const { worker } of crew.splice(1)) worker.terminate(); }, restAfter);
+      if (crew.length && crew.every(({ job }) => !job)) rest = setTimeout(stop, restAfter);
       return;
     }
     let lane = crew.find(({ job }) => !job);
@@ -23,27 +25,27 @@ export function packLine(open = start) {
     }
     const job = waiting.shift();
     lane.job = job;
-    lane.worker.postMessage(job.message, [job.message.pixels.buffer]);
+    try { lane.worker.postMessage(job.message, [job.message.pixels.buffer]); }
+    catch { fail(); return; }
     next();
   }
   function member(worker) {
     const lane = { worker, job: undefined };
     worker.onmessage = ({ data }) => {
       const { job } = lane;
+      if (!job) return;
       lane.job = undefined;
-      if (job) job.settle(data.error ? undefined : data.mipmaps);
+      job.settle(data.error ? undefined : data.mipmaps);
       next();
     };
     // 작업 스레드를 열 수 없는 기기는 원래 그림을 쓴다.
-    worker.onerror = event => { event.preventDefault?.(); fail(); };
+    worker.onerror = worker.onmessageerror = event => {
+      event.preventDefault?.();
+      if (crew.includes(lane)) fail();
+    };
     return lane;
   }
-  function fail() {
-    broken = true;
-    const left = [...crew.map(({ job }) => job).filter(Boolean), ...waiting.splice(0)];
-    for (const { worker } of crew.splice(0)) worker.terminate();
-    for (const job of left) job.settle();
-  }
+  function fail() { broken = true; send.close(); }
   /** 담은 단계들을 준다. 담지 못하면 undefined 다. */
   const send = (message, urgent = false) => broken ? Promise.resolve() : new Promise(settle => {
     const job = { message: { ...message, id: ++asked }, settle, urgent };
@@ -53,8 +55,12 @@ export function packLine(open = start) {
   });
   send.close = () => {
     clearTimeout(rest);
-    const left = [...crew.map(({ job }) => job).filter(Boolean), ...waiting.splice(0)];
-    for (const { worker } of crew.splice(0)) worker.terminate();
+    const left = waiting.splice(0);
+    for (const lane of crew) {
+      if (lane.job) left.push(lane.job);
+      lane.job = undefined;
+    }
+    stop();
     for (const job of left) job.settle();
   };
   return send;

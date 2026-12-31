@@ -133,7 +133,7 @@
 크기 없음 · 미리 그림 | 173 56f01c115e52 span 글 "1.8km · 1곳" / small 글 "신림동" / button disabled = false / 오류 작전 지도의 크기를 구할 수 없습니다.
 첫 그림 없음 · 미리 그림 | 475 870a3c472cfa span 글 "1.8km · 1곳" / small 글 "신림동" / button disabled = false / 오류 작전 지도의 첫 그림을 그리지 못했습니다.
 그만둠 · 미리 그림 | 471 2b38693dcfe9 small 글 "삼청동 → 안암 → 회기 → 성수동 → 강남 테헤란로 → 이태원 → 신촌 → 홍대입구 → 대흥동 → 한강공원 → 마곡 → 신림동" / span 글 "1.8km · 1곳" / small 글 "신림동" / button disabled = false
-그만둠 · 엶 | 1 2c3249581fb1 결과 undefined
+그만둠 · 엶 | 5 fac92f246414 결과 undefined
 끊김 · 미리 그림 | 471 2b38693dcfe9 small 글 "삼청동 → 안암 → 회기 → 성수동 → 강남 테헤란로 → 이태원 → 신촌 → 홍대입구 → 대흥동 → 한강공원 → 마곡 → 신림동" / span 글 "1.8km · 1곳" / small 글 "신림동" / button disabled = false
 끊김 · 엶 | 259 ac3089c651d5 dialog.argos-operation 펼침 / div 글 "> 조작 입력 대기… 10" / div 글 "> 을지로3가 준비 중" / 시계 켬 100
 끊김 · 신호 | 0 e3b0c44298fc

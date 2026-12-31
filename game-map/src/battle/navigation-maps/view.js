@@ -8,8 +8,9 @@ const tight = [26, 44, 16];
 
 /** `x`, `z` 는 화면 왼쪽 위의 세계 좌표(m), `scale` 은 1m의 화면 px이다. */
 export function mapView(canvas, nav, p) {
-  const backdrop = new OffscreenCanvas(1, 1), under = backdrop.getContext('2d');
-  let raster = nav.map, roads, scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1;
+  canvas.width = canvas.height = 0;
+  const backdrop = new OffscreenCanvas(0, 0), under = backdrop.getContext('2d');
+  let raster, roads, scale = 1, fit = 1, x = 0, z = 0, width = 1, height = 1, ratio = 1;
   let backgroundX, backgroundZ, backgroundScale, compact = false;
   return {
     get x() { return x; }, get z() { return z; }, get scale() { return scale; }, get width() { return width; }, get height() { return height; },
@@ -22,7 +23,9 @@ export function mapView(canvas, nav, p) {
     resize(beside) {
       compact = beside;
       width = canvas.clientWidth; height = canvas.clientHeight; ratio = Math.min(2, devicePixelRatio);
-      backdrop.width = canvas.width = width * ratio; backdrop.height = canvas.height = height * ratio;
+      const pixels = Math.floor(width * ratio), lines = Math.floor(height * ratio);
+      if (pixels === canvas.width && lines === canvas.height && pixels === backdrop.width && lines === backdrop.height) return;
+      backdrop.width = canvas.width = pixels; backdrop.height = canvas.height = lines;
       backgroundScale = undefined;
     },
     /** 전차와 갈 곳이 모두 들어오게 맞춘다. */
@@ -53,7 +56,8 @@ export function mapView(canvas, nav, p) {
       }
       ctx.drawImage(backdrop, 0, 0, width, height);
     },
-    dispose() {
+    release() {
+      raster = backgroundScale = undefined;
       backdrop.width = backdrop.height = 0;
       canvas.width = canvas.height = 0;
     },

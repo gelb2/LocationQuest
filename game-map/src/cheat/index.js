@@ -2,6 +2,7 @@
 // 치트 빌드(LQ_CHEAT=1)에서만 battle/index.js 가 부른다. 전투는 이 폴더를 모른다.
 import { cheatNames, openGate, kindNames, lastLevel, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG, strikes } from './gate.js';
 import { mountPanel } from './panel.js';
+import { resourceLine } from './resources.js';
 import { switches } from './parts/kinds.js';
 import { pours } from './parts/pour.js';
 import { measureParts } from './parts/run.js';
@@ -12,7 +13,11 @@ import { sweep } from './sweep.js';
 const later = 'cheat-start', off = Object.fromEntries(Object.keys(cheatNames).map(name => [name, false]));
 
 export function openCheat(game) {
-  const { lifetime } = game, gate = openGate(game);
+  const { lifetime, battle } = game, gate = openGate(game);
+  if (!window.__battle && battle?.diagnostics) {
+    const snap = window.__battle = battle.diagnostics();
+    lifetime?.defer?.(() => { if (window.__battle === snap) delete window.__battle; });
+  }
   let running, report, told = 0;
   // 화면의 단추로 돌릴 때 더할 조건. 5분 안에 끝나야 하는 맥 검사는 나눠 보기를 따로 돌린다.
   const options = {};
@@ -89,21 +94,9 @@ export function openCheat(game) {
   // 치트 앱은 켜자마자 극단시험을 시작한다. 로딩 막이 걷힌 뒤 첫 걸음을 기다린다.
   if (globalThis.lqStress) void gate.until(() => gate.clockNow > 1, 60).then(() => runStress(globalThis.lqStress));
   if (globalThis.lqParts) void gate.until(() => gate.clockNow > 1, 60).then(() => runParts(globalThis.lqParts));
-  const sumBytes = value => typeof value === 'number' ? value : value && typeof value === 'object' ? Object.values(value).reduce((sum, item) => sum + (sumBytes(item) ?? 0), 0) : null;
   function logResources(phase) {
     try {
-      const state = gate.state(), memory = game.renderer?.info?.memory, resources = window.__lqResources?.();
-      console.log('[자원] ' + JSON.stringify({
-        phase, clock: state.clock, wave: state.wave, alive: state.alive, buildings: state.buildings,
-        geometries: memory?.geometries ?? resources?.map?.geometries ?? null,
-        textures: memory?.textures ?? resources?.map?.textures ?? null,
-        programs: game.renderer?.info?.programs?.length ?? resources?.map?.programs ?? null,
-        tiles: resources?.map?.tiles ?? null,
-        heldBytes: sumBytes(resources?.map?.heldBytes),
-        propBytes: sumBytes(resources?.map?.propBytes),
-        shelf: resources?.shelf ?? null,
-        soundtrack: resources?.soundtrack ?? null,
-      }));
+      console.log(resourceLine(phase, gate.state(), game.renderer?.info, window.__lqResources?.(), window.__battle));
     } catch { /* 관측 실패가 전투나 정리를 막지 않는다. */ }
   }
   logResources('enter');
