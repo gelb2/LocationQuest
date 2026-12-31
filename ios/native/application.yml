@@ -61,7 +61,7 @@ targets:
         SUPPORTS_MACCATALYST: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
         LQ_VARIANT_DIR: $(PROJECT_DIR)/../../variants/${LQ_PRODUCT}/$(LQ_CHANNEL)
-        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_APPICON_NAME: ${LQ_APPICON}
         ARCHS: arm64
         ENABLE_BITCODE: NO
         # 실행 파일이 곧 앱이어야 시작 때 표준 출력을 잡고, 묶음 검사가 실행 파일에서 글자를 찾는다.

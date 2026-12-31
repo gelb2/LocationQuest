@@ -50,7 +50,7 @@ export function generateWorkspace({ version, team, signingEdition, output = dire
     write(join(project, 'release.xcconfig'), xcconfig(release, settings(release)));
     write(join(project, 'development.xcconfig'), xcconfig(development, settings(development)));
     run('xcodegen', ['generate', '--quiet', '--spec', join(ios, 'native/application.yml'), '--project', project, '--project-root', project], {
-      env: { ...process.env, LQ_IOS: relative(project, ios), LQ_PRODUCT: product, LQ_TARGET: target, LQ_VERSION: version },
+      env: { ...process.env, LQ_IOS: relative(project, ios), LQ_PRODUCT: product, LQ_TARGET: target, LQ_VERSION: version, LQ_APPICON: product === 'atlas' ? 'AppIconAtlas' : 'AppIcon' },
     });
     refs.push(`${target}/${target}.xcodeproj`);
   }
