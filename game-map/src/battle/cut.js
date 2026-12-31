@@ -249,7 +249,7 @@ export function blank(kind, room) {
 /** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. 큰 벽과 단면은 4,200개씩 이어 담는다.
  * 전투 중 화면에 동시에 살아 있는 건물·고가·전용 모형 파편의 상한(40+채 동시 붕괴·고가 절단)에 맞춰 초기 GPU 버퍼를 줄였다. */
 export const stock = touchDevice
-  ? [['wall', 900, 6], ['wall', 4200, 2], ['painted', 300, 14], ['painted', 1200, 6], ['painted', 4200, 3], ['plain', 150, 22], ['plain', 600, 8], ['plain', 4200, 2], ['detail', 300, 14], ['detail', 1200, 6], ['detail', 4200, 3]]
+  ? [['wall', 900, 20], ['wall', 4200, 8], ['painted', 300, 40], ['painted', 1200, 20], ['painted', 4200, 10], ['plain', 150, 72], ['plain', 600, 28], ['plain', 4200, 8], ['detail', 300, 36], ['detail', 1200, 18], ['detail', 4200, 8]]
   : [['wall', 900, 36], ['wall', 4200, 12], ['painted', 300, 96], ['painted', 1200, 64], ['painted', 4200, 36], ['plain', 150, 320], ['plain', 600, 80], ['plain', 4200, 24], ['detail', 300, 112], ['detail', 1200, 52], ['detail', 4200, 36]];
 // 지도에서는 도형·메시·경계체를 함께 빌린다. 차폐 ID는 원래 건물로 다시 채운다.
 const slots = new WeakMap();
@@ -462,7 +462,8 @@ function victim(kind, count) {
       const slot = items[i];
       if (!slot.busy) continue;
       const score = rank(slot);
-      if (score < least || score === least && slot.order < best.order) { best = slot; least = score; }
+      const preferTorn = score === 4 && score === least && Boolean(slot.mesh.userData.torn) !== Boolean(best.mesh.userData.torn);
+      if (score < least || (preferTorn ? slot.mesh.userData.torn : score === least && slot.order < best.order)) { best = slot; least = score; }
     }
   }
   return best;

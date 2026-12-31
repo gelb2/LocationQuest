@@ -44,6 +44,7 @@ export function buildingTiers(mats, trims, cover) {
     // 깨진 단면은 무너지기 시작할 때 보인다(crumble.js). 떼어 내는 프레임이 길어지지 않게 한 프레임에 하나씩 만든다.
     // 윤곽보다 가는 탑(N서울타워)은 자료에 적힌 높이 위에서 슬래브를 만들지 않는다.
     const tear = (grp, make, foot, level) => b.special && level > item.heightM + 1 || b.tears.push(() => {
+      if (!b.group || b.state === 'ruined' || !grp.visible) return;
       const work = battleWork(), mark = work.mark();
       eachPiece(make(work), trims, [0, foot, 0], mesh => {
         mesh.visible = b.state !== 'intact';

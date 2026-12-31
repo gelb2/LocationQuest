@@ -39,7 +39,7 @@ export function ruinCuts(mats, paint, roofs, cover) {
     work.rewind(mark);
     if (ready) ahead.spend(ready);
     field.wallCracks.open(b);
-    if (b.damageStage >= 2) b.coreMesh.visible = true;
+    if (b.state === 'intact' && b.damageStage >= 2) b.coreMesh.visible = true;
     if (b.leanAngle) b.pivot.quaternion.setFromAxisAngle(b.leanAxis, b.leanAngle);
     b.saved = [];
     if (b.special) { erase(tile, item.id, () => true, b.saved); clearModel(b, field.gap); } else erase(tile, item.id, isShell, b.saved);
@@ -73,6 +73,10 @@ export function ruinCuts(mats, paint, roofs, cover) {
   }
   function retire(b) {
     if (b.state === 'intact' && !swapped.has(b)) unpart(b);
+    else if (b.state === 'collapsing') {
+      if (!b.rubbleMesh && b.tile?.state !== 'gone') b.rubbleMesh = field.rubble?.(b);
+      field.endFall?.(b);
+    }
     drop(b);
     if (b.state === 'intact') field.wallCracks.watch(b);
   }

@@ -748,3 +748,22 @@ test('NOW LOADING 나침반과 모형·카드·오프닝 구조 규칙을 유지
     assert.doesNotMatch(source, /frustumCulled\s*=\s*false/);
   }
 });
+
+test('오프닝 중 건너뛰기 입력이 오면 battleWarmth의 calm 감속이 즉시 풀속도(veil)로 전환된다', async () => {
+  const { battleWarmth } = await import('./battle/on-map/warm.js');
+  let hurried = false;
+  const cover = { get calm() { return !hurried; } };
+  const warmth = battleWarmth({
+    renderer: { getContext: () => ({}) }, world: {}, tiles: { battle: false, shelf: undefined },
+    stage: {}, signal: new AbortController().signal, prepare: fn => fn(), step: fn => fn(),
+    news: { tell() {}, hear: p => p }, reduced: false, session: {}, flight: {}, warm: {}, veil() {},
+  });
+  await warmth.behind(async () => {
+    assert.equal(warmth.calm, true);
+    assert.equal(warmth.covered(), 'calm');
+    hurried = true;
+    assert.equal(warmth.calm, false);
+    assert.equal(warmth.covered(), 'veil');
+  }, () => cover.calm);
+  assert.equal(warmth.calm, false);
+});
