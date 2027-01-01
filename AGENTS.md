@@ -155,7 +155,7 @@ LocationQuest에서 지워도 되는 것과 지우면 안 되는 것의 목록�
 - 지도 원천 자료(`game-map/.terrain-cache`), Git 훅에 필요한 의존성, 배포 입력, 인증 설정, 시험 증거는 보존한다. 이름에 `cache`, `build` 또는 `node_modules`가 있더라도 실제 용도를 확인한다.
 
 ## 수동 통합 검사
-[현재 실행 절차](verification/regression/README.md)는 명시적인 검사 요청에만 쓴다. [이전 절차](LUBYANKA-ORACLE.md)는 이력 확인용이다.
+[현재 실행 절차](verification/regression/README.md)는 명시적인 검사 요청에만 쓴다.
 
 ## 로컬 잔여물 금지 (사용자 지시 2026-12-04)
 

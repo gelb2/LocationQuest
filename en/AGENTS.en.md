@@ -153,7 +153,7 @@ The [Mac Storage Guardian cleanup list in the infrastructure canonical spec](INF
 - Preserve map source data (`game-map/.terrain-cache`), dependencies required by Git hooks, deployment inputs, authentication settings, and test evidence. Check what each path is used for even if its name contains `cache`, `build`, or `node_modules`.
 
 ## Manual regression
-Use the [current procedure](../verification/regression/README.md) only when requested. The [previous procedure](LUBYANKA-ORACLE.en.md) is historical.
+Use the [current procedure](../verification/regression/README.md) only when requested.
 
 ## Ban on local leftovers (2026-12-04 user directive)
 

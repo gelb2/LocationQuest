@@ -100,8 +100,6 @@ export function inspectDocumentAuthority(root) {
   if (!prd.includes('이 문서는 LocationQuest의 최상위 기획 정본이다.')) {
     errors.push('PRD.md에 최상위 기획 권한을 명시하세요.');
   }
-  const config = JSON.parse(read('lubyanka.json'));
-  if (config.contract !== 'PRD.md') errors.push('lubyanka.json의 contract가 PRD.md를 가리켜야 합니다.');
 
   const canonical = files.includes('CANONICAL.md') ? read('CANONICAL.md').replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gmu, '') : '';
   const listed = new Set([...canonical.matchAll(/\]\(<?([^\s)>#]+)/gu)].map(([, href]) => posix.normalize(href)));

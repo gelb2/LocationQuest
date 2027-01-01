@@ -612,7 +612,7 @@ The [Gyeongancheon Stream collection manifest](../../game-map/geodata/gyeongan.j
 
 The 3D terrain uses the same water polygons to bake an occlusion mask. The mask prevents DSM grid fragments that protrude above the water surface from rendering. The 2D renderer uses the same outlines and holes to clip the raster water surface. Elevation and vector layers are kept separate. Switching between 2D and 3D does not download the verified handoff package again.
 
-Candidate checks compare layer byte sizes, SHA-256 hashes, source provenance, boundaries, the original Songjeonggyo Bridge coordinates, and the isolation of the display point. When updating the data, review the sources again and generate the results in a new output directory. Existing versions are never overwritten automatically. [Run and regenerate the map](../game-map/README.en.md) · [Candidate evaluation](../LUBYANKA-ORACLE.en.md)
+Candidate checks compare layer byte sizes, SHA-256 hashes, source provenance, boundaries, the original Songjeonggyo Bridge coordinates, and the isolation of the display point. When updating the data, review the sources again and generate the results in a new output directory. Existing versions are never overwritten automatically. [Run and regenerate the map](../game-map/README.en.md)
 
 The map is served as static assets at the same address as the Next.js web app. The web build packages only the verified handoff package and does not collect the source data again. [Web architecture](../WEB-ARCHITECTURE-CANON.en.md#exploration-map)
 
