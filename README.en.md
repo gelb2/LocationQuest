@@ -4,9 +4,13 @@
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [Documentation map](en/CANONICAL.en.md)
 
-Explore 3D maps of Seoul and Gwangju, Gyeonggi-do, in your browser. In ARGOS Battle, drive a tank through the same city maps. Both modes open without installation or sign-in.
+Explore 3D maps of Seoul and Gwangju, Gyeonggi-do, in your browser. In ARGOS Battle, drive a tank through the same city maps. Map Mode (Seoul Atlas) and Game Mode (Seoul Breach) have separate web URLs, and both open without installation or sign-in.
 
-[Open the game](https://locationquest.rainmaker8492.workers.dev/)
+| Quick Launch | Mode | URL |
+| --- | --- | --- |
+| **Quick Look · Map Mode (Seoul Atlas)** | 3D Seoul & Gwangju City Explorer | **[atlas.sass.studio](https://atlas.sass.studio/)** |
+| **Quick Play · Game Mode (Seoul Breach)** | Super-Heavy Tank ARGOS 3D Combat | **[breach.sass.studio](https://breach.sass.studio/)** |
+| **Unified Portal (Both Modes)** | Combined Map & Battle Entry | [locationquest.rainmaker8492.workers.dev](https://locationquest.rainmaker8492.workers.dev/) |
 
 > **Notice (2027-01-01)** · OpenAI Codex CLI account deactivation ("Violence" notice) during game development — author statement, email capture, and local log record: **[Read the Codex deactivation record (English)](en/records/CODEX-DEACTIVATION-20270101.en.md)** · **[한국어 원문](records/CODEX-DEACTIVATION-20270101.md)**
 

@@ -4,9 +4,13 @@
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md)
 
-브라우저에서 서울과 경기도 광주시의 3D 지도를 탐색한다. ARGOS 전투에서는 같은 지도에서 전차를 몬다. 두 모드 모두 설치와 로그인 없이 열린다.
+브라우저에서 서울과 경기도 광주시의 3D 지도를 탐색한다. ARGOS 전투에서는 같은 지도에서 전차를 몬다. 지도모드(Seoul Atlas)와 게임모드(Seoul Breach)는 별도 웹 주소로 제공되며, 설치와 로그인 없이 바로 열린다.
 
-[게임 열기](https://locationquest.rainmaker8492.workers.dev/)
+| 바로 열기 | 모드 | 주소 |
+| --- | --- | --- |
+| **Quick Look · 지도모드 (Seoul Atlas)** | 서울·광주 3D 지도 탐색 전용 | **[atlas.sass.studio](https://atlas.sass.studio/)** |
+| **Quick Play · 게임모드 (Seoul Breach)** | 초중전차 ARGOS 3D 전투 전용 | **[breach.sass.studio](https://breach.sass.studio/)** |
+| **통합 진입 (둘 다 열기)** | 탐색·전투 통합 화면 | [locationquest.rainmaker8492.workers.dev](https://locationquest.rainmaker8492.workers.dev/) |
 
 > **공지 (2027-01-01)** · 게임 개발 중 OpenAI Codex CLI 계정 비활성화(「폭력 행위」 통보) 경위·원문·메일 캡처: **[Codex 계정 비활성화 기록 바로가기](records/CODEX-DEACTIVATION-20270101.md)**
 
