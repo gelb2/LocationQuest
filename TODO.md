@@ -19,6 +19,54 @@
   - 원인 확인: ① `game-map/src/battle/precision-flight.js`가 적 전투기의 높은 진입·급강하·상승 이탈 경로(`jetPath`·`jetPose`·`pulloutOver`)를 그대로 공용 주입받아 기본 카메라 밖으로 벗어나자, `game-map/src/battle/precision-pass.js`의 `flyby`가 전투기 본체와 발사 시작점(`muzzle`)만 카메라 앞 허공으로 축소·회전(`scale < 1`, `yaw`) 투영했다. 반면 `game-map/src/battle/precision-strike.js`의 탄착점(`spot`)과 피해 직선은 원래 지면 `line` 그대로 남아 기체 진행 방향과 탄약 궤적이 엇갈린다. ② `precision-strike.js`의 `track(item)`이 `open()` 이후 첫 발 전까지 `line.x`/`line.z`를 옮기고, `shoot()`에서 `from()` 계산 뒤에 `spot` 횡분산(`wide`)을 더해 예광탄 방향과 착탄 위치도 미세하게 어긋난다.
   - 설계 방향 (할 일): 적 전투기 공용 비행 경로 의존(`precision-flight.js` 외부 주입)과 `precision-pass.js`의 가짜 축소·회전 투영(`flyby`)을 걷어내고, **정밀공습(AS-03) 전용 저고도 직선 소사(CAS) 진입·강하·사격·급상승 이탈 경로**를 새로 작성한다. 기체가 실제 타격선(`line`) 바로 위를 진짜 3D 좌표로 저고도 통과하게 해 기체 비행 경로 = 기총·로켓 궤적 = 지면 탄착선을 100% 일치시키고, `shoot()`의 `wide` 적용 순서도 `from()` 앞으로 고친다.
 
+## 전투·게임모드 버그 및 미완성 수정
+
+- [ ] **[P0] 운영 빌드 `L` 키 개발자 시험실 차단 및 `E`/`K` 파밍·rAF 누수 제거**
+  - 현상: `game-map/src/battle/index.js`가 `game-mode/src/ui/lab.js`를 운영 빌드에 무조건 불러와, 전투 중 `L` → `E`/`K`(`game-mode/src/enemies/combat.js` `clearAllEnemies()`가 `damageEnemy(e, 9999)` 호출)로 영구 무장고 잔해와 전략 타격 게이지를 무한 획득할 수 있다. `lab.js`의 `requestAnimationFrame` 루프도 전투 종료 뒤 영구 잔존한다.
+  - 할 일: `lab.js` 로딩을 치트 빌드 전용(`__LQ_CHEAT__`)으로 격리하고, `clearAllEnemies()`에서 잔해·게이지 적립을 빼며 종료 시 rAF를 취소한다.
+- [ ] **[P0] 운영 빌드 `?debug` → `window.__battle` 노출 차단 및 검사 보강**
+  - 현상: `game-map/src/battle/index.js`가 `__LQ_CHEAT__` 가드 없이 `?debug`로 `window.__battle`(내부 객체 30+개·시간배속·카메라 조작)을 운영판에 열며, `verification/cheat/cheat-free.mjs` 정규식에 `__battle`이 빠져 검사가 0건 통과한다.
+  - 할 일: `debug`/`window.__battle` 분기를 `__LQ_CHEAT__` 전용으로 옮기고 `cheat-free.mjs` 탐지 정규식에 `__battle`을 추가한다.
+- [ ] **[P0] 고속 투사체·폭탄 단일 점 판정 터널링 수정**
+  - 현상: `game-mode/src/effects/shot-hit.js`와 `game-mode/src/enemies/jets.js`가 이전 위치→새 위치 선분 대신 단일 점만 검사해, 120~200 m/s 신규 부포(`losat`, `cram`, `kashtan`, `flak20`, `autocannon30`)와 폭탄이 프레임 드랍 시 최대 10m를 건너뛰며 벽·유닛을 관통한다.
+  - 할 일: `shot-hit.js`와 `jets.js`에 이전 위치→새 위치 선분(swept segment) 충돌 판정을 넣는다.
+- [ ] **[P0] 무장고 신규 유료 부포 5종 건카메라 PIP 누락 수정 및 복수 장착 덮어쓰기 분리**
+  - 현상: 같은 부포의 복수 슬롯 장착(예: 카쉬탄 2문) 사격 자체는 정상이나, `game-map/src/battle/gun-director.js`와 `game-map/src/battle/gun-camera/watch.js` 목록에 신규 부포 5종(`losat`, `mlrs`, `autocannon30`, `mortar120`, `flak20`)이 빠져 건카메라 중계가 0회다. 또한 `groundFire`가 무기 이름당 1칸만 써 같은 부포 2문이 동시에 쏠 때 중계 기록을 덮어쓴다.
+  - 할 일: 신규 부포 5종을 `gun-director.js`·`gun-camera/watch.js`에 추가하고, 중계 키를 무기 종류가 아닌 슬롯·포탑 인스턴스 단위로 분리한다.
+- [ ] **[P0] 광주 전투 체크포인트·복구 단절 수정 및 서울 ARGOS 상태 오염 격리**
+  - 현상: `game-map/src/battle/navigation-hud.js`가 서울(`argos`)에서만 `checkpoint`를 만들어 광주 전투는 15초 저장·백그라운드 복구가 전면 무작동한다. 반면 `game-map/src/battle/index.js`가 광주에서도 서울 ARGOS 뉴스·기억을 재생하고 서울 `localStorage`(`lq:argos`)를 덮어쓴다.
+  - 할 일: 광주 전투에도 체크포인트 저장·복구를 연결하고, 광주 전투에서 서울 ARGOS 뉴스·기억 재생과 `lq:argos` 기록을 분리한다.
+- [ ] **[P0] 무장고 3단계 순항미사일 3종(`tomahawk`, `locaas`, `harop`) 및 공통 비행 엔진 작성**
+  - 현상: 전략 타격 `game-map/src/battle/salvo.js`만 들어 있고, `game-mode/src/weapons/catalog.js` 및 전투 코드에 순항미사일 공통 비행 엔진과 파생 3종(`tomahawk`, `locaas`, `harop`), 미디어룸 3단계 효과음 연동이 비어 있다.
+  - 할 일: 공통 순항미사일 비행 엔진과 3종 파생 무기를 추가하고 무장고·효과음에 연결한다.
+- [ ] **[P1] 신의 지팡이(`game-map/src/battle/rods.js`) 2D 오격추 수정 및 육교 파괴 복원**
+  - 현상: `rods.js`가 Y 고도·`visible` 없이 2D 수평 거리만 비교해 상공 항공기·이탈 대기(`visible=false`) 전투기까지 즉사시키며, 이미 한강 교량 보호용 `!b.lasting`이 있는데도 `!b.isDeck`을 함께 적어 육교·보행교까지 파괴되지 않게 막았다.
+  - 할 일: 적 판정에 Y 고도·`visible` 조건을 넣고, 건물 목록에서 `!b.isDeck`만 제거해 한강 교량(`lasting: true`)은 그대로 보호하면서 육교·보행교만 정상 파괴되게 고친다.
+- [ ] **[P1] 정밀공습(AS-03) 기총 피해 0 · 로켓 강제 즉사 · 건물 파괴 누락 수정**
+  - 현상: `game-map/src/battle/precision-strike.js`의 22발 기총은 파티클만 뿌리고 피해가 0이며, 8발 로켓은 고도·엄폐 검사 없이 `e.hp`로 지상 적을 강제 즉사시키고 건물 파괴 호출은 0건이다.
+  - 할 일: 기총 탄착 피해와 로켓 고정 화력·고도/엄폐·건물 파괴 판정을 넣는다(위 AS-03 전용 비행 경로 수정과 연계).
+- [ ] **[P1] 순항미사일 살보(`game-map/src/battle/salvo.js`) `e.hp` 등분 조작 및 빌딩 관통 수정**
+  - 현상: `salvo.js`가 고정 화력 대신 `e.hp / 남은 발수`로 피해를 조작하고, 표적 130m 앞 고도 `end.y + 18~28.5m` 빌딩 내부 허공에서 생성돼 건물을 관통한다.
+  - 할 일: 고정 화력·사거리·건물 충돌 판정과 도심 밖 고고도 진입 경로로 바꾼다.
+- [ ] **[P1] 미사일 포드 자동 사격의 주포 표적 종속 해제 (`game-map/src/battle/tally.js`)**
+  - 현상: `tally.js`가 `late.mainTarget`이 있을 때만 포드를 자동 발사해, 주포 `지상` + 포드 `공중` ROE 조합이나 주포 사거리(148m) 밖 표적에서 포드가 발사되지 않는다.
+  - 할 일: 포드가 자기 ROE·사거리·가림 판정으로 독립 표적을 골라 발사하도록 분리한다.
+- [ ] **[P1] 다층 고가·교량 수직(`y`) 판정 분리**
+  - 현상: `game-mode/src/world/buildings.js`(탱크-건물 충돌), `game-mode/src/enemies/crush.js`·`game-map/src/battle/drivers.js`(적·민간차 압사), `game-mode/src/effects/flames.js`(다리 아래 화염방사기 불발), `game-mode/src/enemies/jets.js`(옥상 폭탄 지상 타격)에서 Y 고도 비교가 빠져 층간 유령 충돌·압사·폭발이 생긴다.
+  - 할 일: 5곳 모두 수직(`y`) 겹침 범위를 검사해 다른 층 간섭을 막는다.
+- [ ] **[P1] 터치 주포 홀드 연사력 ~40% 손실 수정 (`game-mode/src/input/touch.js`)**
+  - 현상: `touch.js`가 760ms 고정 간격으로 폴링하는 반면 주포 재장전 주기는 916ms여서 매번 1틱이 씹히고 1,520ms마다 발사된다.
+  - 할 일: 고정 `setInterval(760)` 대신 키보드 `Space` 홀드와 같은 매 프레임 재장전 완료 즉시 발사 방식으로 바꾼다.
+- [ ] **[P1] 호위전차 추격 속도 2배 폭주(90.7 km/h) 및 초회 전투기 표적 데드코드 수정**
+  - 현상: `game-mode/src/escort/move.js`의 `Math.max(3, 1.5 * top / own)` 호출로 추격 속도가 2배 폭주하고, `game-mode/src/escort/squad.js`가 신규 전투기의 `{ spawnPosition }`을 거부해 1회차 표적 분산이 돌지 않는다.
+  - 할 일: `chasePace` 배율을 명세(1.5배)대로 고치고 `squad.target`이 `spawnPosition`을 읽도록 보완한다.
+- [ ] **[P2] 수명 만료 포탄 허공 폭발 차단 및 쿨다운 전투기 유령 표식 제거**
+  - 현상: `game-mode/src/effects/shot-hit.js`·`game-mode/src/effects/update.js`가 `maxLife` 만료 탄약에도 `strikeWith`를 불러 허공 폭발·스플래시를 일으키고, `game-map/src/battle/contacts.js`가 이탈 대기(`visible=false`) 전투기를 14~18.5초간 미니맵·화살표에 계속 띄운다.
+  - 할 일: 공중 시한신관 외 수명 만료 탄약은 폭발 없이 소멸시키고, `contacts.js`에서 `!enemy.root.visible`을 제외한다.
+- [ ] **[P2] 전투 오디오·연출 자잘한 버그 정리**
+  - 현상: ① `game-mode/src/audio/polyphony.js`에서 전투 폭주 시 무전 시작음 45% 유실 및 호위전차 C-RAM/카쉬탄 시작음 누락, ② `game-mode/src/audio/library.js`에서 `MlrsShot` `voices` 미전달로 3발마다 끊김 + 미사용 `MlrsShot_v1~v4` 8파일 강제 프리로드, ③ `game-mode/src/effects/falling-wrecks.js` 격추 잔해 빌딩 상층부 충돌 시 지면 1프레임 텔레포트, ④ `game-map/src/battle/tally.js` 최초 교전 국가 코드 `enemy.country` 오타, ⑤ `game-mode/src/world/buildings.js` 시안 원형 붕괴 먼지 잔존.
+  - 할 일: `signal` 예약 슬롯 분리, `_makeRoom` `voices` 전달 및 미사용 8파일 정리, 잔해 충돌 고도 유지, `owner?.country` 오타·원형 먼지를 고친다.
+
 ## 서울·광주 3D 지도 정밀화 (명소 · 건물 · 도로/대교)
 
 - [ ] **[P0] 미발행 전용 명소 모형 72개 발행 (전용 모형 135 → 207개)**
@@ -45,6 +93,15 @@
 - [ ] **[P2] 미탐색 34개 구역 명소 사진·외관 대조(Step 11) 및 광주 팩토리 건물 설정 확대**
   - 현상: 서울 명소 마스터 12,166건 중 링크된 5,038건의 4,897건이 범용 `landmark` 박스(4,866건 사진 미검증)이며, 40개 구역 중 34개 구역에 사진 폴더가 없고 `game-map/tools/factory/looks/run.mjs`(Step 11) 실행은 0/32건이다. `game-map/src/world-real/jongno/buildings.js`의 10/24채는 범용 `office()` 박스이고 이태원(`game-map/src/world-real/factory/models/hamilton-hotel.js` 1채)·삼각지/용산(전쟁기념관·용산역·리움 0채)·강남 미디어폴(0개)·KBS 본관 등 미링크 1,888건이 비어 있다. 경기도 광주(556타일, 67,307채)는 팩토리 건물 설정 0건(구 12색 팔레트 + 전용 모형 3채)이다.
   - 할 일: 주요 거점(용산·종로·여의도·강남·이태원) 명소 사진·전용 모형과 Step 11 외관 대조를 채우고, 경기도 광주 타일에 팩토리 건물 외벽 파이프라인을 확장한다.
+- [ ] **[P0] 확보된 공공 데이터 오기·미반영 긴급 수정 (납작 고층 아파트 13채 · 골목 유령 건물 640채 · 성수 철거 스텁 5채)**
+  - 현상: ① [납작 고층 건물 기록](records/SEOUL-FLAT-TOWERS-20261225.md)과 달리 17~28층 고층 아파트 13채(`사당남성역 두산위브 트레지움` 101~104동 2.8m, `남서울힐스테이트` 9개 동 2.9m — 4동은 새 타워와 중복 중첩)와 성수 철거 스텁 5채가 타일에 그대로 구워져 있다. ② [골목 폭 조사](records/RESEARCH-TARGET-ALLEY-WIDTH-20261226.md) 4단계(골목길 위 유령 건물 640채 제거)가 `game-map/tools/factory/run/on-road.json`에 반영되지 않았다.
+  - 할 일: 납작 고층 아파트 13채(중복 제거 포함)·성수 스텁 5채를 바로잡고, 골목길 위 유령 건물 640채를 `on-road.json`으로 정리해 타일을 다시 굽는다.
+- [ ] **[P1] 데이터·윤곽·사진 확보 완료 명소 추가 발행 및 오매칭 교정**
+  - 현상: 일반 건물 자동 생성은 의도대로 동작 중이나, 이미 데이터가 모인 명소 중 ① `game-map/tools/factory/models/links/faith.json` 135채 중 79채가 전용 모형 없이 일반 상자로 발행, ② `game-map/tools/factory/models/foot` 209채 중 전쟁기념관(`war-memorial`)·봉은사·성공회 등 미발행 건 잔존, ③ `game-map/tools/factory/landmarks/photo-sources.jsonl`(310곳 2,677장)·`game-map/tools/factory/landmarks/photo-annotations.json`(103건) 대비 실제 사진 대조 통과는 38채뿐, ④ [명소 재연결 기록](records/LANDMARK-RELINK-20261220.md)에 `향군타워`→`행복한수약국`, `성신대경빌딩`→`롯데리아` 등 오매칭이 남았다.
+  - 할 일: 확보된 윤곽·사진·종교 명소 모형을 우선 발행하고 오매칭된 명소 링크를 제자리로 고친다.
+- [ ] **[P2] 확보된 서울 4~14층 누락 신축 건물 ~7,200채 반영**
+  - 현상: [신축 건물 조사](records/SEOUL-NEW-BUILDINGS-20261225.md)에서 확인한 4~14층 신축·증축 ~7,200채 중 15층 이상과 부속 동만 `game-map/tools/factory/run/new-buildings.json`에 들어가고 나머지가 빠졌다.
+  - 할 일: 7~14층(~1,400채)부터 우선순위로 `new-buildings.json`에 넣고 타일을 갱신한다.
 
 ## 화질 0% 개악 프레임 최적화 (Step 4 후속)
 
@@ -52,6 +109,9 @@
 
 - [ ] **[선행] Step 4g+4h 머지 후 실기기·시뮬레이터 기준 프레임 재측정**
   - 할 일: 1~8번 작업 착수 전 `ios/scripts/round.mjs`로 iPhone Air·시뮬레이터 기준 FPS와 패스별 GPU/CPU 시간표를 먼저 남긴다.
+- [ ] **[P0] 200ms마다 미소비 배열에 쌓는 광고 GPU ID 패스 중단**
+  - 근거: `game-map/src/world-real/map/picture.js`가 탐색·전투 내내 200ms마다 `game-map/src/ads/id-pass.js`의 반해상도 WebGL 오프스크린 렌더링·픽셀 읽기·최대 400회 DOM 히트 테스트를 돌려 `game-map/src/ads/exposure.js` 배열에 기록하지만, 저장소 어디에서도 이 배열을 읽지 않는다.
+  - 할 일: 광고 노출 집계를 실제로 쓰기 전까지 `boards.measure()` 호출을 꺼 불필요한 GPU/CPU·DOM 부하를 즉시 없앤다.
 - [ ] **[TOP 1] `#2 film` 하늘 픽셀 SSAO 16탭 스킵 (`game-map/src/world-real/film.js`)**
   - 근거: `film` 패스 실측 `3.22~4.50ms`(예산 `1.9ms`). 저각 시점에서 화면의 30~50%가 하늘인데도 모든 하늘 픽셀에서 12탭 SSAO + 4탭 법선(깊이 16회 읽기 + `mat4` 곱셈)을 돈다.
   - 할 일: `depth >= 1.` 하늘 픽셀에서 SSAO·법선 샘플을 건너뛰고, 캐시된 조감 화면의 4탭 `air` 읽기도 건너뛴다.
@@ -80,20 +140,56 @@
   - 대상: `game-map/src/cheat/gate/edges-flat.js`(`edges.flat`), `game-map/src/cheat/gate/draw-first.js`(`draw.first` — `prepareForDisplay` 8.4ms 대기 은폐, 입력 지연 1프레임 증가), `game-map/src/cheat/gate/desk-span.js`(`desk.span` — Mac 1픽셀 미만 컬링).
   - 할 일: 0-diff TOP 8 완료 뒤 실기기·Mac에서 체감 화질·입력 지연을 따로 대조해 채택 여부를 정한다.
 
-## 웹 도메인·보안 격리
+## 웹 도메인·보안·법적 고지
 
-- [ ] **`atlas.sass.studio` · `breach.sass.studio` 백오피스 경로 차단**
-  - 현상: 두 공개 도메인에서 `/admin` 요청 시 `307` 로그인 리다이렉트가 응답한다.
-  - 할 일: `cloudflare/worker.mjs`에서 두 단독 호스트의 `/admin`, `/api/admin/*`, `/login`, `/account` 경로를 `404`로 막고, 관리자 진입은 기존 통합 주소에서만 연다.
+- [ ] **[P0] 개인정보처리방침(`src/app/privacy/page.tsx`) `Vercel Inc.` 법적 오기 교체**
+  - 현상: 운영 인프라를 Cloudflare Workers·R2·Neon으로 옮겼는데도 `src/app/privacy/page.tsx`가 여전히 `Vercel Inc.`·`privacy@vercel.com`으로 표기한다(Cloudflare 언급 0건).
+  - 할 일: `src/app/privacy/page.tsx`의 수탁자·국외 이전·보관 문구를 `Cloudflare, Inc.` 기준으로 바로잡는다.
+- [ ] **[P0] `atlas.sass.studio` · `breach.sass.studio` 백오피스 차단 및 단독 모드 우회 봉쇄**
+  - 현상: 두 공개 도메인에서 `/admin` 요청 시 `307` 로그인 리다이렉트가 응답하며, `cloudflare/worker.mjs`가 `/game-map/battle.html`·`explore.html`만 막아 `/game-map/index.html?city=seoul&view=3d&battle=1`이나 `/game-mode`로 반대 모드가 열린다.
+  - 할 일: `cloudflare/worker.mjs`에서 두 단독 호스트의 `/admin`, `/api/admin/*`, `/login`, `/account`를 `404`로 막고, `index.html?battle=1`·`/game-mode` 우회 경로도 차단한 뒤 실제 라우트 격리 테스트를 넣는다.
+- [ ] **[P1] MCP 위치 키 필터(`src/features/quest-mcp/server/ai-usage.ts`) 우회 차단 및 자동 검사 추가**
+  - 현상: `ai-usage.ts` 정규식이 완전 일치(`^...$`)만 걸러 `openai/userLocation`, `userLocation`, `geo`, `gps`가 DB에 그대로 저장되며 `/admin/ai-usage` 자동 검사가 0건이다.
+  - 할 일: `openai/userLocation` 등 위치 관련 키를 전부 걸러내고 `/admin/ai-usage` 자동 검사를 추가한다.
+- [ ] **[P1] 폐기 TOTP 잔재 정리 및 `/api/failures`·레이트리밋 구멍 보강**
+  - 현상: 폐기된 운영자 TOTP 라우트와 `db/runtime-grants.sql` 실행 권한이 살아 있고, `src/app/api/failures/route.ts`에 레이트리밋이 없으며 `src/shared/server/request-limit.ts`는 `x-forwarded-for` 부재 시 제한을 건너뛴다.
+  - 할 일: 폐기 TOTP 라우트·권한을 정리하고 `/api/failures` 레이트리밋 및 XFF 누락 폴백 키를 넣는다.
+- [ ] **[P2] 2026-12-10 사진 기록·사진 검증 완전 제거 여부 확정 및 정리**
+  - 현상: `LOCATIONQUEST_FULL_GAME=on` 토글 뒤로만 숨겨져 `PRD.md`·`DELIVERY-CHECKLIST-CMS.md`·`@vercel/blob`·`sharp`·`src/features/*-evidence`가 그대로 남아 있다.
+  - 할 일: 완전 삭제 vs 보전 방침을 확정한 뒤 삭제 시 정본·코드·의존성을 일괄 정리한다.
 - [ ] **(선택) 별도 루트 도메인 분리**
   - 배경: `sass.studio` 본체(스튜디오 관리자)와 브라우저 `Same-Site` 경계(`eTLD+1`)를 완전히 떼려면 게임·지도 전용 루트 도메인을 따로 연결한다.
   - 할 일: 새 도메인 확보 시 `wrangler.jsonc`의 `routes`를 교체하고 재배포한다.
 
-## 다국어·콘텐츠 보완 (v1.0.73+)
+## 탐색·동적 월드·다국어 보완 (v1.0.73+)
 
-- [ ] **Seoul Atlas 미번역 공공 행사·명소 보완**
-  - 현상: 번들 데이터 내 `events` 60/208건(예약 행사 등)과 `places` 약 275/1,129건이 `en`/`ja`/`de`에서 한국어 원문으로 남는다.
-  - 할 일: 누락된 영·일·독 번역을 채우고 일본어·영어·독일어 전환 화면을 다시 확인한다.
+- [ ] **[P0] Explore 지역 전환 시 도보 길안내 고장 수정 및 웹 `reader-directory.json` 404 해소**
+  - 현상: `game-map/src/explore/walk/guide.js`의 `if (data.lite && !home) return;` 때문에 다른 구역으로 바꾸면 길안내가 침묵 중단된다. 또 `cloudflare/districts.mjs` 공개 허용 목록에 `/seoul-events/reader-directory.json`이 빠져 웹 Explore에서 404가 난다.
+  - 할 일: 타일 전환 후에도 도보 길안내를 그리게 고치고(`63 m/min` 기준 통일), `cloudflare/districts.mjs`에 `reader-directory.json`·`reader-index.json`을 허용한다.
+- [ ] **[P1] Seoul Atlas 미번역 공공 행사·명소 및 Explore `"Seoul Bak"` 오역·UI 다국어 보완**
+  - 현상: 번들 내 `events` 60/208건과 `places` 약 275/1,129건이 `en`/`ja`/`de`에서 한국어로 남고, `game-map/src/explore/index.js`의 `'서울 밖'`이 `"Seoul Bak"`/`"ソウル パク"`로 오역된다. `explore.html`·`course-editor.js` 등 `game-map` 일부 화면과 Next.js 비관리자 페이지, `en/` 문서 32편 누락·30편 구버전도 남아 있다.
+  - 할 일: `"Seoul Bak"` 오역과 누락된 행사·명소·UI 번역을 채우고 영·일·독 전환 화면과 `en/` 핵심 문서를 맞춘다.
+- [ ] **[P1] 동적 서울 월드 보강 (신호등 · 차량 겹침 · 환경음/태양 고도 · 계절/날씨 UI)**
+  - 현상: ① `game-map/src/world-real/street-objects.js`가 신호등 적·녹색을 동시에 구워놓고 `game-map/src/world-real/traffic.js`가 신호를 무시하며 겹치면 `scale(0)`으로 증발한다. ② `game-map/src/sound/ambience-synth.js`·`game-map/src/mapped/day-time.js`가 경기 광주 좌표·구역에 고정돼 서울 한강변 물소리가 0이다. ③ 계절·날씨 UI 조작과 비·구름 효과가 없다.
+  - 할 일: 신호등 상태 순환·차량 정지, 서울 위경도·한강 수변 환경음 분리, 계절·날씨 전환 UI를 단계적으로 붙인다.
+- [ ] **[P2] Explore 기능·콘텐츠 확장 (서울 21개 미개설 자치구 코스 · 광주 Explore · 지하철/유람선/분수)**
+  - 현상: 서울 걷기 코스가 4개 구(11코스)뿐이고 광주 Explore는 코스·행사·버스·광고판이 0건이며 검색·즐겨찾기·오디오 가이드가 없다. 지상철 전동차·한강 유람선·광화문 `12·23분수`(`game-map/src/world-real/jongno/plaza.js`) 물줄기도 0이다.
+  - 할 일: 우선순위가 높은 자치구 코스·검색·광주 Explore 연동과 동적 교통·수변 연출을 순차적으로 더한다.
+
+## 검증 게이트·저장소 위생·플랫폼 정비
+
+- [ ] **[P0] `.git/config` 가짜 `hooksPath` 복구 · `check:fsd` 및 `test-git-workflow.py` 실패 수정 · 잔여 워크트리 정리**
+  - 현상: ① `.git/config`에 존재하지 않는 `hooksPath`가 남아 새 워크트리에서 Git 훅이 무력화된다. ② `npm run check:fsd`가 `game-map/src/world-real/tile-world.js` `buildTileWorld` 1,288줄(상한 1,286줄) 초과로 실패해 뒤따르는 5개 검사를 중단시킨다. ③ `verification/test-git-workflow.py`의 `FILES_TO_COPY`에 `src/shared/server/map-entry.mjs`가 빠져 `workflow:test`가 실패한다. ④ `release/v1.0.73-light` 잔여 워크트리(`lq-light`)가 로컬에 남아 있다.
+  - 할 일: `.git/config` 훅 경로와 잔여 워크트리를 정리하고 `tile-world.js` 줄 수·`test-git-workflow.py` 복사 목록을 고쳐 두 검사를 통과시킨다.
+- [ ] **[P1] 미연결 테스트 94개·CI 워크플로 정비 및 감시 크론 404 수정**
+  - 현상: `cloudflare/*.test.mjs` 6개, `desktop/tauri/tests` 8개 등 94개 테스트가 `package.json`·CI에 미연결이고 PR/푸시 CI 워크플로가 없다. `verification/test-gate/gate.mjs`·`verification/test-gate/rules.mjs`에 `daeheung` 면제와 `not-run` 통과가 남았고, `.github/workflows/seoul-districts-watch.yml`은 공개 목록에 없는 `/seoul-events/status.json`(404)을 조회한다.
+  - 할 일: 미연결 테스트를 실행 스크립트·CI에 묶고, `test-gate` 임시 면제와 감시 워크플로 404 호출을 고친다.
+- [ ] **[P1] CMS 점검표(`DELIVERY-CHECKLIST-CMS.md`) 13개 경로 보강 및 건물 관리 구역 한글명 동적 로드**
+  - 현상: 최근 추가된 CMS 13개 경로가 `DELIVERY-CHECKLIST-CMS.md`에 빠졌고, `src/features/manage-buildings/ui/api-adapt.mjs`가 서울 40개 구역 중 5개만 한글로 매핑해 35개 구역이 영문 슬러그로 보인다.
+  - 할 일: 점검표에 누락 13개 경로를 채우고 `api-adapt.mjs`가 `regions.json`에서 전체 구역 한글명을 읽게 바꾼다.
+- [ ] **[P2] Android · Desktop(Tauri) 2앱 분할 및 배포 기본 골격 정비**
+  - 현상: `android/app/build.gradle`이 `0.1.0`·예약 도메인·아이콘 부재·단일 패키지·`assetlinks.json` 미배치 상태이며, `desktop/tauri/src/mod.rs`는 `standalone_mode()`가 `None` 고정이라 2앱 분할이 되지 않았다.
+  - 할 일: iOS 출시 안정화 이후 Android·Desktop도 `Seoul Atlas` / `Seoul Breach` 2앱 분할·서명·아이콘·버전 체계를 맞춘다.
 
 ## App Store 심사·출시 후속
 
