@@ -1,4 +1,5 @@
 # LocationQuest (Gemini · Antigravity 진입)
+[안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [작업 규칙](AGENTS.md)
 
 [공통 작업 지침](AGENTS.md)을 먼저 읽는다. 이 저장소의 규칙 정본은 `AGENTS.md`, 스킬 정본은 [.agents/skills/](.agents/skills/)다. 규칙을 이 파일에 중복 정의하지 않는다.
 
