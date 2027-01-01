@@ -397,10 +397,16 @@ CRUD든, MSA든, 클린 아키텍처든, 헥사고날 아키텍처든—웹·iOS
 
 ## 라이선스
 
-직접 만든 코드와 문서는 [Apache License 2.0](LICENSE)이다. 가져다 쓰고, 고치고, 팔아도 된다. 다시 배포할 때는 [NOTICE](NOTICE)에 적힌 출처(gelb2, 이 저장소 주소)와 라이선스 전문을 함께 싣고, 고친 파일에는 고쳤다고 적는다. 2026년 12월 22일에 MIT에서 바꿨으며, 그 전에 공개한 판은 MIT 조건으로 계속 쓸 수 있다. 아래는 원래 조건을 따른다.
+이 저장소는 **① 소스코드·기술 문서**, **② 순수 창작물(대본·시나리오·스토리·창작 미디어)**, **③ 외부 원천자료·라이브러리**를 세 갈래로 나누어 관리한다.
+
+- **소스코드와 기술 문서**: [Apache License 2.0](LICENSE). 가져다 쓰고, 고치고, 팔아도 된다. 다시 배포할 때는 [NOTICE](NOTICE)에 적힌 출처(gelb2, 이 저장소 주소)와 라이선스 전문을 함께 싣고, 고친 파일에는 고쳤다고 적는다.
+- **순수 창작물(대본·시나리오·스토리라인·오프닝 미디어·자체 OST·앱 아이콘·스토어 문구)**: [LICENSE-CONTENT](LICENSE-CONTENT) (**All Rights Reserved**, Apache 2.0 제외). 제작자(S∆SS Studio)의 사전 서면 허가 없이 복제·재배포·2차 창작·상업적 이용을 금지한다.
+- **외부 원천자료·글꼴·라이브러리**: 아래 각 원천 조건을 따른다.
 
 | 대상 | 조건 |
 | --- | --- |
+| 순수 창작 대본·시나리오·스토리·무전·뉴스 티커 (`game-map/src/battle/argos/original/`, `zero-day*.json`, `game-map/src/battle/copy/`, `player-copy.js`, `unit-copy.js`) | [LICENSE-CONTENT](LICENSE-CONTENT) (All Rights Reserved, Apache 2.0 제외) |
+| 오프닝 대본·음성·이미지·자체 OST·앱 아이콘·스토어 문구 (`game-map/src/battle/opening/copy.js`, `opening/audio/`, `opening/images/`, `game-mode/public/audio/ost/`, `ios/native/Assets.xcassets/`, `ios/store/`) | [LICENSE-CONTENT](LICENSE-CONTENT) (All Rights Reserved, Apache 2.0 제외) |
 | 공공데이터와 그 자료로 만든 지도 파일 | 자료마다 다르다. [지형 자료 목록](design/TERRAIN-DATA-CANON.md#원천-자료) · [장소 원천자료](db/places/sources.csv) |
 | OpenStreetMap에서 온 자료 | ODbL 1.0 |
 | 글꼴 | [SIL Open Font License](src/app/fonts/OFL.txt) |

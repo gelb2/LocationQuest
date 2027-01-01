@@ -1,5 +1,15 @@
-LocationQuest
-Copyright 2026 gelb2
+LocationQuest (Seoul Atlas / Seoul Breach)
+Copyright 2026-2027 JunYoung Jee (gelb2) / S∆SS Studio
 
-This product includes software developed by gelb2.
+This product includes software developed by JunYoung Jee (gelb2) / S∆SS Studio.
 https://github.com/gelb2/LocationQuest
+
+Apache License 2.0 (`LICENSE`) applies only to original source code and
+technical documentation. Original creative scripts, scenarios, storylines,
+opening media, original OST, app icons, and store copy listed in
+`LICENSE-CONTENT` are excluded from Apache License 2.0 and remain
+All Rights Reserved.
+
+Third-party public datasets, OpenStreetMap (ODbL 1.0), fonts, and external
+libraries remain under their respective licenses (see `README.md` and
+`src/shared/licenses/`).
