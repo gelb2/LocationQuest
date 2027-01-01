@@ -4,7 +4,7 @@ import { tellFailure } from './mapped/open-failure.js';
 import { openSoundSettings } from './shared/sound-settings.js';
 import { turnCity } from './boot-city.js';
 import { relabel, say } from './shared/copy/index.js';
-import { aimedPlace, forgetPlace, openBattle, openCity, standaloneMode } from './shared/entry-pass.js';
+import { aimedPlace, forgetPlace, openBattle, openCity, standaloneMode, webStandaloneMode, webStandaloneTitle } from './shared/entry-pass.js';
 import { openAgain, phases, watchLine, worded } from './shared/loading-cover.js';
 import { cityFor } from './mapped/city.js';
 
@@ -21,13 +21,15 @@ export function mountBoot() {
   const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (posterOnly) screen.dataset.still = '';
   const menu = screen.querySelector('nav');
-  const standalone = standaloneMode(window);
+  const standalone = standaloneMode(window) ?? webStandaloneMode(window.location?.hostname);
   if (standalone) {
     screen.dataset.standalone = standalone;
     menu.querySelector(`[data-entry]:not([data-entry="${standalone}"])`)?.remove();
     worded(screen.querySelector('.boot-description'), standalone === 'explore'
       ? '서울과 경기도 광주시를 둘러봅니다.'
       : '서울과 경기도 광주시에서 아르고스 전투를 시작합니다.');
+    const branded = webStandaloneTitle(standalone);
+    if (branded && typeof document !== 'undefined') document.title = branded;
   }
   const preferences = screen.querySelector('.boot-settings');
   preferences?.addEventListener('click', openSoundSettings);
