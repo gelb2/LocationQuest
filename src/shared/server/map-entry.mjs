@@ -12,6 +12,20 @@ export function standaloneEntry(mode) {
 
 export const standaloneTools = ['operation', 'tiles', 'argos', 'editor', 'still', 'scene', 'debug', 'measure', 'cheat', 'seed', 'tool']
 
+export const webStandaloneHosts = {
+  'atlas.sass.studio': 'explore',
+  'breach.sass.studio': 'battle',
+}
+
+export function webStandaloneMode(hostname) {
+  return hostname ? webStandaloneHosts[String(hostname).toLowerCase()] : undefined
+}
+
+export function webStandaloneTitle(mode) {
+  if (mode === 'explore') return 'Seoul Atlas'
+  if (mode === 'battle') return 'Seoul Breach'
+}
+
 export function standaloneQuery(query) {
   const cities = query.getAll('city'), views = query.getAll('view')
   return cities.length === 1 && ['seoul', 'gwangju'].includes(cities[0]) && views.length === 1 &&

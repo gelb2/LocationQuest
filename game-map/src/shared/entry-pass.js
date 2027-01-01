@@ -1,7 +1,9 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
 // 일반모드와 게임모드는 첫 화면의 두 단추로만 시작한다. 주소와 방문 기록은 모드를 시작하지 못한다.
 // 페이지를 새로 열어야 하는 일(광주 지도, 받은 링크의 장소, 닫혔던 전투, 그래픽 복구)은 한 번만 쓰는 통행증을 들고 간다.
-import { battlePage, explorePage, hasMapEntry, homePage, mapPage, mapQuery, standaloneEntry, standaloneQuery, standaloneTools } from '../../../src/shared/server/map-entry.mjs';
+import { battlePage, explorePage, hasMapEntry, homePage, mapPage, mapQuery, standaloneEntry, standaloneQuery, standaloneTools, webStandaloneMode, webStandaloneTitle } from '../../../src/shared/server/map-entry.mjs';
+
+export { webStandaloneMode, webStandaloneTitle };
 
 let swappingPage, beforeOpenPage;
 
