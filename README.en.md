@@ -379,10 +379,16 @@ Contact · [sass.studio](https://sass.studio) · [contact@sass.studio](mailto:co
 
 ## License
 
-The project's original code and documentation are licensed under the [Apache License 2.0](LICENSE). You may use, modify, and sell them. When you redistribute them, include the license text and the attribution in [NOTICE](NOTICE) (gelb2 and this repository's address), and state that you changed any files you modified. The license changed from MIT on December 22, 2026; versions published before then remain available under MIT. The items below follow their original terms.
+This repository separates licensing across three categories: **(1) source code & technical documentation**, **(2) original creative works (scripts, scenarios, storylines, media, and brand assets)**, and **(3) third-party public data & libraries**.
+
+- **Original source code and technical documentation**: [Apache License 2.0](LICENSE). You may use, modify, and sell them. When you redistribute them, include the license text and the attribution in [NOTICE](NOTICE) (gelb2 and this repository's address), and state that you changed any files you modified.
+- **Original creative works (scripts, scenarios, storylines, opening media, original OST, app icons, and store copy)**: [LICENSE-CONTENT](LICENSE-CONTENT) (**All Rights Reserved**, excluded from Apache License 2.0). Reproduction, redistribution, derivative works, or commercial use requires prior written permission from S∆SS Studio.
+- **Third-party public data, fonts, and libraries**: Follow their respective original terms listed below.
 
 | Item | Terms |
 | --- | --- |
+| Original creative scripts, scenarios, storylines, radio broadcasts, and ticker copy (`game-map/src/battle/argos/original/`, `zero-day*.json`, `game-map/src/battle/copy/`, `player-copy.js`, `unit-copy.js`) | [LICENSE-CONTENT](LICENSE-CONTENT) (All Rights Reserved, excluded from Apache 2.0) |
+| Opening script/audio/imagery, original OST, app icons, and store copy (`game-map/src/battle/opening/copy.js`, `opening/audio/`, `opening/images/`, `game-mode/public/audio/ost/`, `ios/native/Assets.xcassets/`, `ios/store/`) | [LICENSE-CONTENT](LICENSE-CONTENT) (All Rights Reserved, excluded from Apache 2.0) |
 | Public data and map files derived from it | Varies by dataset. [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Place source data](db/places/sources.csv) |
 | Data from OpenStreetMap | ODbL 1.0 |
 | Fonts | [SIL Open Font License](src/app/fonts/OFL.txt) |

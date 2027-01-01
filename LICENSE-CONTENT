@@ -1,0 +1,71 @@
+PROPRIETARY CONTENT LICENSE — ALL RIGHTS RESERVED
+Copyright (c) 2026-2027 JunYoung Jee (gelb2) / S∆SS Studio. All rights reserved.
+
+1. Separation from Source Code License
+The Apache License, Version 2.0 (see `LICENSE`) applies ONLY to original source
+code and technical documentation in this repository. It does NOT grant any
+license, right, or permission to use the original creative works, narrative
+content, audiovisual assets, or brand assets listed below ("Proprietary Content").
+
+2. Scope of Proprietary Content (Excluded from Apache License 2.0)
+Unless explicitly attributed to a third party in `src/shared/licenses/` or
+`README.md`, all rights are strictly reserved by JunYoung Jee (gelb2) / S∆SS Studio
+for the following original creative works and their translations/localizations:
+
+- Original scripts, storylines, scenarios, lore, dialogue, radio broadcasts,
+  news tickers, mission briefings, and memory logs:
+  - `game-map/src/battle/argos/original/`
+  - `game-map/src/battle/argos/zero-day.json`
+  - `game-map/src/battle/argos/zero-day.en.json`
+  - `game-map/src/battle/argos/zero-day.ja.json`
+  - `game-map/src/battle/argos/zero-day.de.json`
+  - `game-map/src/battle/argos/districts.json`
+  - `game-map/src/battle/copy/`
+  - `game-map/src/battle/player-copy.js`
+  - `game-map/src/battle/unit-copy.js`
+- Original opening cinematic script, audio broadcasts, and visual artwork:
+  - `game-map/src/battle/opening/copy.js`
+  - `game-map/src/battle/opening/audio/`
+  - `game-map/src/battle/opening/images/`
+- Original soundtrack (OST) recordings created for this project:
+  - `game-mode/public/audio/ost/`
+- Original app icons, brand marks, and App Store promotional/review copy:
+  - `ios/native/Assets.xcassets/AppIcon.appiconset/`
+  - `ios/native/Assets.xcassets/AppIconAtlas.appiconset/`
+  - `ios/store/`
+- Brand names, titles, and original worldbuilding concepts:
+  - "Seoul Atlas", "Seoul Breach", "ARGOS" (super-heavy tank narrative & setting),
+    and "S∆SS Studio".
+
+3. Restrictions
+Without prior written permission from the copyright holder (contact@sass.studio),
+you may NOT copy, reproduce, redistribute, publicly perform, display, translate,
+adapt, train AI/ML models on, sell, or create derivative works from any
+Proprietary Content, in whole or in part, for commercial or non-commercial
+purposes.
+
+4. Third-Party & Public Data Unchanged
+Public geospatial datasets, OpenStreetMap data (ODbL 1.0), open-source fonts
+(SIL OFL), third-party audio/libraries, and reference repositories remain
+governed solely by their respective original licenses as documented in
+`README.md` and `src/shared/licenses/`.
+
+5. Contact
+Licensing and commercial inquiries: contact@sass.studio (https://sass.studio)
+
+---
+
+[한국어 요약 — 순수 창작물 독점 저작권 안내]
+
+본 저장소의 `LICENSE` (Apache License 2.0)는 오직 소스코드와 기술 문서에만
+적용되며, 위 2항에 명시된 제작자(지준영 / gelb2 / S∆SS Studio)의 순수 창작물
+(대본, 시나리오, 스토리라인, 무전·뉴스 티커·기억 문서 원문 및 번역, 오프닝
+음성·이미지, 자체 제작 OST, 앱 아이콘, 스토어 문구, ARGOS·Seoul Atlas·Seoul
+Breach 세계관 및 명칭)은 Apache 2.0 적용 대상에서 제외됩니다.
+
+저작권자의 사전 서면 허가 없이 위 창작물의 전부 또는 일부를 복제, 재배포,
+번역, 2차 창작, 상업적 이용, AI 학습 데이터로 사용하는 행위를 금지합니다.
+공공데이터·OpenStreetMap(ODbL 1.0)·오픈소스 글꼴 및 외부 라이브러리는 각
+원천 라이선스 조건을 그대로 따릅니다.
+
+문의: contact@sass.studio
