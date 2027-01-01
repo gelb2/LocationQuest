@@ -57,11 +57,11 @@ def check_team_queue():
         for path in (".agents/team/common.sh", ".agents/team/ship.sh", ".agents/team/release.sh", ".agents/team/tools/retention.py"):
             (main / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / path, main / path)
-        for name in ("verify-tree.mjs", "native-postgres.mjs", "workflow-observations.mjs", "document-authority.mjs", "check-postgres.py",
-                     "check_runtime_roles.py", "check-map-data.mjs", "reference-gate.py", "fixtures/f.sql"):
+        for name in ("native-postgres.mjs", "document-authority.mjs", "check-postgres.py",
+                     "check_runtime_roles.py", "check-map-data.mjs", "fixtures/f.sql"):
             (main / "verification" / name).parent.mkdir(parents=True, exist_ok=True)
             (main / "verification" / name).write_text("")
-        for name in ("lubyanka-oracle.json", "package-lock.json", "a.txt"):
+        for name in ("package-lock.json", "a.txt"):
             (main / name).write_text("{}\n")
         (main / ".gitignore").write_text("/.next/\n")
         git(main, "add", "-A"), git(main, "commit", "-qm", "start"), git(main, "push", "-q", "origin", "develop", "develop:main")
