@@ -173,3 +173,12 @@ test('새 문서의 로딩 막을 두 번 닫아도 한 번 걷고 다시 덮을
   assert.ok(!('boot' in document.body.dataset));
   next.close();
 });
+
+test('atlas.sass.studio와 breach.sass.studio 호스트는 각 앱의 단일 진입 단추와 제목만 보여준다', async t => {
+  const { webStandaloneMode, webStandaloneTitle } = await import('./shared/entry-pass.js');
+  assert.equal(webStandaloneMode('atlas.sass.studio'), 'explore');
+  assert.equal(webStandaloneMode('breach.sass.studio'), 'battle');
+  assert.equal(webStandaloneMode('locationquest.rainmaker8492.workers.dev'), undefined);
+  assert.equal(webStandaloneTitle('explore'), 'Seoul Atlas');
+  assert.equal(webStandaloneTitle('battle'), 'Seoul Breach');
+});

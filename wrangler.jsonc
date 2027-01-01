@@ -19,5 +19,9 @@
   "images": { "binding": "IMAGES" },
   // LQ_MAP_EDITION comes from the release (.agents/team/release.sh). Secrets: the canon's section above.
   "vars": { "LOCATIONQUEST_WEB_ORIGIN": "https://locationquest.rainmaker8492.workers.dev" },
+  "routes": [
+    { "pattern": "atlas.sass.studio", "custom_domain": true },
+    { "pattern": "breach.sass.studio", "custom_domain": true }
+  ],
   "workers_dev": true
 }

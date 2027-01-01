@@ -7,7 +7,7 @@ import site from '../.open-next/site.json'
 import { district } from './districts.mjs'
 import { freshPage } from './fresh-page.mjs'
 import { mapFileKeeping } from './keep.mjs'
-import { mapEntry, mapPage } from '../src/shared/server/map-entry.mjs'
+import { battlePage, explorePage, mapEntry, mapPage, webStandaloneMode, webStandaloneTitle } from '../src/shared/server/map-entry.mjs'
 import { mapStoreHeaders, mapStorePath } from '../src/shared/server/map-store/request.ts'
 import { readVisit } from '../src/shared/server/visits/intake.mjs'
 import { Visits } from '../src/shared/server/visits/store.mjs'
@@ -96,18 +96,43 @@ function trusted(request, url) {
   return new Request(request, { headers, redirect: 'manual' })
 }
 
+async function brandPage(request, response, hostMode) {
+  const title = webStandaloneTitle(hostMode)
+  if (!title || request.method === 'HEAD') return response
+  const type = response.headers.get('content-type') ?? ''
+  if (!type.includes('text/html')) return response
+  const html = (await response.text()).replace(/<title>[^<]*<\/title>/u, `<title>${title}</title>`)
+  const headers = new Headers(response.headers)
+  headers.delete('content-length')
+  return new Response(html, { status: response.status, headers })
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), { pathname } = url
+    const hostMode = webStandaloneMode(url.hostname)
+    if (hostMode) {
+      if ((hostMode === 'explore' && pathname === battlePage) || (hostMode === 'battle' && pathname === explorePage)) {
+        return Response.redirect(new URL('/', url).href, 302)
+      }
+    }
     if (pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) {
-      const entry = mapEntry(url.searchParams, env.LOCATIONQUEST_FULL_GAME === 'on')
+      let entry = mapEntry(url.searchParams, env.LOCATIONQUEST_FULL_GAME === 'on')
+      if (hostMode && entry === mapPage) entry = hostMode === 'explore' ? explorePage : battlePage
       if (entry) {
         url.pathname = entry
-        return freshPage(request, await env.ASSETS.fetch(new Request(url, request)))
+        const answer = freshPage(request, await env.ASSETS.fetch(new Request(url, request)))
+        return brandPage(request, answer, hostMode)
       }
     }
     if (storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, env, pathname)
-    if (mapScreens.has(pathname)) return freshPage(request, await env.ASSETS.fetch(new Request(new URL(pathname === '/game-map' ? mapPage : pathname, url), request)))
+    if (mapScreens.has(pathname)) {
+      const target = pathname === '/game-map'
+        ? (hostMode === 'explore' ? explorePage : hostMode === 'battle' ? battlePage : mapPage)
+        : pathname
+      const answer = freshPage(request, await env.ASSETS.fetch(new Request(new URL(target, url), request)))
+      return brandPage(request, answer, hostMode)
+    }
     if (pathname === '/game-mode') return env.ASSETS.fetch(new Request(new URL(pathname + '/index.html', url), request))
     const listed = await district(request, env, url, site.everyPage)
     if (listed) return listed
