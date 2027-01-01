@@ -26,9 +26,9 @@
   <img alt="Cloudflare Workers hosting" src="https://img.shields.io/badge/Cloudflare_Workers-hosting-F38020?style=flat-square&logo=cloudflareworkers&logoColor=white">
 </p>
 
-<a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><img src="records/screens-20261216/gwangju.jpg" alt="경안천 양쪽의 도로와 건물, 송정교와 청석공원이 보이는 광주시 3D 지도" width="860"></a>
+<a href="https://atlas.sass.studio/"><img src="records/screens-20270101/map-namsan-day.jpg" alt="남산 N서울타워와 서울 도심이 보이는 2027년 1월 1일 Seoul Atlas 3D 지도" width="860"></a>
 
-<p><sub>광주시 경안천과 송정교. 2026년 12월 16일 운영 화면</sub></p>
+<p><sub>서울 도심과 남산 3D 지도 (Seoul Atlas). 2027년 1월 1일 운영 화면</sub></p>
 
 </div>
 
@@ -46,19 +46,28 @@
 
 개발판은 첫 화면(`/game-map/index.html`)에서 서울이나 경기도 광주시를 고른다. `둘러보기`는 독립 문서(`/game-map/explore.html`)로 일반모드 지도를, `아르고스 투입`은 독립 문서(`/game-map/battle.html`)로 고른 도시의 전투를 연다. 다른 모드를 하려면 `메인화면으로 나가기`를 누르고 첫 화면에서 다시 고른다. 둘러보기의 2D·3D 지도 오른쪽 위와 전투의 멈춤 화면에 이 단추가 있다. 주소와 방문 기록만으로 전투를 시작하지 않는다. [첫 화면과 모드 진입](design/UI-CANON.md#첫-화면의-도시-고르기) · [공용 지도와 두 모드](WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드)
 
-<img src="records/screens-20261224/home.jpg" alt="2026년 12월 24일 운영판 첫 화면. 노을빛 서울시청과 덕수궁 위에 서울 탐색과 ARGOS 투입이 보인다" width="860">
+<table>
+<tr>
+<td align="center" width="50%"><a href="https://atlas.sass.studio/"><img src="records/screens-20270101/home-atlas.jpg" alt="Seoul Atlas 첫 화면. 서울시청과 덕수궁 3D 쿼터뷰 위에 둘러보기 단추가 보인다" width="420"></a><br><sub>Seoul Atlas (지도모드 · atlas.sass.studio)</sub></td>
+<td align="center" width="50%"><a href="https://breach.sass.studio/"><img src="records/screens-20270101/home-breach.jpg" alt="Seoul Breach 첫 화면. 서울시청과 덕수궁 3D 쿼터뷰 위에 아르고스 투입 단추가 보인다" width="420"></a><br><sub>Seoul Breach (게임모드 · breach.sass.studio)</sub></td>
+</tr>
+</table>
 
 ## ARGOS 전투
 
 탐색에서 본 도로와 건물 사이에서 전차가 자동으로 달리고 조준하고 쏜다. 방향키·WASD나 화면의 조종 원판으로 직접 몰 수 있다. 조작을 멈추면 3초 뒤 자동으로 전환한다.
 
-<img src="records/screens-20261224/euljiro-ko.jpg" alt="을지로 도로를 달리며 포를 쏘는 전차와 왼쪽 전투 로그, 작은 지도, 건카메라" width="860">
-<p><sub>을지로에서 주포를 쏘는 전차. 2026년 12월 24일 화면</sub></p>
+<a href="https://breach.sass.studio/"><img src="records/screens-20270101/phone-battle.jpg" alt="을지로3가 야간 시가지에서 초중전차 아르고스가 교전하는 최신 전투 화면. 왼쪽 로그, 위쪽 연합 무전, 오른쪽 미니맵과 건카메라" width="860"></a>
+<p><sub>을지로3가에서 교전 중인 초중전차 아르고스. 2027년 1월 1일 운영 화면</sub></p>
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="records/screens-20261224/gwanghwamun-ko.jpg" alt="광화문 앞 전투 화면" width="420"><br><sub>광화문</sub></td>
-<td align="center" width="50%"><img src="records/screens-20261224/river-ko.jpg" alt="한강 위 전투 화면" width="420"><br><sub>한강</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/opening-cinematic.jpg" alt="아르고스 시스템 폭주 7일째를 전하는 CNN 긴급속보 오프닝 시네마틱 화면" width="420"><br><sub>오프닝 시네마틱 (v1.0.73+)</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/operation-map.jpg" alt="서울 13개 출발점과 짧은·중간·긴·직접 짜기 작전 경로를 고르는 작전 지도 화면" width="420"><br><sub>작전 지도 (출발점·경로 선택)</sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20270101/battle-waves.jpg" alt="서울 도심에서 대규모 적 기갑·항공 웨이브와 교전하는 최신 전투 화면" width="420"><br><sub>도심 웨이브 교전</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/battle-tactical.jpg" alt="전술 타격과 무전·스캔 HUD가 활성화된 최신 전투 화면" width="420"><br><sub>전술 타격 및 무전 HUD</sub></td>
 </tr>
 </table>
 
@@ -117,7 +126,7 @@
 
 작전 지도의 `무장고` 탭과 멈춤 화면의 `무장고` 단추로 연다. 전차를 돌려 보며 부포 다섯 자리에 부포를 끼우고 빼고, 주포·미사일포드와 부포 자리 다섯마다 지상·공중·양용 가운데 교전 규칙을 고른다. 장착과 교전 규칙은 기기에 저장한다.
 
-<img src="records/screens-20261224/armory-ko.jpg" alt="무장고 화면. 왼쪽에 전차, 오른쪽에 장착 목록과 무기 값" width="860">
+<img src="records/screens-20270101/armory.jpg" alt="2027년 1월 1일 무장고 화면. 왼쪽에 초중전차 아르고스, 오른쪽에 고정 무장·부포 자리·교전 규칙·보유 부포 목록" width="860">
 
 ## 게임 화면
 
@@ -147,18 +156,18 @@
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="records/screens-20261224/city-jongno.jpg" alt="위에서 본 서울 종로·광화문 일대 3D 지도" width="420"><br><sub>서울 종로·광화문</sub></td>
-<td align="center" width="50%"><img src="records/screens-20261224/city-jamsil.jpg" alt="위에서 본 서울 잠실 일대 3D 지도" width="420"><br><sub>서울 잠실</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/map-namsan-day.jpg" alt="낮 시간대 남산과 서울 도심 3D 지도" width="420"><br><sub>서울 도심·남산 (주간)</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/map-seoul-night.jpg" alt="야간 조명과 도시 불빛이 켜진 서울 3D 지도" width="420"><br><sub>서울 3D 야경</sub></td>
 </tr>
 </table>
 <table>
 <tr>
-<td align="center" width="50%"><img src="records/screens-20261224/city-yeongdeungpo.jpg" alt="위에서 본 서울 영등포 일대 3D 지도" width="420"><br><sub>서울 영등포</sub></td>
-<td align="center" width="50%"><img src="records/screens-20261224/city-gwangju.jpg" alt="위에서 본 경기도 광주시 경안천 수변 3D 지도" width="420"><br><sub>경기도 광주시 경안천</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/map-district.jpg" alt="서울 자치구 정보와 명소가 표시된 3D 지도" width="420"><br><sub>자치구 정보·명소 탐색</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/map-gwangju.jpg" alt="위에서 본 경기도 광주시 경안천 수변 3D 지도" width="420"><br><sub>경기도 광주시 경안천 (2027-01-01)</sub></td>
 </tr>
 </table>
 
-<a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="남산 정상의 N서울타워와 숲, 주변 시가지를 내려다본 서울시 3D 지도" width="860"></a>
+<a href="https://atlas.sass.studio/"><img src="records/screens-20270101/map-courses.jpg" alt="서울 걷기 코스와 공공 문화 안내가 열리는 Seoul Atlas 3D 지도" width="860"></a>
 
 12월 15일에 N서울타워의 전망대 외벽과 안테나 철골을 고쳤고 12월 16일에 운영 지도에 배포했다.
 

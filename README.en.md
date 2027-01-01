@@ -26,9 +26,9 @@ Explore 3D maps of Seoul and Gwangju, Gyeonggi-do, in your browser. In ARGOS Bat
   <img alt="Cloudflare Workers hosting" src="https://img.shields.io/badge/Cloudflare_Workers-hosting-F38020?style=flat-square&logo=cloudflareworkers&logoColor=white">
 </p>
 
-<a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><img src="records/screens-20261216/gwangju.jpg" alt="3D map of Gwangju showing roads and buildings on both sides of Gyeongancheon Stream, Songjeong Bridge, and Cheongseok Park" width="860"></a>
+<a href="https://atlas.sass.studio/"><img src="records/screens-20270101/map-namsan-day.jpg" alt="Seoul Atlas 3D city map showing N Seoul Tower on Namsan and central Seoul on January 1, 2027" width="860"></a>
 
-<p><sub>Gyeongancheon Stream and Songjeong Bridge in Gwangju, Gyeonggi-do. Live map on December 16, 2026</sub></p>
+<p><sub>Real-scale 3D Seoul and Namsan (Seoul Atlas). Live screen on January 1, 2027</sub></p>
 
 </div>
 
@@ -46,19 +46,28 @@ Development began on December 2, 2026. Public quest courses and photo missions h
 
 In the development build, choose Seoul or Gwangju, Gyeonggi-do, on the home screen (`/game-map/index.html`). Select `둘러보기` (Explore) to open the map in its own document (`/game-map/explore.html`) or `아르고스 투입` (Deploy ARGOS) to enter battle in a separate document (`/game-map/battle.html`). To change modes, choose `메인화면으로 나가기` (Exit to the home screen), then pick the other mode. The button is at the upper right in both 2D and 3D exploration and on the battle pause screen. A URL or browser history entry cannot start a battle on its own. [Home and mode entry](en/design/UI-CANON.en.md#choosing-a-city-on-the-home-screen)
 
-<img src="records/screens-20261224/home.jpg" alt="December 24, 2026 live home screen. Explore Seoul and Deploy ARGOS appear above Seoul City Hall and Deoksugung Palace at sunset" width="860">
+<table>
+<tr>
+<td align="center" width="50%"><a href="https://atlas.sass.studio/"><img src="records/screens-20270101/home-atlas.jpg" alt="Seoul Atlas standalone home screen above 3D Seoul City Hall and Deoksugung Palace" width="420"></a><br><sub>Seoul Atlas (Map Mode · atlas.sass.studio)</sub></td>
+<td align="center" width="50%"><a href="https://breach.sass.studio/"><img src="records/screens-20270101/home-breach.jpg" alt="Seoul Breach standalone home screen above 3D Seoul City Hall and Deoksugung Palace" width="420"></a><br><sub>Seoul Breach (Game Mode · breach.sass.studio)</sub></td>
+</tr>
+</table>
 
 ## ARGOS Battle
 
 The tank drives, aims, and fires automatically on the streets you saw in exploration mode. Use the arrow keys, WASD, or the on-screen pad to steer. The tank resumes automatic control three seconds after you release the controls.
 
-<img src="records/screens-20261224/euljiro-en.jpg" alt="The tank firing on a street in Euljiro, with the battle log, minimap, and gun camera" width="860">
-<p><sub>The tank firing its main gun in Euljiro. December 24, 2026</sub></p>
+<a href="https://breach.sass.studio/"><img src="records/screens-20270101/phone-battle.jpg" alt="Super-heavy tank ARGOS fighting at night in Euljiro 3-ga with battle log, tactical radio, minimap, and gun camera" width="860"></a>
+<p><sub>Super-heavy tank ARGOS in combat in Euljiro 3-ga. January 1, 2027</sub></p>
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="records/screens-20261224/gwanghwamun-en.jpg" alt="Battle in front of Gwanghwamun" width="420"><br><sub>Gwanghwamun</sub></td>
-<td align="center" width="50%"><img src="records/screens-20261224/river-en.jpg" alt="Battle on the Han River" width="420"><br><sub>Han River</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/opening-cinematic.jpg" alt="Opening cinematic broadcast reporting Day 7 of the ARGOS runaway crisis" width="420"><br><sub>Opening Cinematic (v1.0.73+)</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/operation-map.jpg" alt="Seoul operation route planner with 13 departure points and route choices" width="420"><br><sub>Operation Map (Departure &amp; Route)</sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20270101/battle-waves.jpg" alt="Urban tank combat against enemy armor and aircraft waves in 3D Seoul" width="420"><br><sub>Urban Wave Combat</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/battle-tactical.jpg" alt="Tactical strikes, radio broadcasts, and HUD in 3D Seoul combat" width="420"><br><sub>Tactical HUD &amp; Radio</sub></td>
 </tr>
 </table>
 
@@ -117,7 +126,7 @@ Reaching Sillim-dong or stopping a Seoul operation opens a debrief with time, di
 
 Open it from the `Armory` tab on the operation map or the `Armory` button on the pause screen. Orbit the tank, mount or remove secondary turrets on five hardpoints, and set each turret (main gun, missile pod, and five secondary mounts) to Ground, Air, or Both. Loadout and rules of engagement are saved on the device.
 
-<img src="records/screens-20261224/armory-en.jpg" alt="Armory screen with the tank on the left and the mount list and weapon data on the right" width="860">
+<img src="records/screens-20270101/armory.jpg" alt="January 1, 2027 Armory screen with super-heavy tank ARGOS on the left and secondary weapon hardpoints and ROE controls on the right" width="860">
 
 ## Game Screens
 
@@ -147,18 +156,18 @@ All of Seoul, built from public terrain, building, road, river, and bridge data,
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="records/screens-20261224/city-jongno.jpg" alt="3D map of the Jongno and Gwanghwamun area of Seoul from above" width="420"><br><sub>Jongno and Gwanghwamun, Seoul</sub></td>
-<td align="center" width="50%"><img src="records/screens-20261224/city-jamsil.jpg" alt="3D map of Jamsil, Seoul from above" width="420"><br><sub>Jamsil, Seoul</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/map-namsan-day.jpg" alt="Daytime 3D map of Namsan and central Seoul" width="420"><br><sub>Central Seoul &amp; Namsan (Day)</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/map-seoul-night.jpg" alt="3D night view of Seoul with city lights" width="420"><br><sub>Seoul 3D Night View</sub></td>
 </tr>
 </table>
 <table>
 <tr>
-<td align="center" width="50%"><img src="records/screens-20261224/city-yeongdeungpo.jpg" alt="3D map of Yeongdeungpo, Seoul from above" width="420"><br><sub>Yeongdeungpo, Seoul</sub></td>
-<td align="center" width="50%"><img src="records/screens-20261224/city-gwangju.jpg" alt="3D map of the Gyeongancheon waterfront in Gwangju from above" width="420"><br><sub>Gyeongancheon, Gwangju, Gyeonggi-do</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/map-district.jpg" alt="Seoul district info and landmarks on the 3D map" width="420"><br><sub>District Notes &amp; Landmarks</sub></td>
+<td align="center" width="50%"><img src="records/screens-20270101/map-gwangju.jpg" alt="3D map of the Gyeongancheon waterfront in Gwangju from above" width="420"><br><sub>Gyeongancheon, Gwangju (2027-01-01)</sub></td>
 </tr>
 </table>
 
-<a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="Overhead view of the Seoul 3D map showing N Seoul Tower on the summit of Namsan, the forest, and the surrounding city" width="860"></a>
+<a href="https://atlas.sass.studio/"><img src="records/screens-20270101/map-courses.jpg" alt="Seoul Atlas 3D map with walking courses and public cultural guides" width="860"></a>
 
 The December 15 update changed the N Seoul Tower observation deck walls and the antenna’s steel framework. The changes went live on December 16.
 
