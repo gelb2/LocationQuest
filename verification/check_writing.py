@@ -174,7 +174,7 @@ def play_copy_findings(text):
 def default_targets():
     names = (
         'README.md', 'PRD.md', 'CANONICAL.md', 'GLOSSARY.md', 'TROUBLESHOOTING.md',
-        'BRANCH-MANAGEMENT.md', 'LUBYANKA-ORACLE.md', 'ADR-001-MACOS-NATIVE.md',
+        'BRANCH-MANAGEMENT.md', 'ADR-001-MACOS-NATIVE.md',
         'DEMO-SCRIPT.md', 'DEVICE-REHEARSAL.md', 'DELIVERY-CHECKLIST-CMS.md',
         'OPERATIONS-HANDOVER.md', 'PRIVACY-TERMS-DRAFT.md',
         'game-map/README.md', 'game-map/tools/README.md', 'game-mode/README.md',
