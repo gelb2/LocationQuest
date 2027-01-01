@@ -14,8 +14,8 @@
   - 할 일: 건물 절단·잔해 전환과 `cut-batch`·`ruin` 수명 정리 경계를 추적해 뼈대 잔존과 갑작스러운 소실을 고친다.
 - [ ] **정밀공습(AS-03) 전투기 비행 경로와 탄약 궤적 불일치 버그 수정**
   - 현상: 정밀공습 발동 시 등장하는 전투기(AS-03)의 비행 경로와 기총·로켓 탄약 이동·탄착 경로가 따로 논다.
-  - 원인 확인: ① `game-map/src/battle/precision-pass.js`의 `flyby`가 원래 비행 경로가 화면 밖일 때 전투기 본체와 발사 시작점(`muzzle`)만 카메라 앞 허공으로 축소·회전(`scale < 1`, `yaw`) 투영하는 반면, `game-map/src/battle/precision-strike.js`의 탄착점(`spot`)과 피해 직선은 원래 지면 `line` 그대로 남아 기체 진행 방향과 탄약 궤적이 엇갈린다. ② `precision-strike.js`의 `track(item)`이 `open()` 이후 첫 발 전까지 `line.x`/`line.z`를 옮기고, `shoot()`에서 `from()` 계산 뒤에 `spot` 횡분산(`wide`)을 더해 예광탄 방향과 착탄 위치도 미세하게 어긋난다.
-  - 할 일: `flyby` 축소·회전 투영 발동 시 비행선과 탄약·탄착 연출의 정합성을 맞추거나(예: 회전 없는 고도/거리 보정 또는 실제 비행선 기준 발사) `shoot()`의 `wide` 적용 순서를 `from()` 앞으로 고친다.
+  - 원인 확인: ① `game-map/src/battle/precision-flight.js`가 적 전투기의 높은 진입·급강하·상승 이탈 경로(`jetPath`·`jetPose`·`pulloutOver`)를 그대로 공용 주입받아 기본 카메라 밖으로 벗어나자, `game-map/src/battle/precision-pass.js`의 `flyby`가 전투기 본체와 발사 시작점(`muzzle`)만 카메라 앞 허공으로 축소·회전(`scale < 1`, `yaw`) 투영했다. 반면 `game-map/src/battle/precision-strike.js`의 탄착점(`spot`)과 피해 직선은 원래 지면 `line` 그대로 남아 기체 진행 방향과 탄약 궤적이 엇갈린다. ② `precision-strike.js`의 `track(item)`이 `open()` 이후 첫 발 전까지 `line.x`/`line.z`를 옮기고, `shoot()`에서 `from()` 계산 뒤에 `spot` 횡분산(`wide`)을 더해 예광탄 방향과 착탄 위치도 미세하게 어긋난다.
+  - 설계 방향 (할 일): 적 전투기 공용 비행 경로 의존(`precision-flight.js` 외부 주입)과 `precision-pass.js`의 가짜 축소·회전 투영(`flyby`)을 걷어내고, **정밀공습(AS-03) 전용 저고도 직선 소사(CAS) 진입·강하·사격·급상승 이탈 경로**를 새로 작성한다. 기체가 실제 타격선(`line`) 바로 위를 진짜 3D 좌표로 저고도 통과하게 해 기체 비행 경로 = 기총·로켓 궤적 = 지면 탄착선을 100% 일치시키고, `shoot()`의 `wide` 적용 순서도 `from()` 앞으로 고친다.
 
 ## 웹 도메인·보안 격리
 
