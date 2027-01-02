@@ -61,14 +61,14 @@ ln -s /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/node_modules node_module
    LQ_PORT=43950 LQ_MAP_PORT=43951 node research/billboard-ad-poc/dusk-measure.mjs /tmp/lq-ads-dusk 4
    ```
 
-6. 지도에 건 하늘 광고(game-map/src/ads/)를 확인한다. 광주·광고를 끈 서울은 광고 파일을 받지 않고, `ads=1`인 서울은 노출을 기록하는지 본다. 프레임은 재지 않는다. GPU 측정 잠금을 잡은 셸에서 돌린다.
+6. 지도에 건 하늘 광고(game-map/src/ads/)를 확인한다. 광주·광고를 끈 서울은 광고 파일을 받지 않고, `ads=1`인 서울은 노출을 기록하는지 본다. 노출 기록은 [광고 조립](../../game-map/src/world-real/map/picture.js)에 `boards.measure()` 호출을 되살린 빌드에만 남는다([노출 기준](../../SKY-ADS-CANON.md#노출-기준)). 프레임은 재지 않는다. GPU 측정 잠금을 잡은 셸에서 돌린다.
 
    ```sh
    npm run -s build:map
    bash .agents/team/tools/gpu-lock.sh take LocationQuest-ads $$ && LQ_MAP_PORT=43951 node research/billboard-ad-poc/sky-check.mjs /tmp/lq-sky 150; bash .agents/team/tools/gpu-lock.sh release $$
    ```
 
-7. 지도에 붙인 지상 광고판·전광판을 확인한다. 광주·광고를 끈 서울은 광고 파일을 받지 않고, `ads=1`인 서울은 자리 파일의 보는 자리에 카메라를 세워 외벽 전광판(교차로 규칙·OpenStreetMap), 옥상 전광판, 쉘터 광고 면, 남산 전광판의 노출 기록과 낮·밤 화면을 남긴다. 지도 조각이나 자료가 바뀌었을 때는 먼저 자리 정하기 도구를 돌린다. 자료 파일은 [구청 허가와 기금조성 목록](../../game-map/tools/ads/rooftop_permits.py), [확인된 전광판과 백화점](../../game-map/tools/ads/real_screens.py), [OpenStreetMap](../../game-map/tools/ads/osm_ads.py) 도구가 만든다.
+7. 지도에 붙인 지상 광고판·전광판을 확인한다. 광주·광고를 끈 서울은 광고 파일을 받지 않고, `ads=1`인 서울은 자리 파일의 보는 자리에 카메라를 세워 외벽 전광판(교차로 규칙·OpenStreetMap), 옥상 전광판, 쉘터 광고 면, 남산 전광판의 노출 기록과 낮·밤 화면을 남긴다. 노출 기록은 6번과 같이 호출을 되살린 빌드에만 남는다. 지도 조각이나 자료가 바뀌었을 때는 먼저 자리 정하기 도구를 돌린다. 자료 파일은 [구청 허가와 기금조성 목록](../../game-map/tools/ads/rooftop_permits.py), [확인된 전광판과 백화점](../../game-map/tools/ads/real_screens.py), [OpenStreetMap](../../game-map/tools/ads/osm_ads.py) 도구가 만든다.
 
    ```sh
    node game-map/tools/ads/ground-sites.mjs

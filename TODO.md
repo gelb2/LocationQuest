@@ -115,9 +115,10 @@
 
 - [ ] **[선행] Step 4g+4h 머지 후 실기기·시뮬레이터 기준 프레임 재측정**
   - 할 일: 1~8번 작업 착수 전 `ios/scripts/round.mjs`로 iPhone Air·시뮬레이터 기준 FPS와 패스별 GPU/CPU 시간표를 먼저 남긴다.
-- [ ] **[P0] 200ms마다 미소비 배열에 쌓는 광고 GPU ID 패스 중단**
+- [x] **[P0] 200ms마다 미소비 배열에 쌓는 광고 GPU ID 패스 중단**
   - 근거: `game-map/src/world-real/map/picture.js`가 탐색·전투 내내 200ms마다 `game-map/src/ads/id-pass.js`의 반해상도 WebGL 오프스크린 렌더링·픽셀 읽기·최대 400회 DOM 히트 테스트를 돌려 `game-map/src/ads/exposure.js` 배열에 기록하지만, 저장소 어디에서도 이 배열을 읽지 않는다.
   - 할 일: 광고 노출 집계를 실제로 쓰기 전까지 `boards.measure()` 호출을 꺼 불필요한 GPU/CPU·DOM 부하를 즉시 없앤다.
+  - 처리(2027-01-02): `game-map/src/world-real/map/picture.js`의 `boards.measure()` 호출을 제거하고 `map-page-order.test.js` 회귀 단언·`golden.txt`·`SKY-ADS-CANON.md`·`billboard-ad-poc/README.md`(영문 포함)를 갱신했다.
 - [ ] **[TOP 1] `#2 film` 하늘 픽셀 SSAO 16탭 스킵 (`game-map/src/world-real/film.js`)**
   - 근거: `film` 패스 실측 `3.22~4.50ms`(예산 `1.9ms`). 저각 시점에서 화면의 30~50%가 하늘인데도 모든 하늘 픽셀에서 12탭 SSAO + 4탭 법선(깊이 16회 읽기 + `mat4` 곱셈)을 돈다.
   - 할 일: `depth >= 1.` 하늘 픽셀에서 SSAO·법선 샘플을 건너뛰고, 캐시된 조감 화면의 4탭 `air` 읽기도 건너뛴다.
