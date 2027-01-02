@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ClampToEdgeWrapping, Color, LinearFilter, LinearMipmapLinearFilter, PerspectiveCamera, RGBAFormat, TextureUtils, UnsignedShort4444Type } from 'three';
-import { farGroundRoads, farPaintColour, farRoadColours } from './world-real/far-ground-roads.js';
+import { farBankColour, farGroundRoads, farPaintColour, farRoadColours } from './world-real/far-ground-roads.js';
 import { makeFarGround, readBoxes } from './world-real/far-ground.js';
 import { pictureSizes } from './world-real/picture-size.js';
 import { forgetRoads, keepRoads, roadCopy, roadLength, roadTexels } from './world-real/plan-roads.js';
@@ -240,11 +240,13 @@ test('셰이더는 범위와 칸을 본 뒤 맨 땅에서 한 번만 읽고, 물
     const text = shader.fragmentShader, order = marks => marks.map(mark => { const at = text.indexOf(mark); assert.ok(at >= 0, mark); return at; });
     assert.equal(text.match(/\bsampler2DArray\b/g).length, 1);
     assert.equal(text.match(/\btexture(?:Grad|Lod)?\(farRoads,/g).length, 1);
-    for (const found of [order(['lessThan(cell, ivec2(0))) || any(greaterThan(cell, ivec2(4)))) return vec4(0.)', 'farRoadCells >> index', 'textureGrad(farRoads']),
-      order(['float farWet =', 'float farStride =', 'if (farRinged && farRegion > -.5 && farRoadCells != 0 && farBare > 0.) road = farWays(farWorld', 'farPainting);', 'diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);', '#include <opaque_fragment>'])]) {
+    for (const found of [order(['lessThan(cell, ivec2(0))) || any(greaterThan(cell, ivec2(4)))) return vec4(-1.)', 'farRoadCells >> index', 'textureGrad(farRoads']),
+      order(['float farWet =', 'float farStride =', 'float farSeen =', 'if (farRinged && farRegion > -.5 && farRoadCells != 0 && farSeen > 0.) road = farWays(farWorld', 'if (road.a >= 0.)', 'float farGreen =', 'float farBare =', 'farPainting);', 'diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);', '#include <opaque_fragment>'])]) {
       assert.deepEqual(found, found.toSorted((a, b) => a - b));
     }
-    assert.match(text, /float farBare = \(1\. - farWet\) \*/);
+    assert.match(text, /float farBare = \(1\. - farWet\) \* farSeen;/);
+    // 조각이 선 자리는 한강의 그림을 읽지 않는다.
+    if (han) assert.match(text, /if \(!farStands && hanDepth\(hanUv\(farWorld\)\) >= \.5\) discard;/);
   }
 });
 
@@ -266,7 +268,19 @@ test('길의 색은 가까운 길에서 나왔고 시가지의 땅색에 묻히�
   assert.ok(light(farRoadColours.walk) / light(farRoadColours.carriage) > 2.4);
 });
 
-test('녹지의 색에는 길을 칠하지 않고 회색 땅에는 다 칠한다', () => {
+test('주차장의 색은 가까운 아스팔트 바닥에서, 녹지 위 보행로의 색은 숲길의 흙에서 나왔다', () => {
+  const surface = read('./world-real/street-surface.js'), terrain = read('./world-real/terrain-shader.js'), numbers = (text, pattern) => text.match(pattern)[1].split(',').map(Number);
+  const shown = tone => { const lit = tone.map(value => value * 2.18); return lit.map(value => value * Math.min(1, .4 / light(lit)) * .8 / .5715); };
+  assert.match(terrain, /vec3 pavement = mix\(poured, asphalt \* 2\.6 \/ \(1\. \+ yard\.b\)/);
+  const lot = numbers(surface, /vec3 tone = mix\(vec3\(([^)]*)\)/).map(value => value * 2.6 * 1.1);
+  const trail = numbers(terrain, /walk = mix\(walk, vec3\(([^)]*)\) \* \(\.86/).map(value => value * (.86 + .26 * .486));
+  for (const [name, tone] of [['lot', lot], ['trail', trail]]) shown(tone).forEach((value, i) => assert.ok(Math.abs(value - farRoadColours[name][i]) < .006, `${name} ${value} ${farRoadColours[name][i]}`));
+  assert.ok(light(farRoadColours.lot) / light(farRoadColours.carriage) > 2.4, '주차장은 차도보다 밝다');
+  const tool = read('../tools/geography/build_far_ground.py'), bank = tool.match(/^CLASSES = .*30: "(#[0-9a-f]{6})"/m)[1];
+  assert.deepEqual(farBankColour, new Color(bank).toArray());
+});
+
+test('녹지의 색은 보행로를 흙빛으로 바꿀 뿐이고 길은 지우지 않는다', () => {
   const tool = read('../tools/geography/build_far_ground.py'), classes = tool.match(/^CLASSES = .*$/m)[0].match(/#[0-9a-f]{6}/g), painted = tool.match(/^WATER, PARK.* = .*$/m)[0].match(/#[0-9a-f]{6}/g);
   const [low, high] = read('./world-real/far-ground-roads.js').match(/smoothstep\((\.\d+), (\.\d+), \(diffuseColor\.g - max/).slice(1).map(Number);
   const green = hex => { const { r, g, b } = new Color(hex), value = Math.min(1, Math.max(0, ((g - Math.max(r, b)) / (g + 1e-4) - low) / (high - low))); return value * value * (3 - 2 * value); };

@@ -1,6 +1,7 @@
 // 정본: [벽과 땅을 넘겨주는 원](../../../design/RENDERING-STRATEGY-CANON.md#벽과-땅을-넘겨주는-원)
-// 원 밖의 먼 땅에 덧칠할 조각의 길. 평면도를 GPU 로 보내면 페이지의 사본이 사라지므로, 보내기 전에 줄인 그림 한 벌을 칸마다 남긴다.
-// 빨강·초록·파랑은 차도·보도·자전거길이 덮은 몫이고, 알파는 차선·정지선·횡단보도의 칠이 덮은 몫의 두 배다.
+// 원 밖의 먼 땅에 덧칠할 조각의 길, 주차장, 물. 평면도를 GPU 로 보내면 페이지의 사본이 사라지므로, 보내기 전에 줄인 그림 한 벌을 칸마다 남긴다.
+// 빨강·초록·파랑은 차도·보도·자전거길이 덮은 몫이고, 알파는 차선·정지선·횡단보도의 칠이 덮은 몫의 두 배다(빨강을 넘지 않는다).
+// 남는 두 값에 주차장(빨강과 파랑을 함께)과 수면(색 없이 알파만)을 담는다. 수면의 몫은 알파 − 빨강, 주차장의 몫은 빨강과 파랑의 작은 값이다.
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { makeCanvas } from '../mapped/canvas.js';
 import { lines, markStretch } from '../mapped/lane-paint.js';
@@ -42,7 +43,7 @@ export function keepRoads(copy, texels) {
   copy.mark = ++drawn;
 }
 
-/** 조각의 차선, 정지선, 횡단보도의 칠이 덮은 몫을 `size` 의 캔버스에 그린다. 색은 가리지 않고 빨강 칸이 덮은 몫이다.
+/** 조각의 덮은 몫을 `size` 의 캔버스 한 장에 그린다. 빨강은 차선, 정지선, 횡단보도의 칠, 초록은 주차장, 파랑은 수면이다.
  * 점선은 roads.js 와 같이 선의 시작부터 [칠, 주기]로 센다. 글자는 빼고, 그린 선은 선 폭 그대로라 화소보다 가늘면 옅게 남는다. */
 export function drawRoadMarks(data, bounds, size) {
   const canvas = makeCanvas(size, size), ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
@@ -50,7 +51,7 @@ export function drawRoadMarks(data, bounds, size) {
   ctx.fillRect(0, 0, size, size);
   inMetres(ctx, bounds);
   ctx.globalCompositeOperation = 'lighter';
-  ctx.strokeStyle = '#fff';
+  ctx.strokeStyle = '#f00';
   const trace = (points, close) => {
     ctx.beginPath();
     points.forEach(([x, z], i) => i ? ctx.lineTo(x, z) : ctx.moveTo(x, z));
@@ -67,7 +68,7 @@ export function drawRoadMarks(data, bounds, size) {
     for (const { type, points } of road.markings ?? []) {
       if (type === 'text') continue;
       if (type === 'fill') {
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = '#f00';
         trace(points, true);
         ctx.fill();
         continue;
@@ -77,26 +78,34 @@ export function drawRoadMarks(data, bounds, size) {
     }
   }
   const grey = Math.round(zebraCover * 255);
-  ctx.fillStyle = `rgb(${grey},${grey},${grey})`;
-  for (const shape of data.street?.crosswalks ?? []) {
-    if (shape.unpainted || !shape.ring) continue;
+  const area = shape => {
     ctx.beginPath();
-    for (const ring of [shape.ring, ...shape.holes ?? []]) ring.forEach(([x, z], i) => i ? ctx.lineTo(x, z) : ctx.moveTo(x, z));
+    for (const ring of [shape.ring, ...shape.holes ?? []]) {
+      ring.forEach(([x, z], i) => i ? ctx.lineTo(x, z) : ctx.moveTo(x, z));
+      ctx.closePath();
+    }
     ctx.fill('evenodd');
-  }
+  };
+  ctx.fillStyle = `rgb(${grey},0,0)`;
+  for (const shape of data.street?.crosswalks ?? []) if (!shape.unpainted && shape.ring) area(shape);
+  ctx.fillStyle = '#0f0';
+  for (const shape of data.street?.parkingLots ?? []) area(shape);
+  ctx.fillStyle = '#00f';
+  for (const shape of data.surface?.water ?? []) area(shape);
   return canvas;
 }
 
 // 8비트를 4비트의 가장 가까운 값으로, 565 의 5비트·6비트를 8비트로 옮긴다.
 const four = value => (value * 15 + 127) / 255 | 0, wide5 = value => (value << 3) | value >> 2, wide6 = value => (value << 2) | value >> 4;
 
-/** 평면도의 줄인 그림(`levelsOf`)과 칠 캔버스(`drawRoadMarks`)를 RGBA4444 의 모든 단계로 이어 담는다. 칠 캔버스는 비운다.
- * 평면도에 `size` 단계가 없으면 undefined 다. 알파는 덮은 몫을 8비트로 평균낸 뒤 두 배 해 옮긴다. */
+/** 평면도의 줄인 그림(`levelsOf`)과 덮은 몫의 캔버스(`drawRoadMarks`)를 RGBA4444 의 모든 단계로 이어 담는다. 캔버스는 비운다.
+ * 평면도에 `size` 단계가 없으면 undefined 다. 칠·주차장·수면의 몫은 8비트로 평균낸 뒤 옮긴다. 겹치면 수면, 길, 주차장의 차례로 남고 칠의 알파는 두 배 하되 빨강을 넘지 않는다. */
 export function packRoads(levels, canvas, size) {
   const first = levels.findIndex(({ width }) => width === size);
   if (first < 0 || !levels[first].data) { canvas.width = canvas.height = 0; return; }
-  const source = canvas.getContext('2d').getImageData(0, 0, size, size).data, cover = mapBuffers.array(Uint8Array, size * size);
-  for (let i = 0; i < cover.length; i++) cover[i] = source[i * 4];
+  const source = canvas.getContext('2d').getImageData(0, 0, size, size).data;
+  const mark = mapBuffers.array(Uint8Array, size * size), lots = mapBuffers.array(Uint8Array, size * size), wet = mapBuffers.array(Uint8Array, size * size);
+  for (let i = 0; i < mark.length; i++) { mark[i] = source[i * 4]; lots[i] = source[i * 4 + 1]; wet[i] = source[i * 4 + 2]; }
   mapBuffers.give(source.buffer);
   canvas.width = canvas.height = 0;
   const texels = mapBuffers.array(Uint16Array, roadLength(size));
@@ -104,15 +113,23 @@ export function packRoads(levels, canvas, size) {
     const { data } = levels[level], packed = data instanceof Uint16Array;
     for (let i = 0; i < width * width; i++) {
       const c = packed ? data[i] : 0;
-      const r = packed ? wide5(c >> 11) : data[i * 4], g = packed ? wide6(c >> 5 & 63) : data[i * 4 + 1], b = packed ? wide5(c & 31) : data[i * 4 + 2];
-      texels[at + i] = four(r) << 12 | four(g) << 8 | four(b) << 4 | four(Math.min(255, cover[i] * 2));
+      let r = packed ? wide5(c >> 11) : data[i * 4], g = packed ? wide6(c >> 5 & 63) : data[i * 4 + 1], b = packed ? wide5(c & 31) : data[i * 4 + 2];
+      const keep = 255 - wet[i];
+      if (keep < 255 || lots[i] || mark[i]) {
+        r = r * keep / 255; g = g * keep / 255;
+        const lot = Math.min(lots[i], Math.max(0, keep - r - g)), red = r + lot;
+        b = Math.round(Math.max(Math.min(b * keep / 255, 255 - red), lot));
+        const paint = Math.min(mark[i] * 2, r);
+        r = Math.round(red); g = Math.round(g);
+        texels[at + i] = four(r) << 12 | four(g) << 8 | four(b) << 4 | four(Math.min(255, Math.round(wet[i] + paint)));
+      } else texels[at + i] = four(r) << 12 | four(g) << 8 | four(b) << 4;
     }
     // 다음 단계의 덮은 몫. 쓰는 자리는 늘 읽은 자리보다 앞이다.
-    for (let y = 0, half = width / 2; y < half; y++) for (let x = 0; x < half; x++) {
+    for (const cover of [mark, lots, wet]) for (let y = 0, half = width / 2; y < half; y++) for (let x = 0; x < half; x++) {
       const from = (y * width + x) * 2;
       cover[y * half + x] = cover[from] + cover[from + 1] + cover[from + width] + cover[from + width + 1] + 2 >> 2;
     }
   }
-  mapBuffers.give(cover.buffer);
+  for (const cover of [mark, lots, wet]) mapBuffers.give(cover.buffer);
   return texels;
 }
