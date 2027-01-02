@@ -3,6 +3,7 @@ import { audio } from '../../../game-mode/src/audio/index.js';
 import { spawnImpactExplosion } from '../../../game-mode/src/effects/spawn.js';
 import { crushedWrecks, enemies } from '../../../game-mode/src/enemies/assets.js';
 import { damageEnemy } from '../../../game-mode/src/enemies/combat.js';
+import { apartFloors, roofAt, soffitAt } from '../../../game-mode/src/enemies/floors.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { concreteDebris, damageBuilding, fracturedChunks } from '../../../game-mode/src/world/buildings.js';
@@ -79,7 +80,8 @@ export function battleSmoke({ scene, sprites, cloud, lifetime, tank, smokeless =
   const jets = openPrecisionDraw({ clock: () => field.clock });
   lifetime.defer(jets.dispose);
   const precision = makePrecision({
-    field, enemies, tank, craft: jets.craft, damage: damageEnemy, impact: spawnImpactExplosion,
+    field, enemies, tank, craft: jets.craft, damage: damageEnemy,
+    crumble: damageBuilding, floors: { apartFloors, roofAt, soffitAt }, impact: spawnImpactExplosion,
     sound: {
       near: (pass, left, at) => audio.playJetPass(pass, left, at), guns: at => audio.playJetStrafe(at),
       // 여덟 발이 0.6초에 몰려 나간다. 발사음은 한 발 걸러 낸다.
