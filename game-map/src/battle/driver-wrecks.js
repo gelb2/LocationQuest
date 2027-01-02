@@ -28,7 +28,7 @@ export function driverWrecks() {
     isGone: (tile, index) => gone.get(tile.id)?.has(index),
     /** 전차가 밟은 차체를 누르고 연기를 낸다. */
     step(tx, tz) {
-      for (const w of wrecks) if (w.burnt && w.mesh && hypot(w.x - tx, w.z - tz) < 9 && field.under(w.x, w.z, .6)) { w.burnt = false; field.pressWreck(w.mesh, w.car); }
+      for (const w of wrecks) if (w.burnt && w.mesh && hypot(w.x - tx, w.z - tz) < 9 && field.under(w.x, w.z, .6, w.car.y)) { w.burnt = false; field.pressWreck(w.mesh, w.car); }
       for (let i = smoking.length - 1; i >= 0; i--) {
         const s = smoking[i];
         if (field.clock > s.until) { smoking.splice(i, 1); continue; }

@@ -1,5 +1,6 @@
 // 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 부딪친 둘레의 나무·시설·세워 둔 차·전선·난간을 한 번에 쓰러뜨리고, 전차와 호위전차가 밟은 자리를 찾는다.
+import { apartFloors } from '../../../game-mode/src/enemies/floors.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
@@ -10,9 +11,11 @@ const crown = new Float64Array(6);
 
 /** 궤도 네 개: 차체에서 본 자리 x, z 와 반폭, 반길이(m). */
 export const tracks = [[2.55, 4.15, 1.5, 4.1], [-2.55, 4.15, 1.5, 4.1], [5.05, -1.65, 1.6, 5.2], [-5.05, -1.65, 1.6, 5.2]];
-/** 탱크의 발밑(궤도 네 개와 차체 폭)에 드는지. */
-export const under = (x, z, more = .3) => {
-  const { x: tx, z: tz } = tankRoot.position, sin = Math.sin(tankRoot.rotation.y), cos = Math.cos(tankRoot.rotation.y), dx = x - tx, dz = z - tz, lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
+/** 탱크의 발밑(궤도 네 개와 차체 폭)에 드는지. 높이 `y` 를 주면 다른 층의 것은 발밑이 아니다. */
+export const under = (x, z, more = .3, y) => {
+  const { x: tx, y: ty, z: tz } = tankRoot.position;
+  if (apartFloors(y, ty)) return false;
+  const sin = Math.sin(tankRoot.rotation.y), cos = Math.cos(tankRoot.rotation.y), dx = x - tx, dz = z - tz, lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
   return Math.abs(lx) < (lz > 2.8 ? 3.6 : 6.2) + more && lz > -6.9 - more && lz < 8.3 + more;
 };
 

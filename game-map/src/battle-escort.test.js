@@ -718,6 +718,19 @@ test('전투기는 가까운 호위전차에 폭탄을 떨어뜨리고, 폭탄�
   assert.equal(before - unit.hp, 85 + 42.5);
 });
 
+test('다른 층에서 터진 폭탄은 호위전차를 다치게 하지 않는다', t => {
+  const { escort, deploy } = battle(t);
+  deploy();
+  const [unit] = escort.units;
+  for (const each of escort.units) { pinned(each); disarm(each); each.root.position.set(300 + each.index * 30, 0, 300); }
+  unit.root.position.set(0, 8, 0);
+  const before = unit.hp;
+  escort.bombed({ x: 8, y: 0, z: 0 }, () => Infinity);
+  assert.equal(unit.hp, before, '상판 위의 기체');
+  escort.bombed({ x: 8, y: 8, z: 0 }, (y, flat) => flat);
+  assert.equal(before - unit.hp, 42.5);
+});
+
 test('첫 전투기는 아직 뜨기 전에도 들어올 자리에서 가까운 호위전차를 노린다', t => {
   const { escort, deploy } = battle(t);
   deploy();

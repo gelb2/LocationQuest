@@ -1,3 +1,4 @@
+import { apartFloors, floorGap, roofAt, soffitAt, withinHeight } from './floors.js';
 import { jetPath, jetPose, pulloutOver } from './jet-path.js';
 import { rulePorts } from './rule-ports.js';
 
@@ -9,6 +10,10 @@ const hitPos = { x: 0, y: 0, z: 0 }, blastDirection = { x: 0, y: 0, z: 0 };
 const BOMB_STRIDE = 1.35, BOMB_HALVINGS = 6;
 /** `bombStops` 가 마지막으로 본 점의 건물. */
 let struck = null;
+/** 지금 터지는 폭탄의 층과, 벽에 맞았을 때의 높이. 벽이 아니면 높이를 보지 않는다. */
+let blastFloor = 0, blastWallY = -Infinity;
+/** 높이 `y`, 수평 `flat` 인 표적까지의 거리. 다른 층이면 닿지 않고, 벽에 맞은 폭발은 바닥 층 위로 솟은 만큼 더 멀다. */
+const blastReach = (y, flat) => apartFloors(y, blastFloor, flat) ? Infinity : Math.hypot(flat, Math.max(0, blastWallY - y - floorGap));
 
 export const freeFallBombs = [];
 const jetFlares = [];
@@ -238,12 +243,12 @@ function bombStops(terrain, x, y, z) {
     for (let bi = 0; bi < nearby.length; bi++) {
       const b = nearby[bi];
       if (b.state !== 'intact') continue;
-      if (terrain.overBuilding(b, x, z, 0.8) && y >= b.baseY - 1.0 && y <= b.baseY + b.h + 0.8) {
+      if (terrain.overBuilding(b, x, z, 0.8) && withinHeight(b, x, z, y, 1.0, 0.8)) {
         struck = b; break;
       }
     }
   }
-  return struck !== null || y <= terrain.heightAt(x, z) + 0.35;
+  return struck !== null || y <= terrain.heightAt(x, z, y) + 0.35;
 }
 
 /** 이번 걸음 (`sx`,`sy`,`sz`) 의 선분에서 처음 닿은 자리로 폭탄을 되돌린다. 닿은 것이 없으면 걸음 끝에 둔다. */
@@ -299,10 +304,14 @@ export function updateFreeFallBombsAndMarkers(dt) {
 
     stopBomb(terrain, pp, sx, sy, sz);
     const hitBld = struck;
-    const gy = terrain.heightAt(pp.x, pp.z);
+    const gy = terrain.heightAt(pp.x, pp.z, pp.y);
     if (hitBld || pp.y <= gy + 0.35 || fb.age > 8.0) {
       setPoint(hitPos, pp.x, Math.max(gy + 0.3, pp.y), pp.z);
       const blame = fb.owner?.prey ? 'iffSpoof' : undefined;
+      // 터진 층. 지붕이나 상판에 떨어졌으면 그 윗면이고, 벽과 땅이면 그 자리의 땅이다.
+      const roof = hitBld ? roofAt(hitBld, pp.x, pp.z) : gy;
+      blastFloor = pp.y >= roof ? roof : gy;
+      blastWallY = pp.y >= roof ? -Infinity : hitPos.y;
       stock.releaseBomb(fb);
 
       // Heavy 500lb free-fall bomb detonation!
@@ -315,24 +324,25 @@ export function updateFreeFallBombsAndMarkers(dt) {
         if (hitBld) terrain.damageBuilding(hitBld, 320, hitPos, blastDirection);
         terrain.buildingsNear(hitPos.x, hitPos.z, 16).forEach(b => {
           if (b.state !== 'intact' || b === hitBld) return;
-          const d2 = terrain.buildingGap(b, hitPos.x, hitPos.z);
+          const rise = Math.max(0, soffitAt(b, hitPos.x, hitPos.z) - hitPos.y, hitPos.y - roofAt(b, hitPos.x, hitPos.z));
+          const d2 = Math.hypot(terrain.buildingGap(b, hitPos.x, hitPos.z), rise);
           if (d2 <= 15.5) terrain.damageBuilding(b, 220 * (1 - d2 / 18.0), hitPos, blastDirection);
         });
       }
 
       // Blast impact on HT-03 player hull (rocking + sparks + armor thud)
-      const tank = state.playerPosition(), dPlayer = Math.hypot(hitPos.x - tank.x, hitPos.z - tank.z);
+      const tank = state.playerPosition(), dPlayer = blastReach(tank.y, Math.hypot(hitPos.x - tank.x, hitPos.z - tank.z));
       if (dPlayer < 17.0) flight.playerImpact(1 - dPlayer / 17.0);
 
       // Collateral damage to nearby ground enemies too
       flight.setBlame(blame);
       state.enemies.forEach(en => {
         if (!en.alive || en.kind === 'air') return;
-        const at = state.position(en), de = Math.hypot(at.x - hitPos.x, at.z - hitPos.z);
+        const at = state.position(en), de = blastReach(at.y, Math.hypot(at.x - hitPos.x, at.z - hitPos.z));
         if (de <= 14.5) flight.damage(en, 85 * (1 - de / 16.0), hitPos);
       });
       flight.setBlame(undefined);
-      if (!blame) flight.squadBombed(hitPos);
+      if (!blame) flight.squadBombed(hitPos, blastReach);
     }
   }
 }

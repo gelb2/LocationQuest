@@ -733,12 +733,12 @@ test('checks all HTML roots through shared modules, dynamic imports, worker URLs
   ]);
 });
 
-test('keeps all 18 rule files in enemy-rules', () => {
+test('keeps all 19 rule files in enemy-rules', () => {
   const mapRules = [
     'waves', 'approach', 'detour', 'roads/attackers', 'roads/blocked', 'roads/drive',
     'roads/fly', 'roads/level', 'roads/retire', 'roads/spawns', 'roads/spots',
   ];
-  const gameRules = ['combat', 'crush', 'gunfire', 'jet-path', 'jets', 'step', 'rule-ports'];
+  const gameRules = ['combat', 'crush', 'floors', 'gunfire', 'jet-path', 'jets', 'step', 'rule-ports'];
   for (const name of mapRules) assert.equal(moduleOf(map + 'battle/' + name + '.js'), 'enemy-rules', name);
   for (const name of gameRules) assert.equal(moduleOf(game + 'enemies/' + name + '.js'), 'enemy-rules', name);
 });

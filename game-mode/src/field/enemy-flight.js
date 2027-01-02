@@ -189,7 +189,7 @@ export function createEnemyFlight(spawns) {
     playerImpact,
     setBlame: value => { field.blame = value; },
     damage: (enemy, amount, position) => late.damageEnemy(enemy, amount, position),
-    squadBombed: position => field.squad?.bombed(position),
+    squadBombed: (position, measure) => field.squad?.bombed(position, measure),
     countEscortBomb: () => { field.stats.escort.bombs++; },
   };
 }
