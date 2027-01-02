@@ -50,6 +50,8 @@ export function hamnyeongGallery(lib, place) {
     left: ['oddwddw', 'wddoh', 'oddw'], right: ['bjbb', 'cbbj', 'bjbb'],
     paint, leaves: 4, transom: .386, bayAt: passage, courses: [[1.427], [1.427, .944, .476, .019], [.019, floor, .898]],
   });
+  // 남행각 서쪽 끝에서 이어지는 복도. 벽의 칸은 추정이다.
+  cloister(m, [[-20.16, 31.4], [-49.4, 31.25]], { half: 3, eave: .85, h: 2.7, rise: 1.6, bay: 3, r: .156, pitch: .518, left: 'sd', right: 'b', paint, courses: [[1.14, 1.5, 1.86]] });
   gate(m);
   return m.build('hamnyeong-gallery');
 }

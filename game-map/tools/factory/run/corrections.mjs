@@ -2,6 +2,7 @@
 // 확인해 고친 값(corrections.json)을 조각에 건다. `buildings`는 건물 한 채씩의 값이고, `demolished`는 건물이 모두 헐린 정비구역이다: 구역의 블록과 해체를 마친 날만 적으면 그 안의 건물, 담, 가로등, 나무, 골목을 빼고 공사장 기록을 놓는다.
 // 해체를 시작한 뒤에 사용승인을 받은 새 건물과 keep에 적은 존치 건물은 남긴다.
 // 실행기(line.py)가 조각 단계 뒤에 부른다. 이미 건 조각에 다시 걸어도 결과가 같다. 마지막 줄에 대조표에서 빼야 할 건물 번호와 남긴 건물을 낸다.
+// 전용 모형의 월대가 대신하는 옛 담과 포장은 replaced-yards.json에 번호로 적는다.
 // 지도에 없던 새 건물은 new-buildings.json에 있다: 윤곽(parts), 층수, 높이와 그 자리에서 뺄 옛 도형(gone)을 적으면 조각에 세운다. 바닥 높이는 조각의 땅에서 읽는다. 윤곽을 적지 않은 줄은 지금 선 건물의 층수와 높이만 고친다.
 //   node run/corrections.mjs <조각 폴더> <조각,조각,…>
 import { createHash } from 'node:crypto';
@@ -24,7 +25,7 @@ export const overlapped = (...lists) => {
 };
 /** 철거가 확정된 윤곽은 자기 조각의 가장자리에서도 뺀다. 겹친 도형은 본체가 남는 조각에 맞춘다. */
 export const dropsFromEdge = (row, tile) => (row.demolished || row.tile !== tile) && (!row.stay || row.stay === tile);
-export const corrections = () => { const fixed = JSON.parse(readFileSync(join(here, 'corrections.json'))); return { ...fixed, buildings: [...fixed.buildings, ...newBuildings()], overlaps: overlapped() }; };
+export const corrections = () => { const fixed = JSON.parse(readFileSync(join(here, 'corrections.json'))); return { ...fixed, buildings: [...fixed.buildings, ...newBuildings()], overlaps: overlapped(), yards: JSON.parse(readFileSync(join(here, 'replaced-yards.json'))) }; };
 /** 조각의 땅 높이 격자에서 한 점의 높이를 읽는다. */
 export const heightAt = ({ origin, pitch, cols, rows, heights }, x, z) => {
   const col = (x - origin[0]) / pitch, row = (z - origin[1]) / pitch, c = Math.min(Math.max(Math.floor(col), 0), cols - 2), r = Math.min(Math.max(Math.floor(row), 0), rows - 2), a = Math.min(Math.max(col - c, 0), 1), b = Math.min(Math.max(row - r, 0), 1), at = r * cols + c;
@@ -55,7 +56,7 @@ export function clipTo(ring, half) {
 // 구역 안에서 뺄 것. 행정 경계나 도시계획처럼 땅에 서 있지 않은 기록은 남긴다.
 const stays = new Set(['admin_area', 'zoning', 'planned_road', 'sheet_area', 'safe_route', 'rail_line', 'place_name']);
 
-export function correctTiles(folder, ids, { buildings, demolished, overlaps = { drops: [], take: [] } } = corrections()) {
+export function correctTiles(folder, ids, { buildings, demolished, overlaps = { drops: [], take: [] }, yards } = corrections()) {
   const indexFile = join(folder, 'index.json'), index = JSON.parse(readFileSync(indexFile)), { west, north, size } = index.grid, half = size / 2, done = [], drop = new Set(), kept = [], cleared = {};
   const grounds = new Map(), groundOf = id => { if (!grounds.has(id)) grounds.set(id, open(join(folder, id, 'elevation-' + index.tiles[id].layers.elevation[0].slice(0, 12)) + '.json').data); return grounds.get(id); };
   for (const id of ids.filter(id => index.tiles[id])) {
@@ -82,7 +83,15 @@ export function correctTiles(folder, ids, { buildings, demolished, overlaps = { 
       done.push(`${id}/${layer}`);
     };
     // 한 블록을 통째로 덮는 횡단보도 면(자료의 외곽선이 길 밖으로 이어진 것)은 횡단보도가 아니다.
-    change('street', data => { if (data.crosswalks) data.crosswalks = data.crosswalks.filter(item => !(item.ring?.length > 3 && areaOf(item.ring) > 1000)); });
+    // 전용 모형이 대신하는 옛 담과 포장(replaced-yards.json)도 길 층에서만 고친다.
+    const yard = yards?.tiles[id];
+    change('street', data => {
+      if (data.crosswalks) data.crosswalks = data.crosswalks.filter(item => !(item.ring?.length > 3 && areaOf(item.ring) > 1000));
+      if (!yard) return;
+      const replaced = new Set(yard.drop);
+      for (const name of ['fences', 'roadSurfaces']) if (data[name]) data[name] = data[name].filter(item => !replaced.has(item.id));
+      for (const surface of yard.add ?? []) if (!data.roadSurfaces.some(item => item.id === surface.id)) data.roadSurfaces.push(surface);
+    });
     if (!zones.length && !ours.length && !covers.length && !given.size) continue;
     const standing = (item, zone) => zone.keep.includes(item.sourceId) || item.year > Number(zone.started.slice(0, 4));
     const razed = item => { for (const { zone, ring } of zones) if (covered(ring, item.ring) >= .5) { if (standing(item, zone)) { kept.push({ zone: zone.name, key: item.sourceId, year: item.year }); return false; } cleared[zone.name] = (cleared[zone.name] ?? new Set()).add(item.sourceId); drop.add(item.sourceId); return true; } return false; };
