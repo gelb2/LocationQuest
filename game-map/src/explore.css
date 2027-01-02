@@ -54,6 +54,11 @@ body[data-explore] .trail-panel {
 .place-tongues { display:flex; flex:1 1 auto; flex-wrap:wrap; gap:4px }
 .place-tongues button { flex:1 0 auto; font-size:.8rem }
 .place-tongues button[aria-pressed=true] { color:#0e1416; background:#fac84d }
+/* 계절과 날씨. 휴대폰의 도구 줄(.tools)은 시계와 닿으므로 장소 판에 둔다. */
+.sky-keys { display:flex; gap:4px; margin:4px 16px 0 }
+.sky-keys[hidden] { display:none }
+.sky-keys button { flex:1 1 0; min-width:44px; min-height:44px; padding:0 4px; color:#eef2ee; background:none; border:1px solid #ffffff44; border-radius:10px; font-size:.8rem }
+.sky-keys button[aria-pressed=true] { color:#0e1416; background:#fac84d }
 #course-now { position:absolute; z-index:3; top:calc(max(12px,var(--safe-top)) + 46px); left:max(14px,var(--safe-left)); max-width:calc(100% - 28px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#fac84d; padding:10px 6px; min-height:44px; text-shadow:0 1px 5px #010101 }
 body[data-battle] #course-now, body[data-boot] :is(#course-now,.place-close) { display:none }
 body[data-explore]:not([data-battle]) #timeline { left:calc(50% - var(--dial) / 2); right:auto; bottom:max(10px,var(--safe-bottom)) }

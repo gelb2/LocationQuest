@@ -62,6 +62,7 @@ export function riverSky(renderer) {
       sunDirection: { value: new THREE.Vector3() },
       sunColor: { value: new THREE.Color() },
       cloudLight: { value: new THREE.Color() },
+      overcast: { value: 0 },
       clouds: { value: clouds?.texture ?? null },
     },
     vertexShader: `
@@ -75,21 +76,24 @@ export function riverSky(renderer) {
       varying vec3 direction;
       uniform vec3 horizon, zenith, sunDirection, sunColor, cloudLight;
       uniform sampler2D clouds;
+      // 흐린 날에는 구름의 문턱을 낮춰 하늘을 덮고 해를 가린다(weather-light.js).
+      uniform float overcast;
       // How thick the clouds are over a place of their plane, from the picture made when the world opened.
       float heap(vec2 p) { return texture2D(clouds, p / ${vec(reach.map(value => value * 2))} + .5).r * ${(thick - thin).toFixed(2)} + ${thin}; }
       ${skyGradient}
       void main() {
         vec3 dir = normalize(direction);
-        vec3 sky = openSky(dir, horizon, zenith, sunDirection, sunColor);
+        vec3 sunlit = sunColor * (1. - overcast * .85);
+        vec3 sky = openSky(dir, horizon, zenith, sunDirection, sunlit);
         float sunAim = max(0.,dot(dir,sunDirection));
         // Heaped clouds: a broad shape eaten away by finer noise, lit on the side that faces the sun.
         vec2 plane = dir.xz / (max(0.,dir.y) + .14) * vec2(1.5,2.1);
         vec2 toSun = normalize(sunDirection.xz) * .16;
         float cover = heap(plane), lit = heap(plane + toSun);
         float edge = smoothstep(.015,.22,dir.y);
-        float body = smoothstep(.49,.66,cover) * edge;
+        float body = smoothstep(.49 - overcast * .17, .66 - overcast * .17, cover) * edge;
         vec3 puff = mix(cloudLight, mix(horizon, zenith, .35) * .86, clamp((lit - .52) * 2.6, 0., .8));
-        sky = mix(sky, puff + sunColor * pow(sunAim, 6.) * .25, body * .88);
+        sky = mix(sky, puff + sunlit * pow(sunAim, 6.) * .25, body * .88);
         gl_FragColor = vec4(sky,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -114,6 +118,7 @@ export function riverSky(renderer) {
       u.sunDirection.value.set(...seenSun(p)).normalize();
       u.sunColor.value.set(p.sun.color);
       u.cloudLight.value.set(p.cloud);
+      u.overcast.value = p.overcast ?? 0;
     },
   };
 }

@@ -36,12 +36,13 @@ export function prepareAmbience() {
 
 /**
  * Starts the sounds of one place at one time of day. `schedule(until)` lays out the birds, crickets and cars up to that time
- * on the context's clock, and `stop()` fades everything out. `region` is the map region: the riverside has water, the fortress has no street.
+ * on the context's clock, and `stop()` fades everything out. `region` is the map region: the fortress has no street.
+ * `water` is the water near the view (`river` for the Han, `stream` for smaller water); without it `gyeongan` keeps its stream. `sky` 'rain' adds rain.
  */
-export function ambience(context, out, { time, region, seed = Date.now(), fade = 2.5 }) {
+export function ambience(context, out, { time, region, water, sky, seed = Date.now(), fade = 2.5 }) {
   const mix = { ...scenes[time] ?? scenes.day }, rand = random(seed), start = context.currentTime, voices = [];
   if (region === 'namhansanseong') Object.assign(mix, { street: 0, wind: mix.wind + 0.3, birds: Math.min(1, mix.birds * 1.5 + 0.1) });
-  const water = region === 'gyeongan' ? 1 : 0;
+  const flowing = water || (region === 'gyeongan' ? 'stream' : '');
   const master = context.createGain();
   master.gain.setValueAtTime(0, start);
   master.gain.linearRampToValueAtTime(level, start + fade);
@@ -88,11 +89,19 @@ export function ambience(context, out, { time, region, seed = Date.now(), fade =
     sway(0.11, mix.wind * 0.25, loud.gain);
   }
   // The river babbles: its loudness and pitch move to a new random point every tenth of a second or so.
-  const river = water && { band: filter('bandpass', 1000, 1.4), loud: gain(0.08), sparkle: filter('bandpass', 2400, 3) };
+  const river = flowing === 'stream' && { band: filter('bandpass', 1000, 1.4), loud: gain(0.08), sparkle: filter('bandpass', 2400, 3) };
   if (river) {
     hiss().connect(river.band).connect(filter('lowpass', 2200)).connect(river.loud).connect(master);
     hiss().connect(river.sparkle).connect(gain(0.15)).connect(river.loud);
   }
+  // 한강은 넓고 느리다. 낮은 물소리가 여덟 초쯤의 결로 차오르고, 반짝이는 소리는 거의 없다.
+  if (flowing === 'river') {
+    const loud = gain(0.22);
+    hiss().connect(filter('bandpass', 420, 0.7)).connect(filter('lowpass', 900)).connect(loud).connect(master);
+    hiss().connect(filter('bandpass', 2000, 2)).connect(gain(0.02)).connect(loud);
+    sway(0.12, 0.08, loud.gain);
+  }
+  if (sky === 'rain') hiss().connect(filter('highpass', 900, 0.4)).connect(filter('lowpass', 5200, 0.4)).connect(gain(0.2)).connect(master);
   if (mix.street) {
     const loud = gain(mix.street * 0.9);
     hiss().connect(filter('lowpass', 160)).connect(filter('lowpass', 160)).connect(loud).connect(master);

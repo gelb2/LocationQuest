@@ -41,3 +41,22 @@ test('차체 자리를 다시 쓰면 옛 기록이 빠지고, 조각을 닫아�
     assert.equal(new Set(wrecks.map(({ mesh }) => mesh)).size, meshes.length);
   } finally { hooks.drive = before; }
 });
+
+test('탐색에서 길 밖에 기다리던 차는 전투에 태우지 않는다', () => {
+  const before = hooks.drive;
+  Object.assign(field, { cellOf: () => [], land: () => 0, water: () => 0, gap: () => 9, puff() {}, under: () => false });
+  wireDrivers();
+  field.startDrivers();
+  try {
+    // 전차에서 먼 길이라 겁먹지 않는다.
+    const points = [{ x: 100, y: 0, z: 0 }, { x: 300, y: 0, z: 0 }], routes = [{ points, marks: [0, 200], length: 200 }];
+    // 첫 차는 길 위를 달리고, 둘째 차는 길의 처음이 비기를 기다린다.
+    const cars = [{ route: routes[0], start: 2, speed: 8, color: 0, s: 3, v: 0, off: false }, { route: routes[0], start: 90, speed: 8, color: 0, s: 0, v: 0, off: true }];
+    const tile = { id: 'off', offset: [0, 0], data: { street: { fences: [] } }, traffic: { routes, cars, kindOf: () => 'sedan' } };
+    const crew = hooks.drive(tile), model = { position: { set() {} }, rotation: { set() {} } };
+    assert.deepEqual([crew.pose(0, model), crew.pose(1, model)], [true, false]);
+    field.updateDrivers(field.drivers.rules.step * 1.01);
+    assert.deepEqual(field.drivers.active().map(car => car.index), [0]);
+    field.closeDrivers(tile);
+  } finally { hooks.drive = before; }
+});

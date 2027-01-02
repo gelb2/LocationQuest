@@ -57,12 +57,14 @@ export function mountAmbience(signal) {
       open: Boolean(document.getElementById('scene')?.dataset.mode),
       time: document.getElementById('light')?.dataset.time,
       region: document.getElementById('scene')?.dataset.region,
+      water: document.getElementById('scene')?.dataset.water,
+      sky: document.getElementById('scene')?.dataset.sky,
     };
   }
 
   function update() {
     const now = shown(), wanted = !document.body.hasAttribute('data-boot') && soundOn() && outlet && !calm.matches && !document.hidden && now.open && now.time;
-    const id = wanted ? now.time + ' ' + now.region : '';
+    const id = wanted ? [now.time, now.region, now.water, now.sky].join(' ') : '';
     if ((playing?.id ?? '') === id) return;
     playing?.scene.stop();
     clearInterval(timer);
@@ -123,7 +125,7 @@ export function mountAmbience(signal) {
   const watch = new MutationObserver(update);
   const loading = new MutationObserver(() => { prepare(); update(); });
   loading.observe(document.body, { attributes: true, attributeFilter: ['data-boot'] });
-  for (const [id, attributes] of [['scene', ['data-mode', 'data-region']], ['light', ['data-time']]]) {
+  for (const [id, attributes] of [['scene', ['data-mode', 'data-region', 'data-water', 'data-sky']], ['light', ['data-time']]]) {
     const target = document.getElementById(id);
     if (target) watch.observe(target, { attributes: true, attributeFilter: attributes });
   }

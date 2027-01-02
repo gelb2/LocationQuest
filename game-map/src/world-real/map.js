@@ -16,6 +16,8 @@ import { tileFrame } from '../mapped/tile-index.js';
 import { letLostGo, sceneLifetime, shortPasses, solidContext, useFirstVertex } from '../webgl-resources.js';
 import { detailReach } from './detail-range.js';
 import { drawRatio } from './draw-ratio.js';
+import { onSeason } from './season.js';
+import { onSky } from './sky-state.js';
 import { shareFrame } from './frame-values.js';
 import { readBeforeCompile } from './material-mirror.js';
 import { closeStages, previewStages } from './stage-pick.js';
@@ -142,6 +144,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const boards = billboards({ renderer, world, tiles, signal, lifetime, prepare });
     const seen = { get flying() { return flight.now ?? hover.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
     const light = mapLight({ renderer, world, ground, gate, seen }, lit);
+    // 계절이나 날씨를 바꾸면 빛을 다시 맞추고 붙들어 둔 그림을 버린다.
+    const redress = () => light.set(light.time);
+    lifetime.defer(onSeason(redress));
+    lifetime.defer(onSky(redress));
     const warm = flightTileWarmer({ renderer, world, ground, prepare, signal, gate, mode: riding });
     const flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, light, mode: riding }, warm);
     const hover = mapHover({ world, gate, light, boards, marks: { rest: () => marks?.rest() }, cameras });
@@ -239,6 +245,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       tiled: Boolean(tiles),
       /** Where the camera looks on the ground, in the scene's metres. */
       looking() { const { x, z } = flight.now?.target ?? cameras.target; return [x, z]; },
+      /** 그 자리의 물. 물이 아니거나 조각이 아직 없으면 undefined 다. */
+      wet: world.wet,
       /** 그 자리에서 사람이 서는 높이. */
       height: (x, z) => world.travelAt(x, z),
       refresh: gate.mark,

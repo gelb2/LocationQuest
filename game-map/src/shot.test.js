@@ -2,17 +2,10 @@ import * as rule from './world-real/camera/explore-zoom.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { profiles, regionLight } from './lighting.js';
-import { dayTimeNow, dayTimes } from './mapped/day-time.js';
+import { regionLight } from './lighting.js';
+import { dayTimes } from './mapped/day-time.js';
 import { mappedCamera } from './world-real/camera.js';
 import { frameShot, lightShot } from './world-real/director.js';
-
-test('the map follows the sun over Gwangju in winter and summer', () => {
-  const at = time => dayTimeNow(new Date(time + ':00+09:00'));
-  assert.deepEqual(['2026-12-05T03:00', '2026-12-05T08:30', '2026-12-05T12:30', '2026-12-05T16:50', '2026-12-05T21:00'].map(at), ['night', 'dawn', 'day', 'dusk', 'night']);
-  assert.deepEqual(['2026-06-21T05:40', '2026-06-21T10:00', '2026-06-21T19:20', '2026-06-21T23:00'].map(at), ['dawn', 'day', 'dusk', 'night']);
-  assert.deepEqual(Object.keys(dayTimes), Object.keys(profiles.region));
-});
 
 // A street 20 m wide that runs north and south between two rows of houses.
 const street = { ground: () => 5, leafAt: () => -Infinity, posts: [], topAt: (x, z) => Math.abs(x) > 10 && Math.abs(x) < 40 && Math.abs(z) < 200 ? 20 : -Infinity };

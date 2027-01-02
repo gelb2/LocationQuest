@@ -14,6 +14,7 @@ import { markStage } from './world-real/mark-stage.js';
 import { makeRouteLine } from './world-real/route-line.js';
 import { openStages } from './world-real/stage-pick.js';
 import { seasonUniform } from './world-real/season.js';
+import { setSky } from './world-real/sky-state.js';
 import { makeWeather } from './world-real/weather.js';
 
 const { mark, bird } = drawRules(), height = 663;
@@ -208,8 +209,9 @@ test('새는 화소로 모습을 고르고 끝을 넘으면 보내지 않으며,
 test('눈과 꽃잎은 화면에 드는 것을 하나도 빠뜨리지 않고, 눈 뒤의 것은 보내지 않는다', () => {
   const kept = seasonUniform.value, wrap = (value, eyeAt) => value - eyeAt + 30 - Math.floor((value - eyeAt + 30) / 60) * 60 - 30 + eyeAt, point = new THREE.Vector3();
   // 계절마다 개수, 떨어지는 빠르기, 흔들리는 폭(weather.js 의 kinds).
-  for (const [season, count, fall, drift] of [[0, 176, .55, 1.1], [2, 86, .9, .9], [3, 1600, 1.1, .35]]) {
+  for (const [season, count, fall, drift, sky] of [[0, 176, .55, 1.1], [2, 86, .9, .9], [3, 1600, 1.1, .35], [1, 1600, 9, .05, 'rain']]) {
     seasonUniform.value = season;
+    setSky(sky ?? 'clear');
     const air = makeWeather(), { geometry } = air.points, { position } = geometry.attributes, room = new THREE.Group();
     room.position.set(120, 3, -45); room.add(air.points); room.updateMatrixWorld(true);
     // 셰이더(weather.js)가 점을 놓는 자리.
@@ -243,6 +245,28 @@ test('눈과 꽃잎은 화면에 드는 것을 하나도 빠뜨리지 않고, �
     assert.equal(geometry.drawRange.count, count, '위에서 볼 때는 그림 전체에 흩어지므로 모두 보낸다');
     air.dispose();
   }
+  seasonUniform.value = kept;
+  setSky('clear');
+});
+
+test('비는 여름에만 따로 내리고 겨울에는 눈이며, 멈춘 화면에는 걸지 않는다', () => {
+  const kept = seasonUniform.value;
+  seasonUniform.value = 1;
+  const air = makeWeather();
+  air.update(new THREE.Vector3(), 1);
+  assert.equal(air.points.visible, false);
+  setSky('rain');
+  air.update(new THREE.Vector3(), 2);
+  assert.equal(air.points.visible, true);
+  assert.equal(air.points.material.size, .34);
+  air.update(new THREE.Vector3(), 0);
+  assert.equal(air.points.visible, false);
+  seasonUniform.value = 3;
+  air.update(new THREE.Vector3(), 3);
+  assert.equal(air.points.material.size, .085, '겨울에 내리는 것은 눈이다');
+  assert.equal(air.points.frustumCulled, true);
+  air.dispose();
+  setSky('clear');
   seasonUniform.value = kept;
 });
 

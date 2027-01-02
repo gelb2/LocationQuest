@@ -27,7 +27,10 @@ export function wireDrivers() {
   function muster({ tile, lanes, routes, cars, kindOf, seconds }) {
     const at = field.seeded ? 0 : seconds;
     return cars.map((car, i) => {
-      const name = tile.id + ':' + i, c = { name, tile, kind: kindOf(i), color: car.color, paint: car.paint, lane: lanes[routes.indexOf(car.route)], s: (car.start + at * car.speed) % car.route.length, want: car.speed, v: car.speed, part: 1, random: randomOf(name, seed), state: 'drive', timer: 0, jam: 0, seen: Infinity, seenV: 0, pass: 0, off: [0, 0, 0], x: 0, z: 0, y: 0, yaw: 0, pitch: 0, steer: 0, gear: 1, gone: wrecks.isGone(tile, i), index: i };
+      // 탐색의 교통(world-real/traffic-flow.js)이 세운 자리와 속도를 잇는다. 아직 달리지 않았거나 씨앗을 고정한 검사는 시각으로 구한다.
+      // 길 밖에서 들어갈 자리를 기다리던 차(`off`)는 태우지 않는다. 길의 처음에 세우면 다른 차와 겹친다.
+      const ridden = !field.seeded && car.s !== undefined;
+      const name = tile.id + ':' + i, c = { name, tile, kind: kindOf(i), color: car.color, paint: car.paint, lane: lanes[routes.indexOf(car.route)], s: ridden ? car.s : (car.start + at * car.speed) % car.route.length, want: car.speed, v: ridden ? car.v : car.speed, part: 1, random: randomOf(name, seed), state: 'drive', timer: 0, jam: 0, seen: Infinity, seenV: 0, pass: 0, off: [0, 0, 0], x: 0, z: 0, y: 0, yaw: 0, pitch: 0, steer: 0, gear: 1, gone: ridden && car.off ? true : wrecks.isGone(tile, i), index: i };
       ride(c, 0); c.was = [c.x, c.y, c.z, c.yaw, c.pitch];
       return c;
     });

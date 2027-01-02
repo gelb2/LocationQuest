@@ -100,6 +100,16 @@ test('탐색 로딩 막이 덮이면 배경음이 멈추고 걷히면 이어진�
   change(scene, 'data-region', 'namhansanseong');
 });
 
+test('보는 곳의 물과 날씨가 바뀌면 배경음이 다시 시작한다', () => {
+  heard.length = 0;
+  change(scene, 'data-water', 'river');
+  change(scene, 'data-water', 'river');
+  change(scene, 'data-sky', 'rain');
+  assert.deepEqual(heard, ['namhansanseong', 'namhansanseong']);
+  delete scene.dataset.water;
+  delete scene.dataset.sky;
+});
+
 test('지도는 구역을 정하거나 옮길 때마다 배경음이 보는 자리에 이름을 적는다', () => {
   const source = readFileSync(new URL('./explore/places/regions.js', import.meta.url), 'utf8');
   assert.match(source.match(/function show\(\) \{[\s\S]*?\n  \}/)[0], /host\.dataset\.region = region\.id/);

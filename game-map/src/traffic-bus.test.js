@@ -58,25 +58,25 @@ test('버스를 켜지 않으면 차와 묶음이 그대로다', t => {
   assert.deepEqual(off.cars().map(({ elements }) => elements), plain.cars().map(({ elements }) => elements));
 });
 
-test('버스는 간격을 두고 달리고, 앞뒤 바퀴가 길 위에 있으며, 겹치는 승용차는 보이지 않는다', t => {
+test('버스는 간격을 두고 달리고, 앞뒤 바퀴가 길 위에 있으며, 승용차는 사라지지 않고 버스와 겹치지 않는다', t => {
   const { traffic, bus, list, cars } = laid(t, crossing(), { buses: true }), spot = new THREE.Vector3(), nose = new THREE.Vector3();
   assert.equal(bus.userData.places.length / 16, 6);
   assert.deepEqual(bus.userData.tile, [3, 4]);
-  let hidden = 0, whole = 0;
+  let whole;
   for (let second = 0; second < 120; second++) {
     traffic.update(second);
     const buses = list(bus), here = cars();
     assert.equal(buses.length, 6);
-    whole = Math.max(whole, here.length);
+    whole ??= here.length;
+    assert.equal(here.length, whole, `${second}초에 차가 사라졌다`);
     for (const [i, one] of buses.entries()) {
       spot.setFromMatrixPosition(one); nose.setFromMatrixColumn(one, 0);
       assert.ok(Math.abs(Math.abs(spot.z) - 10.2) < 1e-3 && nose.x * Math.sign(spot.z) > .99, '달리는 쪽을 본다');
       for (const other of buses.slice(i + 1)) if (Math.sign(other.elements[14]) === Math.sign(spot.z)) assert.ok(Math.abs(other.elements[12] - spot.x) > 100);
       for (const { elements } of here) assert.ok(Math.abs(elements[12] - spot.x) > busSize.half + .9 || Math.abs(elements[14] - spot.z) > busSize.wide + 2.2, `${second}초`);
     }
-    if (here.length < whole) hidden++;
   }
-  assert.ok(hidden > 0, '건널목에서 만난 차가 없다');
+  assert.ok(whole > 0);
 });
 
 test('전투는 버스를 준비된 차종으로 받고, 이웃한 번호의 두 길은 서로 반대로 간다', t => {

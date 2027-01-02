@@ -10,6 +10,7 @@ import { tellFailure } from '../../mapped/open-failure.js';
 import { regionFiles } from '../../mapped/region-files.js';
 import { regionFor } from '../../mapped/regions.js';
 import { closePackWorkers } from '../../pictures/pack.js';
+import { skyOver } from '../../sun-path.js';
 import { placeName, say } from '../../shared/copy/index.js';
 import { isLocalApp } from '../../shared/entry-pass.js';
 import { coverLoading } from '../../shared/loading-cover.js';
@@ -36,6 +37,7 @@ export async function openBattlePage(configuration, initialCover, billboards) {
   if (!history.state?.mapRecovery && battleToResume(window, cityFor(configuration).id) && returnBattle(window)) tellFailure('page_closed');
   configuration = new URLSearchParams(location.search);
   const city = cityFor(configuration), seoul = city.id === 'seoul';
+  skyOver(city.id);
   const recovery = history.state?.mapRecovery ?? history.state?.argosCheckpoint;
   const operation = history.state?.argosOperation, direct = !seoul || Boolean(recovery?.start || operation);
   const at = recovery?.there ?? readCenter(configuration.get('at'));

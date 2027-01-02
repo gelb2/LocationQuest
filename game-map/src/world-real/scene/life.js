@@ -1,6 +1,7 @@
 // 정본: [렌더링 전략](../../../../design/RENDERING-STRATEGY-CANON.md)
 // 다니는 차, 새와 풀. 걷는 사람(walkers.js)은 부르지 않는다. 구역이 보인 뒤 첫 장면들에서 짓는다.
 import { makeBirds } from '../birds.js';
+import { tickSignals } from '../detail-range/look.js';
 import { makeGroundCover } from '../ground-cover.js';
 import { pocketFloors } from '../pocket-parks.js';
 import { roadHeight } from '../../mapped/road-height.js';
@@ -26,6 +27,7 @@ export function sceneLife({ data, local, pockets, land: { roadAt, terrainAt } })
       traffic.keepClear(eye, target);
     },
     update(seconds, camera, height) {
+      tickSignals(seconds);
       traffic.update(seconds, camera);
       birds(seconds, camera, height);
     },

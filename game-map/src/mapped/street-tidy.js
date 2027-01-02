@@ -2,6 +2,7 @@
 // 차선·횡단보도(2021), 가로수(2026), 지금의 OSM 길은 조사한 해가 다르다. 어긋난 표시와 물건을 조각을 열 때 한 번 맞춘다.
 import { areaIndex, boxIndex } from './area-index.js';
 import { roadIsFootpath } from './road-roles.js';
+import { settleAxes } from './signal-clock.js';
 
 const directions = Array.from({ length: 16 }, (_, i) => [Math.cos(i * Math.PI / 8), Math.sin(i * Math.PI / 8)]);
 
@@ -204,6 +205,8 @@ function entranceAt(row, { painted, carriageway, built, things }) {
 /** 조각의 거리 기록을 서로 맞춘다. 받은 행은 고치지 않고 바뀐 것만 새로 만든다. 두 번 걸어도 결과가 같다. */
 export function* tidyStreetSteps(data) {
   const { street, mobility, edge } = data, surfaces = street.roadSurfaces ?? [];
+  // 신호의 축은 포장 기록이 없어도 맞춘다. 2D·3D와 교통이 같은 방향을 읽는다.
+  if (street.signals) street.signals = settleAxes(street.signals);
   // 포장 기록이 없는 곳에서는 어긋남을 가릴 수 없다.
   if (!surfaces.length) return data;
   const sidewalks = surfaces.filter(({ role }) => role === 'sidewalk');
