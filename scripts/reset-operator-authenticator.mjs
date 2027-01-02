@@ -1,8 +1,7 @@
 // node scripts/reset-operator-authenticator.mjs <운영자 아이디> — removes an operator's authenticator over the database owner's connection.
 // 정본: [최고관리자 계정](../OPERATOR-SECURITY-CANON.md#최고관리자-계정)
-// For the only super administrator who lost the authenticator: nobody else can remove it in the CMS. The account's operator sessions
-// close, and operator_enrollment_audit keeps the removal with the database owner as the actor. At the next sign-in, after the password,
-// the operator registers a new authenticator. Another operator's authenticator is removed in the CMS by a super administrator.
+// Removes the enrollment an account made before 2026-12-06; the sign-in has not asked for an authenticator since. The account's operator
+// sessions close, and operator_enrollment_audit keeps the removal with the database owner as the actor.
 // Production, on the user's own Mac: vercel env run -e production -- node scripts/reset-operator-authenticator.mjs admin
 // A disposable database: DATABASE_URL=<owner's direct address> node scripts/reset-operator-authenticator.mjs admin
 import pg from 'pg';
@@ -28,11 +27,11 @@ try {
 try {
   const { rows: [row] } = await client.query('SELECT remove_operator_authenticator($1, $2) AS closed', [username, 'DB 소유자의 인증 앱 해제 명령']);
   console.log(`${username} 인증 앱 등록을 해제했습니다. 열려 있던 운영 로그인 ${row.closed}개를 닫았습니다. 연결: ${ownerSource()}`);
-  console.log(`다음: 게임 주소의 /admin/login에서 ${username}와 비밀번호로 로그인하면 새 인증 앱을 등록하는 QR 코드가 나옵니다. 비밀번호를 잊었으면 먼저 scripts/set-operator-password.mjs로 정합니다.`);
+  console.log(`다음: 게임 주소의 /admin/login에서 ${username}와 비밀번호로 로그인합니다. 비밀번호를 잊었으면 먼저 scripts/set-operator-password.mjs로 정합니다.`);
 } catch (error) {
   const message = String(error?.message ?? '');
   console.error(message.includes('No operator account') ? `${username} 운영자 계정이 없습니다. 바꾸지 않았습니다.`
-    : message.includes('no authenticator') ? `${username} 계정은 인증 앱을 등록하지 않았습니다. 바꾸지 않았습니다. 첫 로그인에서 등록합니다.`
+    : message.includes('no authenticator') ? `${username} 계정은 인증 앱을 등록하지 않았습니다. 바꾸지 않았습니다.`
     : message.includes('remove_operator_authenticator') ? '이 DB에 인증 앱 해제 함수가 없습니다. 마이그레이션을 먼저 적용하세요.'
     : '인증 앱 등록을 해제하지 못했습니다. DB 소유자 연결인지 확인하세요.');
   process.exitCode = 1;

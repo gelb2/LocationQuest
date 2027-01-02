@@ -24,16 +24,42 @@ export function networkOf(address: string) {
   return groups.slice(0, 4).map(group => Number.parseInt(group, 16).toString(16)).join(':')
 }
 
+/** The entrance writes x-forwarded-for (cloudflare/worker.mjs); callers without an address share one count. No other header is read. */
+export function callerNetwork(headers: Pick<Headers, 'get'>) {
+  return networkOf(headers.get('x-forwarded-for')?.split(',')[0].trim().slice(0, 64) ?? '') || 'unknown'
+}
+
 /** Counts by account when one is given, otherwise by network. The database keeps only a keyed hash of either. */
 export async function limitRequests(action: keyof typeof limits, subject: string | Request) {
   const key = process.env.LOCATIONQUEST_OFFER_KEY
   if (!key) throw new Error('Request limits need the signing key')
-  const caller = typeof subject === 'string' ? subject : networkOf(subject.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? '')
-  if (!caller) return
+  const caller = typeof subject === 'string' ? subject : callerNetwork(subject.headers)
   const bucket = createHmac('sha256', key).update(`limit:${action}:${caller}`).digest()
   const { rows: [row] } = await db().query<{ used: number }>('SELECT count_request($1, $2) AS used', [bucket, windows[action] ?? 3600])
   if (row.used > limits[action]) {
     noteLimited(action)
     throw Object.assign(new HttpError(429, 'TOO_MANY_REQUESTS'), { retryAfter: windows[action] ?? 3600, first: row.used === limits[action] + 1 })
+  }
+}
+
+/** Screen error reports are counted in this process, so a burst adds no database write. The count resets with the process. */
+const failureLimit = 3000, failureNetworks = 10_000
+let failureHour = 0
+const failureCounts = new Map<string, number>()
+
+export function limitFailures(request: Request) {
+  const now = Date.now(), hour = Math.floor(now / 3_600_000)
+  if (hour !== failureHour) {
+    failureHour = hour
+    failureCounts.clear()
+  }
+  let network = callerNetwork(request.headers)
+  // Past the cap, new networks share one count, so made-up addresses cannot grow the memory.
+  if (!failureCounts.has(network) && failureCounts.size >= failureNetworks) network = 'rest'
+  const used = (failureCounts.get(network) ?? 0) + 1
+  failureCounts.set(network, used)
+  if (used > failureLimit) {
+    noteLimited('failures')
+    throw Object.assign(new HttpError(429, 'TOO_MANY_REQUESTS'), { retryAfter: Math.ceil(((hour + 1) * 3_600_000 - now) / 1000) })
   }
 }

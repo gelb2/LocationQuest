@@ -13,7 +13,7 @@ const read = readdirSync(join(root, 'src'), { recursive: true, withFileTypes: tr
   .filter(name => /(?:SECRET|KEY|TOKEN|PASSWORD|BEARER|DATABASE_URL)$/u.test(name) && !name.startsWith('INVALID_'));
 // The Vercel Neon integration's owner addresses (LQ_NEON_*) reach production functions too; only operator commands read them.
 const owner = ['LQ_NEON_DATABASE_URL', 'LQ_NEON_DATABASE_URL_UNPOOLED', 'LQ_NEON_POSTGRES_URL', 'LQ_NEON_PGPASSWORD', 'LQ_NEON_POSTGRES_PASSWORD'];
-const variableNames = [...new Set([...read, ...owner, 'OPENAI_API_KEY', 'LOCATIONQUEST_MCP_QA_BEARER'])].sort();
+const variableNames = [...new Set([...read, ...owner, 'LOCATIONQUEST_OPERATOR_KEY', 'OPENAI_API_KEY', 'LOCATIONQUEST_MCP_QA_BEARER'])].sort();
 for (const name of ['BLOB_READ_WRITE_TOKEN', 'DATABASE_URL', 'LOCATIONQUEST_OPERATOR_KEY']) assert.ok(variableNames.includes(name), name);
 const markers = Object.fromEntries(variableNames.map(name => [name, randomBytes(32).toString('base64url')]));
 const result = spawnSync('npm', ['run', 'build'], {

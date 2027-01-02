@@ -17,8 +17,8 @@ function nextPath(value: unknown) {
 }
 
 /**
- * The operator site's own sign-in page, outside the shell like Candidate's: username and password, then the screen asked for. The
- * authenticator step is not asked for since 2026-12-06 (사용자 지시); its tables and routes stay for turning it back on.
+ * The operator site's own sign-in page, outside the shell like Candidate's: username and password, then the screen asked for. There is
+ * no authenticator step (2026-12-06 사용자 지시).
  */
 export default async function OperatorLogin({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = nextPath((await searchParams).next)

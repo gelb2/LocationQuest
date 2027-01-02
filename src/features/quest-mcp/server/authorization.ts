@@ -6,7 +6,7 @@ import { fullGame } from '@/shared/service'
 import { HttpError } from '@/shared/http/response'
 import { db } from '@/shared/server/postgres'
 import { readBoundedBody } from '@/shared/server/object-storage'
-import { limitRequests, networkOf } from '@/shared/server/request-limit'
+import { callerNetwork, limitRequests } from '@/shared/server/request-limit'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { clientMetadata, ClientMetadataRefused, metadataAddress } from './client-metadata'
 
@@ -165,8 +165,7 @@ async function knownClient(clientId: string) {
      WHERE client_id = $1 AND metadata_read_at > clock_timestamp() - interval '10 minutes'`, [clientId])
   if (kept) return { ...kept, host: new URL(clientId).host }
   // Each fetch goes out to an address the request names and may write a row, so fetches are counted: by network, then all together.
-  const network = networkOf((await headers()).get('x-forwarded-for')?.split(',')[0].trim() ?? '')
-  if (network) await limitRequests('mcp_document', network)
+  await limitRequests('mcp_document', callerNetwork(await headers()))
   await limitRequests('mcp_documents', 'everyone')
   try {
     const found = await clientMetadata(clientId, { redirectAddress })

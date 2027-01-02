@@ -1,13 +1,10 @@
 """CMS acceptance: one pass through the operator work in the order a new team does it, each step through the operator site with the
 operator account's password and authenticator, each step refused for the roles that do not do it and for a participant's sign-in.
 DELIVERY-CHECKLIST-CMS.md"""
-import base64
 import hashlib
-import hmac
 import json
 import re
 import secrets
-import struct
 import time
 import uuid
 from urllib.parse import quote
@@ -17,16 +14,6 @@ from check_operator_lists import check_operator_lists
 from check_web_oidc import HOST, ORIGIN
 
 PASSWORD = "acceptance-check-12"
-
-
-def totp(secret, step):
-    digest = hmac.new(base64.b32decode(secret), struct.pack(">Q", step), hashlib.sha1).digest()
-    offset = digest[19] & 15
-    return str((int.from_bytes(digest[offset:offset + 4], "big") & 0x7fffffff) % 1_000_000).zfill(6)
-
-
-def step():
-    return int(time.time()) // 30
 
 
 def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, hidden=(), worker_role=None, admin=None):

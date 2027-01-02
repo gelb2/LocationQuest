@@ -165,9 +165,10 @@
   - 현상: `ai-usage.ts` 정규식이 완전 일치(`^...$`)만 걸러 `openai/userLocation`, `userLocation`, `geo`, `gps`가 DB에 그대로 저장되며 `/admin/ai-usage` 자동 검사가 0건이다.
   - 할 일: `openai/userLocation` 등 위치 관련 키를 전부 걸러내고 `/admin/ai-usage` 자동 검사를 추가한다.
   - 처리(2027-01-02): `ai-usage.ts`의 위치 키 필터를 NFKC 정규화·카멜/구분자 낱말 분리 기반으로 강화해 `openai/userLocation`·`userLocation`·`geo`·`gps`·`userLong`·`longlat` 등 우회 표기를 차단하고, `verification/web-instruments/admin-routes.test.mjs`에 위치 필터·`/admin/ai-usage` 권한/표시 자동 검사 5건을 추가했다(`USER-LLM-CANON.md` 영문 포함 반영).
-- [ ] **[P1] 폐기 TOTP 잔재 정리 및 `/api/failures`·레이트리밋 구멍 보강**
+- [x] **[P1] 폐기 TOTP 잔재 정리 및 `/api/failures`·레이트리밋 구멍 보강**
   - 현상: 폐기된 운영자 TOTP 라우트와 `db/runtime-grants.sql` 실행 권한이 살아 있고, `src/app/api/failures/route.ts`에 레이트리밋이 없으며 `src/shared/server/request-limit.ts`는 `x-forwarded-for` 부재 시 제한을 건너뛴다.
   - 할 일: 폐기 TOTP 라우트·권한을 정리하고 `/api/failures` 레이트리밋 및 XFF 누락 폴백 키를 넣는다.
+  - 처리(2027-01-02): 폐기된 운영자 TOTP API 라우트 2개·`operator-code.ts`·서버 함수 2개·`db/runtime-grants.sql`의 4개 TOTP 실행 권한을 제거했고, `/api/failures`에 메모리 기반 시간당 3,000회 레이트리밋(`limitFailures`)과 `request-limit.ts`의 XFF 누락 시 공유 `unknown` 폴백 키(`callerNetwork`)를 추가했다(테스트 52/52·`check-private-build`·`check_runtime_roles`·`tsc`·`check:fsd`·`check:docs` 통과).
 - [ ] **[P2] 2026-12-10 사진 기록·사진 검증 완전 제거 여부 확정 및 정리**
   - 현상: `LOCATIONQUEST_FULL_GAME=on` 토글 뒤로만 숨겨져 `PRD.md`·`DELIVERY-CHECKLIST-CMS.md`·`@vercel/blob`·`sharp`·`src/features/*-evidence`가 그대로 남아 있다.
   - 할 일: 완전 삭제 vs 보전 방침을 확정한 뒤 삭제 시 정본·코드·의존성을 일괄 정리한다.
