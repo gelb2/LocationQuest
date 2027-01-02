@@ -5,6 +5,7 @@ import { ShapeUtils, Vector2 } from 'three';
 import { coverCorners, coverHouses, coverRules, coverSize } from '../shared/building-cover.js';
 import { facadeSkirt } from '../mapped/facade-grid.js';
 import { isPilotis } from './factory/pilotis.js';
+import { coverRegionSize } from './cover-split.js';
 import { stageEye } from './stage-pick.js';
 
 const { shrink } = coverRules;
@@ -117,10 +118,64 @@ const whole = house => house.state === 'intact' && house.hp >= house.maxHp && !h
 
 const stands = group => Boolean(group?.visible && group.parent);
 
+/** 앞에서 고른 것을 다시 쓰려고 상태를 적어 두는 건물의 수. 실제 조각 네 곳에서 본 가장 많은 수는 443이다. 넘으면 다음 장에 다시 고른다. */
+const askedMost = 2048;
+
 /** 장마다 가리개를 고른다. 몇 채까지 어디서 고르는지는 그 장에 묶인 모드의 조건표(`stageEye().rules.reach.cover`)에서 읽는다. 새 객체를 만들지 않는다. */
 export function coverChooser() {
   const room = coverHouses, faces = new Float64Array(coverSize), score = new Float64Array(room), who = new Int32Array(room), home = new Array(room), gap = new Float64Array(mostSlits * 2), thin = new Float64Array(1), fresh = new Float64Array(1);
   let ex, ey, ez, size = 0, most = 0, end = 0;
+  // 앞에서 고를 때의 것. 카메라의 두 행렬(32), 덩어리 수의 상한, 좁은 벽의 기준, 그리는 끝과 원(6).
+  const key = new Float64Array(40), regionKept = new Float64Array(coverRegionSize);
+  const standing = [], lists = [], homes = [], asked = new Array(askedMost), said = new Uint8Array(askedMost);
+  let stood = 0, consulted = 0, noted = 0, held = 0, same = false, keep = false, ready = false, keptCover, keptDrawn, keptRegion = false;
+
+  // 아래 셋은 `choose` 밖에 둔다. `choose` 가 커지면 더미의 함수를 안에 풀어 넣지 못해 고르는 값이 20% 는다.
+  /** 벽이 화면에 선 조각을 `standing` 에 차례로 적고 앞 장과 다르면 `same` 을 내린다. */
+  function gather(tiles) {
+    let count = 0;
+    for (const tile of tiles) {
+      const list = tile.coverHouses;
+      if (!list || !stands(tile.housesGroup) || !tile.group.visible) continue;
+      if (standing[count] !== tile || lists[count] !== list || homes[count] !== tile.houses) { same = false; standing[count] = tile; lists[count] = list; homes[count] = tile.houses; }
+      count++;
+    }
+    // 줄어든 자리는 조각을 붙들지 않게 비운다.
+    for (let i = count; i < stood; i++) { same = false; standing[i] = lists[i] = homes[i] = undefined; }
+    return stood = count;
+  }
+  /** 건물이 온전한지 보고, `keep` 인 장에는 답을 적는다. */
+  function ask(own) {
+    const fine = whole(own);
+    if (keep) { if (consulted < askedMost) { asked[consulted] = own; said[consulted] = fine ? 1 : 0; } consulted++; }
+    return fine;
+  }
+  /** 이번에 적지 않은 자리의 건물을 놓고, 다음 장에 다시 쓸 수 있는지 적는다. 적지 않고 고른 장(`edge` 없음, 움직인 장)은 `faces` 를 덮어썼으므로 앞의 것을 쓰지 않는다. */
+  function seal() {
+    for (let i = consulted; i < noted; i++) asked[i] = undefined;
+    noted = Math.min(consulted, askedMost);
+    ready = keep && consulted <= askedMost;
+    held = end;
+  }
+  /** 적어 둔 것과 이번 장이 같은지 보고 이번 장의 것을 모두 적는다. 소수를 인자로 넘기지 않는다. */
+  function unchanged(e, p, edge, cover, drawn, region) {
+    let same = keptCover === cover && keptDrawn === drawn && keptRegion === Boolean(region);
+    keptCover = cover; keptDrawn = drawn; keptRegion = Boolean(region);
+    for (let i = 0; i < 16; i++) {
+      if (key[i] !== e[i]) { same = false; key[i] = e[i]; }
+      if (key[i + 16] !== p[i]) { same = false; key[i + 16] = p[i]; }
+    }
+    if (key[32] !== most) { same = false; key[32] = most; }
+    if (key[33] !== thin[0]) { same = false; key[33] = thin[0]; }
+    for (let i = 0; i < 6; i++) if (key[34 + i] !== edge[i]) { same = false; key[34 + i] = edge[i]; }
+    if (region && !region.matches(regionKept)) same = false;
+    return same;
+  }
+  /** 앞에서 상태를 본 건물이 모두 같은 답을 하는지. */
+  function sameHouses() {
+    for (let i = 0; i < consulted; i++) if (Number(whole(asked[i])) !== said[i]) return false;
+    return true;
+  }
 
   /** 점수가 가장 낮은 것이 맨 앞에 오는 더미. */
   function sink(i) {
@@ -183,13 +238,20 @@ export function coverChooser() {
 
   return {
     faces,
+    /** 적어 둔 조각과 건물을 놓는다. 지도를 떠날 때 부른다. */
+    forget() {
+      standing.length = lists.length = homes.length = 0;
+      asked.fill(undefined);
+      stood = consulted = noted = 0; ready = false; keptCover = keptDrawn = undefined;
+    },
     /** 고른 가리개를 `faces` 에 적고 그 값의 수를 돌려준다. `tiles` 는 지은 조각들이고 조각마다 `coverHouses`(위의 목록)와 전투의 건물 기록 `houses` 를 갖는다. 벽이 아직 화면에 서지 않은 조각(`housesGroup` 이 벽의 묶음)은 넘어간다.
      * `drawn(list, at)` 은 `list` 의 `at` 부터 가운데 x, z 와 반지름이 적힌 덩어리를 통째로 그리는지(draw-reach.js 의 holds), `region` 은 옅어지는 자리(cover-split.js), `target` 은 카메라가 보는 곳이다.
-     * `narrow` 는 화면에서 이보다 좁은 벽을 보내지 않는 화소(0이면 모두 보낸다)이고 `height` 는 그 화면의 높이(화소)다. */
-    choose(camera, tiles, drawn, region, target, narrow = 0, height = 1) {
+     * `narrow` 는 화면에서 이보다 좁은 벽을 보내지 않는 화소(0이면 모두 보낸다)이고 `height` 는 그 화면의 높이(화소)다.
+     * `edge` 는 `drawn` 이 읽는 값 전부다(stand-ring.js 의 drawEdge). 주면 앞 장과 모두 같을 때 `faces` 를 그대로 두고 다시 고르지 않는다. */
+    choose(camera, tiles, drawn, region, target, narrow = 0, height = 1, edge) {
       size = end = 0;
       if (!camera.isPerspectiveCamera) return 0;
-      const { houses: near, farHouses: far, farFrom, reach, steep } = stageEye().rules.reach.cover;
+      const cover = stageEye().rules.reach.cover, { houses: near, farHouses: far, farFrom, reach, steep } = cover;
       camera.updateMatrixWorld();
       const e = camera.matrixWorld.elements, p = camera.projectionMatrix.elements, wide = 1 / p[0], tall = 1 / p[5], pad = Math.sqrt(1 + wide * wide), lift = Math.sqrt(1 + tall * tall);
       // 깊이 내려다보면 건물이 뒤의 땅을 거의 가리지 않는다. 고르고 그리기 전에 카메라의 방향만 보고 끝낸다.
@@ -198,10 +260,13 @@ export function coverChooser() {
       // 1m 앞에서 좁은 화소만큼의 폭. 세로로 짧은 벽은 폭이 조금 더 좁게 셈되므로 15% 넓게 본다.
       thin[0] = (narrow * 2 / (height * p[5]) * 1.15) ** 2;
       most = target && (target.x - ex) ** 2 + (target.y - ey) ** 2 + (target.z - ez) ** 2 >= farFrom * farFrom ? far : near;
-      for (const tile of tiles) {
-        const list = tile.coverHouses;
-        if (!list || !stands(tile.housesGroup) || !tile.group.visible) continue;
-        const { place, n } = list, { houses } = tile;
+      same = Boolean(edge) && unchanged(e, p, edge, cover, drawn, region);
+      const count = gather(tiles);
+      if (same && ready && sameHouses()) return held;
+      // 건물의 상태는 카메라가 앞 장과 같을 때만 적는다. 움직이는 장에는 적는 비용이 없고, 멈춘 둘째 장부터 다시 쓴다.
+      keep = same; consulted = 0;
+      for (let t = 0; t < count; t++) {
+        const list = lists[t], { place, n } = list, houses = homes[t];
         for (let i = 0, k = 0; i < n; i++, k += stride) {
           const x = place[k] - ex, z = place[k + 1] - ez, r = place[k + 2], ground = x * x + z * z;
           if (ground > reach * reach || ground < (r + 2) * (r + 2)) continue;
@@ -211,7 +276,7 @@ export function coverChooser() {
           const away = ground + y * y, points = r * ((top - base) * Math.sqrt(ground) + (ey > top ? r * (ey - top) : 0)) / (away * Math.sqrt(away));
           if (size === most && points <= score[0]) continue;
           if (!drawn(place, k)) continue;
-          if (houses) { const own = houses[list.at[i]]; if (own?.id === list.ids[i] && !whole(own)) continue; }
+          if (houses) { const own = houses[list.at[i]]; if (own?.id === list.ids[i] && !ask(own)) continue; }
           // 한 덩어리만 옅어져도 그 건물의 덩어리를 모두 뺀다.
           const cx = place[k + 5], cz = place[k + 6], all = place[k + 7];
           if (region?.touches(cx - all, base, cz - all, cx + all, top + shrink, cz + all)) continue;
@@ -221,6 +286,7 @@ export function coverChooser() {
       }
       for (let i = 0; i < size; i++) build(home[i], who[i]);
       for (let i = 0; i < size; i++) home[i] = undefined;
+      seal();
       return end;
     },
   };

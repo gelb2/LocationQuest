@@ -38,6 +38,8 @@ export function withSolid(mesh, run) {
 }
 
 const boxMost = 96;
+/** `coverRegion` 의 `matches` 가 적어 두는 값의 수(전부 걸침, 상자 수, 상자들). */
+export const coverRegionSize = 2 + boxMost * 6;
 /** 화소가 버려질 수 있는 곳. 옅은 건물과 카메라에서 전차까지의 시선을 축에 나란한 상자로 넉넉히 덮는다. */
 export function coverRegion() {
   const boxes = new Float64Array(boxMost * 6), whole = new Float64Array(6);
@@ -52,6 +54,13 @@ export function coverRegion() {
   clear();
   return {
     clear,
+    /** 지난번에 `kept` 에 적은 것과 같은 자리인지 답하고 지금 값을 적는다. */
+    matches(kept) {
+      let same = kept[0] === Number(all) && kept[1] === count;
+      kept[0] = Number(all); kept[1] = count;
+      for (let i = 0; i < count * 6; i++) if (kept[i + 2] !== boxes[i]) { same = false; kept[i + 2] = boxes[i]; }
+      return same;
+    },
     /** 자리를 모르는 것이 옅어지는 중이면 어디든 걸친 것으로 본다. */
     everywhere() { all = true; },
     /** 간판·실외기처럼 벽 밖으로 나온 것까지 덮는다. */

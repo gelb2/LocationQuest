@@ -11,7 +11,7 @@ import { touch as touchDevice } from '../world-real/picture-size.js';
 import * as cuts from './cut.js';
 import { clearedKey } from './ground.js';
 import { asPiece } from './piece-paint.js';
-import { siteLimit, siteMost } from './ruin-lay.js';
+import { laidRuins, siteLimit, siteMost } from './ruin-lay.js';
 import { looseChunks, ruinBars, ruinChunks, ruinFrame } from './ruin-frame.js';
 import { pieceGeos } from './ruin-paint.js';
 import { ruinWalls, wallIndices } from './ruin-walls.js';
@@ -47,9 +47,11 @@ export function ruinRubble(mats, paint, inReach) {
   const bend = new Float64Array(6);
   const helper = new THREE.Object3D();
   let groundParts;
+  const laid = laidRuins();
   const wallNames = ['position', 'normal', 'uv', 'rim'], skinNames = ['skin', 'tint', 'trim'], at = [0, 0, 0];
   /** 잔해를 치우고 자리를 돌려준다. */
   function clear(b) {
+    laid.leave(b);
     if (!b.rubbleMesh) return;
     const data = b.rubbleMesh.userData;
     groundParts.clear(data);
@@ -65,6 +67,7 @@ export function ruinRubble(mats, paint, inReach) {
   }
   /** 무너진 자리의 잔해: 그 건물의 벽이 한두 층 높이로 들쭉날쭉 남고, 윤곽 안에 벽 조각·슬래브·철근이 쌓인다. */
   function build(b) {
+    laid.enter(b);
     let state = hashId('ruin' + b.id) % 2147483646 + 1;
     const random = () => (state = state * 16807 % 2147483647) / 2147483647;
     skipId();
@@ -193,5 +196,5 @@ export function ruinRubble(mats, paint, inReach) {
     batches.preparePages(Math.ceil(most / 256));
     return groundParts;
   }
-  return { build, clear, sweep, reserve, wallSize, bank };
+  return { build, clear, sweep, reserve, wallSize, bank, laid };
 }

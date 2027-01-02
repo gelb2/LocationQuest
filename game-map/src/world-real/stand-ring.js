@@ -45,6 +45,14 @@ export function ringHolds(list, at) {
   return !ring.y || room > 0 && (list[at] - ring.x) ** 2 + (list[at + 1] - ring.z) ** 2 < room * room;
 }
 
+const edge = new Float64Array(6);
+/** `ringHolds` 와 그리는 끝(draw-reach.js 의 `holds`)이 읽는 값 전부. 가리개를 고르는 쪽이 앞 장과 견준다. 돌려주는 배열은 하나를 다시 쓴다. */
+export function drawEdge(target, drawn) {
+  edge[0] = target.x; edge[1] = target.z; edge[2] = drawn;
+  edge[3] = ring.x; edge[4] = ring.y; edge[5] = ring.z;
+  return edge;
+}
+
 /** 화소의 세계 좌표가 원 밖이면 버리는 글. 화소 셰이더의 `vViewPosition` 으로 자리를 되짚으므로 꼭짓점이 넘기는 값이 늘지 않는다. */
 export const ringAt = `vec2 ringAway() { return (cameraPosition - (vec4(vViewPosition, 0.) * viewMatrix).xyz).xz - standRing.xz; }`;
 export const outsideRing = 'dot(ringAway(), ringAway()) > standRing.y * standRing.y';

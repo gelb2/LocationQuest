@@ -79,7 +79,7 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
       return copy.drawn = { copy, root, hpGroup, over: spares.over, turret: turretGrp, wheel: wheels?.[0], bones: own, lead: copy.twinOf(lead.mesh), parts, extras, held: placeRoom(), place: placeOf(own), calm: 0, row: taken++, state: alone, burnt: false, shown: false, laid: false, fresh: false, spot: new Float64Array(6) };
     });
     const warmLists = [...live.flat(), ...wreck.filter((_, tier) => piles[tier] < 0).flat()];
-    const kind = { units, live, wreck, piles, lists: [...live.flat(), ...wreck.flat()], warmLists, balls, ...spares, bar, line: shade.write(spec.id, copies[0].made, units[0].bones), busy: false };
+    const kind = { units, live, wreck, piles, lists: [...live.flat(), ...wreck.flat()], warmLists, balls, ...spares, bar, line: shade.write(spec.id, copies[0].made, units[0].bones), busy: false, filled: true };
     kinds.push(kind);
     return kind;
   }
@@ -157,8 +157,9 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
   }
   const shows = ({ meshes }, on) => { for (let i = 0; i < meshes.length; i++) meshes[i].visible = on; };
   function gather(kind, camera, trimTracks) {
-    const { units, lists } = kind, { hidden } = unitDraw;
-    for (let i = 0; i < lists.length; i++) empty(lists[i]);
+    const { units, lists } = kind, { hidden } = unitDraw, had = kind.filled;
+    // 지난 장에 아무것도 담지 않은 목록은 이미 비었고 메시도 꺼져 있다. 처음 한 번은 늘 비워 적는다.
+    if (had) for (let i = 0; i < lists.length; i++) empty(lists[i]);
     kind.busy = false;
     for (let i = 0; i < units.length; i++) {
       const unit = units[i], { root, copy } = unit, burnt = unit.burnt = Array.isArray(unit.lead.material), state = burnt ? unitDraw.wrecks ? wrecked : alone : unitDraw.enemies ? alive : alone;
@@ -185,7 +186,8 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
       if (trimTracks && state === wrecked && !root.unseen && shoes?.visible) tracks.trim(shoes, camera);
       if (!copy.hidden) list(unit, kind);
     }
-    for (let i = 0; i < lists.length; i++) settle(lists[i]);
+    if (had || kind.busy) for (let i = 0; i < lists.length; i++) settle(lists[i]);
+    kind.filled = kind.busy;
   }
   return {
     group, join, kinds, table, bars: bars.mesh, shades: shade,

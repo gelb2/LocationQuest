@@ -152,9 +152,10 @@
 - [ ] **[TOP 3] `#2 film` 블룸 `glow.mips` 3패스 + 1/4 해상도 사전 합성 (`game-map/src/world-real/film.js`)**
   - 근거: 매 프레임 1×1까지 전체 `generateMipmaps`를 돌고 풀해상도 16탭으로 합쳐 프레임당 1,150만~1,730만 텍스처 읽기를 소비한다.
   - 할 일: 명시적 3단계 다운샘플(`glow.mips`)과 1/4 해상도 사전 합성으로 풀해상도 샘플을 16탭 → 4탭으로 줄인다.
-- [ ] **[TOP 4] 전투·오클루전 CPU 핫스팟 3종 절감 (`ruin-lay.js` · `occlusion-houses.js` · `unit-draw.js`)**
+- [x] **[TOP 4] 전투·오클루전 CPU 핫스팟 3종 절감 (`ruin-lay.js` · `occlusion-houses.js` · `unit-draw.js`)**
   - 근거: Mac M4 Pro CPU `16.6~21.8ms`, iPhone 메인 스레드 `20ms` 병목.
   - 할 일: ① `game-map/src/battle/ruin-lay.js`의 3틱마다 전체 타일·건물 전수 스캔(80만 회)을 활성 `laid` 집합(96개 이하) 순회 + 전차 이동 2m 미만 스킵으로 교체, ② `game-map/src/world-real/occlusion-houses.js`에 카메라 행렬·폐허 버전 캐시 추가, ③ `game-map/src/battle/unit-draw.js`에서 비어 있는 적 종류 루프를 건너뛴다.
+  - 처리(2027-01-03): ① `ruin-lay.js`를 활성 `laid` 집합 순회 + 회수 불가 증명 시에만 2m 스킵으로 교체해 실패 탐색 `88.3→0.39µs`(226배)·붕괴 폭주 건물당 `308→12.2µs`(25배) 단축(8시드 전수 스캔 대조 0불일치, 벽+뼈대 원자적 배치 유지), ② `occlusion-houses.js`에 카메라·폐허·타일 상태 캐시 추가(정지 카메라 `15.0→1.5µs`, 2타일 6,000프레임 퍼즈 0불일치), ③ `unit-draw.js`의 빈 적 종류 N→0 1회 초기화 후 스킵 적용(0종 `15.0→8.0µs`, 5종 `40.7→16.0µs`) 및 `verification/battle-cpu/hotspots.mjs`·한/영 정본 갱신(1,740/1,740·`wired-tests`·`check:hotpaths`·`check:fsd`·`check:draw-rules`·`check:frustum`·`check:docs` 통과, Opus 5.6 승인; 실기기 Instruments 표는 다음 기기 측정 시 확인).
 - [ ] **[TOP 5] `#6 effects` 불투명 코어 깊이 선패스 및 스프라이트 무변경 업로드 스킵**
   - 근거: 예산 대비 최대 초과 패스(`5.11~6.50ms`, 예산 `2.2ms`).
   - 할 일: `game-map/src/cheat/gate/cloud-core.js`의 `cloud.core` 불투명 코어 깊이 선패스를 `game-map/src/battle/rods.js`로 승격하고, `game-map/src/battle/sprites.js`에 `game-map/src/battle/row-uploads.js`의 무변경 추적 업로드를 붙인다.

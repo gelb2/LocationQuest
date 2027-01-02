@@ -70,7 +70,7 @@ import { lampGlowTextures } from './lamp-glow.js';
 import { samePaint } from './same-paint.js';
 import { limitReach } from './draw-reach.js';
 import { sharedSeats } from './piece-seat.js';
-import { groundLap, resetRing, ringHolds, ringWidth, setRing } from './stand-ring.js';
+import { drawEdge, groundLap, resetRing, ringHolds, ringWidth, setRing } from './stand-ring.js';
 import { loadFarHan } from './far-han.js';
 import { farLoading } from './far-loading.js';
 import { builtAt, loadFarGround } from './far-ground.js';
@@ -199,7 +199,7 @@ function readSteps(timings, again) {
 /** 가리개로 쓸 건물을 고른다. 깊이 그림이 하나뿐이므로 이것도 하나다. */
 const hiders = coverChooser();
 /** 이 지도가 단계의 이력과 함께 놓을 것(stage-pick.js 가 부른다). 앞의 건물 가림을 버려, 다음 장의 가리개를 그리기 전에는 아무것도 가렸다고 답하지 않는다. 모드를 바꾸거나 지도를 숨기며 떠날 때(`away`)는 눈과 시야도 놓는다. 조각과 자원은 그대로다. */
-const releaseView = gaze => away => { drawBuildingCover(undefined, hiders.faces, 0); if (away) gaze.leave(); };
+const releaseView = gaze => away => { drawBuildingCover(undefined, hiders.faces, 0); hiders.forget(); if (away) gaze.leave(); };
 
 /** How long each kind of step takes, for measuring: all of it, the longest single step, which turn that was and in which tile. */
 function clockStep(timings, step, spent) {
@@ -1255,7 +1255,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // 땅에서 본 모습이 위에서 본 모습으로 바뀌는 동안(mapShare)에는 먼 산줄기도 함께 그린다.
     const onGround = !above || camera.userData.mapShare !== undefined;
     reach.aim(target, drawn); setRing(camera, ringWidth(ring, camera.position.y - target.y), drawn);
-    drawBuildingCover(camera, hiders.faces, hiders.choose(camera, tiles.values(), whole, cover?.region, target, narrowest(camera), film.picture.height));
+    drawBuildingCover(camera, hiders.faces, hiders.choose(camera, tiles.values(), whole, cover?.region, target, narrowest(camera), film.picture.height, drawEdge(target, drawn)));
     far?.marks(tiles, battle?.fallen);
     film.reach(camera.userData.mapAerial && far ? far.reach : end, end);
     far?.update(camera, target, { inner, outer: above ? 1e9 : end, cells, wallCells, corner, size: frame.size, shown, ridges: onGround ? end - 20 : 0, seconds, battle: fighting });
