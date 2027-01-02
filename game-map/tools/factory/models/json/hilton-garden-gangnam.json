@@ -1,0 +1,37 @@
+{
+ "v": 1,
+ "name": "힐튼 가든 인 서울 강남",
+ "landmark": "seoul-hilton-garden-gangnam",
+ "building": "ngii/B0010000000RQSDWU",
+ "facing": 69.1,
+ "floors": 18,
+ "heightM": 79.97,
+ "table": [
+  {
+   "part": "전체",
+   "size": "너비 21.4m, 깊이 39.8m, 18층",
+   "finish": "수영장 뒤의 옥탑, 뒤편에서 줄어드는 폭",
+   "basis": "대장 10231100290335의 층수·높이와 항공 사진의 윤곽",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "hilton-garden-gangnam",
+   "at": [
+    -119.44,
+    0,
+    -60.6
+   ],
+   "turn": 1.9355
+  }
+ ],
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 10231100290335 지상 18층, 높이 79.97m",
+  "국토지리정보원 수치지도 B0010000000RQSDWU",
+  "브이월드 항공 사진 · -8_8"
+ ]
+}

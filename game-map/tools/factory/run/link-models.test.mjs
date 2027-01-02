@@ -16,7 +16,7 @@ test('명소 묶음의 목록이 나가 있는 건물 설정에 이어져 있다
   for (const file of readdirSync(at('../models/links')).filter(name => name.endsWith('.json') && !name.endsWith('-next.json'))) for (const row of read('../models/links/' + file)) {
     if (!open.has(row.tile)) open.set(row.tile, unzip(`${out}tiles/${row.tile}-${tiles[row.tile]}.json.gz`).buildings);
     const settings = open.get(row.tile)[row.key], model = settings?.model && unzip(`${out}models/${settings.model.id.slice(6)}.json.gz`);
-    if (row.type ? model?.ops[0].args.type !== row.type || row.args?.name === '' && settings.signs?.length : model?.building !== row.key || model.ops.some(op => op.id === 'landmark')) loose.push(row.name ?? row.key);
+    if (row.type === null ? model : row.type ? model?.ops[0].args.type !== row.type || row.args?.name === '' && settings.signs?.length : model?.building !== row.key || model.ops.some(op => op.id === 'landmark')) loose.push(row.name ?? row.key);
     for (const other of row.hide ?? []) if (open.get(row.tile)[other]?.part !== row.key) loose.push(other);
   }
   assert.deepEqual(loose, []);
@@ -28,6 +28,21 @@ test('공용 모형은 종류와 간판만 바꾸고, 목록과 다른 모형이
   assert.throws(() => modelText(row, shared('shops')), /목록에는 church/u);
   assert.throws(() => modelText(row, undefined), /바꿀 공용 모형이 없다/u);
   assert.throws(() => modelText({ key: 'a', model: 'x' }, undefined, () => '{"building":"b"}'), /다르다/u);
+});
+
+test('모형이 없는 건물에는 공용 모형을 새로 세우고, 다시 돌리면 그대로 둔다', () => {
+  const row = { key: 'a', landmark: 'l', from: null, type: 'office' }, made = { ...shared('office'), landmark: 'l' };
+  assert.deepEqual(JSON.parse(modelText(row, undefined, undefined, () => made)), made);
+  assert.equal(modelText(row, made), JSON.stringify(made));
+  assert.throws(() => modelText(row, shared('shops')), /다른 모형/u);
+});
+
+test('잘못 이은 건물에서는 공용 모형을 떼고, 목록과 다른 모형이면 멈춘다', () => {
+  const row = { key: 'a', from: 'shops', type: null, settings: { signs: [] } };
+  assert.equal(modelText(row, shared('shops')), null);
+  assert.equal(modelText(row, undefined), null);
+  assert.throws(() => modelText(row, shared('civic')), /목록에는 shops/u);
+  assert.deepEqual(linked({ v: 1, signs: [1], model: { id: 'parts:old' } }, row, undefined), { v: 1, signs: [] });
 });
 
 test('이름을 걸지 않는 모형에는 옛 간판이 남지 않는다', () => {

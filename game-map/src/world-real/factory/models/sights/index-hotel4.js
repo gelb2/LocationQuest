@@ -20,6 +20,13 @@ import { elienaHotel } from './eliena-hotel.js';
 import { acGangnam } from './ac-gangnam.js';
 import { samjungHotel } from './samjung-hotel.js';
 import { rivieraSeoul } from './riviera-seoul.js';
+import { hiltonGardenGangnam } from './hilton-garden-gangnam.js';
+import { mercureDongdaemun } from './mercure-dongdaemun.js';
+import { shillaStaySamsung } from './shilla-stay-samsung.js';
+import { shillaStaySeocho } from './shilla-stay-seocho.js';
+import { orakaiCheonggyesan } from './orakai-cheonggyesan.js';
+import { skyparkKingstown } from './skypark-kingstown.js';
+import { vocoGangnam } from './voco-gangnam.js';
 
 export const hotel4 = {
   'koreana-hotel': koreanaHotel,
@@ -43,4 +50,11 @@ export const hotel4 = {
   'ac-gangnam': acGangnam,
   'samjung-hotel': samjungHotel,
   'riviera-seoul': rivieraSeoul,
+  'hilton-garden-gangnam': hiltonGardenGangnam,
+  'mercure-dongdaemun': mercureDongdaemun,
+  'shilla-stay-samsung': shillaStaySamsung,
+  'shilla-stay-seocho': shillaStaySeocho,
+  'orakai-cheonggyesan': orakaiCheonggyesan,
+  'skypark-kingstown': skyparkKingstown,
+  'voco-gangnam': vocoGangnam,
 };
