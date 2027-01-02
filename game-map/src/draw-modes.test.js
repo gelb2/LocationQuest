@@ -43,7 +43,7 @@ test('그 화면에 없는 종류는 모드마다 따로다', () => {
     const missing = ['enemy', 'wreck', 'escort', 'as03', 'container', 'missile', 'player', 'ruin', 'crushedCar', 'fallenLamp', 'deck', 'felledTree', 'crack', 'rod', 'salvo', 'splash'];
     assert.deepEqual(absentIn(drawRules({ touch })), missing);
     assert.deepEqual(absentIn(drawRules({ touch, alone: true })), missing);
-    assert.deepEqual(absentIn(drawRules({ touch, battle: true })), ['mark', 'bird']);
+    assert.deepEqual(absentIn(drawRules({ touch, battle: true })), ['mark', 'bird', 'jet', 'train', 'boat']);
   }
 });
 

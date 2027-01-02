@@ -33,11 +33,11 @@ const mapNames = [
   ['roofs', /^(?:Far tiled roofs|Tiled roofs|Roof (?:skyline|props)|Impostor roofRoom)/],
   // 고리는 꼭짓점마다 마루를 찾으므로 그 너머의 임포스터와 나눠 끈다.
   ['sky', /^Impostor sky/], ['ridges', /^Far ridges/], ['far', /^(?:Far |Impostor ridge)/],
-  ['water', /^(?:GyeonganSurveyWater|Impostor water|River shore|Object reflections)/],
+  ['water', /^(?:GyeonganSurveyWater|Impostor water|River shore|Object reflections|Water jets|Impostor jet)/],
   ['trees', /^(?:Distant trees|Near tree|Felled tree |Impostor felledTree|Close grass|Namsan flower beds|Season air|Weather points)/],
   ['ads', /^(?:Ground ad|Impostor sign|Sky ad|Impostor airship|Ad traffic|Ad sheets)/],
   ['signs', /^(?:Shop signs|Street signs|Factory signs|Wall letters)/],
-  ['cars', /^(?:Car paint|Coach|Moving |Impostor movingCar|Walkers|Herons|Impostor bird|Pilotis cars)/],
+  ['cars', /^(?:Car paint|Coach|Moving |Impostor movingCar|Walkers|Herons|Impostor bird|Pilotis cars|Train cars|Impostor train|River boats|Impostor boat)/],
   ['words', /^Road words/],
   ['bridges', /^(?:Bridge |Impostor bridge|Stepping stones|Viaduct |Rail parapets|Rail bridge piers|Guard fences|Footbridges)/],
   ['rails', /^(?:Rail |Rails|Impostor rail|Sleepers|Concrete sleepers)/],

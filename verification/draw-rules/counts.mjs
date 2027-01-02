@@ -13,7 +13,7 @@ const members = {
   ground: ['ground', 'bridge', 'rail', 'deck', 'sleeper'],
   escort: ['escort', 'container'],
   far: ['ridge', 'sky'],
-  props: ['tree', 'felledTree', 'grass', 'parkPiece', 'sign', 'airship', 'parkedCar', 'crushedCar', 'movingCar', 'busStop', 'lamp', 'fallenLamp', 'fence', 'streetPiece', 'wire', 'bird'],
+  props: ['tree', 'felledTree', 'grass', 'parkPiece', 'sign', 'airship', 'parkedCar', 'crushedCar', 'movingCar', 'busStop', 'lamp', 'fallenLamp', 'fence', 'streetPiece', 'wire', 'bird', 'jet', 'train', 'boat'],
   water: ['water'],
 };
 export const itemOf = Object.fromEntries(Object.entries(members).flatMap(([item, kinds]) => kinds.map(kind => [kind, item])));

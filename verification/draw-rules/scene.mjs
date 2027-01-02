@@ -70,6 +70,9 @@ export const kinds = {
   felledTree: { names: ['Felled '], from: [battle + 'felled-trees.js'] },
   grass: { names: ['Close grass'], with: 'ground', from: [map + 'ground-cover.js'] },
   bird: { names: ['Herons'], from: [map + 'birds.js'] },
+  jet: { names: ['Water jets'], from: [map + 'water-jets.js'] },
+  train: { names: ['Train cars'], from: [map + 'trains.js'] },
+  boat: { names: ['River boats'], from: [map + 'ferries.js'] },
 
   blast: { paint: true,
     names: ['Battle dust', 'Battle grit', 'Battle flames', 'Battle flak', 'Battle sprites', 'Battle batch', 'Rubble shadows', 'Battle contact', 'Season air'],

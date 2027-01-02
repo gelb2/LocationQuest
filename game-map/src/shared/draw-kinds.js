@@ -59,6 +59,9 @@ export const drawKinds = Object.freeze({
   felledTree: { label: '쓰러진 나무', unit: '64m 칸' },
   grass: { label: '잔디', unit: '64m 칸' },
   bird: { label: '새', unit: '한 무리' },
+  jet: { label: '분수 물줄기', unit: '분수 하나' },
+  train: { label: '전동차', unit: '한 편성의 한 칸' },
+  boat: { label: '유람선', unit: '한 척' },
 
   blast: { label: '폭발, 연기, 불꽃, 먼지, 파편, 탄', unit: '폭발 하나' },
   crack: { label: '바닥과 벽의 균열', unit: '64m 칸' },

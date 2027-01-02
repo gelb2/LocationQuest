@@ -1,5 +1,5 @@
 // 정본: [서울 관광코스](../../../../QUEST-COURSE-CANON.md#서울-관광코스) · [화면](../../../../design/UI-CANON.md#서울-관광코스-화면)
-import { courses, coursesReady } from './catalog.js';
+import { coursesFor, coursesReady } from './catalog.js';
 import { makeBeat, makeSession } from './session.js';
 import { makeView } from './view.js';
 import { makeVisit } from './visit.js';
@@ -16,19 +16,19 @@ export function addressWith(search, id, stop, at) {
 }
 
 /**
- * 서울 탐색 지도에 관광코스를 붙인다. 지도는 넘겨받은 함수로만 움직인다.
+ * 서울 탐색과 광주 탐색 지도에 걷기 코스를 붙인다. 지도는 넘겨받은 함수로만 움직인다.
  * `pick(번호)` 는 표식을 눌렀을 때, `suspend()` 는 지도를 바꿀 때, `end()` 는 구역을 바꾸거나 홈으로 돌아갈 때 부른다.
  */
-export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
-  const body = document.body;
+export function mountCourses({ stage, host, map, city = 'seoul', closePlaces = () => {} }) {
+  const body = document.body, courses = coursesFor(city);
   let view, beat, listed = false;
   function write(id, stop, at) {
     const next = addressWith(location.search, id, stop, at);
     if (next !== location.search) history.replaceState(history.state, '', location.pathname + next);
   }
-  const session = makeSession({ map, write, changed: () => { view.draw(); beat(Boolean(session.now())); } });
+  const session = makeSession({ map, write, list: courses, changed: () => { view.draw(); beat(Boolean(session.now())); } });
   beat = makeBeat(session.follow);
-  view = makeView({ stage, session, closePlaces });
+  view = makeView({ stage, session, closePlaces, courses });
   const visit = makeVisit({
     session, address: () => new URLSearchParams(location.search), show: on => view.show(on), forget: () => write(),
     // 모두 숨겼거나 기간이 끝났으면 단추도 없다.
@@ -44,7 +44,7 @@ export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
   for (const type of ['pointerdown', 'wheel']) host.addEventListener(type, session.hold, { passive: true });
   addEventListener('popstate', visit.moved);
   // 단추와 주소에 적힌 코스는 받은 목록으로 연다. 받지 못하면 저장소 목록이다.
-  coursesReady().then(() => { listed = true; visit.look(); });
+  coursesReady(city).then(() => { listed = true; visit.look(); });
   const dispose = () => {
     watch.disconnect();
     for (const type of ['pointerdown', 'wheel']) host.removeEventListener(type, session.hold);

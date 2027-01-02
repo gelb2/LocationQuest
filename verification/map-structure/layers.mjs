@@ -110,6 +110,8 @@ const mapModuleExceptions = [
   ['explore-core', /^shared\/(?:draw-explore|seoul-events)\.js$/u],
   ['explore-core', /^mapped\/(?:course-[^/]*|my-location|region-pins|region-moves|opening\/(?:across|near-pin|pin-view))\.js$/u],
   ['explore-core', /^world-real\/(?:camera\/explore-zoom|markers|signs|map\/(?:marks|view|tour-editor|tour-walks))\.js$/u],
+  ['explore-core', /^(?:mapped\/moving-routes\.(?:js|json)|pixel-real\/moving\.js|world-real\/(?:explore-life|moving-looks|trains|ferries|water-jets)\.js)$/u],
+  ['explore-core', /^explore\/courses\/(?:find\.js|courses-gwangju\.json)$/u],
   ['explore-core', /^world-real\/map\/explore-tools\.js$/u],
   ['explore-ui', /^(?:city-switch\.js|(?:style|city-switch|explore)\.css|shared\/copy\/explore\/)/u],
   ['explore-ui', /^mapped\/(?:(?:explore-chrome|overlay|region-list)\.js)$/u],

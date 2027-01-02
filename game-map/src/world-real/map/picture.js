@@ -7,7 +7,7 @@ import { closeStages } from '../stage-pick.js';
 import { pictureOf } from '../../../../game-mode/src/landscape.js';
 
 /** 화면의 크기와 땅 위에서 그리는 한 장. 비행하는 동안의 그림은 flight.js가 그린다. */
-export function mapPicture({ renderer, world, stage, cameras, flight, hover, gate, mode, boards, sample, places, reduced, still }) {
+export function mapPicture({ renderer, world, stage, cameras, flight, hover, gate, mode, boards, life, sample, places, reduced, still }) {
   const size = new Vector2();
   let last = 0, late = false, explored = false;
   function resize() {
@@ -65,6 +65,9 @@ export function mapPicture({ renderer, world, stage, cameras, flight, hover, gat
       try {
         world.beforePicture(camera);
         if (!flight.now) boards.update(now, camera, reduced, session?.held);
+        // 움직이는 분수, 전동차, 유람선은 전투와 비행이 아닌 장에만 있다.
+        if (session || flight.now) life?.rest();
+        else life?.update(now * .001, camera, renderer.domElement.height, reduced);
         trace?.cost('tileCompile', performance.now() - world.wove);
         const filmAt = trace && performance.now();
         trace?.beginGpu();

@@ -101,7 +101,7 @@ async function firstTiles({ world, heights, data, tiles, flyover, places, middle
 
 /** `tiles` ({ index, region, base }) opens the map of the whole city around the region of `data`; without it the region alone opens.
  * `mode`는 조각 지도에 얹을 모드(battle/on-map/index.js)다. 지도는 모드를 가져오지 않고, 부르는 쪽이 넣어 준 것을 정한 자리에서만 부른다. */
-export async function makeMappedWorld(stage, data, select, signal, time, ring, tiles, { mode, rule, billboards, mapMarks, tourEditor, exploreView } = {}) {
+export async function makeMappedWorld(stage, data, select, signal, time, ring, tiles, { mode, rule, billboards, mapMarks, tourEditor, exploreView, exploreLife } = {}) {
   // Width only shapes the framing. The device decides the drawing resolution once (draw-ratio.js), and nothing changes it while the map is open.
   const narrow = stage.clientWidth < 660, reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const view = new URLSearchParams(location.search), measured = name => view.get('measure') === '1' ? view.get(name) : null;
@@ -142,6 +142,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     lifetime.defer(cameras.dispose);
     const { prepare, coveredQueue } = mapPreparation(gate, riding, () => flight.waiting);
     const boards = billboards({ renderer, world, tiles, signal, lifetime, prepare });
+    const life = exploreLife?.({ world, tiles, lifetime });
     const seen = { get flying() { return flight.now ?? hover.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
     const light = mapLight({ renderer, world, ground, gate, seen }, lit);
     // 계절이나 날씨를 바꾸면 빛을 다시 맞추고 붙들어 둔 그림을 버린다.
@@ -151,7 +152,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const warm = flightTileWarmer({ renderer, world, ground, prepare, signal, gate, mode: riding });
     const flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, light, mode: riding }, warm);
     const hover = mapHover({ world, gate, light, boards, marks: { rest: () => marks?.rest() }, cameras });
-    const picture = mapPicture({ renderer, world, stage, cameras, flight, hover, gate, mode: riding, boards, sample, places, reduced, still });
+    const picture = mapPicture({ renderer, world, stage, cameras, flight, hover, gate, mode: riding, boards, life, sample, places, reduced, still });
     const { resize } = picture;
     // 가려진 지도가 서기를 기다리는 동안에는 평면도 작업자 여럿이 조각을 나눠 그린다. 첫 화면으로 돌아온 메뉴에서는 기다리는 사람이 없어 하나로 잇는다.
     const help = planHelper(), veil = (on, by) => { gate.veil(on, by); help(gate.awaited); };

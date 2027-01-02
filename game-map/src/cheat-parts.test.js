@@ -38,7 +38,7 @@ const namesIn = (folder, shape) => readdirSync(join(source, folder), { recursive
 test('코드에 적힌 물체의 이름은 모두 종류표에 있다', () => {
   // 그리지 않는 묶음, 그림자에만 쓰는 재질, 건물의 고유 이름, 도형으로 원래 메시를 찾는 조각이다.
   // 'Fused '는 적·부서진 적·호위전차·내 전차가 함께 쓰는 이름이라 붙어 있는 유닛으로 가른다(cheat-switches.test.js).
-  const known = new Set(['Fused ', 'Battle', 'Unit draws', 'Unit impostors', 'Own shades', 'Battle shadow', 'part shadow', 'Program hold', 'Environment light', 'Cover pieces', 'Cover piece', '중앙하이츠빌라 A동', 'N서울타워', 'GA타워']);
+  const known = new Set(['Fused ', 'Battle', 'Unit draws', 'Unit impostors', 'Own shades', 'Battle shadow', 'part shadow', 'Program hold', 'Environment light', 'Cover pieces', 'Cover piece', 'Explore life', '중앙하이츠빌라 A동', 'N서울타워', 'GA타워']);
   const names = [...namesIn('battle', /\.name = '([^']+)'/g), ...namesIn('world-real', /\.name = '([^']+)'/g), ...detailNames];
   assert.ok(names.length > 60, '이름을 읽지 못함 ' + names.length);
   assert.deepEqual([...new Set(names)].filter(name => !known.has(name) && !battleKind(name) && !mapKind(name)), []);
@@ -59,7 +59,7 @@ test('한 번에 그리는 잔해와 임포스터는 그 모형과 같은 종류
   // 'Impostor ' 다음의 첫 낱말은 조건표(shared/draw-rules.js)의 줄이다. 여러 종류를 한 메시로 그리면 끝이 가장 먼 종류를 맨 앞에 적는다.
   const same = {
     enemy: 'enemies', player: 'tank', as03: 'as03', blast: 'shells', deck: 'ruins', roofRoom: 'roofs', gate: 'named', bridge: 'bridges', rail: 'rails', ridge: 'far', sky: 'sky', felledTree: 'trees',
-    parkedCar: 'props', parkPiece: 'props', wire: 'props', mark: 'props', movingCar: 'cars', bird: 'cars', sign: 'ads', airship: 'ads', water: 'water',
+    parkedCar: 'props', parkPiece: 'props', wire: 'props', mark: 'props', movingCar: 'cars', bird: 'cars', jet: 'water', train: 'cars', boat: 'cars', sign: 'ads', airship: 'ads', water: 'water',
   };
   assert.deepEqual(['GyeonganSurveyWater', 'Impostor water'].map(name => battleKind(name) ?? mapKind(name)), ['water', 'water'], '가까운 물과 먼 물은 같은 종류다');
   const names = new Set(['battle', 'world-real', 'ads'].flatMap(folder => namesIn(folder, /'(Impostor [a-z][^']*)'/g)));
