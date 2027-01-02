@@ -59,7 +59,7 @@ Step 1은 기존 금지 의존성 389개를 파일 경로, 연결 종류, 등장
 | **유예 의존성** | **56** | **333** | **389** |
 | 의존성이 나타난 구문 수 | 56 | 334 | 390 |
 
-#1115~#1117에서 바뀐 제품 소스 중 새로 금지 경계를 넘은 연결은 한 건이다. #1117의 `precision-pass.js` 3행에서 `jet-path.js`를 가져오는 정적 import(`player-kit` → `enemy-rules`)를 Step 3에 1곳 추가했다. #1115의 행사 화면 수정과 #1116의 광고 변경에서는 새 금지 연결이 없었다. [정밀공습 통과 코드](../game-map/src/battle/precision-pass.js) · [유예 목록](../verification/check-app-isolation.mjs)
+#1115~#1117에서 바뀐 제품 소스 중 새로 금지 경계를 넘은 연결은 한 건이다. #1117의 `precision-pass.js` 3행에서 `jet-path.js`를 가져오는 정적 import(`player-kit` → `enemy-rules`)를 Step 3에 1곳 추가했다. #1115의 행사 화면 수정과 #1116의 광고 변경에서는 새 금지 연결이 없었다. 정밀공습 통과 코드(`precision-pass.js`) · [유예 목록](../verification/check-app-isolation.mjs)
 
 Step 1에서는 `game-mode/src/frame.js`가 `game-mode/src/ui/panel.js`를 두 번 가져오는 연결을 목록 1건, 허용 구문 2곳으로 셌다. `battleModules()`로 해석되는 Three.js 호환 파일과 장면 파일은 지도 빌드의 도착 경로로 기록했다. `cheat/gate/acts.js`의 `far-light.js` 선택 glob은 현재 일치하는 파일이 없으므로 그 호출의 빈 결과를 허용한다. `roads/spawns.js`의 기존 DOM 호출 한 곳도 별도로 고정했다. 이 호출은 import 집계에 포함하지 않는다. [Vite 경로 연결](../game-map/vite.config.js) · [유예 목록과 예외](../verification/check-app-isolation.mjs)
 
@@ -209,7 +209,7 @@ Node.js v22.19.0에서 모듈 경계 회귀 시험 30개, 파일 구조·플랫�
 | `player-kit` | 94 | 0 |
 | **10개 모듈 합계** | **2,305** | **0** |
 
-전차 모형을 만들기 전에 장면과 발사 예약을 연결한다. 적 자산과 효과를 준비한 뒤 조준과 조종판을 연결한다. 지도 전투는 기존 도하·도로 함수와 AS-03 비행 경로를 전달한다. 문구의 언어 선택과 표적 안내는 전투 UI에서 연결한다. 저장소의 모듈 밖 공용 입력은 검사 결과에 `external`로 표시한다. 금지 판정식과 허용 방향은 그대로 쓴다. [플레이어 초기화](../game-mode/src/frame.js) · [도로 연결](../game-map/src/battle/march-links.js) · [비행 경로](../game-map/src/battle/flight-profile.js) · [문구 연결](../game-map/src/battle/copy/player.js)
+전차 모형을 만들기 전에 장면과 발사 예약을 연결한다. 적 자산과 효과를 준비한 뒤 조준과 조종판을 연결한다. 지도 전투는 기존 도하·도로 함수와 AS-03 비행 경로를 전달한다. 문구의 언어 선택과 표적 안내는 전투 UI에서 연결한다. 저장소의 모듈 밖 공용 입력은 검사 결과에 `external`로 표시한다. 금지 판정식과 허용 방향은 그대로 쓴다. [플레이어 초기화](../game-mode/src/frame.js) · [도로 연결](../game-map/src/battle/march-links.js) · 비행 경로(`flight-profile.js`) · [문구 연결](../game-map/src/battle/copy/player.js)
 
 PRD의 전차 조종·표적 변경·광고 분리 동작이 같아 제품 요구를 유지했다. 웹 구조 정본의 10개 모듈과 허용 방향을 유지했다. 지도 전투 정본의 자동 조종, 도하, 호위전차 이동, 발사 간격, 무장고 저장 계약을 유지했다. [PRD](../PRD.md#문서-권한과-변경-순서) · [웹 구조](../WEB-ARCHITECTURE-CANON.md#지도게임-코드의-층) · [지도 전투 정본](../design/BATTLE-CANON.md)
 

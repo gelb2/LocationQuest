@@ -208,7 +208,7 @@ test('owns source files and sidecars by exception before applying folder default
     'enemy-rules': [map + 'battle/roads/spawns.js', map + 'battle/approach.js', game + 'enemies/jet-path.js'],
     'enemy-assets': [map + 'battle/unit-preparation.js', map + 'battle/wreck-track-view.js', game + 'effects/falling-wrecks.js', game + 'enemies/units/one.json'],
     'player-kit': [
-      map + 'battle/breach.js', map + 'battle/precision-pass.js', map + 'battle/salvo-art.js', map + 'battle/escort-slim.json',
+      map + 'battle/breach.js', map + 'battle/precision-strike.js', map + 'battle/salvo-art.js', map + 'battle/escort-slim.json',
       map + 'battle/player-shape.json', game + 'escort/march/seat.js', game + 'textures/armor-pbr.js',
     ],
   };
@@ -650,7 +650,7 @@ test('owns player ports and their adapters in the correct modules', () => {
       game + 'weapons/fire-port.js', game + 'escort/escort-port.js', game + 'escort/march/road-port.js',
     ],
     'battle-core': [
-      map + 'battle/flight-profile.js', map + 'battle/march-links.js',
+      map + 'battle/march-links.js',
       game + 'field/player-start.js', game + 'field/player-state.js', game + 'field/player-load.js',
     ],
     'battle-ui': [map + 'battle/copy/player.js', game + 'ui/player-controls.js'],
@@ -682,8 +682,8 @@ test('rejects static and dynamic player-kit imports of battle and enemy modules'
   );
 });
 
-test('reports the former precision-pass dependency as a new violation', t => {
-  const from = map + 'battle/precision-pass.js', to = game + 'enemies/jet-path.js';
+test('reports an AS-03 flight dependency on the enemy jet path as a new violation', t => {
+  const from = map + 'battle/precision-flight.js', to = game + 'enemies/jet-path.js';
   const root = fixture(t, {
     [from]: `import { jetPath, jetPose } from '/${to}';`,
     [to]: '',

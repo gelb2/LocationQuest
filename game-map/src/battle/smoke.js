@@ -1,7 +1,6 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { audio } from '../../../game-mode/src/audio/index.js';
 import { spawnImpactExplosion } from '../../../game-mode/src/effects/spawn.js';
-import './flight-profile.js';
 import { crushedWrecks, enemies } from '../../../game-mode/src/enemies/assets.js';
 import { damageEnemy } from '../../../game-mode/src/enemies/combat.js';
 import { field } from '../../../game-mode/src/field/hook.js';

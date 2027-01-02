@@ -1,6 +1,5 @@
 // 정본: [모든 오브젝트의 네 조건](../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 // 멀어서 작게 보이는 적과 잔해가 그림판 한 묶음으로 바뀌는지, 끊기거나 겹치지 않고 바뀌는지 본다. 찍은 그림은 대역이다.
-import './battle/flight-profile.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test, { after } from 'node:test';

@@ -1,5 +1,5 @@
 // 정본: [수동 전술 지정 타격](../../../design/BATTLE-CANON.md#수동-전술-지정-타격)
-// 전투기가 내리꽂았다가 솟구치는 길. 적 전투기(game-mode/src/enemies/jets.js)와 AS-03(precision-strike.js)이 함께 쓴다.
+// 적 전투기(game-mode/src/enemies/jets.js)가 내리꽂았다가 솟구치는 길.
 
 /** 목표를 0으로 두고 잰 처음과 끝(m), 빠르기(m/초). */
 export const jetPath = { start: -245, end: 255, speed: 72 };
