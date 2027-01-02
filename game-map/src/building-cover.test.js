@@ -249,4 +249,14 @@ test('한 장에 새 객체를 쌓지 않는다', () => {
   // 다른 일이 끼어든 회차가 있어 여러 번 재고 가장 적은 것을 본다. 쓰레기를 치워 줄어든 회차는 세지 않는다.
   const grown = Array.from({ length: 8 }, () => { const before = process.memoryUsage().heapUsed; run(300); return process.memoryUsage().heapUsed - before; }).filter(bytes => bytes >= 0);
   assert.ok(grown.length && Math.min(...grown) < 300 * 2000, `한 장 2KB 아래: ${grown}`);
+  // 카메라가 멈춰 앞에서 고른 것을 쓰는 장도 같다.
+  const edge = Float64Array.of(target.x, target.z, reach, 0, 0, 0);
+  let scanned = 0;
+  const counted = (list, at) => (scanned++, holds(list, at));
+  const still = count => { for (let i = 0; i < count; i++) drawBuildingCover(cameras[0], chooser.faces, chooser.choose(cameras[0], tiles, counted, region, target, 2, 663, edge)); };
+  still(3000);
+  scanned = 0;
+  const kept = Array.from({ length: 8 }, () => { const before = process.memoryUsage().heapUsed; still(300); return process.memoryUsage().heapUsed - before; }).filter(bytes => bytes >= 0);
+  assert.equal(scanned, 0);
+  assert.ok(kept.length && Math.min(...kept) < 300 * 2000, `멈춘 장 2KB 아래: ${kept}`);
 });

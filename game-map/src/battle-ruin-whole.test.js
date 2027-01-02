@@ -114,19 +114,42 @@ test('떼어 낸 뒤에 들어온 외벽도 무너질 때 지운다', t => {
   assert.ok(standing(late, tile.houses[1].id) > 0);
 });
 
+test('잔해가 놓인 건물의 목록은 짓고 치우는 것을 따른다', async t => {
+  t.after(wipe);
+  const { ruinRubble } = await import('./battle/ruin-rubble.js');
+  const plain = new T.MeshStandardMaterial(), rubble = ruinRubble(site.mats, { shards: [], shardOf: () => plain }, () => true);
+  rubble.reserve();
+  const houses = site.open('목록', realBuildings('10_10').slice(0, 4)).houses, ids = () => rubble.laid.list.map(b => b.id).sort();
+  for (const b of houses) b.rubbleMesh = rubble.build(b);
+  assert.deepEqual(ids(), houses.map(b => b.id).sort());
+  let { turn } = rubble.laid;
+  rubble.clear(houses[1]); houses[1].rubbleMesh = null;
+  assert.deepEqual(ids(), houses.filter(b => b !== houses[1]).map(b => b.id).sort());
+  assert.ok(rubble.laid.turn > turn);
+  // 다시 놓아도 한 번만 든다.
+  turn = rubble.laid.turn;
+  houses[1].rubbleMesh = rubble.build(houses[1]);
+  rubble.build(houses[0]);
+  assert.deepEqual(ids(), houses.map(b => b.id).sort());
+  assert.ok(rubble.laid.turn > turn);
+  for (const b of houses) { rubble.clear(b); b.rubbleMesh = null; }
+  assert.deepEqual(ids(), []);
+});
+
 test('잔해 자리는 화면에 안 드는 먼 것부터, 벽과 뼈대를 함께 거둔다', t => {
   const { groundParts, floorDust } = field;
   t.after(() => { Object.assign(field, { groundParts, floorDust }); field.tiles.clear(); });
   const seen = new Set(), cleared = [], dust = [];
   let free = 0;
-  const house = (id, x) => ({ id, x, z: 0, w: 10, d: 10, baseY: 0, state: 'ruined', fellAt: -99, tile: { state: 'built' }, rubbleMesh: { userData: { scraps: Array(siteMost).fill(true), cuts: [] } } });
+  const tile = { id: 'a', state: 'built' };
+  const house = (id, x) => ({ id, x, z: 0, w: 10, d: 10, baseY: 0, state: 'ruined', fellAt: -99, tile, rubbleMesh: { userData: { scraps: Array(siteMost).fill(true), cuts: [] } } });
   const near = house('가까운', 20), far = house('먼', 300), watched = house('보이는', 500);
   seen.add(watched);
   field.tiles.clear();
-  field.tiles.set('a', { houses: [near, far, watched] });
+  field.tiles.set('a', Object.assign(tile, { houses: [near, far, watched] }));
   field.groundParts = { spare: () => free };
   field.floorDust = (...at) => dust.push(at);
-  const layer = ruinLayer({ bank: undefined, wallSize: () => 0, build: () => 'rubble', clear: b => { cleared.push(b.id); free = siteMost; } }, () => {}, b => seen.has(b));
+  const layer = ruinLayer({ laid: { list: [near, far, watched], turn: 0 }, bank: undefined, wallSize: () => 0, build: () => 'rubble', clear: b => { cleared.push(b.id); free = siteMost; } }, () => {}, b => seen.has(b));
   layer.fell(house('막', 0));
   assert.deepEqual(cleared, ['먼']);
   assert.equal(far.rubbleMesh, null);

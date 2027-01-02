@@ -249,6 +249,53 @@ test('끄고 켜는 도구가 적과 잔해를 따로 뺀다', () => {
   back(list);
 });
 
+/** 묶음의 목록과 메시가 지금 들고 있는 것. */
+const held = () => crowd.kinds.flatMap(({ lists }) => lists.map(({ count, box, meshes, place }) => [count, ...box.min.toArray(), ...box.max.toArray(), place.version, ...meshes.flatMap(mesh => [mesh.visible, mesh.geometry.uuid, mesh.geometry.instanceCount, mesh.geometry.drawRange.start, mesh.geometry.drawRange.count])].join()));
+/** 한 장을 그리고, 모든 기종을 다시 비워 적어도 아무것도 달라지지 않는지 본다. 기종마다 담긴 수를 준다. */
+function settled(state) {
+  begin();
+  const passed = held();
+  for (const kind of crowd.kinds) kind.filled = true;
+  begin();
+  assert.deepEqual(held(), passed, state);
+  return crowd.kinds.map(({ lists }) => lists.reduce((sum, { count }) => sum + count, 0));
+}
+
+test('나온 기체가 없는 기종은 건드리지 않아도 모두 비워 적은 것과 같다', () => {
+  back(takeAll());
+  const none = () => crowd.kinds.map(() => 0);
+  assert.deepEqual(settled('아무도 없다'), none());
+  const list = takeAll();
+  level(list, 150);
+  assert.ok(settled('모두 나온다').every(count => count > 0));
+  list.filter((_, i) => i % 2).forEach(wreck);
+  assert.ok(settled('절반이 부서진다').every(count => count > 0));
+  const [one] = list, its = crowd.kinds.findIndex(({ units }) => units.some(({ copy }) => copy === one.copy));
+  one.unit.root.visible = false;
+  assert.equal(settled('한 기종의 마지막 한 기가 사라진다')[its], 0);
+  assert.equal(settled('빈 채로 한 장 더')[its], 0);
+  one.unit.root.visible = true;
+  assert.ok(settled('다시 나온다')[its] > 0);
+  assets.enemyGroup.visible = false;
+  assert.deepEqual(settled('무리를 숨긴다'), none());
+  assets.enemyGroup.visible = true;
+  assert.ok(settled('무리를 보인다')[its] > 0);
+  for (const key of ['enemies', 'wrecks']) { unitDraw.hidden[key] = true; settled(key + ' 숨김'); unitDraw.hidden[key] = false; settled(key + ' 보임'); }
+  // 비어 있는 기종도 묶기를 끄면 기체의 부품을 원래 물체로 돌리고, 끈 채 다시 나오면 보인다.
+  one.unit.root.visible = false;
+  settled('끄기 전에 비운다');
+  together(false);
+  begin();
+  const parts = rowOf(one.copy).parts;
+  assert.ok(parts.every(({ object }) => !object.grouped), '빈 기종의 기체도 묶음에서 푼다');
+  one.unit.root.visible = true;
+  assert.ok(begin().length > 0 && parts.every(({ object }) => !object.grouped));
+  together(true);
+  assert.ok(settled('다시 묶는다')[its] > 0);
+  back(list);
+  assert.deepEqual(settled('거둔다'), none());
+});
+
 test('멈춘 잔해는 행렬을 맞추지도 단계를 다시 재지도 않고, 움직이면 그 장에 바로 따라온다', () => {
   const list = takeAll(), seen = Object.fromEntries(['copy', 'group'].map(key => [key, 0]));
   level(list, 150);
