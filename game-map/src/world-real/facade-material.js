@@ -193,7 +193,7 @@ export function facadeMaterial(palette, index, normalMap, detail, tiles = new Ma
       float grime = wall * clamp(exp(-vRim.y / 2.6) * (.18 + .85 * drip) + under * nearWall * .75 * drip + .42 * smoothstep(.46, .74, blot.r) * (.4 + .6 * drip), 0., 1.);
       wallTexel.rgb *= (.80 + .34 * vRim.z) * mix(vec3(1.), vec3(.47, .44, .41), grime);
       // Corners and parapets are chipped down to the lighter body of the wall.
-      float worn = wall * smoothstep(.20, .02, min(min(wallAt.x, vRim.x), vRim.y * 1.4)) * smoothstep(.42, .60, texture2D(wallDetail, wallAt / 1.9).r) * nearWall;
+      float worn = wall * (1. - smoothstep(.02, .20, min(min(wallAt.x, vRim.x), vRim.y * 1.4))) * smoothstep(.42, .60, texture2D(wallDetail, wallAt / 1.9).r) * nearWall;
       wallTexel.rgb = mix(wallTexel.rgb, vec3(.56, .53, .48), worn * .34);
       float foot = vMapUv.y * ${facadeGrid.height.toFixed(2)} - .7 * run.g;
       wallTexel.rgb *= mix(vec3(.44, .42, .39), vec3(1.), smoothstep(-.2, 1.5, foot));

@@ -180,7 +180,7 @@ function debrisMaterial() {
       ` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       vec2 rubbleP = mod(rubbleAt.xz, 4096.); float rubbleFar = fwidth(rubbleP.x) + fwidth(rubbleP.y);
       float stain = rubbleNoise(rubbleP * .13) * .6 + rubbleNoise(rubbleP * .31 + 7.) * .4, lump = rubbleNoise(rubbleP * .75 + 3.), grain = floor(rubbleNoise(rubbleP * 3.1) * 5.) / 5.;
-      diffuseColor.rgb *= .62 + .55 * stain + .3 * (lump - .5) * smoothstep(3., .6, rubbleFar) + .7 * (grain - .4) * smoothstep(.5, .06, rubbleFar);
+      diffuseColor.rgb *= .62 + .55 * stain + .3 * (lump - .5) * (1. - smoothstep(.6, 3., rubbleFar)) + .7 * (grain - .4) * (1. - smoothstep(.06, .5, rubbleFar));
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, .86, .7), smoothstep(.62, .8, rubbleNoise(rubbleP * .5 + 19.)) * .55);`);
   };
   return plainLand(debrisPaint);

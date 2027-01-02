@@ -13,7 +13,7 @@ export const pavingColors = `
     tone *= .86 + .28 * worn.r;
     if (lines <= 0.) return tone;
     // Long seams where one strip of asphalt meets the next.
-    float seam = 1. - .30 * smoothstep(.016, .004, abs(fract(meters.x * .081 + wide.r * .06) - .5)) * step(.4, worn.b) * lines;
+    float seam = 1. - .30 * (1. - smoothstep(.004, .016, abs(fract(meters.x * .081 + wide.r * .06) - .5))) * step(.4, worn.b) * lines;
     if (close <= 0.) return tone * seam;
     float grain = textureGrad(detail, meters / 2.3, across / 2.3, down / 2.3).r;
     tone *= seam * (1. + (grain - .5) * .42 * close);

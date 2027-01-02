@@ -37,7 +37,7 @@ const keepShader = `
       float turn = float(i) * 2.39996 + fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 6.283;
       vec3 to = worldAt(at + vec2(cos(turn), sin(turn)) * reach * sqrt((float(i) + .5) / 12.)) - hit;
       float near = dot(to, to);
-      taken += max(0., dot(to, normal) - .03 * span) / (near + .05 * span) * smoothstep(span * span * 4., span * span, near);
+      taken += max(0., dot(to, normal) - .03 * span) / (near + .05 * span) * (1. - smoothstep(span * span, span * span * 4., near));
     }
     gl_FragColor = vec4(color.rgb * clamp(1. - taken * span * .85 / 12., .70, 1.), color.a);
   }`;

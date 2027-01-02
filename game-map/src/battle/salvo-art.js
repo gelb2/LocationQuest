@@ -86,7 +86,7 @@ void main() {
   vec3 light = around * (.3 + .6 * day) + vec3(1.18, 1.09, .95) * lit * day;
   vec3 color = base * light + vec3(1., .95, .84) * gloss * .85 * day + mix(vec3(.2, .25, .32), vec3(.5, .62, .78), sky) * rim * (.22 + .5 * day);
   // 꼬리 쪽 면에 배기 불빛이 비친다.
-  color += vec3(1.5, .52, .13) * base * smoothstep(-.16, -.46, back) * (.5 + .5 * smoothstep(.2, -.8, n.y));
+  color += vec3(1.5, .52, .13) * base * (1. - smoothstep(-.46, -.16, back)) * (.5 + .5 * (1. - smoothstep(-.8, .2, n.y)));
   gl_FragColor = vec4(color, 1.);
 }`;
 const vertexShader = `

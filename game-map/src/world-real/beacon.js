@@ -9,7 +9,7 @@ const keepAlpha = { transparent: true, depthWrite: false, blending: THREE.Custom
 const wide = 5.4, tall = 7, crown = .5, foot = .28;
 const ringsLight = `
     float away = length(at - .5) * 2., wave = fract(seconds * .38);
-    light = smoothstep(.07, .0, abs(away - .52)) * 1.1 + smoothstep(.10, 0., abs(away - wave)) * (1. - wave) * .8 + (1. - smoothstep(.0, .52, away)) * .16;`;
+    light = (1. - smoothstep(.0, .07, abs(away - .52))) * 1.1 + (1. - smoothstep(0., .10, abs(away - wave))) * (1. - wave) * .8 + (1. - smoothstep(.0, .52, away)) * .16;`;
 /** `toEye` 는 옆면이 눈을 보는 만큼이다. */
 const shaftLight = 'light = pow(max(0., 1. - at.y), 1.2) * pow(abs(toEye), 2.) * (.42 + .08 * sin(seconds * 1.7 - at.y * 5.));';
 const plainVertex = 'varying vec2 at; varying vec3 face; void main() { at = uv; face = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';

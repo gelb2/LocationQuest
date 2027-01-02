@@ -369,7 +369,7 @@ export function partsMaterial(name, detail, lamp) {
     shader.fragmentShader = 'varying vec3 partFinish, partAt; varying float partLit; uniform sampler2D partDetail; uniform float partDusk, partUnlit;\n' + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         float partWorn = texture2D(partDetail, vec2(partAt.x + partAt.z * .6, partAt.y + partAt.z * .8) / 1.7).r;
-        float partDust = smoothstep(.5, .0, partAt.y) * smoothstep(.25, .65, partWorn + .2) * step(abs(partFinish.z), .01);
+        float partDust = (1. - smoothstep(.0, .5, partAt.y)) * smoothstep(.25, .65, partWorn + .2) * step(abs(partFinish.z), .01);
         diffuseColor.rgb = mix(diffuseColor.rgb * (1. + (partWorn - .5) * .34 * smoothstep(.45, .9, partFinish.x)), vec3(.20, .18, .155), partDust * .5);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(partFinish.x + (partWorn - .5) * .12 + partDust * .3, .08, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = partFinish.y * (1. - partDust * .5);')

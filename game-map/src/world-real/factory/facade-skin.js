@@ -219,7 +219,7 @@ function skinMaterial(name, key, library, detail, map, glass) {
       wallTexel.rgb = mix(wallTexel.rgb, vec3(dot(wallTexel.rgb, vec3(.3, .59, .11))), wearK * .32 * wall);
       // 오래된 건물은 전체가 바래고 얼룩진다: 준공 연도에서 온 마모와 때가 클수록 어둡고 얼룩이 짙다.
       wallTexel.rgb *= 1. - wall * (.08 * dirtK + .06 * wearK * smoothstep(.3, .8, blot.r));
-      float worn = wall * smoothstep(.20, .02, min(min(wallAt.x, vRim.x), vRim.y * 1.4)) * smoothstep(.42, .60, texture2D(wallDetail, wallAt / 1.9).r) * nearWall;
+      float worn = wall * (1. - smoothstep(.02, .20, min(min(wallAt.x, vRim.x), vRim.y * 1.4))) * smoothstep(.42, .60, texture2D(wallDetail, wallAt / 1.9).r) * nearWall;
       wallTexel.rgb = mix(wallTexel.rgb, vec3(.56, .53, .48), worn * .3 * wearK);
       float foot = vMapUv.y * ${facadeGrid.height.toFixed(2)} - .7 * run.g;
       wallTexel.rgb *= mix(vec3(.64, .62, .59) + (windowKind == 0 ? vec3(.16) : vec3(0.)), vec3(1.), smoothstep(-.2, 1.5, foot));
