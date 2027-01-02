@@ -10,6 +10,7 @@ import { roadIsFootpath } from '../mapped/road-roles.js';
 import { shotsIn } from '../mapped/shots.js';
 import { stopSites } from '../mapped/stop-sites.js';
 import { sections } from '../mapped/viaducts.js';
+import { tilePieces } from '../world-real/han-structures.js';
 import { waterLevel } from '../mapped/water-level.js';
 import { gradedGround } from './grade.js';
 
@@ -96,6 +97,12 @@ const deckPieces = (strips, at) => strips.flatMap(strip => {
   });
 });
 
+/** 조각 `tile` 의 상부구조 막대를 그림의 좌표로 옮긴 것. 구역 자료에는 조각 번호가 없다. */
+const structureLines = (tile, moved) => !tile ? [] : tilePieces(tile).map(([a, b, width, height, color]) => {
+  const local = p => moved([p[0] - tile[0] * 960, p[2] - tile[1] * 960]);
+  return { path: [local(a), local(b)], levels: [a[1], b[1]], width, height, color };
+});
+
 /** The scene prepared for drawing: heights on one grid and everything else found by its place.
  * A tile of the city is prepared with `shift`, where its middle lies, `margin`, the metres of ground read past its edge, the levels of its rivers,
  * `grade`, the slopes in front of its bridges and tunnels (grade.js), and optional pre-placed `stops` from `stopSiteSteps`. */
@@ -176,6 +183,8 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
     bridges: shapes(move(bridges.map(bridge => ({ ...bridge, waterY: level(...bridge.point), rails: railsOf(bridge) })))),
     /** Viaducts of roads and railways. A region's own scene has none. */
     decks: shapes(deckPieces(data.viaducts?.strips ?? [], moved)),
+    /** 한강 다리의 상부구조. 3D와 같은 막대를 조각 안 좌표로 옮겨 쓴다. */
+    structures: paths(structureLines(data.manifest.tile, moved)),
     middles: paths(move(roads.flatMap(road => road.middles ?? []))),
     /** 가까이 봤을 때만 선과 화살표를 찾아볼 표를 만든다. */
     markings(area) {

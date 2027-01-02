@@ -160,6 +160,8 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     stone: poured(concrete),
     // 다리와 고가의 콘크리트. 색은 `bridge`(담장과 거리 기록)와 같고, 멀어지면 LOD 와 임포스터로 바뀐다.
     span: staged(poured(concrete), 'bridge', farConcrete),
+    // 한강 다리의 아치, 트러스, 주탑, 거더(han-structures.js). 색은 꼭짓점에 있다.
+    spanPaint: staged(material({ vertexColors: true, roughness: .62, metalness: .2, side: THREE.DoubleSide }), 'bridge', farColour()),
     deck: asphalt('bridge'),
     // 무너지는 상판의 조각. 모습은 다리와 같고 조건표의 줄만 다르다.
     fallenDeck: asphalt('deck'), fallenSpan: staged(poured(concrete), 'deck', farConcrete), fallenFootway: footway('deck'), fallenMetal: staged(material(steel), 'deck', farSteel),

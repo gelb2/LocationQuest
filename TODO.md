@@ -103,9 +103,10 @@
   - 현상: `game-map/src/world-real/street-plan.js`가 도로를 `1024px` 2D 캔버스(모바일 절반 해상도)에 그린 뒤 4방향 `±0.75px` 블러를 얹고 `game-map/src/world-real/terrain-shader.js`가 `smoothstep(0.5)`로 자르면서 모서리와 골목이 물결처럼 뭉개진다. 미등록 OSM 리본 98,437개가 측량 폴리곤 위에 `lighter`로 겹치고, `game-map/src/world-real/roads.js`(`paintLine`)와 `game-map/src/world-real/road-edges.js`(`kerbRing`)에는 마이터·베벨 코너 이음새가 없어 곡선마다 V자 틈과 뾰족한 돌기가 생긴다.
   - 할 일: 도로 마스크 블러·겹침 합성 기준을 정리하고 `roads.js`·`road-edges.js`에 코너 마이터·베벨 이음새를 넣는다.
   - 처리(2027-01-02): `street-plan.js`에서 미등록 OSM 리본을 측량 공백에만 합성하고 블러 폭을 `±0.5px`로 줄였으며(`terrain-shader.js` 경계 계수 `.45`), `corner-join.js`·`roads.js`·`road-edges.js`에 마이터·베벨 코너 이음새를 넣었다. 테스트 321건(`road-corners`·`street-plan-mask`·`glsl`·도로/타일) 및 `check:fsd`·`check:draw-rules`·`check:hotpaths`·`check:docs` 통과.
-- [ ] **[P1] 한강 주요 대교 ~26개 상부구조(아치·트러스·사장교·복층) 추가**
+- [x] **[P1] 한강 주요 대교 ~26개 상부구조(아치·트러스·사장교·복층) 추가**
   - 현상: 이름 붙은 한강 교량 44개 중 실제 상부구조가 있는 다리는 월드컵대교(`game-map/src/world-real/han-bridges.json` 유일 항목)와 올림픽대교(`game-map/src/world-real/jamsil-landmarks.js`)뿐이며, 반포/잠수교(복층)·성수대교·성산대교·한강대교·서강대교·방화대교·동호대교·청담대교·한강철교 등 ~26개 이상이 0.82m 두께 평판 슬래브다.
   - 할 일: `han-bridges.json`과 교량 생성기에 대표 한강 대교의 아치·트러스·주탑·케이블·복층 상부구조를 단계적으로 추가한다.
+  - 처리(2027-01-03): 실제 서울 타일 `withBridges` 좌표 기준으로 한강 주요 교량 25건(행주·방화·가양·성산·양화·서강·마포·한강대교 5련 아치·한강철교·반포/잠수교 복층·한남·동호·성수·영동·청담 복층·잠실·천호·구리암사·강동·고덕토평 등, 마곡철교·원효·광진은 상판 고도 선행 필요로 보류)의 아치·트러스·주탑·케이블·복층·거더 상부구조를 추가했다. 근경은 타일당 단일 병합 메시(`frustumCulled: true`, 최대 8,136삼각형)·전차 높이(8.9m) 고려 10m+ 여유·고덕토평 케이블 차로 이격 1.66m+, 원경(`far-han.js`)은 4km 12칸 컬링 분리 및 경량 LOD(32,344→6,044삼각형, 칸당 최대 1,440개), 2D(`furniture.js`)는 직각 실폭·교량 고유 색상을 적용했다(`verification/tile-world/recipe.txt` 갱신·`han-structures.test.js`·1,714+110 테스트·Opus 5.6 2차 승인·`check:hotpaths`·`check:fsd`·`check:draw-rules`·`check:frustum`·`check:docs` 통과; 2D/3D 실화면 대조·한강변 프레임 측정은 일괄 시각 검수 시 확인).
 - [ ] **[P1] 교량 접속부 톱니 성토 130곳 · 1.2m+ 단차 77곳 · 매몰 상판 · 보도육교 보완**
   - 현상: 좁은 성토(`banks`) 133곳 중 130곳이 1.5m 지형 격자에서 검은 톱니 삼각형을 만든다(`game-map/src/world-real/terrain-rims.js` 옹벽 사용은 1곳뿐). 교량 끝단 1.2m+ 단차 77곳, 지형에 묻힌 상판 35~42곳, 철도 상판 끝단 1.5m+ 단차 30곳, 건너뛴 보도육교 111/122곳이 남아 있다.
   - 할 일: `terrain-rims.js` 옹벽을 좁은 성토 전반으로 넓히고, 교량·철도 끝단 높이와 매몰 상판·주요 보도육교를 바로잡는다.

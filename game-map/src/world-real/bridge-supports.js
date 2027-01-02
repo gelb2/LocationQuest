@@ -10,6 +10,7 @@ import { roadIsFootpath } from '../mapped/road-roles.js';
 import { sections } from '../mapped/viaducts.js';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
 import { hanBridge } from './han-bridges.js';
+import { structurePiers } from './han-structures.js';
 
 const wallStep = 1.2, pierSpacing = 8.5;
 
@@ -267,9 +268,9 @@ export function* supportSteps(group, data, ground, paths, { bridge, span: materi
     const site = sites.find(item => item.deck === deck), open = point => onPath(point) || inWater(point);
     if (site) appendEnds(walls, site, ground, onPath, inWater);
     else yield* appendAbutments(walls, deck, ground, street, open, ([x, z]) => !data.ramps || deck.deckY - ground(x, z) < 2.5);
-    const record = hanBridge(deck.id), rows = deck.crossesWater && !record ? pierRows(deck, water, onPath, site?.spans, crossed) : [];
+    const record = hanBridge(deck.id) ?? structurePiers(deck.sourceId ?? deck.id, data.manifest?.tile), rows = deck.crossesWater && !record ? pierRows(deck, water, onPath, site?.spans, crossed) : [];
     // 한 줄도 없으면 아래의 22m 간격이 다리 전체에 선다.
-    if (data.ramps && !site?.spans && (rows.length || record) && bigDeck(deck)) {
+    if (data.ramps && (record || !site?.spans && rows.length && bigDeck(deck))) {
       const air = airUnder(deck);
       rows.push(...yield* moreRows(deck, rows, (point, way) => air(...point) > under && !onPath(point) && !crossed(point, way) && !below(deck, ...point), record));
     }

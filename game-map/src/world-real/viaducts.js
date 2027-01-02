@@ -4,6 +4,7 @@ import { areaIndex } from '../mapped/area-index.js';
 import { deckDepth, sections } from '../mapped/viaducts.js';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
 import { cellSpanSteps } from './part-spans.js';
+import { inMainSpan, laneMargin, medianMargin } from './han-structures.js';
 
 const barrier = 1.05, slab = .35, paint = .05, walled = 3.2;
 
@@ -104,11 +105,11 @@ function line(batch, rows, s, part, off, width, dash, shown = () => true) {
 }
 
 function lanePaint({ white, yellow }, strip, rows, s) {
-  const { lanes, oneway } = strip, margin = .95;
-  line(oneway ? yellow : white, rows, s, 0, margin, .15, undefined, (a, b) => a.left !== 1 && b.left !== 1);
+  const { lanes, oneway } = strip, margin = laneMargin, left = medianMargin('strip/' + strip.id);
+  line(oneway ? yellow : white, rows, s, 0, left, .15, undefined, (a, b) => a.left !== 1 && b.left !== 1);
   line(white, rows, s, 1, -margin, .15, undefined, (a, b) => a.right !== 1 && b.right !== 1);
   for (let lane = 1; lane < lanes; lane++) {
-    const part = lane / lanes, off = margin * (1 - 2 * part);
+    const part = lane / lanes, off = left * (1 - part) - margin * part;
     if (!oneway && lane * 2 === lanes) for (const shift of [-.16, .16]) line(yellow, rows, s, part, off + shift, .13);
     else line(white, rows, s, part, off, .13, [3, 8]);
   }
@@ -193,6 +194,8 @@ export function* viaductSteps(group, data, ground, mats) {
   const piers = [], own = made.piers.length - (made.railPiers ?? 0);
   for (const [index, row] of made.piers.entries()) {
     if (index % 24 === 23) yield;
+    // 한강 다리의 주경간 안에는 교각을 세우지 않는다. 번호는 그대로 둔다.
+    if (inMainSpan(row, data.manifest?.tile)) continue;
     ownership.id = 'pier/' + index;
     piers.push({ ...pier(concrete, row, ground, data.elevation.waterY, wet, index >= own), id: ownership.id });
   }

@@ -14,6 +14,8 @@ import { hanWaterY } from '../mapped/water-level.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { tileOf } from '../mapped/tile-index.js';
 import { hanBridges, towerAndCables } from './han-bridges.js';
+import { farDecks, farMember, farSectors, structureBatch } from './han-structures.js';
+import { farColour } from './wall-far.js';
 import { farAsphalt, farConcrete } from './far-spans.js';
 import { dropOnUpload } from '../webgl-resources.js';
 
@@ -94,6 +96,14 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
     const [col, row] = tileOf(record.tile), found = bridges.find(([east, south, , [ring]]) => east === col && south === row && containsPoint({ ring, holes: [] }, record.from));
     if (found) towerAndCables(side, record, found[2], hanWaterY(west + (col + .5) * size + record.from[0]) - 1.5, [ox + (col + .5) * size, oz + (row + .5) * size]);
   }
+  // 상부구조도 가까운 조각과 같은 막대다. 먼 상판의 기록이 없는 다리는 상판도 깐다.
+  // 멀리서는 윤곽만 남긴 막대를 칸마다 나눠 담아, 화면 밖의 칸은 보내지 않는다.
+  const middleX = ox + .5 * size, middleZ = oz + .5 * size, steel = farSectors().map(pieces => structureBatch(pieces, [middleX, middleZ], farMember));
+  for (const [ring, y] of farDecks()) {
+    const shape = { ring: ring.map(([x, z]) => [x + middleX, z + middleZ]), holes: [] };
+    deck.floor(shape, () => y);
+    side.walls(shape, y - .65, y);
+  }
   const group = new THREE.Group();
   group.add(mesh, decks);
   // 먼 땅이 열려 update 가 켤 때까지 감춘다.
@@ -160,11 +170,11 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
     mesh.layers.set(detailLayer);
     // The kept picture of the map from above draws the river again each frame, so it moves there too.
     markMoving(mesh);
-    for (const [batch, source, paint] of [[deck, mats.deck, farAsphalt(mats.detail)], [side, mats.span, farConcrete]]) {
+    for (const [batches, source, paint] of [[[deck], mats.deck, farAsphalt(mats.detail)], [[side], mats.span, farConcrete], [steel, mats.spanPaint, farColour()]]) {
       const material = source.clone();
       // 지은 조각 밖에만 서므로 처음부터 임포스터다.
       material.name = 'Impostor bridge';
-      material.customProgramCacheKey = () => 'far-bridge' + (source === mats.deck);
+      material.customProgramCacheKey = () => 'far-bridge' + (source === mats.deck) + (source === mats.spanPaint);
       material.onBeforeCompile = shader => {
         paint(shader, 2);
         Object.assign(shader.uniforms, uniforms);
@@ -173,7 +183,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         shader.fragmentShader = visibility + '\nvarying vec2 hanPoint;\n' + shader.fragmentShader.replace('void main() {',
           'void main() { if (!hanShown(hanPoint)) discard;');
       };
-      addBatch(decks, batch, material);
+      for (const batch of batches) addBatch(decks, batch, material);
     }
     for (const part of decks.children) part.layers.set(detailLayer);
   }
