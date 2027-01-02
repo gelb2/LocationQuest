@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { strikes } from '../../game-map/src/battle/breach.js';
+import { covered, lockMark, lockScale } from '../../game-map/src/battle/lock-mark.js';
+import { stencilWidth } from '../../game-map/src/battle/stencil.js';
 import { buttonBoxes, cheatStyle, crossed, strikeCount } from './button-boxes.mjs';
 import { node, openValues, rulesOf } from './css-values.mjs';
 
@@ -70,6 +72,36 @@ test('FPS 표시를 켜면 작은 지도와 건카메라가 표시의 높이와 
     for (const name of ['작은 지도', '건카메라']) assert.equal(on[name].top - off[name].top, down, `${name} ${screen.width}×${screen.height}`);
     assert.equal(on['FPS 수치'].top, off['작은 지도'].top);
     assert.ok(!('FPS 수치' in off));
+  }
+});
+test('표적 글자는 어디의 적을 가리켜도 치트 단추, FPS 표시, 작은 지도, 건카메라를 덮지 않는다', () => {
+  const label = 'LOCKED', name = '[FRA] LECLERC';
+  for (const screen of [
+    { width: 1280, height: 800 }, { width: 1280, height: 800, touch: false }, { width: 1920, height: 1080 }, { width: 1024, height: 768 }, { width: 800, height: 600 },
+    { width: 1194, height: 834, safe: [0, 0, 20] }, { width: 844, height: 390, phone: true }, { width: 667, height: 375, phone: true },
+  ]) {
+    const boxes = buttonBoxes(screen), scale = lockScale(screen.width, screen.height), width = screen.width / scale, height = screen.height / scale;
+    const scaled = names => names.map(each => {
+      const { left, top, right, bottom } = boxes[each];
+      return { left: left / scale, top: top / scale, right: right / scale, bottom: bottom / scale, feed: each === '작은 지도' || each === '건카메라' };
+    });
+    const all = scaled(['치트', 'FPS 수치', '작은 지도', '건카메라']), late = all.slice(0, 2);
+    /** 글자가 `late` 를 덮는 자리의 수. 앞의 수는 `feeds` 를 비키게 했을 때, 뒤의 수는 글자가 창 넷 가운데 하나를 덮은 자리다. */
+    const sweep = feeds => {
+      const mark = {}, subject = { inside: true };
+      let lost = 0, hit = 0;
+      for (let x = 0; x < width; x += 4) for (let y = 0; y < height; y += 4) {
+        Object.assign(subject, { left: x - 18, right: x + 18, top: y - 11, bottom: y + 11, x, y });
+        lockMark(mark, subject, width, height, 1, label, name, feeds);
+        const texts = [[mark.x, mark.y - 6, mark.labelRight, mark.y], [mark.nameX, mark.y + 5, mark.nameX + stencilWidth(name), mark.y + 11]];
+        if (texts.some(text => covered(late, ...text))) lost++;
+        if (texts.some(text => covered(all, ...text))) hit++;
+      }
+      return { lost, hit };
+    };
+    const where = `${screen.width}×${screen.height}`;
+    assert.deepEqual(sweep(all), { lost: 0, hit: 0 }, where);
+    assert.ok(sweep(all.slice(2)).lost > 0, '단추와 표시를 빼면 덮는다 ' + where);
   }
 });
 test('CSS 의 무게, 조건, 이어받는 값을 브라우저처럼 셈한다', () => {

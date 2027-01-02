@@ -434,7 +434,7 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
         if (cell.x0 > nx + within || cell.x1 < nx - within || cell.z0 > nz + within || cell.z1 < nz - within) continue;
         for (let index = cell.from, end = index + cell.count; index < end; index++) {
           const row = trees[index];
-          if (Math.abs(row.x - nx) > within || Math.abs(row.z - nz) > within || row.felled || !test(row.x, row.z)) continue;
+          if (Math.abs(row.x - nx) > within || Math.abs(row.z - nz) > within || row.felled || !test(row.x, row.z, row)) continue;
           row.felled = true;
           far.bury(index);
           near.fell(index);

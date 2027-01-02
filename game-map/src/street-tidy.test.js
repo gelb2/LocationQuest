@@ -193,6 +193,18 @@ test('강남: 지하철 출입구 3106206003은 횡단보도 18848을 비켜선�
   assert.ok(!covers(entrance(gangnam)));
 });
 
+test('을지로3가: 투입한 전차의 차체 자리에 섰던 가로수 126127은 맞춘 자료에 없다', async () => {
+  const id = '-12_-1', yaw = -1.5103, sin = Math.sin(yaw), cos = Math.cos(yaw);
+  /** 차체 범위(battle/street-knock.js 의 `under`). 전차는 조각의 (4.58, -347.58)에 선다. */
+  const inHull = ({ point: [x, z] }) => {
+    const dx = x - 4.58, dz = z + 347.58, lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
+    return Math.abs(lx) < (lz > 2.8 ? 3.6 : 6.2) + .3 && lz > -7.2 && lz < 8.6;
+  };
+  const before = tileScene(index, id, await layers(id)).vegetation.trees.filter(inHull).map(each => each.id);
+  assert.ok(before.some(each => each.includes('126127')), before.join());
+  assert.deepEqual((await solid(id)).vegetation.trees.filter(inHull).map(each => each.id), []);
+});
+
 test('2D와 3D는 같은 차선, 가로수, 횡단보도, 출입구를 그린다', async () => {
   for (const [id, page] of [['-13_-2', jongno], ['-9_7', gangnam]]) {
     const { data, world } = await flat(id);

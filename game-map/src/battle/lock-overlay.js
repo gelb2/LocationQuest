@@ -6,20 +6,21 @@ import { stencilWidth, traceStencil } from './stencil.js';
 import { boxOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 
 const colors = { TRACK: '#ffa633', LOCKED: '#33ff33', 'OUT OF RANGE': '#8c8c8c' };
+/** 표적 글자가 비켜 가는 자리. 나중에 붙는 단추는 `data-lock-clear` 를 단다. */
+export const lockKeepOut = '#battle-meter, #battle-map, #battle-cam, #battle-log, #battle-ticker, #battle-hints, [data-lock-clear]';
 
 /** `talkBox()` 는 떠 있는 말풍선의 화면 자리이고, 없으면 null 이다. */
 export function openLockOverlay(field, late, camera, talkBox = () => null) {
   const project = projectSubject(), mark = {};
   const targetButton = document.querySelector('[data-touch=target]');
   const body = document.body;
-  const windows = document.querySelectorAll('#battle-map, #battle-cam, #battle-log, #battle-ticker, #battle-hints');
   const feeds = [], talk = { left: 0, right: 0, top: 0, bottom: 0, feed: false };
   let selectable, aimed, held, wide, tall, fixed = 0;
   function sizeFeeds() {
     wide = screenWidth(); tall = screenHeight();
     const scale = lockScale(wide, tall);
     feeds.length = 0;
-    for (const element of windows) {
+    for (const element of document.querySelectorAll(lockKeepOut)) {
       const { left, right, top, bottom, width, height } = boxOf(element);
       if (width && height) feeds.push({
         left: left / scale, right: right / scale, top: top / scale, bottom: bottom / scale,
@@ -29,9 +30,16 @@ export function openLockOverlay(field, late, camera, talkBox = () => null) {
     fixed = feeds.length;
   }
   const observer = new ResizeObserver(sizeFeeds);
-  for (const element of windows) observer.observe(element);
+  // 다시 observe 해도 자리를 한 번 더 알릴 뿐이다. sizeFeeds 안에서는 부르지 않는다(알림이 끝없이 돈다).
+  function watch() {
+    for (const element of document.querySelectorAll(lockKeepOut)) observer.observe(element);
+    sizeFeeds();
+  }
+  // 전투 화면을 연 뒤에 붙는 단추도 잰다.
+  const added = new MutationObserver(watch);
+  added.observe(document.getElementById('battle-hud'), { childList: true });
   addEventListener('resize', sizeFeeds);
-  sizeFeeds();
+  watch();
   let target, acquired, name = '';
   function write(label, x, y, shift) {
     traceStencil(ink, label, x, y);
@@ -82,6 +90,6 @@ export function openLockOverlay(field, late, camera, talkBox = () => null) {
       ink.pen(mark.flash ? '#ffffff' : color, 2, 1, scale);
       write(label, x, y, 0);
     },
-    dispose() { observer.disconnect(); removeEventListener('resize', sizeFeeds); },
+    dispose() { added.disconnect(); observer.disconnect(); removeEventListener('resize', sizeFeeds); },
   };
 }

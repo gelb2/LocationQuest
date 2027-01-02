@@ -19,6 +19,13 @@ export const under = (x, z, more = .3, y) => {
   return Math.abs(lx) < (lz > 2.8 ? 3.6 : 6.2) + more && lz > -6.9 - more && lz < 8.3 + more;
 };
 
+/** 전차가 나무에 닿았는지. `share` 는 수관 반지름 가운데 닿은 것으로 치는 몫이다. */
+const onTree = (a, b, row, share) => under(a, b, Math.max(.3, row.spread * share), row.y);
+/** 달리는 전차의 발밑. 나무는 수관 반지름의 0.75 안으로 들어오면 닿은 것이다. */
+const treadOn = (a, b, row) => row ? onTree(a, b, row, .75) : under(a, b);
+/** 놓은 전차의 차체 범위에 수관이 닿을 수 있는 밑동의 가장 먼 거리(m). 가장 넓은 숲 나무의 수관 반지름이 약 10m 다. */
+const standReach = 25;
+
 /** 길가와 주차장, 필로티 밑에 세워 둔 차. */
 const parked = new Set(['Car paint', 'Pilotis cars']);
 
@@ -37,8 +44,9 @@ export function streetKnock(frame, { cuts, memory, trees, fixtures, cars }) {
     for (const tile of field.tiles.values()) {
       const { half } = frame;
       if (!tile.details || Math.abs(tile.offset[0] - x) >= half + reach || Math.abs(tile.offset[1] - z) >= half + reach) continue;
-      const { offset: [ox, oz] } = tile, hit = (a, b) => wanted(a + ox, b + oz);
-      cuts.take(tile.planting, 'fell', hit, [x - ox, z - oz, reach + 1], (row, color) => {
+      const { offset: [ox, oz] } = tile, hit = (a, b, row) => wanted(a + ox, b + oz, row);
+      // 나무는 수관이 넓어 밑동이 `reach` 밖이어도 닿는다.
+      cuts.take(tile.planting, 'fell', hit, [x - ox, z - oz, reach + 12], (row, color) => {
         trees.fell(row, color, tile.offset, x, z);
         field.shade(crownBox(emptyBox(crown), row, tile.offset));
         memory.remember(tile, { x: row.x, z: row.z, tree: true });
@@ -64,6 +72,27 @@ export function streetKnock(frame, { cuts, memory, trees, fixtures, cars }) {
       cuts.flatten(tile, x - ox, z - oz, reach, hit, y);
     }
   }
+  // 전차를 놓은 자리의 나무. 쓰러뜨리지 않고 처음부터 없던 것처럼 뺀다.
+  let clearing;
+  const near = [0, 0, standReach];
+  const inHull = (a, b, row) => onTree(a + clearing.offset[0], b + clearing.offset[1], row, 1);
+  const removed = row => {
+    field.shade(crownBox(emptyBox(crown), row, clearing.offset));
+    memory.remember(clearing, { x: row.x, z: row.z, tree: true });
+  };
+  function clearTile(tile) {
+    const { x, z } = tankRoot.position, [ox, oz] = tile.offset, most = frame.half + standReach;
+    if (Math.abs(ox - x) >= most || Math.abs(oz - z) >= most) return;
+    clearing = tile;
+    near[0] = x - ox; near[1] = z - oz;
+    cuts.take(tile.planting, 'fell', inHull, near, removed);
+    clearing = undefined;
+  }
+  /** `only` 조각, 없으면 열린 조각 모두에서 전차의 차체 범위에 수관이 닿는 나무를 뺀다. */
+  function clearStand(only) {
+    if (only) clearTile(only);
+    else for (const tile of field.tiles.values()) clearTile(tile);
+  }
   // 호위전차의 발밑(폭 4.8m, 길이 8m).
   let treading;
   const underSquad = (a, b) => {
@@ -79,10 +108,11 @@ export function streetKnock(frame, { cuts, memory, trees, fixtures, cars }) {
   }
   return {
     knock,
+    clearStand,
     tread() {
       if (field.squad) treadSquad();
       const speed = Math.abs(late.steeringPolicy.vL) + Math.abs(late.steeringPolicy.vR);
-      if (speed > .3 && field.tick % 3 === 0) knock(tankRoot.position.x, tankRoot.position.z, 10, true, (a, b) => under(a, b), true, tankRoot.position.y, 3);
+      if (speed > .3 && field.tick % 3 === 0) knock(tankRoot.position.x, tankRoot.position.z, 10, true, treadOn, true, tankRoot.position.y, 3);
     },
   };
 }

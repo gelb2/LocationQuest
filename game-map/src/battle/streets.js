@@ -18,7 +18,9 @@ const noOp = () => {};
 export function wireStreets(renderer, world, prepared, lifetime) {
   const shelf = streetShelf(lifetime, world.boxes), tipping = streetTipping(), cuts = streetCuts(), memory = streetMemory(cuts), way = streetAvoid();
   const trees = felledTrees(lifetime, tipping), fixtures = fallenFixtures(shelf, tipping), cars = crushedCars(shelf, world.mats, prepared);
-  const { knock, tread } = streetKnock(world.frame, { cuts, memory, trees, fixtures, cars });
+  const { knock, tread, clearStand } = streetKnock(world.frame, { cuts, memory, trees, fixtures, cars });
+  // 전차가 지도에 서 있는 동안 참이다.
+  let entered = false;
   function reset() {
     fixtures.reset(); shelf.reset(); tipping.clear(); trees.reset(); way.reset(); memory.reset();
   }
@@ -44,10 +46,17 @@ export function wireStreets(renderer, world, prepared, lifetime) {
       trees.draw();
       shelf.tick(dt);
     },
-    /** 투입할 때 부른다. 사람이 이때부터 전차를 피한다. */
-    enterStreets() { hooks.avoid = way.avoid; },
+    /** 투입할 때 부른다. 사람이 이때부터 전차를 피하고, 전차가 선 자리의 나무를 뺀다. */
+    enterStreets() {
+      hooks.avoid = way.avoid;
+      entered = true;
+      clearStand();
+    },
+    /** 전투 중에 전차를 옮긴 뒤 부른다. */
+    standStreets() { if (entered) clearStand(); },
     /** 탐색으로 나갈 때 부른다. 쓰러지던 것은 마저 눕고, 사람은 보이지 않는 전차를 피하지 않는다. */
     leaveStreets() {
+      entered = false;
       hooks.avoid = undefined;
       tipping.step(60, trees, fixtures, false);
       trees.draw();
@@ -63,7 +72,11 @@ export function wireStreets(renderer, world, prepared, lifetime) {
   const links = {
     keep(mesh) { fixtures.know(mesh); cars.know(mesh); cuts.know(mesh); },
     cutOff: way.cutOff,
-    planted(tile) { trees.plant(tile.planting.kit); memory.plant(tile); },
+    planted(tile) {
+      trees.plant(tile.planting.kit);
+      memory.plant(tile);
+      if (entered) clearStand(tile);
+    },
   };
   const previous = { keep: hooks.keep, planted: hooks.planted, cutOff: hooks.cutOff };
   Object.assign(field, api);

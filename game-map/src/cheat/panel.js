@@ -60,6 +60,7 @@ export function mountPanel({ gate, run, stop, turn, measure }) {
     ...parts.sections,
   );
   const key = button('치트', () => open(body.hidden), { className: 'cheat-open' });
+  key.dataset.lockClear = '';
   const hud = make('div', { id: 'cheat-panel' }, key, body);
   // 판을 다루는 손가락과 키는 전투에 닿지 않는다.
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'wheel', 'dblclick', 'contextmenu', 'keydown', 'keyup']) hud.addEventListener(type, event => event.stopPropagation(), { passive: true });
