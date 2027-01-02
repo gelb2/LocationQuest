@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { nearTo } from './nearby.mjs';
 import { publicPlaceLinks } from './place-links.mjs';
+import { readerFiles } from './reader-files.mjs';
 import { keyOf } from './tongues.mjs';
 import { aboutText, admissionText, amounts, districtIds, districtName, feeText, fill, hoursText, periodText, say, tongueNames, tongues, whenText } from './words.mjs';
 
@@ -131,7 +132,7 @@ function placeData(place, tongue, memory, origin) {
 }
 
 const order = { festival: 0, exhibition: 1, performance: 2, event: 3 };
-/** 화면 104장과 사이트맵, 지도가 읽는 행사 목록을 만든다. 열쇠는 저장소에 둘 이름이다. */
+/** 화면 104장과 사이트맵, 지도가 읽는 행사 목록, 앱의 자치구 색인과 원문 주소 목록을 만든다. 열쇠는 저장소에 둘 이름이다. */
 export function build({ events, off = [], yearly = [], centres = {}, places: storedPlaces, memory, day, received, origin }) {
   const places = storedPlaces.map(publicPlaceLinks);
   const files = new Map(), live = events.filter(event => event.end >= day);
@@ -169,6 +170,7 @@ export function build({ events, off = [], yearly = [], centres = {}, places: sto
   files.set('/seoul-events/map.json', JSON.stringify({ received, places: places.filter(place => place.at).map(place => ({ id: place.id, district: place.district, kind: place.kind, name: four(tongue => nameIn(place, tongue, memory)), at: place.at, hours: guide(place.hours), closed: guide(place.closed), link: placeLinks(place) })),
     events: live.filter(event => event.at).map(event => ({ id: event.id, district: event.district, kind: event.kind, title: four(tongue => titleIn(event, tongue, memory)), place: event.place && four(tongue => worded(event.place, tongue, memory)), start: event.start, end: event.end, hours: hoursText(event.hours) || undefined, fee: event.free === undefined ? undefined : event.free ? [] : amounts(event.fee).length ? [Math.min(...amounts(event.fee)), Math.max(...amounts(event.fee))] : null, at: event.at,
       link: event.address, links: event.links && four(tongue => linkIn(event, tongue)) })) }));
+  for (const [name, text] of readerFiles(files.get('/seoul-events/map.json'), (tongue, id) => files.get(pathOf(tongue, id) + '.html'))) files.set('/' + name, text);
   const address = [undefined, ...districtIds].flatMap(id => tongues.map(tongue => `<url><loc>${origin}${pathOf(tongue, id)}</loc><lastmod>${received}</lastmod>${[...tongues.map(each => [each, each]), ['x-default', 'en']].map(([name, each]) => `<xhtml:link rel="alternate" hreflang="${name}" href="${origin}${pathOf(each, id)}"/>`).join('')}</url>`));
   files.set('/seoul-events/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${address.join('')}</urlset>\n`);
   return files;

@@ -182,8 +182,13 @@ function entry({ nodes, edges, inside }, point) {
   return best;
 }
 
-/** Whether a region's streets lead to a place. A listed place may stand elsewhere in the city; the mission is joined wherever it is. */
-export const reachesOnFoot = ({ manifest }, place) => !place.ref || within(manifest.bounds, place.point);
+/** Walking pace shared by the explore guide and the course facts. */
+export const metresPerMinute = 63;
+
+/** Whether a region's streets lead to a place. A listed place may stand elsewhere in the city; the mission is joined wherever it is.
+ * `shift` is where a region switched to on an open map stands on that map. Its streets are not the opened region's, so nothing outside them is joined. */
+export const reachesOnFoot = ({ manifest }, place, shift) => !shift && !place.ref
+  || within(manifest.bounds, shift ? [place.point[0] - shift[0], place.point[1] - shift[1]] : place.point);
 
 /** The shortest walk along the network, with its length in metres, or undefined on a network without streets. */
 export function walkingRoute(network, from, to) {

@@ -41,4 +41,9 @@ test('구역 도로 밖의 대표 장소로는 걷는 길을 긋지 않는다', 
   assert.equal(reachesOnFoot(data, at('사근-용답간인도교')), true);
   // 미션은 구역 밖에 있어도 지금처럼 잇는다.
   assert.equal(reachesOnFoot(data, { id: 'mission', point: [5000, 0] }), true);
+  // 구역을 옮긴 뒤에는 지도에 놓인 자리를 구역의 자리로 되돌려 보고, 미션도 구역 안이어야 한다.
+  const shift = [10000, 0], [x, z] = at('사근-용답간인도교').point;
+  assert.equal(reachesOnFoot(data, { ...at('사근-용답간인도교'), point: [x + 10000, z] }, shift), true);
+  assert.equal(reachesOnFoot(data, at('사근-용답간인도교'), shift), false);
+  assert.equal(reachesOnFoot(data, { id: 'mission', point: [5000, 0] }, shift), false);
 });

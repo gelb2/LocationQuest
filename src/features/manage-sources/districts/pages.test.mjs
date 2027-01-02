@@ -9,7 +9,10 @@ const make = (events, extra = {}) => build({ events, places: [], memory: { [keyO
 
 test('네 언어의 첫 화면과 25개 구, 지도 목록, 사이트맵을 만든다', () => {
   const files = make([event]);
-  assert.equal(files.size, tongues.length * (districtIds.length + 1) + 2);
+  assert.equal(files.size, tongues.length * (districtIds.length + 1) + 4);
+  const index = JSON.parse(files.get('/seoul-events/reader-index.json')), directory = JSON.parse(files.get('/seoul-events/reader-directory.json'));
+  assert.equal(index.records['/ko/seoul/jongno#a1'], event.address);
+  assert.equal(directory.districts.a1, 'jongno');
   assert.equal(files.get('/seoul-events/sitemap.xml').match(/<loc>/gu).length, 104);
   for (const tongue of tongues) for (const [path, text] of files) if (path.startsWith(`/${tongue}/`)) {
     assert.match(text, new RegExp(`<html lang="${tongue}">`, 'u'), path);

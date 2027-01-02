@@ -41,6 +41,8 @@ test('서울 네 언어의 구별 화면과 지도를 한 날짜의 자료로 �
   const folder = published(t), files = seoulDirectory(folder);
   assert.equal(files.size, 109);
   assert.equal(files.get(eventFile), readFileSync(join(folder, eventFile), 'utf8'));
+  // 앱에 넣는 색인과 원문 주소 목록은 발행한 파일과 같다.
+  for (const name of ['seoul-events/reader-directory.json', 'seoul-events/reader-index.json']) assert.equal(files.get(name), readFileSync(join(folder, name), 'utf8'), name);
   assert.equal(districtPages.length, 104);
   for (const path of districtPages) {
     const page = files.get(path + '.html');

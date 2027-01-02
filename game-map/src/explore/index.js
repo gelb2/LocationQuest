@@ -27,7 +27,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
   const write = text => written(status, at => { at.textContent = text(); });
   const tell = line => write(() => said(line)), titles = regionTitle({ city, region, chrome, stage, host, heading, pick: id => roams() && !map.fixed ? moveRegion(id) : elsewhere(id) });
   const stops = stopList({ box, status, tell, choose: index => select(index) });
-  const guide = walkGuide({ status, note, view: () => { const { opened, ...now } = map.view(); return { ...now, home: titles.region.id === opened }; }, streets: map.streets, paused: () => courses?.open });
+  const guide = walkGuide({ status, note, view: map.view, streets: map.streets, paused: () => courses?.open });
   const say = text => { tell(text); chrome?.open(true); };
 
   function select(index, reveal = true) {
@@ -76,7 +76,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     const kept = now.data.places.landmarks.filter(place => place.live || place.id === 'mission' || place.done);
     const landmarks = [...kept, ...found.places.landmarks.map(moved)], [west, north, east, south] = found.manifest.focus ?? found.manifest.bounds;
     map.moveTo({ ...found, places: { ...found.places, landmarks } }, [(west + east) / 2 + dx, (north + south) / 2 + dz]);
-    guide.reset();
+    guide.reset(id === now.opened ? undefined : [dx, dz]);
     stops.drop(); stops.print(landmarks);
     events?.look();
     titles.move(next);

@@ -50,6 +50,9 @@ test('화면이 쓰는 목록은 원본의 이름과 순서를 따르고 거리�
 test('걷는 속도와 장소마다 더하는 시간은 광주 코스와 같다', () => {
   assert.match(read('src/entities/quest/distance.ts'), /metersPerMinute = 63\b/);
   assert.match(read('src/entities/quest/course-facts.ts'), /minutesPerPlace = 2\b/);
+  // 코스 모듈은 길 찾기를 부르지 않는다. 탐색 길안내와 같은 속도인지 값으로 맞춘다.
+  assert.match(read('game-map/src/explore/courses/catalog.js'), /metresPerMinute = 63\b/);
+  assert.match(read('game-map/src/mapped/walking-route.js'), /metresPerMinute = 63\b/);
   assert.deepEqual(factsOf({ stops: [{}, { metres: 630 }, { metres: 630 }] }), { places: 3, metres: 1260, minutes: 25 });
   assert.equal(factsText({ by: '중구', stops: [{}, { metres: 5550 }, {}, {}, {}, {}, {}, {}] }), '중구 · 8곳 · 5.5km · 1시간 45분');
 });

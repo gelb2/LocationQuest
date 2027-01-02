@@ -279,6 +279,11 @@ test('서버 파이프라인 종단간 흐름: collect → R2 상태 동기화 �
     const uploadedHealth = await r2.getObject(publicBucket, 'districts/seoul-events/health.json');
     assert.equal(uploadedHome.ok, true);
     assert.equal(uploadedMap.ok, true);
+    for (const name of ['reader-directory.json', 'reader-index.json']) {
+      const reader = await r2.getObject(publicBucket, 'districts/seoul-events/' + name);
+      assert.equal(reader.ok, true, name);
+      assert.ok(JSON.parse(reader.body).origin, name);
+    }
     assert.equal(uploadedHealth.ok, true);
     const uploadedStatus = await r2.getObject(publicBucket, 'districts/status.json');
     assert.equal(uploadedStatus.ok, true);

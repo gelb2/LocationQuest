@@ -283,6 +283,7 @@ Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용�
 | `/en/seoul/jongno` | 구 하나의 지금 열리는 행사, 곧 열리는 행사, 취소되거나 미뤄진 행사, [가까운 구의 행사와 해마다 열리는 축제](SOURCE-PIPELINE-CANON.md#가까운-구와-해마다-열리는-축제), 가 볼 곳과 [여는 시간](SOURCE-PIPELINE-CANON.md#박물관과-전통시장-궁의-여는-시간) |
 | `/seoul-events/map.json` | 지도가 읽는 네 언어 행사와 가 볼 곳. 자리를 아는 것만 싣는다 |
 | `/seoul-events/reader-directory.json` | 앱의 자치구 색인. 항목 ID로 자치구를 찾고 공개 구 화면에서 지도 좌표가 없는 행사와 가 볼 곳을 가져온다 |
+| `/seoul-events/reader-index.json` | 앱의 원문 주소 목록. 공개 항목 주소마다 원문 주소를 싣고, 원문이 없으면 비운다 |
 | `/seoul-events/health.json` | 마지막 수집·화면·점검·백업이 온전한지. 깃허브 감시가 읽는다 |
 | `/seoul-events/sitemap.xml` | 위 화면 104장의 주소와 언어 짝 |
 
