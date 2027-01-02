@@ -196,9 +196,10 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
       const row = rows[seen++];
       if (row.unit !== enemy) { row.unit = enemy; row.visible = false; row.checked = -Infinity; }
       if (enemy === lock) { row.edge = -2; continue; }
-      classify(row, enemy, inset);
+      // 다음 출격을 기다리는 전투기는 자리만 지키고 표시하지 않는다. 빼면 뒤 적의 가림 판정이 처음부터 다시 돈다.
+      if (enemy.root.visible) classify(row, enemy, inset); else row.edge = -2;
       if (row.edge >= 0) edges.add(row, most);
-      else if (!enemy.root.visible || row.distance > 250 ** 2) row.edge = -2;
+      else if (row.distance > 250 ** 2) row.edge = -2;
       if (row.edge !== -1) { row.visible = false; row.checked = -Infinity; }
     }
     for (let i = 0; i < seen; i++) {
@@ -228,7 +229,7 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
     const lock = late.mainTarget?.alive ? late.mainTarget : null, flash = Math.floor(now / 250) % 2 === 0;
     const alpha = ctx.globalAlpha;
     for (const enemy of enemies) {
-      if (!enemy.alive || enemy === lock) continue;
+      if (!enemy.alive || !enemy.root.visible || enemy === lock) continue;
       plot(ctx, enemy, x, z, scale, width, height, size, inset, meX, meY, flash, false);
     }
     ctx.globalAlpha = alpha;

@@ -354,3 +354,12 @@ test('주포가 놓은 적도 순항탄은 고른다', t => {
   step();
   assert.equal(shot.homingTarget, lostOne === first ? second : first);
 });
+
+test('아무것에도 닿지 않고 수명이 끝난 토마호크는 폭발 없이 사라진다', t => {
+  const { step, sounds } = range(t, only(null));
+  const shot = spawnProjectile({ pos: new T.Vector3(0, 150, 40), vel: new T.Vector3(0, 0, 60), kind: 'tomahawk' });
+  shot.age = shot.maxLife;
+  step();
+  assert.equal(cruising().length, 0);
+  assert.ok(!sounds.includes('CruiseImpact'));
+});

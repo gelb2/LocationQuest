@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { arrowAlpha, arrowInset, arrowSize, traceArrow, contactColor, edgeMarkers, edgePoint, mapContactPoint, traceContact } from './battle/contacts.js';
+import { Object3D, PerspectiveCamera, Vector3 } from 'three';
+import { ink } from './battle/ink.js';
+import { arrowAlpha, arrowInset, arrowSize, traceArrow, contactColor, edgeMarkers, edgePoint, mapContactPoint, openContacts, traceContact } from './battle/contacts.js';
 
 test('화면과 지도 밖의 점을 같은 방위의 테두리에 붙인다', () => {
   const point = {};
@@ -70,4 +72,39 @@ test('락온 화살촉은 먼저 자리를 차지하고 마지막에 그린다',
   arrows.place(300, 200, arrowInset, [], 0, (row, x, y) => rows.push([row.distance, x, y]), 3);
   assert.deepEqual(rows.map(([distance]) => distance), [1, 2, 3, 4, 5, -1]);
   assert.deepEqual(rows.at(-1), [-1, 28, 80]);
+});
+
+test('다음 출격을 기다리며 감춘 전투기는 화살촉과 지도에 표시하지 않고 다시 나타나면 표시한다', t => {
+  const stubs = {
+    document: { body: { dataset: {} }, getElementById: () => null, querySelectorAll: () => [] },
+    ResizeObserver: class { observe() {} disconnect() {} }, MutationObserver: class { observe() {} disconnect() {} },
+    addEventListener() {}, removeEventListener() {}, innerWidth: 800, innerHeight: 400,
+  };
+  const kept = Object.keys(stubs).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+  for (const key in stubs) Object.defineProperty(globalThis, key, { value: stubs[key], configurable: true, writable: true });
+  const camera = new PerspectiveCamera(60, 2, .5, 1000);
+  camera.updateMatrixWorld(true);
+  const unit = (z, kind, isJet = false) => { const root = new Object3D(); root.position.set(0, 0, z); return { kind, isJet, alive: true, aimY: 0, root }; };
+  const jet = unit(50, 'air', true), tankEnemy = unit(-40, 'heavy');
+  const field = { tick: 0, march: () => Infinity, attacking: () => false };
+  const contacts = openContacts(field, { mainTarget: null }, camera, { position: new Vector3() }, [jet, tankEnemy], []);
+  t.after(() => {
+    contacts.dispose();
+    for (const [key, own] of kept) if (own) Object.defineProperty(globalThis, key, own); else delete globalThis[key];
+  });
+  const frame = () => { field.tick += 4; contacts.draw(); return ink.count; };
+  const glyphs = () => {
+    let n = 0;
+    const ctx = { globalAlpha: 1, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, stroke() {}, closePath() { n++; } };
+    contacts.map(ctx, 0, 0, 1, 200, 200, 6, 0);
+    return n;
+  };
+  // 그늘 하나, 전투기 화살촉 하나, 지상 적의 꺾쇠 넷.
+  frame(); frame();
+  assert.deepEqual([frame(), glyphs()], [6, 2]);
+  jet.root.visible = false;
+  assert.deepEqual([frame(), glyphs()], [5, 1]);
+  assert.deepEqual([frame(), glyphs()], [5, 1]);
+  jet.root.visible = true;
+  assert.deepEqual([frame(), glyphs()], [6, 2]);
 });
