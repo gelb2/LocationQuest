@@ -5,6 +5,7 @@
 // 2026-12-28에 그림자를 사라진 자리만 지우게 하며 다시 적었다. 그림자를 지우라는 부름을 빼고 견주면 모두 그 전과 같다.
 // 같은 날 무너진 조각을 종류마다 버퍼 하나에 담으며 한 번 더 적었다. three.js 물체의 번호만 달라졌고, 번호를 빼고 견주면 부른 차례 484줄이 모두 그 전과 같다.
 // 2026-12-30에 지도 묶음(GeometryBatch.rimValues)을 반정밀도 실수(Uint16Array)로 저장하고 cut.js 에서 풀어 읽게 하면서 도형 해시(actual[1])만 다시 적었다. 삼각형 수·먼지·알갱이·부른 차례·난수는 그 전과 같다.
+// 2027-01-02에 외벽 칸을 작게 나눠 56칸을 늘리며 다시 적었다. 로딩에서 만드는 물체가 늘어 첫 난수와 three.js 물체 번호만 달라졌고, 번호를 빼고 견주면 부른 차례 508줄이 모두 그 전과 같다.
 // 다시 적기: node verification/cut-alloc/ways.mjs --write
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';

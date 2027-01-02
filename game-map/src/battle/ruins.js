@@ -20,7 +20,7 @@ import { keep, modelOf, raise } from './ruin-landmarks.js';
 import { ruinLayer } from './ruin-lay.js';
 import { enroll, erase, isShell, putBack } from './ruin-merged.js';
 import { ruinPaint } from './ruin-paint.js';
-import { ruinQueue } from './ruin-queue.js';
+import { roomy, ruinQueue } from './ruin-queue.js';
 import { ruinRubble } from './ruin-rubble.js';
 import { ruinView } from './ruin-view.js';
 import { camera } from './scene.js';
@@ -34,11 +34,18 @@ export function wireRuins(renderer, world) {
   const { mats } = world, view = ruinView(tankRoot.position, world.inDrawReach), { protectedBuilding, protectedAt } = view;
   const walls = wallDamage(), paint = ruinPaint(mats.facades, world.cover);
   const rubble = ruinRubble(mats, paint, world.inDrawReach), book = ruinBook(world.props, rubble);
-  const layer = ruinLayer(rubble, book.regrow);
-  const cuts = ruinCuts(mats, paint, world.roofs, world.cover);
+  const layer = ruinLayer(rubble, book.regrow, view.seesBuilding);
+  const cuts = ruinCuts(mats, paint, world.roofs, world.cover, settled);
   const queue = ruinQueue(cuts, topple);
   const waiting = new Set();   // 체력이 깎여 떼어 낼 건물
 
+  /** 무너지는 중에 통째로 치우는 건물. 차례에서 빼고, 아직 적지 않았으면 한 번 적는다. */
+  function settled(b) {
+    queue.take(b);
+    if (book.has(b)) return;
+    book.write(b);
+    field.onCollapse(b);
+  }
   function topple(b, hit) {
     book.write(b);
     field.crash(b, hit);
@@ -78,14 +85,14 @@ export function wireRuins(renderer, world) {
       if (cuts.busy()) return;
       for (const b of waiting) {
         const ready = b.state === 'intact' && !b.group && b.tile.state !== 'gone';
-        if (ready && cuts.ahead.waiting(b)) continue;
+        if (ready && (cuts.ahead.waiting(b) || !roomy())) continue;
         // 따로 만든 모형은 읽는 일과 자르는 일을 다른 프레임에 한다.
         if (ready && b.model === undefined && modelled(b) && modelOf(b)) return;
         waiting.delete(b);
         if (ready) { cuts.separate(b); return; }
       }
       const returning = field.wallCracks.nextVisible(protectedBuilding);
-      if (returning) { if (cuts.ahead.waiting(returning)) waiting.add(returning); else cuts.separate(returning); }
+      if (returning) { if (cuts.ahead.waiting(returning) || !roomy()) waiting.add(returning); else cuts.separate(returning); }
     },
     beforeCollapse: (b, dir, hit) => {
       if (b.lasting) return true;
@@ -119,7 +126,7 @@ export function wireRuins(renderer, world) {
       // drop 은 지금 보는 건물만 목록에서 뺀다. 빠지면 같은 자리를 다시 본다.
       for (let i = 0; i < cuts.parted.length; i++) {
         const b = cuts.parted[i];
-        if (b.state === 'ruined' && b.rubbleMesh) { if (b.ruinDrawn) cuts.drop(b); else b.ruinDrawn = true; } else if (b.state === 'intact' && !cuts.returning(b) && !b.pushed && !b.bare && !b.targetLean && (!b.special || b.stood) && !protectedBuilding(b)) cuts.unpart(b);
+        if (b.state === 'ruined') { if (b.ruinDrawn) cuts.drop(b); else b.ruinDrawn = true; } else if (b.state === 'intact' && !cuts.returning(b) && !b.pushed && !b.bare && !b.targetLean && (!b.special || b.stood) && !protectedBuilding(b)) cuts.unpart(b);
         if (cuts.parted[i] !== b) i--;
       }
     },
@@ -173,6 +180,11 @@ export function wireRuins(renderer, world) {
         erase(tile, b.id, b.special ? () => true : isShell, b.saved);
         if (b.special) clearModel(b, field.gap, group);
       }
+    },
+    /** 벽에 달린 것이 무너진 뒤에 들어오면 다시 지운다. `box` 는 조각 안 좌표의 네모다. */
+    stripLate(tile, box) {
+      const [ox, oz] = tile.offset;
+      for (const b of tile.houses ?? []) if (b.bare && b.box[0] <= box[2] + ox && b.box[2] >= box[0] + ox && b.box[1] <= box[3] + oz && b.box[3] >= box[1] + oz) book.strip(b);
     },
     /** 조각을 열기 전에 건물 기록을 `recordStep` 채마다 쉬며 만든다. 한꺼번에 만들면 휴대폰에서 20ms가 걸린다. */
     *buildingSteps(tile) {

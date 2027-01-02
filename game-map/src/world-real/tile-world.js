@@ -958,7 +958,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       addLight: (light, piece, gen) => { if (tile.state !== 'gone' && piece.generation === gen) { tile.light.push(light); piece.lights.push(light); } },
       noParking: point => underLowDeck(point) || atDoor(point) || seoulCity && overGrown({ x: point[0], z: point[1] }),
       putRoofs: (lists, piece, gen) => onStage(tile, () => { if (tile.state !== 'gone' && piece.generation === gen) { if (roofs.addPiece) roofs.addPiece(tile, tile.offset, lists, piece); else roofs.add(tile, tile.offset, lists); } }),
-      putProps: (lists, piece, gen) => onStage(tile, () => { if (tile.state !== 'gone' && piece.generation === gen) { if (props.addPiece) props.addPiece(tile, tile.offset, lists, piece); else props.add(tile, tile.offset, lists); } }) });
+      putProps: (lists, piece, gen) => onStage(tile, () => { if (tile.state !== 'gone' && piece.generation === gen) { if (props.addPiece) props.addPiece(tile, tile.offset, lists, piece); else props.add(tile, tile.offset, lists); battle?.propped?.(tile, piece.box); } }) });
     yield;
     tile.railPlan = yield* railPlanSteps(data, terrainAt);
     yield;

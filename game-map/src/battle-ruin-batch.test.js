@@ -598,15 +598,20 @@ test('가득 찬 벽 자리는 먼 건물부터 빌리고, 다가가면 같은 �
   assert.equal(full.active, full.size);
   const far = row.at(-1);
   const shape = () => far.rubbleMesh.userData.cuts.map(s => [...s.geometry.attributes.position.array.subarray(s.geometry.drawRange.start * 3, (s.geometry.drawRange.start + s.geometry.drawRange.count) * 3)]);
-  const built = shape();
+  const built = shape(), pieces = far.rubbleMesh.userData.scraps.length;
+  assert.ok(pieces > 0);
+  const held = far.rubbleMesh.userData;
   fall(buildings[0]);
-  assert.equal(count(far), 0);
-  assert.equal(far.unwalled, true);
+  // 벽만 빼고 기둥과 보를 남기지 않는다. 한 채의 것은 함께 빠진다.
+  assert.equal(far.rubbleMesh, null);
+  assert.equal(held.cuts.length, 0);
+  assert.equal(held.scraps.filter(Boolean).length, 0);
   assert.ok(count(buildings[0]) > 0);
   assert.equal(field.groundParts.wallCounts().overflow, 0);
   site.tank.position.x = far.x;
   site.step(4);
-  assert.equal(far.unwalled, false);
+  assert.ok(far.rubbleMesh.userData.cuts.length > 0);
+  assert.equal(far.rubbleMesh.userData.scraps.length, pieces);
   assert.deepEqual(shape(), built);
   site.tank.position.x = 0;
   assert.equal(field.groundParts.wallCounts().overflow, 0);

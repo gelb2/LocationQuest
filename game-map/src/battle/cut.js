@@ -249,8 +249,8 @@ export function blank(kind, room) {
 /** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. 큰 벽과 단면은 4,200개씩 이어 담는다.
  * 전투 중 화면에 동시에 살아 있는 건물·고가·전용 모형 파편의 상한(40+채 동시 붕괴·고가 절단)에 맞춰 초기 GPU 버퍼를 줄였다. */
 export const stock = touchDevice
-  ? [['wall', 900, 20], ['wall', 4200, 8], ['painted', 300, 40], ['painted', 1200, 20], ['painted', 4200, 10], ['plain', 150, 72], ['plain', 600, 28], ['plain', 4200, 8], ['detail', 300, 36], ['detail', 1200, 18], ['detail', 4200, 8]]
-  : [['wall', 900, 36], ['wall', 4200, 12], ['painted', 300, 96], ['painted', 1200, 64], ['painted', 4200, 36], ['plain', 150, 320], ['plain', 600, 80], ['plain', 4200, 24], ['detail', 300, 112], ['detail', 1200, 52], ['detail', 4200, 36]];
+  ? [['wall', 300, 42], ['wall', 900, 6], ['wall', 4200, 8], ['painted', 300, 40], ['painted', 1200, 20], ['painted', 4200, 10], ['plain', 150, 72], ['plain', 600, 28], ['plain', 4200, 8], ['detail', 300, 36], ['detail', 1200, 18], ['detail', 4200, 8]]
+  : [['wall', 300, 84], ['wall', 900, 8], ['wall', 4200, 12], ['painted', 300, 96], ['painted', 1200, 64], ['painted', 4200, 36], ['plain', 150, 320], ['plain', 600, 80], ['plain', 4200, 24], ['detail', 300, 108], ['detail', 1200, 52], ['detail', 4200, 40]];
 // 지도에서는 도형·메시·경계체를 함께 빌린다. 차폐 ID는 원래 건물로 다시 채운다.
 const slots = new WeakMap();
 // `banks` 는 종류마다 하나인 버퍼, `faces` 는 묶음이 쓰는 도형, `poses` 는 칸의 자리를 적는 표, `batches` 는 지금 전투의 묶음이다.
@@ -450,9 +450,18 @@ function rank(slot) {
 }
 // `victim` 이 고른 칸의 순위.
 let least = 0;
+/** 지금 자르는 건물. 그 건물의 조각은 남의 것이 없을 때만 내준다. */
+let working = null, robbed = false;
+/** `house` 를 자르기 시작하거나(`null` 이면) 마친다. 그사이 그 건물의 보이는 조각을 거뒀으면 참이다. */
+export function workOn(house) {
+  const lost = robbed;
+  working = house;
+  robbed = false;
+  return lost;
+}
 /** `count` 개가 들어가는 찬 칸 가운데 먼저 내줄 것. 숨긴 것, 화면 밖, 아직 켜지 않은 것, 땅에 멈춘 것, 무너지는 것, 서 있는 것 차례이고 같으면 오래된 것이다. */
 function victim(kind, count) {
-  let best;
+  let best, own, ownScore = evictionNames.length;
   least = evictionNames.length;
   for (let b = 0; b < fixed.length; b++) {
     const bin = fixed[b];
@@ -462,22 +471,29 @@ function victim(kind, count) {
       const slot = items[i];
       if (!slot.busy) continue;
       const score = rank(slot);
+      if (working && slot.owner?.house === working) {
+        if (score < ownScore || score === ownScore && slot.order < own.order) { own = slot; ownScore = score; }
+        continue;
+      }
       const preferTorn = score === 4 && score === least && Boolean(slot.mesh.userData.torn) !== Boolean(best.mesh.userData.torn);
       if (score < least || (preferTorn ? slot.mesh.userData.torn : score === least && slot.order < best.order)) { best = slot; least = score; }
     }
   }
+  if (!best && own) { best = own; least = ownScore; }
   return best;
 }
-/** 맞는 칸이 모두 찼을 때 하나를 거둔다. */
+/** 맞는 칸이 모두 찼을 때 하나를 거둔다. 보이는 외벽을 잃은 주인은 통째로 치운다(`lose`). */
 function evict(kind, count) {
   const best = victim(kind, count);
   if (!best) throw new RangeError(`절단 조각 준비량 초과 ${kind} ${count}`);
-  const { bin: { pool }, owner } = best;
-  evicted[least]++;
+  const { bin: { pool }, owner, mesh } = best, score = least, torn = Boolean(mesh.userData.torn);
+  evicted[score]++;
   pool.overflow++;
   pool.retire(best);
   pool.release(best);
-  owner?.lose?.(); // 떨어진 다리 조각은 일부만 남기지 않는다(strips.js)
+  // 떨어진 다리 조각(strips.js)과 건물 층(ruin-mounts.js)은 일부만 남기지 않는다. 자르는 중인 건물은 부른 쪽이 자르기를 마치고 치운다.
+  if (!working || owner?.house !== working) owner?.lose?.(score, torn);
+  else if (score > 0 && !torn) robbed = true;
   return pool;
 }
 function takeCut(kind, count, first) {
@@ -486,7 +502,10 @@ function takeCut(kind, count, first) {
     const bin = fixed[b];
     if (bin.kind === kind && bin.room >= count && bin.pool.active < bin.pool.items.length) { open = bin.pool; break; }
   }
-  open ??= evict(kind, count);
+  while (!open) {
+    const pool = evict(kind, count);
+    if (pool.active < pool.items.length) open = pool;
+  }
   const slot = open.dequeue(), { mesh } = slot, owners = mesh.geometry.attributes.coverOwner;
   slot.order = ++sequence;
   slot.group = groups.ruin;
@@ -575,6 +594,17 @@ export function releaseCuts(owner) {
     slot.bin.pool.release(slot);
   }
 }
+/** `size` 개가 들어가는 칸 가운데 지금 빌릴 수 있는 것: 빈 칸과 숨겨 둔 칸(순위 0). */
+export function reclaimable(kind, size) {
+  let many = 0;
+  for (let b = 0; b < fixed.length; b++) {
+    const bin = fixed[b];
+    if (bin.kind !== kind || bin.room < size) continue;
+    const { items } = bin.pool;
+    for (let i = 0; i < items.length; i++) if (!items[i].busy || rank(items[i]) === 0) many++;
+  }
+  return many;
+}
 /** `count` 개를 담을 칸의 크기. 가장 큰 칸보다 크면 가장 큰 칸이다. `open` 이면 그런 빈 칸의 수를 돌려준다. */
 export function roomFor(kind, count, open = false) {
   let largest = 0, spare = 0;
@@ -614,7 +644,7 @@ function releaseStock(mine) {
   mine.gpu.dispose();
   if (owner !== mine) return;
   owner = fixed = banks = gpu = faces = poses = batches = undefined;
-  for (const name of fieldNames) block[name] = undefined;
+  for (const block of blocks) for (const name of fieldNames) block[name] = undefined;
   cutCollector();
   inSight = null;
   releaseBattleWork();
@@ -630,9 +660,12 @@ function partKind(part) {
 }
 
 // 긴 메쉬를 나눌 때 가리키기만 하는 기록. 배열은 원래 것을 함께 쓴다.
-const block = Object.fromEntries([['count', 0], ['first', 0], ...fieldNames.map(name => [name, undefined])]);
-// 작은 칸에 이어 담을 때의 가장 작은 토막. wall(900)과 plain(600)까지 이어 담아 큰 칸(4200) 쏠림을 막고, 150·300짜리 잔칸 남용을 피한다.
-const shortest = 600;
+// 칸을 거두며 남의 잔해를 놓으면 나눠 담는 중에 한 번 더 나눠 담으므로 깊이마다 하나씩 둔다.
+const blocks = Array.from({ length: 4 }, () => Object.fromEntries([['count', 0], ['first', 0], ...fieldNames.map(name => [name, undefined])]));
+let deep = 0;
+// 작은 칸에 이어 담을 때의 가장 작은 토막. plain(600)까지 이어 담아 큰 칸(4200) 쏠림을 막고, 150·300짜리 잔칸 남용을 피한다.
+// 외벽은 300칸이 대부분이라 거기까지 이어 담는다. 그러지 않으면 큰 건물이 빈 칸을 두고 제 벽을 거둔다.
+const shortest = 600, shortestWall = 300;
 /** 남은 `left` 개를 이번에 담을 크기. 맞는 빈 칸이 없으면 같은 종류의 작은 빈 칸에 이어 담는다.
  * 그것도 없으면 칸을 거두는데, 작은 칸 쪽에 덜 보이는 것이 있으면 그 크기로 나눈다. */
 function room(kind, left) {
@@ -643,7 +676,7 @@ function room(kind, left) {
     if (bin.room > largest) largest = bin.room;
     if (bin.room > spare && bin.pool.active < bin.pool.items.length) spare = bin.room;
   }
-  const size = Math.min(left, largest), small = Math.min(size, shortest);
+  const size = Math.min(left, largest), small = Math.min(size, kind === 'wall' ? shortestWall : shortest);
   if (spare >= size) return size;
   if (spare >= small) { spilled++; return spare; }
   if (small === size) return size;
@@ -661,10 +694,12 @@ export function eachPiece(part, material, at, draw, kind = partKind(part)) {
   for (let start = 0; start < part.count;) {
     const size = room(kind, part.count - start);
     if (!start && size === part.count) { draw(piece(part, material, at, true, kind)); return; }
+    const block = blocks[deep++];
     block.count = size;
     block.first = base + start;
     for (const name of fieldNames) block[name] = part[name];
-    draw(piece(block, material, at, !start, kind));
+    try { draw(piece(block, material, at, !start, kind)); }
+    finally { deep--; }
     start += size;
   }
 }

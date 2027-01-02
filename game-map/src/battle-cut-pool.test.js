@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Group } from 'three';
-import { bindPiece, clipEach, cutCounts, cutEvictions, eachPiece, giveBack, piece, releaseCuts, spare, stockPieces, watchCuts } from './battle/cut.js';
+import { bindPiece, clipEach, cutCounts, cutEvictions, eachPiece, giveBack, piece, releaseCuts, reclaimable, spare, stockPieces, watchCuts, workOn } from './battle/cut.js';
 import { soupWork } from './battle/work.js';
 
 function part(count, extra) {
@@ -11,15 +11,15 @@ function part(count, extra) {
   return data;
 }
 
-test('준비한 868개를 전부 빌려도 재준비로 늘어나지 않는다', () => {
+test('준비한 924개를 전부 빌려도 재준비로 늘어나지 않는다', () => {
   stockPieces();
   const initial = spare();
   const expected = [
-    ['wall', 900, 36], ['wall', 4200, 12], ['painted', 300, 96], ['painted', 1200, 64], ['painted', 4200, 36],
-    ['plain', 150, 320], ['plain', 600, 80], ['plain', 4200, 24], ['detail', 300, 112], ['detail', 1200, 52], ['detail', 4200, 36],
+    ['wall', 300, 84], ['wall', 900, 8], ['wall', 4200, 12], ['painted', 300, 96], ['painted', 1200, 64], ['painted', 4200, 36],
+    ['plain', 150, 320], ['plain', 600, 80], ['plain', 4200, 24], ['detail', 300, 108], ['detail', 1200, 52], ['detail', 4200, 40],
   ];
-  assert.equal(expected.reduce((n, bin) => n + bin[2], 0), 868);
-  assert.equal(new Set(initial).size, 868);
+  assert.equal(expected.reduce((n, bin) => n + bin[2], 0), 924);
+  assert.equal(new Set(initial).size, 924);
   for (const [kind, room, count] of expected)
     assert.equal(initial.filter(g => g.userData.kind === kind && g.userData.room === room).length, count);
   const ids = initial.map(g => g.id);
@@ -177,4 +177,31 @@ test('무너지는 건물 칸을 거둘 때는 외벽보다 내부 단면(torn)�
     assert.equal(cutEvictions().falling, before.falling + 1);
     assert.ok(tier.userData.cuts.includes(wall));
   } finally { giveBack(tier); giveBack(other); }
+});
+
+test('보이는 외벽을 거두면 주인에게 한 번 알리고, 자르는 건물의 것은 남의 것이 없을 때만 거둔다', () => {
+  stockPieces();
+  const house = { state: 'collapsing' }, mine = { state: 'intact' }, tier = new Group(), own = new Group(), lost = [];
+  tier.userData.house = house;
+  own.userData.house = mine;
+  tier.userData.lose = (rank, torn) => lost.push([rank, torn]);
+  own.userData.lose = () => lost.push('own');
+  const borrow = carrier => { const mesh = piece(part(3, 'finish'), null); bindPiece(mesh, carrier); return mesh; };
+  const theirs = borrow(tier);
+  const held = Array.from({ length: detailRoom() - 1 }, () => borrow(own));
+  try {
+    workOn(mine);
+    const taken = borrow(own);
+    assert.ok(taken === theirs, '자르는 건물이 아닌 것을 거둔다');
+    assert.deepEqual(lost, [[4, false]]);
+    assert.equal(workOn(mine), false);
+    const again = borrow(own);
+    assert.ok(held.includes(again), '남의 것이 없으면 제 것 가운데 오래된 것이다');
+    assert.deepEqual(lost, [[4, false]], '자르는 건물은 스스로 치우지 않는다');
+    assert.equal(workOn(null), true, '자르기를 마치면 잃은 것을 알린다');
+    assert.equal(reclaimable('detail', 300), 0);
+    mine.state = 'collapsing';
+    own.visible = false;
+    assert.equal(reclaimable('detail', 300), detailRoom(), '숨긴 칸은 바로 쓸 수 있다');
+  } finally { workOn(null); giveBack(tier); giveBack(own); }
 });

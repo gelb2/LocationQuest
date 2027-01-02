@@ -3,7 +3,7 @@
 import { field } from '../../../game-mode/src/field/hook.js';
 import { record } from './building-record.js';
 import { hooks } from './hooks.js';
-import { erase, houseBox, isShell } from './ruin-merged.js';
+import { erase, houseBox } from './ruin-merged.js';
 import { crownBox } from './shadow-patch.js';
 
 /** `props` 는 벽에 달린 것, `rubble` 은 잔해(ruin-rubble.js)다. */
@@ -47,7 +47,8 @@ export function ruinBook(props, rubble) {
     /** 무너지는 순간: 벽에 달린 것까지 지우고 기록에 남긴다. */
     write(b) {
       const { tile, item } = b;
-      erase(tile, item.id, mesh => !isShell(mesh), b.saved);
+      // 떼어 낸 뒤에 들어온 벽과 지붕까지 지운다. 이미 지운 구간은 `saved` 가 거른다.
+      erase(tile, item.id, () => true, b.saved);
       if (!b.bare) strip(b);
       const shaded = houseBox(b);
       // 옥상 정원의 나무
@@ -71,9 +72,9 @@ export function ruinBook(props, rubble) {
       Object.assign(b, { rubbleMesh: null, craters: [], saved: null, model: null, tile: { id, offset, state: 'gone', replaced: new Set() } });
     },
     /** 다시 열린 조각에 잔해를 놓는다. */
-    regrow(b, walls) {
+    regrow(b) {
       if (b.rubbleMesh || b.state !== 'ruined' || b.tile.state === 'gone') return;
-      b.rubbleMesh = rubble.build(b, walls);
+      b.rubbleMesh = rubble.build(b);
       rubble.sweep(b);
     },
   };

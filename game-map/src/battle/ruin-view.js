@@ -5,8 +5,7 @@ export function ruinView(tank, intersects) {
   const sight = new Frustum(), projection = new Matrix4(), box = new Box3(), sphere = new Sphere();
   let aimed = false;
   function protectedAt(x, z) { return (x - tank.x) ** 2 + (z - tank.z) ** 2 <= 400 ** 2; }
-  function protectedBuilding(b) {
-    if (protectedAt(b.x, b.z)) return true;
+  function framed(b) {
     // 전투 카메라는 먼 산까지 담는다. 공용 지도가 그리지 않는 벽 때문에
     // 몇 km 전에 떠난 조각이 전차 앞 도로의 자리를 차지하지 않게 한다.
     if (!intersects(b.box)) return false;
@@ -14,6 +13,9 @@ export function ruinView(tank, intersects) {
     box.max.set(b.box[2], b.baseY + b.h, b.box[3]);
     return sight.intersectsBox(box);
   }
+  function protectedBuilding(b) { return protectedAt(b.x, b.z) || framed(b); }
+  /** 지금 화면에 드는 건물. 카메라를 아직 모르면 거짓이다. */
+  function seesBuilding(b) { return aimed && framed(b); }
   function aim(steady) {
     aimed = true;
     projection.copy(steady.projectionMatrix);
@@ -21,7 +23,7 @@ export function ruinView(tank, intersects) {
     sight.setFromProjectionMatrix(projection.multiply(steady.matrixWorldInverse));
   }
   return {
-    aim, protectedAt, protectedBuilding,
+    aim, protectedAt, protectedBuilding, seesBuilding,
     get aimed() { return aimed; },
     inSight: ball => !aimed || sight.intersectsSphere(ball),
     visibleChunk(mesh) {

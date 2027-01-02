@@ -61,14 +61,23 @@ function cutHere(b) {
   if (!b.group) site.step(1);
 }
 
+// 단면은 빈 칸이 넉넉할 때만 만들어 저절로 칸이 차지 않는다. 남은 전용 모형 칸은 땅에 멈춘 잔해 조각으로 채운다.
+const litter = {};
+function fill() {
+  const blank = () => new Float32Array(9), part = { count: 3, position: blank(), normal: blank(), uv: new Float32Array(6), finish: blank() };
+  for (let n = cut.cutCounts().reduce((sum, bin) => bin.kind === 'detail' ? sum + bin.size - bin.active : sum, 0); n > 0; n--) cut.bindPiece(cut.piece(part, null), null, litter);
+}
+
 for (const sight of sights) test(`${sight[0]}: 미리 자른 조각은 그 자리에서 자른 것과 층마다 같고, 다음 장면에서 모두 그려진다`, async t => {
-  t.after(reset);
+  t.after(() => { reset(); cut.releaseCuts(litter); });
   for (const full of [false, true]) {
     let rows;
     for (const way of ['그 자리에서', '미리']) {
       reset();
       const crowd = full ? crowdOf(sight).map(other => stand(other).b) : [], { b } = stand(sight);
+      cut.releaseCuts(litter);
       for (const other of crowd) { cutHere(other); site.step(20); walkShown(screen); }
+      if (full) fill();
       const before = crammed();
       if (way === '미리') {
         hit(b);

@@ -63,8 +63,8 @@ export function ruinRubble(mats, paint, inReach) {
     for (let i = 1; i < ring.length; i++) { const span = spanOf(ring, i); if (span >= 1.2) count += baysOf(span) * 12; }
     return count;
   }
-  /** 무너진 자리의 잔해: 그 건물의 벽이 한두 층 높이로 들쭉날쭉 남고, 윤곽 안에 벽 조각·슬래브·철근이 쌓인다. `walls` 가 거짓이면 벽을 세우지 않는다. */
-  function build(b, walls = true) {
+  /** 무너진 자리의 잔해: 그 건물의 벽이 한두 층 높이로 들쭉날쭉 남고, 윤곽 안에 벽 조각·슬래브·철근이 쌓인다. */
+  function build(b) {
     let state = hashId('ruin' + b.id) % 2147483646 + 1;
     const random = () => (state = state * 16807 % 2147483647) / 2147483647;
     skipId();
@@ -112,10 +112,10 @@ export function ruinRubble(mats, paint, inReach) {
     const corners = next - wall.first;
     work.seal(wall, corners);
     at[0] = b.x; at[1] = b.baseY; at[2] = b.z;
-    if (walls && bank && corners) {
+    if (bank && corners) {
       skipId();
       bank.put(b, grp.userData, wall, mats.facades[style]);
-    } else if (walls && !bank) cuts.eachPiece(wall, mats.facades[style], at, mesh => {
+    } else if (!bank) cuts.eachPiece(wall, mats.facades[style], at, mesh => {
       mesh.position.set(at[0], at[1], at[2]);
       cuts.bindPiece(mesh, null, grp.userData);
     }, 'wall');
