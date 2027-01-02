@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { bigDeck, bridgeRails, deckSides, deckThickness } from '../mapped/bridge-details.js';
 import { along, measure } from '../mapped/bridge-axis.js';
 import { areaIndex, boxIndex, boxOf } from '../mapped/area-index.js';
-import { bakedArms, edgeDistance } from '../mapped/bridge-grade.js';
+import { edgeDistance, groundWalls } from '../mapped/bridge-grade.js';
 import { bridgeSites } from '../mapped/bridge-sites.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
@@ -48,7 +48,8 @@ function* appendAbutments(batch, deck, ground, street, open, meets) {
   }
 }
 
-/** 외곽이 기록된 접속교(mapped/bridge-grade.js의 arms)의 옆과 끝을 막는 옹벽. 외곽의 선에 서서 길바닥 높이에서 땅속까지 내려간다. 바닥이 땅에 닿은 곳에는 없다. */
+/** 외곽이 기록된 접속교, 좁은 둑, 상판 밑을 판 자리(mapped/bridge-grade.js의 groundWalls)의 옆과 끝을 막는 옹벽. 외곽의 선에 서서 높은 쪽 바닥에서 낮은 쪽 땅속까지 내려간다.
+ * 외곽 안이 높으면 밖을, 깎아 낸 자리라 안이 낮으면 안을 본다. 양쪽 바닥이 같은 곳에는 없다. */
 export function appendArms(batch, arms, ground) {
   for (const { ring, holds } of arms) for (let index = 1; index < ring.length; index++) {
     const [ax, az] = ring[index - 1], [bx, bz] = ring[index], length = Math.hypot(bx - ax, bz - az);
@@ -61,10 +62,10 @@ export function appendArms(batch, arms, ground) {
     };
     let from = at(0);
     for (let step = 1; step <= count; step++) {
-      const to = at(step), [p, q] = inward > 0 ? [from, to] : [to, from];
-      if (Math.max(from[2] - from[3], to[2] - to[3]) > .03) {
+      const to = at(step), cut = from[2] + to[2] < from[3] + to[3], [p, q] = inward > 0 !== cut ? [from, to] : [to, from], high = cut ? 3 : 2, low = cut ? 2 : 3;
+      if (Math.max(Math.abs(from[2] - from[3]), Math.abs(to[2] - to[3])) > .03) {
         // 땅 메시가 꺾은 자리와 몇 mm 어긋나도 틈이 보이지 않게 위로 2cm, 땅속으로 60cm 더 간다.
-        const [a, b, c, d] = [[p[0], p[2] + .02, p[1]], [q[0], q[2] + .02, q[1]], [p[0], p[3] - .6, p[1]], [q[0], q[3] - .6, q[1]]], uv = [[p[4] / 5, a[1] / 5], [q[4] / 5, b[1] / 5], [p[4] / 5, c[1] / 5], [q[4] / 5, d[1] / 5]];
+        const [a, b, c, d] = [[p[0], p[high] + .02, p[1]], [q[0], q[high] + .02, q[1]], [p[0], p[low] - .6, p[1]], [q[0], q[low] - .6, q[1]]], uv = [[p[4] / 5, a[1] / 5], [q[4] / 5, b[1] / 5], [p[4] / 5, c[1] / 5], [q[4] / 5, d[1] / 5]];
         batch.triangle(a, c, b, [uv[0], uv[2], uv[1]]);
         batch.triangle(b, c, d, [uv[1], uv[2], uv[3]]);
       }
@@ -284,7 +285,7 @@ export function* supportSteps(group, data, ground, paths, { bridge, span: materi
     yield;
     stand(deck, yield* plainPierSteps(deck, airUnder(deck), blocked));
   }
-  if (data.arms?.length) appendArms(walls, bakedArms(data.arms), ground);
+  if (data.arms?.length || data.banks?.length || data.wells?.length) appendArms(walls, groundWalls(data), ground);
   yield;
   const mesh = addBatch(group, walls, material, { cast: true });
   if (mesh) mesh.name = 'Bridge abutments';

@@ -106,6 +106,7 @@ test('운영 화면의 길 거리가 게임의 작전 지도와 같다', () => {
 test('다음 길보다 긴 길을 알린다', () => {
   assert.deepEqual(planLengths(defaults).map(({ over }) => over), [0, 0, 0]);
   const flipped = changed(course => { course.origin = 'seongsu_dong'; course.plans.short = ['euljiro_3ga', 'hongdae_daeheung', 'daeheung_dong', 'itaewon', 'sillim_dong']; });
-  assert.deepEqual(planLengths(flipped).map(({ id, metres, over }) => [id, kilometres(metres), over > 0]), [['short', '36.9km', true], ['middle', '32.4km', false], ['long', '83.6km', false]]);
+  // 긴 길은 2027-01-03 마곡→신림동 구간의 3.9m 턱이 없어져 83.6km에서 83.4km가 됐다(battle-argos-navigation.test.js).
+  assert.deepEqual(planLengths(flipped).map(({ id, metres, over }) => [id, kilometres(metres), over > 0]), [['short', '36.9km', true], ['middle', '32.4km', false], ['long', '83.4km', false]]);
   assert.deepEqual(courseErrors(flipped), []);
 });

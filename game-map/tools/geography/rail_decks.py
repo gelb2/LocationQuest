@@ -28,6 +28,7 @@ BESIDE = 7.5      # 이보다 가까운 나란한 선로는 한 상판에 놓는
 ISLAND = 18       # 섬식 승강장을 사이에 둔 두 선로의 간격(m)
 SHORTEST = 60     # 이보다 짧은 다리는 둑 사이의 굴다리다. 고가로 세우지 않는다(m)
 PLATFORM = 1.7    # 선로 가운데에서 승강장 끝까지(m)
+STEP_LEFT = 1.5   # 상판 끝이 땅에서 이만큼 뜬 채 선로가 땅 위로 이어지면 둑을 마저 잇는다(m)
 GRADE = .035      # 전철 본선의 종단경사 한도
 OVER_ROAD = 4.7   # 차도를 건너는 상판의 밑면과 길 사이(m). 도로의 시설한계 4.5m에 포장의 굴곡을 더했다
 CLEAR = 4.0       # 땅에서 이만큼 뜬 표고점만 상판에서 잰 점으로 본다(m)
@@ -133,7 +134,7 @@ def read_map(tiles, tracks):
         streets += [(g, None) for g, _ in tiles.polygons(t, [i for i in tiles.layer(t, "street")["roadSurfaces"] if i["role"] != "sidewalk"])]
         mx, my = tiles.middle(t)
         rails += [(LineString([(mx + x, my - z) for x, z in row["path"]]), None) for row in tiles.layer(t, "street").get("records") or [] if row.get("role") == "rail_line" and len(row.get("path") or []) > 1]
-        tiles.kept.clear()
+        tiles.layer.cache_clear()
     return v.Shapes(water), decks, v.Shapes(tall), v.Shapes(streets), v.Shapes(rails)
 
 
@@ -165,6 +166,7 @@ def make(tiles, city, ways, stations, faces, spots):
     built, *_ = lay(raised, tracks, held, context, [])
     # 표고점이 있는 고가가 땅 위 선로로 이어지면 그 끝을 땅까지 내리는 둑을 더한다.
     built, high, land = lay(raised, tracks, held, context, ramps_of(built, tracks, raised))
+    built += landings(built, tracks, raised, tiles, land, high)
     columns = []
     for line in built:
         found, line.lost = v.piers(line, line.h, tiles, tall, streets, water)
@@ -275,6 +277,57 @@ def ramps_of(built, tracks, raised):
                     if a.distance(p) < max(line.left[end], line.right[end]) + 1 and np.hypot(*d) > 6 and float(d @ away) > .9 * np.hypot(*d):
                         out += parts_of(substring(l, s, min(max(s + way * (left / GRADE + 24), 0), l.length)))
     return out
+
+
+def landings(built, tracks, raised, tiles, beside, high):
+    """둑을 이어도 땅 위에 뜬 채 끝난 상판을, 이어진 땅 위 선로를 따라 종단경사로 땅에 닿을 때까지 내린다. 닿기 전에 선로가 끝나면 세우지 않는다.
+    상판이 서지 않는 25m 미만의 다리(lay)는 땅 위 선로로 본다."""
+    up = v.Shapes([(p, None) for p in parts_of(unary_union(raised)) if p.length >= 25])
+    ground = v.Shapes([(l, None) for l in chains([p for l, _ in tracks for p in parts_of(l.difference(unary_union([u.buffer(.3) for u, _ in up.near(l)])))])])
+    out = []
+    for line in sorted(built, key=lambda l: -l.length):
+        for end, (_, _, why) in line.ends.items():
+            p, away = Point(*line.p[end]), line.t[end] * (1 if end else -1)
+            top, reach = float(line.h[end]), max(line.left[end], line.right[end]) + 1
+            here = tiles.ground(p.x, p.y)
+            probe = Point(p.x + away[0] * 4, p.y + away[1] * 4)
+            if why != "땅" or here is None or top - here < STEP_LEFT or any(o is not line and o.body.distance(probe) < 2 for o in built + out):
+                continue
+            for l, _ in ground.near(p.buffer(reach)):
+                if l.distance(p) >= reach:
+                    continue
+                s = l.project(p)
+                way = next((w for w in (1, -1) if heads(l, s, w, away)), None)
+                if way is None:
+                    continue
+                landed = None
+                for far in range(4, int((l.length - s if way > 0 else s)) + 1, 4):
+                    q = l.interpolate(s + way * far)
+                    g = tiles.ground(q.x, q.y)
+                    if g is None:
+                        break
+                    if top - GRADE * far <= g + .3:
+                        landed = far
+                        break
+                if landed is None:
+                    continue
+                part = substring(l, s, s + way * landed)
+                ramp = widen(part, beside, high)
+                ramp.ground = np.array([tiles.ground(*q) for q in ramp.p], float)
+                ramp.low, ramp.h = ramp.ground, top - GRADE * ramp.along
+                ramp.h[-1] = max(ramp.h[-1], ramp.ground[-1] + .1)
+                ramp.layer, ramp.height_from, ramp.ends, ramp.station[:] = line.layer, "둑", {}, False
+                ramp.body = unary_union([q.buffer(.3) for q in ramp.quads() if q.area > .01])
+                out.append(ramp)
+                break
+    return out
+
+
+def heads(line, s, way, away):
+    """선의 s 자리에서 way(1, -1) 쪽 12m가 away 방향인지."""
+    a, q = line.interpolate(s), line.interpolate(min(max(s + way * 12, 0), line.length))
+    d = np.array([q.x - a.x, q.y - a.y])
+    return np.hypot(*d) > 6 and float(d @ away) > .9 * np.hypot(*d)
 
 
 def widen(part, tracks, high):

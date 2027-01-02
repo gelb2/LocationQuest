@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { Group } from 'three';
 import { assembleFootbridges, stairPlan } from './world-real/footbridges.js';
 
@@ -31,4 +32,11 @@ test('footbridges add one mesh with stairs beyond both ends and skip older tiles
   assert.ok(min.x < -13 && max.x > 33);
   assert.ok(Math.abs(max.y - 6.7) < .06);
   assert.ok(geometry.getAttribute('position').array.every(Number.isFinite));
+});
+
+test('자료로 확인한 육교 20곳은 통행 높이 4m 이상이고 폭 8m 이하다', () => {
+  const recorded = JSON.parse(readFileSync(new URL('../tools/geography/recorded-footbridges.json', import.meta.url)));
+  assert.equal(recorded.length, 20);
+  assert.equal(new Set(recorded.map(row => row.id)).size, 20);
+  for (const row of recorded) assert.ok(row.clearanceM >= 4 && row.widthM <= 8 && row.path.length === 2, row.id);
 });

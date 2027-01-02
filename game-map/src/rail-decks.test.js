@@ -205,3 +205,24 @@ test('고가 밑의 물과 땅에는 상판 위 선로의 자갈을 깔지 않�
     }
   }
 });
+
+test('선로가 이어지는 상판의 끝은 땅이나 다음 선로와 1.5m 넘게 어긋나지 않는다', () => {
+  // 고치기 전에는 끝 4m 앞의 선로와 어긋나는 곳이 다섯이었고, 지축(-19_-10)·별내(-2_-7)·성수지선(-6_0)의 세 곳은 4.6·3.8·6.4m 아래가 땅이었다.
+  // 남은 두 곳은 끝 너머의 선로를 강 위의 다른 구조물이 받치는 자리(-2_2, -2_3)다. 선로를 찾지 못한 끝은 여기서 세지 않는다.
+  const steps = [];
+  for (const { tile, strips } of files) {
+    if (!strips.length) continue;
+    const data = sceneOf(tile), plan = railPlan(data, tileGrounds(data).terrainAt), raised = railDeckAt(data.viaducts);
+    for (const strip of strips) {
+      const rows = sections(strip).map(({ l, r, y }) => [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2, y]);
+      for (const [end, before] of [[rows[0], rows[1]], [rows.at(-1), rows.at(-2)]]) {
+        const long = Math.hypot(end[0] - before[0], end[1] - before[1]) || 1, dir = [(end[0] - before[0]) / long, (end[1] - before[1]) / long], at = [end[0] + dir[0] * 4, end[1] + dir[1] * 4];
+        if (Math.max(Math.abs(at[0]), Math.abs(at[1])) > 480 || raised(...at) !== undefined) continue;
+        let next, near = 9;
+        for (const piece of plan.rails.pieces) { const far = Math.hypot(piece.x - at[0], piece.z - at[1]); if (far < near && Math.abs(piece.dir[0] * dir[0] + piece.dir[1] * dir[1]) > .9) [near, next] = [far, piece]; }
+        if (next && Math.abs(end[2] - plan.level(next.x, next.z, next.under)) > 1.5) steps.push(`${tile} ${strip.id}`);
+      }
+    }
+  }
+  assert.deepEqual(steps.sort(), ['-2_2 rail/39/503', '-2_3 rail/59/0']);
+});
