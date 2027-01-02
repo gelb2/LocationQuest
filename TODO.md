@@ -62,9 +62,10 @@
 - [ ] **[P1] 다층 고가·교량 수직(`y`) 판정 분리**
   - 현상: `game-mode/src/world/buildings.js`(탱크-건물 충돌), `game-mode/src/enemies/crush.js`·`game-map/src/battle/drivers.js`(적·민간차 압사), `game-mode/src/effects/flames.js`(다리 아래 화염방사기 불발), `game-mode/src/enemies/jets.js`(옥상 폭탄 지상 타격)에서 Y 고도 비교가 빠져 층간 유령 충돌·압사·폭발이 생긴다.
   - 할 일: 5곳 모두 수직(`y`) 겹침 범위를 검사해 다른 층 간섭을 막는다.
-- [ ] **[P1] 터치 주포 홀드 연사력 ~40% 손실 수정 (`game-mode/src/input/touch.js`)**
+- [x] **[P1] 터치 주포 홀드 연사력 ~40% 손실 수정 (`game-mode/src/input/touch.js`)**
   - 현상: `touch.js`가 760ms 고정 간격으로 폴링하는 반면 주포 재장전 주기는 916ms여서 매번 1틱이 씹히고 1,520ms마다 발사된다.
   - 할 일: 고정 `setInterval(760)` 대신 키보드 `Space` 홀드와 같은 매 프레임 재장전 완료 즉시 발사 방식으로 바꾼다.
+  - 처리(2027-01-02): `touch.js`의 주포 `setInterval(760)` 폴링을 `heldTrigger(fireSalvo)` 매 프레임 재장전 확인(`stepMainTrigger`)으로 교체해 자동 사격과 동일한 ~916ms 연사 주기를 맞추고, `pointerup`/`pointercancel`/`lostpointercapture`/`blur`/일시정지·결산·전투 종료 시 `releaseMain()`으로 해제되게 했다(`battle-open/golden.txt`·`BATTLE-CANON.md`·테스트 75/75 및 `battle-order` 통과).
 - [ ] **[P1] 호위전차 추격 속도 2배 폭주(90.7 km/h) 및 초회 전투기 표적 데드코드 수정**
   - 현상: `game-mode/src/escort/move.js`의 `Math.max(3, 1.5 * top / own)` 호출로 추격 속도가 2배 폭주하고, `game-mode/src/escort/squad.js`가 신규 전투기의 `{ spawnPosition }`을 거부해 1회차 표적 분산이 돌지 않는다.
   - 할 일: `chasePace` 배율을 명세(1.5배)대로 고치고 `squad.target`이 `spawnPosition`을 읽도록 보완한다.

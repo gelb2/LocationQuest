@@ -5,6 +5,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import * as T from 'three';
 import { targetLock } from './battle/target-lock.js';
+import { heldTrigger } from '../../game-mode/src/input/held-trigger.js';
 
 globalThis.location = { search: '?battle&seed=7' };
 const { field } = await import('../../game-mode/src/field/hook.js');
@@ -203,7 +204,7 @@ test('앞으로 나간 포드 미사일이 옆과 뒤의 적까지 돌아가 맞
 });
 
 // 주포의 반동은 frame.js 처럼 초당 2.1씩 돌아온다.
-function salvos(seconds, pressEvery) {
+function salvos(seconds, pressEvery, press = fireSalvo) {
   const stock = prepareProjectiles();
   Object.assign(field, { clock: 0, ready: true, fireShake() {}, muzzle() {}, onShot() {} });
   for (const b of barrels) b.recoil = 0;
@@ -213,7 +214,7 @@ function salvos(seconds, pressEvery) {
     const before = shots.length;
     field.clock = frame / 60;
     field.queue.drain(field.clock);
-    if (frame % pressEvery === 0) fireSalvo();
+    if (frame % pressEvery === 0) press();
     for (let i = before; i < shots.length; i++) times.push(frame);
     for (const b of barrels) b.recoil = Math.max(0, b.recoil - 2.1 / 60);
   }
@@ -228,6 +229,18 @@ test('자동 사격은 스페이스와 같은 일제사격을 매 프레임 불�
   const frame = readFileSync(new URL('../../game-mode/src/weapons/main-aim.js', import.meta.url), 'utf8');
   assert.match(frame, /mainAligned && \(!fireClock\.ready \|\| firePort\.mainInRange \|\| obstacle\)\) fireSalvo\(\);/);
   assert.doesNotMatch(frame, /mainAutoFireCd|fireMainBarrel/);
+});
+
+test('터치로 누르고 있는 주포는 재장전이 끝나는 즉시 쏴 자동 사격과 같은 수를 쏜다', () => {
+  const trigger = heldTrigger(fireSalvo);
+  trigger.press(1);
+  const auto = salvos(8, 1), touched = salvos(8, 1, trigger.step);
+  assert.deepEqual(touched, auto);
+  const starts = touched.filter((_, i) => i % 3 === 0);
+  const gaps = starts.slice(1).map((frame, i) => frame - starts[i]);
+  assert.ok(gaps.every(gap => gap >= 55 && gap <= 58), gaps.join()); // 916ms. 760ms 타이머는 91프레임(1,520ms)이었다.
+  trigger.lift(1);
+  assert.deepEqual(salvos(2, 1, trigger.step), []);
 });
 
 test('헬기 잔해도 전투기처럼 건물을 무너뜨리고, 전투기가 닿는 범위는 그대로다', t => {

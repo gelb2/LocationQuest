@@ -27,7 +27,7 @@ import './tank/steering.js';
 import './ui/panel.js';
 import './input/keyboard.js';
 import './input/mode.js';
-import './input/touch.js';
+import { stepMainTrigger } from './input/touch.js';
 import './field/player-load.js';
 import './ui/player-controls.js';
 import { createFrameStep } from './field/frame-step.js';
@@ -40,6 +40,8 @@ import { createEnemyOrdnance } from './field/enemy-flight.js';
 import { fireSecondaryWeapons, fireSingleSecondary } from './field/secondary.js';
 import { configureSecondary } from './weapons/secondary-port.js';
 
+export { releaseMain } from './input/touch.js';
+
 configureRawStock({ buildFighterJetMesh, openEnemySession });
 configureOrdnance(createEnemyOrdnance);
 configureSecondary({ fireSingleSecondary, fireSecondaryWeapons });
@@ -51,6 +53,7 @@ const advance = createFrameStep({ sunOffset, writeFireControl, placeAimRings, wr
 export function update(ts, dt) {
   const panel = !field.ready || document.body.hasAttribute('data-battle-lab');
   advance(ts, dt, panel);
+  stepMainTrigger();
 }
 
 function writeFireControl(alive, sideGuns) {

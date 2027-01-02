@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { driveKeys } from '../../game-mode/src/input/drive-keys.js';
+import { heldTrigger } from '../../game-mode/src/input/held-trigger.js';
 import { typing } from './shared/typing.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -82,8 +83,73 @@ test('창을 벗어나면 이어 쏘던 터치 단추와 스틱을 놓는다', (
   const code = source.slice(source.indexOf('const letAllGo = '), source.indexOf("window.addEventListener('blur', letAllGo)"));
   let ended = 0;
   const lit = { classList: { remove: name => stopped.push(name) } };
-  new Function('stickEnd', 'pressed', 'clearInterval', 'root', code + ' letAllGo();')(() => ended++, pressed, id => stopped.push(id), { querySelectorAll: () => [lit] });
-  assert.deepEqual([ended, pressed.size, stopped], [1, 0, ['main', 'sec', 'down']]);
+  let letGo = 0;
+  new Function('stickEnd', 'pressed', 'clearInterval', 'root', 'mainTrigger', code + ' letAllGo();')(() => ended++, pressed, id => stopped.push(id), { querySelectorAll: () => [lit] }, { letGo: () => letGo++ });
+  assert.deepEqual([ended, pressed.size, stopped, letGo], [1, 0, ['main', 'sec', 'down'], 1]);
+});
+
+/** touch.js 의 단추 배선을 그대로 돌린다. 단추와 타이머만 가짜다. */
+function fireButtons() {
+  const source = read('../../game-mode/src/input/touch.js');
+  const code = source.slice(source.indexOf('const pressed = new Map();'), source.indexOf('// 창을 벗어나면 손을 뗀 신호가'))
+    .replace(/^export (const|function) /gm, '$1 ');
+  const button = name => {
+    const on = {}, classes = new Set();
+    return { on, classes, dataset: { touch: name }, setPointerCapture() {}, addEventListener: (type, run) => { on[type] = run; },
+      classList: { add: c => classes.add(c), remove: c => classes.delete(c) } };
+  };
+  const main = button('main'), sec = button('sec'), fired = { main: 0, sec: 0 }, timers = new Map();
+  let made = 0;
+  const api = new Function('root', '$', 'battle', 'fireSalvo', 'fireSecondaryWeapons', 'fireTurretMissilePod', 'heldTrigger', 'setInterval', 'clearInterval',
+    code + ' return { stepMainTrigger, releaseMain };')(
+    { querySelectorAll: () => [main, sec] }, () => main, true, () => fired.main++, () => fired.sec++, () => {}, heldTrigger,
+    (run, every) => { timers.set(++made, every); return made; }, id => timers.delete(id));
+  const send = (btn, type, pointerId) => btn.on[type]({ pointerId, preventDefault() {} });
+  return { main, sec, fired, timers, send, made: () => made, ...api };
+}
+
+test('누르고 있는 주포 단추는 타이머 없이 프레임마다 쏘고, 떼거나 빼앗기면 멈춘다', () => {
+  for (const release of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    const { main, fired, send, made, stepMainTrigger } = fireButtons();
+    stepMainTrigger();
+    assert.equal(fired.main, 0);
+    send(main, 'pointerdown', 1);
+    assert.equal(fired.main, 1, '누르는 순간 한 번');
+    stepMainTrigger(); stepMainTrigger();
+    assert.equal(fired.main, 3);
+    send(main, release, 1);
+    stepMainTrigger();
+    assert.deepEqual([fired.main, made(), main.classes.has('down')], [3, 0, false], release);
+  }
+});
+
+test('주포 단추를 두 손가락으로 누르면 하나를 떼도 이어 쏘고, 전투가 거두면 다시 눌러야 쏜다', () => {
+  const { main, fired, send, stepMainTrigger, releaseMain } = fireButtons();
+  send(main, 'pointerdown', 1); send(main, 'pointerdown', 2);
+  send(main, 'pointerup', 1); send(main, 'lostpointercapture', 1); // 한 손가락의 떼기가 두 번 와도 남은 손가락은 남는다.
+  stepMainTrigger();
+  assert.equal(fired.main, 3);
+  releaseMain();
+  stepMainTrigger();
+  assert.deepEqual([fired.main, main.classes.has('down')], [3, false]);
+  send(main, 'pointerdown', 3);
+  stepMainTrigger();
+  assert.equal(fired.main, 5);
+});
+
+test('부포 단추는 이어 쏘는 타이머를 남기지 않고 거둔다', () => {
+  const { sec, timers, send } = fireButtons();
+  for (const release of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    send(sec, 'pointerdown', 1);
+    assert.deepEqual([...timers.values()], [420]);
+    send(sec, release, 1);
+    assert.equal(timers.size, 0, release);
+  }
+});
+
+test('전투의 멈춤·결산·나가기와 프레임 갱신이 주포 단추를 부른다', () => {
+  assert.match(read('./battle/index.js'), /const rest = on => \{\n    if \(on\) \{ releaseMain\(\);/);
+  assert.match(read('../../game-mode/src/frame.js'), /advance\(ts, dt, panel\);\n  stepMainTrigger\(\);/);
 });
 
 test('음악 플레이어에 초점이 남아도 W·A·S·D 는 게임으로 간다', () => {
