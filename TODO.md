@@ -162,9 +162,10 @@
 - [ ] **[TOP 7] `#12 props` 조기 디더 폐기 및 박스 버퍼 더티 슬라이스 업로드**
   - 근거: 예산 대비 2위 초과 패스(`4.31ms`, 예산 `0.7ms`).
   - 할 일: `game-map/src/world-real/vegetation.js`에서 `handDither` 폐기(`discard`)를 4탭 `farPixel` 텍스처 조회보다 앞으로 옮기고, `game-map/src/world-real/detail-range/boxes.js`의 400KB 전체 복사 업로드를 변경 구간(더티 슬라이스)만 올리도록 바꾼다.
-- [ ] **[TOP 8] 조감 정적 캐시 `Infinity` NaN 버그 1줄 수정 (`game-map/src/world-real/static-cache.js`)**
+- [x] **[TOP 8] 조감 정적 캐시 `Infinity` NaN 버그 1줄 수정 (`game-map/src/world-real/static-cache.js`)**
   - 근거: `game-map/src/world-real/sky.js` `SphereGeometry`의 `drawRange.count`가 `Infinity`여서 정적 캐시 적중률이 `0/11`로 떨어진다.
   - 할 일: `static-cache.js`에 `Number.isFinite` 가드 1줄을 추가해 조감 정적 캐시 적중을 `9/11` 수준으로 되돌린다.
+  - 처리(2027-01-03): `static-cache.js`에서 `drawRange.count`가 유한하지 않을 때 실제 인덱스/꼭짓점 수(`geometry.index?.count ?? geometry.attributes.position?.count ?? 0`)로 대체해 `Infinity % n → NaN` 오염과 `setDrawRange(0, 0)` 누락을 함께 막았고, 캐시 활성화 시 선택 장소 표지가 4초마다 끊기지 않도록 `beacon.js`에 `markMoving`을 추가했다(한·영 `RENDERING-STRATEGY-CANON`·`static-cache.test.js` 13/13·관련 102/102·`world-real` 2,520/2,520·Opus 5.6 승인·`check:hotpaths`·`check:fsd`·`check:draw-rules`·`check:frustum`·`check:docs` 통과; 실브라우저 적중률/프레임 측정은 별도 확인).
 - [ ] **[별도 검토] 미세 트레이드오프 최적화 3종 개별 검증**
   - 대상: `game-map/src/cheat/gate/edges-flat.js`(`edges.flat`), `game-map/src/cheat/gate/draw-first.js`(`draw.first` — `prepareForDisplay` 8.4ms 대기 은폐, 입력 지연 1프레임 증가), `game-map/src/cheat/gate/desk-span.js`(`desk.span` — Mac 1픽셀 미만 컬링).
   - 할 일: 0-diff TOP 8 완료 뒤 실기기·Mac에서 체감 화질·입력 지연을 따로 대조해 채택 여부를 정한다.

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { gone, markCovered, markScale, markStage, picture, under } from './mark-stage.js';
 import { ofMainEye } from './stage-pick.js';
+import { markMoving } from './static-cache.js';
 
 const keepAlpha = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 /** 고리의 반지름, 빛기둥의 키와 위아래 반지름(m). */
@@ -28,7 +29,7 @@ function cardShape() {
 
 /** Marks the chosen place: rings on its ground and a shaft of light over it. `pictureTall()` is the height of the picture in pixels. */
 export function makeBeacon(scene, ground, pictureTall) {
-  const uniforms = { seconds: { value: 0 }, tint: { value: new THREE.Color('#ffc23d') }, slope: { value: new THREE.Matrix4() } }, group = new THREE.Group();
+  const uniforms = { seconds: { value: 0 }, tint: { value: new THREE.Color('#ffc23d') }, slope: { value: new THREE.Matrix4() } }, group = markMoving(new THREE.Group());
   const lit = (vertexShader, light) => new THREE.ShaderMaterial({
     ...keepAlpha, uniforms, side: THREE.DoubleSide, vertexShader,
     fragmentShader: `varying vec2 at; varying vec3 face; uniform float seconds; uniform vec3 tint; void main() { float light; ${light} gl_FragColor = vec4(tint * light, 1.); }`,

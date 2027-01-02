@@ -87,9 +87,11 @@ export function makeStaticCache(renderer, picture, enabled = true) {
       if (object.isLight) object.layers.enable(movingLayer);
       if (object.userData.moving) { moving.push(object); return; }
       if (object.isMesh || object.isPoints || object.isLine) {
-        const material = object.material;
+        const { geometry, material } = object, range = geometry?.drawRange.count ?? 0;
+        // three.js leaves the range of a whole shape endless. An endless sum is NaN, which never equals itself: count what is drawn.
+        const drawn = Number.isFinite(range) ? range : geometry.index?.count ?? geometry.attributes.position?.count ?? 0;
         count++;
-        sum = (sum * 31 + object.id * 7 + (object.geometry?.id ?? 0) * 13 + (object.geometry?.drawRange.count ?? 0) + (object.count ?? 0) * 3
+        sum = (sum * 31 + object.id * 7 + (geometry?.id ?? 0) * 13 + drawn + (object.count ?? 0) * 3
           + (Array.isArray(material) ? material.length : material.id * 5 + material.version)) % 2147483647;
       }
       for (const child of object.children) walk(child);
