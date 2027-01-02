@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { callers, door, outputs, sources, tainted } from './cheat-free.mjs';
+import { callers, door, outputs, sources, strayLab, tainted } from './cheat-free.mjs';
 import { arsenalSheet } from './arsenal-sheet.mjs';
 
 const map = fileURLToPath(new URL('../../game-map/', import.meta.url)), repo = fileURLToPath(new URL('../../', import.meta.url));
@@ -35,9 +35,16 @@ test('운영 빌드에는 치트가 한 줄도 없고 치트 빌드에는 있다
     const files = outputs(plain.out);
     assert.ok(files.length > 50 && files.some(([, text]) => text.includes('lq:breach')), '전투가 든 산출물이 아님');
     assert.deepEqual(tainted(files), []);
+    assert.deepEqual(strayLab(files), [], '운영 빌드에 시험실이 있음');
+    assert.ok(strayLab(outputs(cheat.out)).length, '치트 빌드에 시험실이 없음');
     const names = tainted(outputs(cheat.out));
     assert.ok(names.includes('cheat-wall.js') && names.includes('index.html') && names.some(name => /assets\/cheat.*\.js$/.test(name)), names.join());
   } finally { for (const folder of folders) rmSync(folder, { recursive: true, force: true }); }
+});
+
+test('시험실의 단추 이름은 시안 페이지에서만 허용한다', () => {
+  const text = 'a.id="btn-lab"';
+  assert.deepEqual(strayLab([['game-mode/assets/a.js', text], ['game-map/assets/b.js', text], ['c.js', 'lab-units'], ['d.js', 'label']]), ['game-map/assets/b.js', 'c.js']);
 });
 
 test('치트 빌드는 배포 폴더로 나가지 않는다', () => {

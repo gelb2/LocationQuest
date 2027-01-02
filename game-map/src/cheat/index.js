@@ -1,5 +1,6 @@
 // 정본: [치트 검증판](../../../design/BATTLE-CANON.md#치트-검증판)
 // 치트 빌드(LQ_CHEAT=1)에서만 battle/index.js 가 부른다. 전투는 이 폴더를 모른다.
+import { openLab } from '../../../game-mode/src/ui/lab.js';
 import { cheatNames, openGate, kindNames, lastLevel, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG, strikes } from './gate.js';
 import { mountPanel } from './panel.js';
 import { resourceLine } from './resources.js';
@@ -18,6 +19,7 @@ export function openCheat(game) {
     const snap = window.__battle = battle.diagnostics();
     lifetime?.defer?.(() => { if (window.__battle === snap) delete window.__battle; });
   }
+  lifetime.defer(openLab());
   let running, report, told = 0;
   // 화면의 단추로 돌릴 때 더할 조건. 5분 안에 끝나야 하는 맥 검사는 나눠 보기를 따로 돌린다.
   const options = {};

@@ -11,6 +11,9 @@ const read = /\.(?:m?js|css|html|webmanifest)$/;
 
 /** 파일 이름이나 내용에 표식이 있는 파일. `files` 는 [이름, 내용] 이다. */
 export const tainted = files => files.filter(([name, text]) => /cheat/i.test(name) || marks.test(text)).map(([name]) => name);
+/** 시험실의 단추 이름. 시안 페이지(game-mode/)에만 둔다. */
+const labMarks = /btn-lab|lab-units/;
+export const strayLab = files => files.filter(([name, text]) => !name.startsWith('game-mode/') && labMarks.test(text)).map(([name]) => name);
 /** 치트로 들어가는 하나뿐인 줄. 빌드 값이 거짓이면 줄과 폴더가 함께 빠진다. */
 export const door = "if (__LQ_CHEAT__) (await import('../cheat/index.js')).openCheat({ equip, battle, renderer, lifetime, navigation, unitShade: shadows });";
 // 이 주소를 방문 집계에서 빼는 한 줄만 허용한다. 같은 파일의 다른 표현과 뒤에 붙인 호출도 검사한다.
@@ -44,9 +47,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const entry = path.slice(1);
     if (!folder || !lstatSync(join(folder, entry), { throwIfNoEntry: false })?.isFile()) { console.error('검사할 산출물이 없습니다.', folder ?? '', entry); process.exit(1); }
   }
-  const files = outputs(folder), bad = tainted(files), called = callers(sources());
+  const files = outputs(folder), bad = tainted(files), called = callers(sources()), labs = strayLab(files);
   for (const name of bad) console.error('치트 표식', name);
   for (const line of called) console.error('치트를 부르는 줄', line);
-  console.log('운영 산출물 치트 검사', files.length, '파일', bad.length, '건, 부르는 줄', called.length, '건');
-  if (bad.length || called.length) process.exitCode = 1;
+  for (const name of labs) console.error('시험실', name);
+  console.log('운영 산출물 치트 검사', files.length, '파일', bad.length, '건, 부르는 줄', called.length, '건, 시험실', labs.length, '건');
+  if (bad.length || called.length || labs.length) process.exitCode = 1;
 }

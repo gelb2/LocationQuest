@@ -18,9 +18,9 @@ const saved = { turret_front: 'losat', turret_left: 'mlrs', turret_rear: 'flak20
 
 /** 시험실을 여닫는 코드. 패널 모듈은 화면 전체가 있어야 읽혀서 이 함수만 돌린다. */
 const toggleLab = new Function('document', 'lab', 'late', 'deps', readFileSync(new URL('../../game-mode/src/ui/lab.js', import.meta.url), 'utf8')
-  .match(/export function toggleLab[^]*?\n}\n/)[0].replace('export function toggleLab', 'const { setEnemyFire, setMainAutoAim, setAimMode, refBuildings, mountAllSecondaryModules, updateSlotVisuals, tags, audio } = deps;\nreturn function'))(
+  .match(/export function toggleLab[^]*?\n}\n/)[0].replace('export function toggleLab', 'const { setEnemyFire, setMainAutoAim, setAimMode, refBuildings, mountAllSecondaryModules, updateSlotVisuals, updateSpin, tags, audio } = deps;\nreturn function'))(
   { body: { hasAttribute: () => true, toggleAttribute() {} }, getElementById: () => ({ click() {} }) }, { classList: { toggle() {}, contains: () => true } }, late,
-  { setEnemyFire() {}, setMainAutoAim() {}, setAimMode, refBuildings: { visible: true }, mountAllSecondaryModules, updateSlotVisuals });
+  { setEnemyFire() {}, setMainAutoAim() {}, setAimMode, refBuildings: { visible: true }, mountAllSecondaryModules, updateSlotVisuals, updateSpin() {} });
 
 test('시험실에서 부포를 되돌려도 저장하지 않고, 닫으면 무장고에 저장한 장착으로 돌아간다', t => {
   let told = 0;
@@ -69,14 +69,14 @@ const runWith = (source, given) => new Function('scope', `with (scope) {${source
 test('시험실을 연 채 탐색으로 나가면 전투 표시를 지우기 전에 시험실을 닫는다', () => {
   const dispose = battleSource.match(/\n {4}dispose\(\) \{([^]*?)\n {4}\},/)[1];
   const order = [], attributes = new Set(['data-battle', 'data-battle-lab']), body = { hasAttribute: name => attributes.has(name) };
-  const run = () => runWith(dispose, { document: { body }, Object, keys: {}, late: {}, escortLeft: null,
-    toggleLab: open => { order.push(['시험실', open, attributes.has('data-battle')]); attributes.delete('data-battle-lab'); },
+  const run = () => runWith(dispose, { document: { body }, Object, keys: {}, escortLeft: null,
+    late: { closeLab: () => { order.push(['시험실', attributes.has('data-battle')]); } },
     hud: { hide() { order.push(['화면']); attributes.clear(); } } });
   run();
-  assert.deepEqual(order, [['시험실', false, true], ['화면']]);
-  // 시험실을 열지 않았으면 부르지 않는다.
-  order.length = 0; attributes.add('data-battle');
-  run();
+  assert.deepEqual(order, [['시험실', true], ['화면']]);
+  // 시험실이 없는 빌드에서도 나간다.
+  order.length = 0;
+  runWith(dispose, { Object, keys: {}, late: {}, escortLeft: null, hud: { hide() { order.push(['화면']); } } });
   assert.deepEqual(order, [['화면']]);
 });
 

@@ -4,7 +4,7 @@ import test from 'node:test';
 import { createWaveRules } from './battle/waves.js';
 import { enemyDriving } from './battle/roads/drive.js';
 import { waveSpawns } from './battle/roads/spawns.js';
-import { damageEnemy } from '../../game-mode/src/enemies/combat.js';
+import { clearAllEnemies, damageEnemy } from '../../game-mode/src/enemies/combat.js';
 import { clearOrdnance, configureOrdnance, freeFallBombs, planFighterJetSortie, prepareOrdnance } from '../../game-mode/src/enemies/jets.js';
 import { bindEnemyRules, rulePorts } from '../../game-mode/src/enemies/rule-ports.js';
 import { stepEnemies } from '../../game-mode/src/enemies/step.js';
@@ -223,4 +223,27 @@ test('the preview and map can prepare ordnance on either side of enemy session s
   const source = path => readFileSync(new URL(path, import.meta.url), 'utf8');
   assert.match(source('../../game-mode/src/main.js'), /ordnance = prepareOrdnance\(\), opponents = rawStock\(\)/);
   assert.match(source('./battle/index.js'), /stockUnits\(renderer, models, prepare\)[\s\S]*const ordnance = prepareOrdnance\(\)/);
+});
+
+test('clearing all enemies earns no salvage or strike gauge, while a normal kill does', t => {
+  const enemy = (id, alive = true) => ({ id, alive, hp: alive ? 100 : 0, maxHp: 100, at: point(id) });
+  const first = enemy(1), second = enemy(2), dead = enemy(3, false), wreck = {};
+  const enemies = [first, second, dead], wrecks = [wreck];
+  const paid = [], destroyed = [], retired = [];
+  t.after(bindEnemyRules({
+    state: { enemies, wrecks, position, onDamage: amount => paid.push(['damage', amount]), onKill: e => paid.push(['kill', e.id]) },
+    impact: {
+      hideShadow: nothing, health: nothing, hit: nothing, hideHealth: nothing, destroyed: e => destroyed.push(e.id),
+      retireHull: hull => { retired.push(hull); wrecks.splice(wrecks.indexOf(hull), 1); },
+    },
+  }));
+  clearAllEnemies();
+  assert.deepEqual(paid, []);
+  assert.deepEqual(destroyed, [1, 2]);
+  assert.deepEqual([first, second].map(e => [e.alive, e.hp]), [[false, 0], [false, 0]]);
+  assert.equal(enemies.length, 0);
+  assert.deepEqual(retired, [wreck]);
+
+  damageEnemy(enemy(4), 100);
+  assert.deepEqual(paid, [['damage', 1], ['kill', 4]]);
 });

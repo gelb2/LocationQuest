@@ -104,11 +104,19 @@ export function damageEnemy(enemy, dmg, hitPos) {
   }
 }
 
+/** 남은 적을 모두 터뜨려 치운다. 격파가 아니므로 잔해·게이지·집계에 넣지 않는다. */
 export function clearAllEnemies() {
   const { state, impact } = rulePorts, { enemies, wrecks } = state;
   for (const e of enemies) {
     impact.hideShadow(e);
-    if (e.alive) damageEnemy(e, 9999, state.position(e));
+    if (!e.alive) continue;
+    const at = state.position(e);
+    e.hp = 0;
+    impact.health(e, 0, false);
+    impact.hit(e, at);
+    e.alive = false;
+    impact.hideHealth(e);
+    impact.destroyed(e, at);
   }
   clearOrdnance();
   enemies.length = 0;
