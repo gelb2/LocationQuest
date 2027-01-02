@@ -91,7 +91,7 @@
 | 참가자 계정, 쓴 초대 코드, 시각 | `program_invite_redemptions` | 같은 코드의 재사용 확인, 사용 인원 | 프로그램 참가 기록과 같음 | 지우지 않음. 계정을 지우면 누구의 것인지 알 수 없는 참가 기록만 남는다. |
 | 참가자 계정, 맞지 않는 초대 코드 횟수, 시작 시각 | `program_invite_failures` | 코드 추측 차단 | 1시간 창. 지난 행은 다음 실패 때 지운다. | 자동 |
 | 운영자 권한·장소·코스 변경 기록 | `operator_role_audit`, `*_availability_audit` | 변경 감사 | 계속 | 없음 |
-| 접속 시각, 화면, 브라우저 | Vercel 로그 | 오류 확인 | [요금제에 따라 1시간–30일](https://vercel.com/docs/logs/runtime) | Vercel 자동 |
+| 접속 시각, 화면, 브라우저 | Cloudflare 워커 로그 | 오류 확인 | [최대 7일](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) | Cloudflare 자동 |
 | DB 변경 이력 | Neon | 복구 | [최대 30일, 무료 요금제는 6시간](https://neon.com/docs/introduction/restore-window) | Neon 자동 |
 | DB·사진 백업 파일 | 백업을 실행한 컴퓨터 | 복구 | [백업과 복원](INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원)의 기간 | 운영자가 지운다. |
 

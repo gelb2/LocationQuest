@@ -93,7 +93,7 @@ LocationQuest does not store participants' names, phone numbers, email addresses
 | Participant account, redeemed invite code, and timestamp | `program_invite_redemptions` | Checks for reuse of the same code and counts how many people used it | Same as the program participation record | The record is retained. Deleting the account leaves a participation record that cannot be linked to the participant. |
 | Participant account, invalid invite code attempt count, and start time | `program_invite_failures` | Blocks code guessing | 1-hour window. The next failure triggers deletion of expired rows. | Automatic |
 | Records of changes to operator permissions, places, and courses | `operator_role_audit`, `*_availability_audit` | Change audit | Indefinitely | None |
-| Access time, screen, and browser | Vercel logs | Error investigation | [1 hour–30 days depending on the plan](https://vercel.com/docs/logs/runtime) | Vercel deletes automatically |
+| Access time, screen, and browser | Cloudflare Worker logs | Error investigation | [Up to 7 days](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) | Cloudflare deletes automatically |
 | DB change history | Neon | Recovery | [Up to 30 days, 6 hours on the free plan](https://neon.com/docs/introduction/restore-window) | Neon deletes automatically |
 | DB and photo backup files | Computer that ran the backup | Recovery | Period specified in [Backup and restore](INFRASTRUCTURE-MIGRATION-CANON.en.md#local-photo-backup-and-restore) | An operator deletes them. |
 

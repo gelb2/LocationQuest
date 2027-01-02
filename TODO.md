@@ -147,9 +147,10 @@
 
 ## 웹 도메인·보안·법적 고지
 
-- [ ] **[P0] 개인정보처리방침(`src/app/privacy/page.tsx`) `Vercel Inc.` 법적 오기 교체**
+- [x] **[P0] 개인정보처리방침(`src/app/privacy/page.tsx`) `Vercel Inc.` 법적 오기 교체**
   - 현상: 운영 인프라를 Cloudflare Workers·R2·Neon으로 옮겼는데도 `src/app/privacy/page.tsx`가 여전히 `Vercel Inc.`·`privacy@vercel.com`으로 표기한다(Cloudflare 언급 0건).
   - 할 일: `src/app/privacy/page.tsx`의 수탁자·국외 이전·보관 문구를 `Cloudflare, Inc.` 기준으로 바로잡는다.
+  - 처리(2027-01-02): 화면·초안·정본 로그 행과 영문본의 업체를 Cloudflare, Inc.로, 접속 기록 보관을 최대 7일로 바꾸고 `verification/check-legal-pages.mjs`에 본문 확인을 더했다. PRD LQ-09에는 업체 이름이 없어 고치지 않았다.
 - [ ] **[P0] `atlas.sass.studio` · `breach.sass.studio` 백오피스 차단 및 단독 모드 우회 봉쇄**
   - 현상: 두 공개 도메인에서 `/admin` 요청 시 `307` 로그인 리다이렉트가 응답하며, `cloudflare/worker.mjs`가 `/game-map/battle.html`·`explore.html`만 막아 `/game-map/index.html?city=seoul&view=3d&battle=1`이나 `/game-mode`로 반대 모드가 열린다.
   - 할 일: `cloudflare/worker.mjs`에서 두 단독 호스트의 `/admin`, `/api/admin/*`, `/login`, `/account`를 `404`로 막고, `index.html?battle=1`·`/game-mode` 우회 경로도 차단한 뒤 실제 라우트 격리 테스트를 넣는다.
