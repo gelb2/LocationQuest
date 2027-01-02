@@ -223,6 +223,8 @@
 · cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 56 빛 6 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 61
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
+장 62
+· hanStructureSteps(Group(: 고가), undefined, <tileMaterials#1>)
 장 63
 · makeDetailRange#1.addSteps(Group(: 고가))
 · cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 55 빛 6 때마다 0 시야 1 떠날 때 1 주인공 2>)
@@ -1495,6 +1497,8 @@
 · cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 56 빛 6 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 60
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
+장 61
+· hanStructureSteps(Group(: 고가), undefined, <tileMaterials#1>)
 장 62
 · makeDetailRange#1.addSteps(Group(: 고가))
 · cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 55 빛 6 때마다 0 시야 1 떠날 때 1 주인공 2>)
@@ -2757,6 +2761,8 @@
 · makeDetailRange#1.addSteps(Group(: bridgeSteps supportSteps))
 장 62
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
+장 63
+· hanStructureSteps(Group(: 고가), undefined, <tileMaterials#1>)
 장 64
 · makeDetailRange#1.addSteps(Group(: 고가))
 장 65
@@ -3486,6 +3492,8 @@
 · makeDetailRange#1.addSteps(Group(: bridgeSteps supportSteps))
 장 57
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
+장 58
+· hanStructureSteps(Group(: 고가), undefined, <tileMaterials#1>)
 장 59
 · makeDetailRange#1.addSteps(Group(: 고가))
 장 60
@@ -4117,6 +4125,8 @@
 · cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 20 빛 2 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 46
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
+장 47
+· hanStructureSteps(Group(: 고가), undefined, <tileMaterials#1>)
 장 48
 · makeDetailRange#1.addSteps(Group(: 고가))
 · cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 19 빛 2 때마다 0 시야 1 떠날 때 1 주인공 0>)
@@ -4798,6 +4808,8 @@
 · cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 20 빛 2 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 63
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#2.terrainAt>, <tileMaterials#1>)
+장 64
+· hanStructureSteps(Group(: 고가), undefined, <tileMaterials#1>)
 장 65
 · makeDetailRange#1.addSteps(Group(: 고가))
 · cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 19 빛 2 때마다 0 시야 1 떠날 때 1 주인공 0>)
@@ -5013,6 +5025,8 @@
 · cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 20 빛 2 때마다 0 시야 1 떠날 때 0 주인공 2>)
 장 42
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
+장 43
+· hanStructureSteps(Group(: 고가), undefined, <tileMaterials#1>)
 장 44
 · makeDetailRange#1.addSteps(Group(: 고가))
 · cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 19 빛 2 때마다 0 시야 1 떠날 때 0 주인공 2>)
@@ -5842,6 +5856,8 @@
 · cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 20 빛 2 때마다 0 시야 1 떠날 때 0 주인공 2>)
 장 42
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
+장 43
+· hanStructureSteps(Group(: 고가), undefined, <tileMaterials#1>)
 장 44
 · makeDetailRange#1.addSteps(Group(: 고가))
 · cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 19 빛 2 때마다 0 시야 1 떠날 때 0 주인공 2>)
@@ -7146,6 +7162,8 @@
 · cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 56 빛 2 때마다 0 시야 1 떠날 때 0 주인공 2>)
 장 42
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
+장 43
+· hanStructureSteps(Group(: 고가), undefined, <tileMaterials#1>)
 장 44
 · makeDetailRange#1.addSteps(Group(: 고가))
 · cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 55 빛 2 때마다 0 시야 1 떠날 때 0 주인공 2>)
@@ -7920,6 +7938,8 @@
 · cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 20 빛 6 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 61
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
+장 62
+· hanStructureSteps(Group(: 고가), undefined, <tileMaterials#1>)
 장 63
 · makeDetailRange#1.addSteps(Group(: 고가))
 · cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 19 빛 6 때마다 0 시야 1 떠날 때 1 주인공 2>)

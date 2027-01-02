@@ -1,5 +1,5 @@
 import { drawBuilding } from './building.js';
-import { drawBridge, drawCar, drawClutter, drawDeck, drawFence, drawPost, drawSpot, roadDir } from './furniture.js';
+import { drawBridge, drawCar, drawClutter, drawDeck, drawFence, drawPost, drawSpot, drawStructure, roadDir } from './furniture.js';
 import { dot } from './grain.js';
 import { groundPaint } from './ground.js';
 import { tableFor } from './inks.js';
@@ -104,6 +104,7 @@ export function drawTile(world, { metres, dusk, ...frame }) {
   const near = [left * metres - 12, north * metres - 12, (left + width) * metres + 12, reach * metres + 12];
   for (const item of world.bridges(near)) drawBridge(sheet, item);
   for (const item of world.decks(near)) drawDeck(sheet, item);
+  for (const item of world.structures?.(near) ?? []) drawStructure(sheet, item);
   for (const item of world.fences(near)) if (!item.solid) drawFence(sheet, item);
   for (const item of plan.buildings) if (!item.solid) drawBuilding(sheet, item);
   for (const page of world.solids([left * metres, top * metres, (left + width) * metres, (top + height) * metres], near)) drawSolid(sheet, page);

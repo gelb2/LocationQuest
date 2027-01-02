@@ -465,7 +465,7 @@ const facingOf = key => /^facade\b/.test(key) ? 'open' : /^(tile|foundation|Timb
 /** 건물의 닫힌 껍질: 벽, 지붕, 기와, 기단과 성벽. 창틀과 난간, 장식은 다른 묶음이라 좁으면 뺀다. */
 const sealedOf = key => /^(facade|roof|tile|foundation|Building part walls|Tiled roofs|Far tiled roofs|Fortress wall)\b/.test(key);
 /** 다리와 땅처럼 이어져 있어 좁아도 빼면 틈이 보이는 것. 꼭짓점과 재질은 그대로 두고 색인만 칸으로 나눈다. */
-const flat = new Set(['Bridge decks', 'Bridge paths', 'Bridge sides', 'Bridge footways', 'Bridge columns', 'Bridge abutments', 'Viaduct decks', 'Rail bridge piers', 'Wet banks', 'Rail bed', 'Rail contacts', 'Road words', 'River shore', 'Site earth', 'Tunnel earth']);
+const flat = new Set(['Bridge decks', 'Bridge paths', 'Bridge sides', 'Bridge footways', 'Bridge columns', 'Bridge abutments', 'Bridge superstructures', 'Viaduct decks', 'Rail bridge piers', 'Wet banks', 'Rail bed', 'Rail contacts', 'Road words', 'River shore', 'Site earth', 'Tunnel earth']);
 /** 그림자를 던지는 땅. 본 카메라에서 땅의 끝보다 먼 칸은 그림자에도 넣지 않는다. */
 const earthen = new Set(['Site earth', 'Tunnel earth', 'Street records']);
 /** `spans.asleep` 에 적는 값. 그림자의 끝 밖이라 뺀 구간이다. 다른 까닭으로 쉬는 구간은 1 이다. */

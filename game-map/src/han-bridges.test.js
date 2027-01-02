@@ -23,7 +23,7 @@ const open = id => withBridges(sceneOf(id), { ...settled[id], roads: roads[id] }
 const long = points => points.slice(1).reduce((sum, b, i) => sum + Math.hypot(b[0] - points[i][0], b[1] - points[i][1]), 0);
 const key = 'bridges/ngii-bridge_area/A0070000-14', record = hanBridge(key), data = open('-22_0'), deck = data.mobility.bridges.find(({ id }) => id === key);
 const spot = along(record), place = measure(record);
-const mats = Object.fromEntries(['deck', 'bridge', 'span', 'footway', 'darkMetal'].map(name => [name, new THREE.MeshBasicMaterial()]));
+const mats = Object.fromEntries(['deck', 'bridge', 'span', 'spanPaint', 'footway', 'darkMetal'].map(name => [name, new THREE.MeshBasicMaterial()]));
 const group = new THREE.Group();
 assembleBridges(group, [deck], data.surface.water, mats, data.elevation.waterY, undefined, drivingLines(data.mobility.roads, data.viaducts?.strips));
 

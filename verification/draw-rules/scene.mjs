@@ -55,7 +55,7 @@ export const kinds = {
   sleeper: { names: ['Sleepers', 'Concrete sleepers'] },
   wire: { names: ['Rail wires', 'Street wires'] },
 
-  bridge: { names: ['Bridge ', 'Viaduct ', 'Footbridges', 'Far bridge '], from: ['bridges.js', 'bridge-supports.js', 'viaducts.js', 'footbridges.js'].map(name => map + name) },
+  bridge: { names: ['Bridge ', 'Viaduct ', 'Footbridges', 'Far bridge '], from: ['bridges.js', 'bridge-supports.js', 'viaducts.js', 'footbridges.js', 'han-structures.js'].map(name => map + name) },
   rail: { names: ['Rail ', 'Rails'], from: [map + 'street-rails.js'] },
   deck: { names: ['Deck '] },
   ground: { paint: true,

@@ -20,6 +20,7 @@ import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
 import { drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
+import { hanStructureSteps } from './han-structures.js';
 import { undersides } from '../mapped/viaducts.js';
 import { gwangjuRoofCapacity, makeRoofProps, skylineClear } from './roof-props.js';
 import { roofSkylineSteps, skylineEye, skylineFrom } from './building-details.js';
@@ -911,7 +912,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads, data.viaducts?.strips));
         yield* supportSteps(group, data, terrainAt, [...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath)], mats);
       },
-      group => viaductSteps(group, data, terrainAt, mats),
+      function* (group) { yield* viaductSteps(group, data, terrainAt, mats); yield* hanStructureSteps(group, data.manifest.tile, mats); },
       group => tileWaterSteps(group, tile, { level, mats, mirror, watch: mesh => waters.watch(mesh), seoul: seoulCity, profile: () => profile, planDrawn,
         // 모든 조각이 함께 쓰는 물결 그림은 지도를 닫을 때 놓는다.
         keepRipples(ripples) { if (!sharedTextures.has(ripples)) { sharedTextures.add(ripples); resources.useTextures([ripples]); } },

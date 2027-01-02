@@ -182,6 +182,24 @@ export function drawDeck(sheet, { a, b, rail: tracks, foot }) {
   for (const { line, joined } of edges) if (!joined) trace(line, (col, row) => sheet.put(col, row - rim, y + 1, rail, 10));
 }
 
+/** 상부구조의 막대 하나를 제 색으로 그린다. 높이 비교(`put`)가 상판 밑의 것을 가리고 위의 것을 덮는다.
+ * 굵기는 막대가 그림에 드리우는 폭이다. 옆(실제 폭)과 위(높이)를 막대가 뻗은 방향에 직각으로 잰다. */
+export function drawStructure(sheet, { path: [[ax, az], [bx, bz]], levels: [ay, by], width, height, color }) {
+  const from = sheet.project(ax, az, ay), to = sheet.project(bx, bz, by), dx = to[0] - from[0], dy = to[1] - from[1], long = Math.hypot(dx, dy);
+  // 땅에서의 옆 방향. 세로 막대는 동서를 옆으로 삼는다.
+  const flat = Math.hypot(bx - ax, bz - az), sx = flat > 1e-6 ? (az - bz) / flat : 1, sz = flat > 1e-6 ? (bx - ax) / flat : 0;
+  const nx = long > 1e-6 ? -dy / long : 1, ny = long > 1e-6 ? dx / long : 0;
+  const across = (width * Math.abs(sx * nx + sz * ny) + height * sheet.lift * sheet.metres * Math.abs(ny)) / sheet.metres;
+  // 긴 축을 따라 한 화소씩 가고, 짧은 축으로 채워 비스듬한 막대도 틈이 없다.
+  const steep = Math.abs(ny) < Math.abs(nx), major = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
+  const thick = Math.max(1, Math.round(across / Math.max(Math.SQRT1_2, Math.abs(steep ? nx : ny)))), paint = ink(color);
+  for (let step = 0; step <= major; step++) {
+    const t = step / major, x = from[0] + dx * t, y = from[1] + dy * t, at = ay + (by - ay) * t;
+    const left = Math.round(steep ? x - (thick - 1) / 2 : x), top = Math.round(steep ? y : y - (thick - 1) / 2);
+    for (let k = 0; k < thick; k++) sheet.put(left + (steep ? k : 0), top + (steep ? 0 : k), at, paint, k ? 7 : 10);
+  }
+}
+
 /** The deck with its sides, rails and street, at the height of the streets it joins. */
 export function drawBridge(sheet, { ring, rails, deckY, waterY, widthM }) {
   const { metres, lift } = sheet, points = ring.map(([x, z]) => sheet.project(x, z, deckY)), thick = Math.max(1, Math.round(1.1 * lift));
