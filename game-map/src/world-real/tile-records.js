@@ -4,6 +4,7 @@ import { buildingSettingsSteps, markRidges, withEdits } from '../mapped/building
 import { bridgeDataSteps } from '../mapped/bridge-grade.js';
 import { lanePavingOf, withLanePaving } from '../mapped/lane-paving.js';
 import { withRoadPaving } from '../mapped/road-paving.js';
+import { tidyStreetSteps } from '../mapped/street-tidy.js';
 import { tunnelRecordSteps } from '../mapped/tunnel-mouths.js';
 import { viaductRecordSteps } from '../mapped/viaducts.js';
 import { namsanTowerFrom, prepareNamsanBuildings } from './buildings.js';
@@ -27,6 +28,8 @@ export function* tileRecordSteps(tile, { files, grid, draft }) {
   yield;
   data.roadPaving = files.loadRoadPaving(tile.id);
   withRoadPaving(data, data.roadPaving);
+  // 해가 다른 기록의 어긋남을 맞춘다(mapped/street-tidy.js). 안에서 나눠 쉰다.
+  yield* tidyStreetSteps(data);
   // The tiles around the summit tower keep the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.
   // The first screen opens on Yongsan and moves here without opening the map again, so the tile decides and not the region the map opened on.
   data.manifest.namsanTower = namsanTowerFrom(data.manifest, grid, towerSite);

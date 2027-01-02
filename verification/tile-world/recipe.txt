@@ -28,6 +28,7 @@
 장 10
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#1>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 11
 · prepareNamsanBuildings(<자료>)
@@ -1298,6 +1299,7 @@
 장 10
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#1>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 11
 · prepareNamsanBuildings(<자료>)
@@ -2561,6 +2563,7 @@
 장 10
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#1>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 11
 · prepareNamsanBuildings(<자료>)
@@ -4011,6 +4014,7 @@
 장 9
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, undefined)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 10
 · prepareNamsanBuildings(<자료>)
@@ -4623,6 +4627,7 @@
 장 9
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, undefined)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 10
 · prepareNamsanBuildings(<자료>)
@@ -4689,6 +4694,7 @@
 장 25
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, undefined)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 26
 · prepareNamsanBuildings(<자료>)
@@ -4863,6 +4869,7 @@
 장 10
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#1>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 11
 · prepareNamsanBuildings(<자료>)
@@ -5691,6 +5698,7 @@
 장 10
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#1>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 11
 · prepareNamsanBuildings(<자료>)
@@ -6537,6 +6545,7 @@
 장 10
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#1>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 11
 · prepareNamsanBuildings(<자료>)
@@ -6636,6 +6645,7 @@
 장 28
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#2>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 29
 · prepareNamsanBuildings(<자료>)
@@ -6755,6 +6765,7 @@
 장 10
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#1>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 11
 · prepareNamsanBuildings(<자료>)
@@ -6871,6 +6882,7 @@
 장 28
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#2>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 29
 · prepareNamsanBuildings(<자료>)
@@ -6990,6 +7002,7 @@
 장 10
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#1>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 11
 · prepareNamsanBuildings(<자료>)
@@ -7248,6 +7261,7 @@
 장 88
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#2>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 89
 · prepareNamsanBuildings(<자료>)
@@ -7368,6 +7382,7 @@
 장 10
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#1>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 11
 · prepareNamsanBuildings(<자료>)
@@ -7488,6 +7503,7 @@
 장 10
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#1>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 11
 · prepareNamsanBuildings(<자료>)
@@ -7709,6 +7725,7 @@
 장 10
 · loadRoadPaving('6_6')
 · withRoadPaving(<자료>, <loadRoadPaving#1>)
+· tidyStreetSteps(<자료>)
 · namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
 장 11
 · prepareNamsanBuildings(<자료>)

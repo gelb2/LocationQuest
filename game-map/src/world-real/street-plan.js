@@ -60,8 +60,8 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
       ctx.globalCompositeOperation = 'lighter';
     }
   }
-  const footways = street.roadSurfaces.filter(shape => shape.role === 'sidewalk');
-  fill(ctx, [...carriageway, ...street.crosswalks], '#f00');
+  const footways = street.roadSurfaces.filter(shape => shape.role === 'sidewalk'), crossings = street.crosswalks.filter(row => !row.unpainted);
+  fill(ctx, [...carriageway, ...crossings], '#f00');
   fill(ctx, footways, '#0f0');
   fill(ctx, mobility.bikePaths, '#00f');
   // 미등록 리본은 측량이 비운 곳에만 칠한다. 추가 포장은 리본을 뺀 나머지로 구운 도형이라 지우지 않는다.
@@ -72,7 +72,7 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
     fill(mix, ribbons.filter(road => roadIsFootpath(road) && road.role !== 'cycleway'), '#0f0');
     fill(mix, ribbons.filter(road => road.role === 'cycleway'), '#00f');
     mix.globalCompositeOperation = 'source-over';
-    fill(mix, [...carriageway, ...street.crosswalks, ...footways, ...mobility.bikePaths], '#000');
+    fill(mix, [...carriageway, ...crossings, ...footways, ...mobility.bikePaths], '#000');
     mix.setTransform(1, 0, 0, 1, 0, 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(soft, 0, 0);

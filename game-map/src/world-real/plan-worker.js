@@ -9,6 +9,7 @@ import { withTunnels } from '../mapped/tunnel-mouths.js';
 import { withLanePaving } from '../mapped/lane-paving.js';
 import { withBridges } from '../mapped/bridge-grade.js';
 import { withRoadPaving } from '../mapped/road-paving.js';
+import { withTidyStreets } from '../mapped/street-tidy.js';
 import { withHalls } from '../mapped/halls.js';
 import { settleWideWater } from '../mapped/water-level.js';
 import { drawPlan } from './terrain-mask.js';
@@ -79,6 +80,7 @@ onmessage = ({ data: { id, settings, gzip, models, layer, scene, ring, tile, lan
         withBridges(own, tile.bridges);
         withRoadPaving(own, tile.roads);
         withLanePaving(own, tile.lanes);
+        withTidyStreets(own);
       }
       if (replaced) {
         // The survey corrections of a view that opens on the summit tower (the manifest carries its mark), then the settings.
