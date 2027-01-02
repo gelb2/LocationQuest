@@ -9,7 +9,7 @@ import { places } from './battle/argos/tables.js';
 import { journal } from './battle/argos/journal.js';
 import { openBreach } from './battle/breach.js';
 import { recoveryStart } from './battle/recovery-start.js';
-import { battleStorage } from './shared/storage.js';
+import { battleStorage, cityStorage } from './shared/storage.js';
 
 const hook = registerHooks({
   resolve: (id, context, next) => id.endsWith('.css') ? { shortCircuit: true, url: 'data:text/javascript,' } : next(id, context),
@@ -38,17 +38,18 @@ function battle(t) {
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key]);
   }
-  function open(fresh) {
+  function open(fresh, city = 'seoul') {
     const records = battleStorage(disk), tank = { position: { x: 7, y: 0, z: 9 }, rotation: { y: 1 } };
     const field = { records, clock: 0, tick: 1, seed: 3, waves: { number: 4 }, stats: { driven: 0, breachUsed: {} }, ford: { wet: false } };
-    const breach = openBreach({ field, records });
-    const argos = openArgos({ field, library: { play: () => true }, frame: { point: () => [0, 0] }, city: { id: 'gwangju' }, query: new URLSearchParams(),
+    const breach = openBreach({ field, records: cityStorage(records, city) });
+    const argos = openArgos({ field, library: { play: () => true }, frame: { point: () => [1e5, 1e5] }, city: { id: city }, query: new URLSearchParams(),
       position: tank.position, gunPitch: { rotation: { x: 0 } } });
     opened.push(argos);
-    const run = argosRun(stops, records, (type, detail) => page.dispatchEvent(Object.assign(new Event('lq:argos-' + type), { detail })), false, argos.canFinish);
+    // 경로와 방문은 서울에만 있다.
+    const run = city === 'seoul' ? argosRun(stops, records, (type, detail) => page.dispatchEvent(Object.assign(new Event('lq:argos-' + type), { detail })), false, argos.canFinish) : undefined;
     argos.start(); breach.start(fresh);
-    if (fresh) { argos.deploy({ fresh, automatic: true }); run.deploy(true); argos.checkpoint(); }
-    const navigation = { checkpoint: () => ({ scanned: stops.filter(({ id }) => run.scanned(id)).map(({ id }) => id) }) };
+    if (fresh) { argos.deploy({ fresh, automatic: true }); run?.deploy(true); argos.checkpoint(); }
+    const navigation = { checkpoint: () => ({ scanned: stops.filter(({ id }) => run?.scanned(id)).map(({ id }) => id) }) };
     return { field, argos, run, breach, start: () => recoveryStart({ field, tank, argos, navigation, debrief: { checkpoint: () => ({}) } }) };
   }
   const scan = ({ run }, stop) => { for (const at of [0, 9000]) run.update(...stop.at, at, stop, true, true, false, false); };
@@ -77,4 +78,19 @@ test('스캔을 마친 순간에는 적고, 격파할 때는 적지 않는다', 
   const before = writes();
   for (let i = 0; i < 200; i++) { live.field.argos.kill({ kind: 'heavy', country: 'US', name: 'M1A2' }); live.breach.kill({ kind: 'heavy' }); }
   assert.equal(writes(), before);
+});
+
+test('경기 광주의 격파·주행·게이지는 광주 이름으로 적고, 서울의 값은 읽지도 바꾸지도 않는다', t => {
+  const { disk, open } = battle(t);
+  const seoul = { 'lq:argos': JSON.stringify({ version: 1, kills: 700, driven: 5000 }), 'lq:argos-journal': '{"version":1}', 'lq:breach': JSON.stringify({ gauge: 90 }) };
+  for (const [key, value] of Object.entries(seoul)) disk.setItem(key, value);
+  const live = open(false, 'gwangju');
+  live.field.stats.driven = 900; live.argos.step(0);
+  for (let i = 0; i < 5; i++) { live.field.argos.kill({ kind: 'light', country: 'US', name: 'Stryker' }); live.breach.kill({ kind: 'light' }); }
+  live.start();
+  const own = cityStorage(disk, 'gwangju'), { kills, driven } = JSON.parse(own.getItem('lq:argos'));
+  assert.deepEqual([kills, driven], [5, 900]);
+  const { gauge } = JSON.parse(own.getItem('lq:breach'));
+  assert.ok(gauge > 0 && gauge < 90, String(gauge));
+  for (const [key, value] of Object.entries(seoul)) assert.equal(disk.getItem(key), value, key);
 });

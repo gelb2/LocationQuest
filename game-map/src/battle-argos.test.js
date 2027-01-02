@@ -10,6 +10,7 @@ import { asideWidth, holdTicker, seatAside, seatBubble, slots } from './battle/a
 import { aloftRows, layPages, layTalk, signal, talkScore, talkTime, talkTrack, mind } from './battle/argos/talk.js';
 import { argosDistrict, startCoordinates } from './battle/argos/districts.js';
 import { tileFrame } from './mapped/tile-index.js';
+import { cityStorage } from './shared/storage.js';
 import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' };
 import original from './battle/argos/original/argos-log.json' with { type: 'json' };
 import { argosCopy } from './battle/copy/argos.js';
@@ -333,7 +334,8 @@ async function mountBroadcast(t) {
     dataset = {};
     options = [];
     classList = { add() {}, remove() {} };
-    append() {}
+    // 말풍선의 전파 칸처럼 붙인 자식을 다시 읽는다.
+    append(...items) { this.children = [...this.children, ...items]; }
     prepend() {}
     remove() {}
     focus() {}
@@ -365,13 +367,14 @@ async function mountBroadcast(t) {
     app?.dispose();
     delete globalThis.document; delete globalThis.window; delete globalThis.addEventListener; delete globalThis.matchMedia; delete globalThis.ResizeObserver; delete globalThis.removeEventListener;
   });
-  function mount(recovery) {
+  function mount(recovery, city = 'seoul') {
     app?.dispose();
     window.history.state = recovery ? { mapRecovery: {} } : {};
     const field = { clock: 0, tick: 1, stats: { driven: 0 }, ford: { wet: false } };
     app = openArgos({
-      field, library: { play: () => true }, frame: { point: () => [0, 0] }, city: { id: 'gwangju' },
-      query: new URLSearchParams('argos=reset'), position: { x: 0, z: 0 }, gunPitch: { rotation: { x: 0 } },
+      // 전차가 신림동에 닿지 않게 먼 곳을 준다.
+      field, library: { play: () => true }, frame: { point: () => [1e5, 1e5] }, city: { id: city },
+      query: new URLSearchParams(city === 'seoul' ? 'argos=reset' : ''), position: { x: 0, z: 0 }, gunPitch: { rotation: { x: 0 } },
     });
     app.start();
     if (!recovery) app.deploy({ fresh: true, automatic: true });
@@ -1090,4 +1093,34 @@ test('스캔 값이 붙은 거점만 잔해 400과 타격 게이지를 준다', 
   const passing = [...places.values()].find(place => place.tier === 'PASS_THROUGH');
   send({ id: passing.id, phase: 'scanned', reward: true });
   assert.deepEqual([scans, field.stats.scrapEarned], [2, 400]);
+});
+
+test('경기 광주 전투는 서울의 뉴스·단계 해설·기억을 내지 않고 서울 기록을 읽지도 쓰지도 않는다', async t => {
+  const { storage, events, mount } = await mountBroadcast(t);
+  /** 10분 동안 30km를 달리며 80기를 격파한다. */
+  function play(city) {
+    const { app, field } = mount(false, city);
+    app.test.district('도봉구');
+    for (let ms = 0, n = 0; ms <= 600000; ms += 100, n++) {
+      field.stats.driven = Math.min(30000, n * 5);
+      if (n % 75 === 0 && n < 6000) field.argos.kill({ kind: 'light', country: 'US', name: 'Stryker' });
+      app.step(ms);
+    }
+    events.dispatchEvent(new Event('pagehide'));
+    const own = cityStorage(storage, city), book = journal(own);
+    const stages = ['STAGE_1', 'STAGE_2', 'STAGE_3'].map(id => radio[id]?.channel).filter(Boolean);
+    return {
+      kills: readArgos(own).kills, driven: readArgos(own).driven, recalled: readArgos(own).recalled.length, news: book.latest('news').length,
+      stages: ['news', 'log', 'radio'].flatMap(kind => book.latest(kind)).filter(text => stages.some(channel => text.startsWith(channel + '\n'))).length,
+      memories: book.latest('talk').filter(text => /\[무작위 기록/.test(text)).length, radio: book.latest('radio').length,
+    };
+  }
+  const seoul = play('seoul');
+  assert.ok(seoul.news && seoul.recalled && seoul.stages && seoul.memories, JSON.stringify(seoul));
+  const before = [storage.getItem('lq:argos'), storage.getItem('lq:argos-journal')];
+  const { radio: aired, ...gwangju } = play('gwangju');
+  assert.deepEqual(gwangju, { kills: 80, driven: 30000, recalled: 0, news: 0, stages: 0, memories: 0 });
+  assert.ok(aired, '전투 무전은 나온다');
+  assert.deepEqual([storage.getItem('lq:argos'), storage.getItem('lq:argos-journal')], before);
+  assert.ok(storage.getItem('lq:argos:gwangju') && storage.getItem('lq:argos-journal:gwangju'));
 });

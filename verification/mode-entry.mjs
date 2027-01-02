@@ -197,7 +197,7 @@ export const inspectChosenBattle = (page, query = 'debug&seed=2') => page.addIni
 export const measureChosenBattle = (page, query) => page.addInitScript(query => {
   const { getItem } = Storage.prototype;
   Storage.prototype.getItem = function (name) {
-    if (name === 'lq:argos-return') {
+    if (/^lq:argos-return(:|$)/.test(name)) {
       const address = new URLSearchParams(location.search);
       if (address.has('battle')) {
         Storage.prototype.getItem = getItem;

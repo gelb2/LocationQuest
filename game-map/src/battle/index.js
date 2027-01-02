@@ -35,7 +35,7 @@ import { openFrameMeter } from '../../../game-mode/src/ui/frame-meter.js';
 import { ink } from './ink.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import starts from './starts.json' with { type: 'json' };
-import { battleStorage } from '../shared/storage.js';
+import { battleStorage, cityStorage } from '../shared/storage.js';
 import { pixelScale } from '../shared/draw-rules.js';
 import { armory } from './armory-state.js';
 import { battlePresence } from './presence.js';
@@ -261,7 +261,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => argos.dispose());
   const navigation = mountNavigation(field, tiles, world.frame, starts, tankRoot, query, contacts, argos.canFinish);
   lifetime.defer(() => navigation.dispose());
-  const { breach, spoof } = installStrikes({ field, records, lifetime, audio, argos, tank: tankRoot.position, enemies, jets: fleet.jet, salvo });
+  const { breach, spoof } = installStrikes({ field, records: cityStorage(records, tiles.city.id), lifetime, audio, argos, tank: tankRoot.position, enemies, jets: fleet.jet, salvo });
   breach.install('rodsFromGod', { radius: rodRules.radius, run: point => rodStrike(field, point.x, point.z) });
   breach.install('precisionStrike', { radius: precision.radius, available: precision.available, run: precision.run });
   // 전차의 재질과 도형은 HUD 가 선 뒤에 읽어야 한다.

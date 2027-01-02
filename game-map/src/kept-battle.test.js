@@ -62,10 +62,11 @@ test('한 도시의 전투는 다른 도시에서 잇지도 채우지도 지우�
     for (const moved of [false, true]) {
       const left = page(address), given = { disk: left.localStorage, tab: left.sessionStorage };
       keepBattle(left, checkpoint, operation, moved);
-      const before = left.localStorage.getItem('lq:argos-return');
+      const slot = own === 'seoul' ? 'lq:argos-return' : 'lq:argos-return:gwangju', before = left.localStorage.getItem(slot);
+      assert.ok(before);
       assert.equal(battleToResume(page('/', given), other), undefined);
       assert.equal(returnBattle(page(elsewhere, given)), false);
-      assert.equal(left.localStorage.getItem('lq:argos-return'), before);
+      assert.equal(left.localStorage.getItem(slot), before);
       assert.equal(battleToResume(page('/', given), own), moved ? undefined : address);
     }
   }
@@ -174,4 +175,49 @@ test('목록을 적을 자리가 모자라도 전투의 자리는 남는다', ()
   left.localStorage.setItem = (key, value) => { if (key === 'lq:argos-ruins') throw new Error('가득 참'); put(key, value); };
   assert.equal(keepBattle(left, razed('첫', { a: ['1'] }).checkpoint, operation), true);
   assert.deepEqual(reopened(left), { name: '첫', tiles: {}, models: [] });
+});
+
+const gwangju = '/game-map/index.html?city=gwangju&view=3d&battle=1';
+const cities = { seoul: battle, gwangju };
+const slots = (disk, city) => [...disk.store].filter(([key]) => key.startsWith('lq:argos-') && key.endsWith(':gwangju') === (city === 'gwangju'));
+
+test('한 탭에서 두 도시의 전투를 적어도 저마다 자기 자리와 무너진 건물로 잇는다', () => {
+  const disk = box(), tab = box(), given = { disk, tab };
+  for (const [city, address] of Object.entries(cities)) keepBattle(page(address, given), razed(city, { [city]: ['1'] }).checkpoint, undefined);
+  for (const [city, address] of Object.entries(cities)) {
+    assert.equal(battleToResume(page('/', given), city), address);
+    const next = page(address, given);
+    assert.equal(returnBattle(next), true);
+    assert.deepEqual(next.history.state.argosCheckpoint.start.ruins, { name: city, tiles: { [city]: ['1'] }, models: ['a|1'] });
+  }
+});
+
+test('한 도시에서 전투를 버리거나 두 번 닫혀도 다른 도시의 저장은 글자 하나 바뀌지 않는다', () => {
+  for (const [city, other] of [['seoul', 'gwangju'], ['gwangju', 'seoul']]) {
+    for (const end of ['drop', 'moved', 'tired']) {
+      const disk = box(), tab = box(), given = { disk, tab };
+      for (const [name, address] of Object.entries(cities)) keepBattle(page(address, given), razed(name, { a: ['1'] }).checkpoint, undefined);
+      assert.equal(returnBattle(page(cities[other], given)), true);
+      const before = slots(disk, other);
+      assert.equal(before.length, 3);
+      if (end === 'drop') dropBattle(page(cities[city], given));
+      else if (end === 'moved') keepBattle(page(cities[city], given), checkpoint, undefined, true);
+      else disk.setItem(city === 'seoul' ? 'lq:argos-return-tries' : 'lq:argos-return-tries:gwangju', '2');
+      assert.equal(battleToResume(page('/', given), city), undefined);
+      assert.deepEqual(slots(disk, city), [], end);
+      assert.deepEqual(slots(disk, other), before, end);
+    }
+  }
+});
+
+test('작전이 없는 광주 전투도 화면을 떠날 때 자리를 화면 기록에 남긴다', t => {
+  const left = page(gwangju), heard = {}, given = {
+    window: Object.assign(left, { addEventListener: (name, act) => { heard[name] = act; } }), history: left.history, setInterval: () => 0,
+    document: { hidden: false, addEventListener() {} },
+  };
+  for (const [name, value] of Object.entries(given)) { const own = Object.getOwnPropertyDescriptor(globalThis, name); Object.defineProperty(globalThis, name, { configurable: true, writable: true, value }); t.after(() => own ? Object.defineProperty(globalThis, name, own) : delete globalThis[name]); }
+  keepPlace(() => checkpoint)();
+  keepPlace(() => checkpoint);
+  heard.pagehide({ persisted: false });
+  assert.deepEqual(left.history.state, { argosCheckpoint: checkpoint });
 });

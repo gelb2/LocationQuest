@@ -25,11 +25,11 @@ export function createArgos(options) {
   return createArgosState(options, { ids, createStory });
 }
 
-function createStory({ state, persist, now, random, view, reboot, euljiroReady, routePrinted }) {
+function createStory({ state, persist, now, random, view, reboot, euljiroReady, routePrinted, story }) {
   const ticker = tickerPlan();
   ticker.prime();
-  const memories = memoryWalk(state, random, persist), log = argosLog(view, now, random), replies = nameReplies(state, persist, log);
-  const combat = combatRadio(ticker, state, random, now), radio = argosRadio({ ticker, state, persist, random, view, now, combat, log, replies });
+  const memories = memoryWalk(state, random, persist, story), log = argosLog(view, now, random), replies = nameReplies(state, persist, log);
+  const combat = combatRadio(ticker, state, random, now), radio = argosRadio({ ticker, state, persist, random, view, now, combat, log, replies, story });
   const unread = unreadRecords(state, persist, view), chapters = argosChapters({ state, persist, view, log, radio, unread });
   const journey = argosJourney({ ticker, state, persist, random, log, radio, chapters, reboot, euljiroReady, routePrinted });
   chapters.settle();

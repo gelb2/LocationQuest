@@ -2,6 +2,9 @@
 const files = new Map([
   ['lq-battle-argos', 'argos'], ['lq.armory', 'armory'], ['lq:argos-operation', 'operation'],
   ['lq:argos', 'story'], ['lq:argos-journal', 'journal'], ['lq:breach', 'gauge'],
+  // 광주의 진행은 서울과 다른 파일에 둔다(shared/storage.js 의 cityStorage).
+  ['lq-battle-argos:gwangju', 'argos-gwangju'], ['lq:argos:gwangju', 'story-gwangju'],
+  ['lq:argos-journal:gwangju', 'journal-gwangju'], ['lq:breach:gwangju', 'gauge-gwangju'],
 ]);
 function request(method, file, data) {
   const xhr = new XMLHttpRequest();

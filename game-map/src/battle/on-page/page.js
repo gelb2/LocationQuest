@@ -46,7 +46,7 @@ export async function openBattlePage(configuration, initialCover, billboards) {
   const intro = battleOpening(), cover = () => intro.on ? intro.cover() : coverLoading(true, true);
   let store;
   try { store = sessionStorage; } catch { /* Recovery requires storage. */ }
-  const field = battleStage({ store, apart: touch, cover });
+  const field = battleStage({ store, apart: touch, cover, city: city.id });
   const plan = operationPlan({ city, base, files, guard: field.guard });
   const prefetch = battlePrefetch({ base, files, shelf, intro: direct ? undefined : intro });
   const { clock, named } = openingLight(configuration);
@@ -101,7 +101,7 @@ export async function openBattlePage(configuration, initialCover, billboards) {
   stopKeeping = keepPlace(() => {
     const start = navigation.active && !navigation.switching && !map.loading ? map.renderer?.mode?.recoveryStart : undefined;
     return start?.navigation && { clock: day.now, start, region: map.view().opened, there: map.coords(start.at) };
-  });
+  }, city.id);
   const lifetime = pageLifetime(() => stopKeeping(), () => music?.close(), () => map.leave(), day.close,
     () => plan.release(), () => intro.dispose(), () => initialCover?.close(), () => shelf.clear?.(), closePackWorkers, () => mapBuffers.clear());
   function rename() {
