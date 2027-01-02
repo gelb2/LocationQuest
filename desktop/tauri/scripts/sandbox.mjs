@@ -17,7 +17,8 @@ export function sandboxPicture() {
     async write(events, folder) {
       const event = name => events.find(row => row.event === name);
       if (!event('container')?.inside) throw new Error('샌드박스 컨테이너를 확인하지 못했습니다.');
-      if (!event('saved')?.plan || event('saved').pending || !event('cleared')?.count || !event('cleared').bytes) {
+      const saved = event('saved');
+      if (!saved?.plan || saved.plan !== saved.chosen || !saved.argos || !(saved.driven > saved.from) || !event('cleared')?.count || !event('cleared').bytes) {
         throw new Error('샌드박스에서 진행 기록 저장과 검사 파일 정리를 확인하지 못했습니다.');
       }
       const picture = event('picture'), battle = event('sandbox');

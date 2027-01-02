@@ -81,9 +81,11 @@
       over17: gaps.filter(gap => gap > 17.7).length, over25: gaps.filter(gap => gap > 25).length,
       work: at(works, .5), work95: at(works, .95), work99: at(works, .99), draws: at(kept.map(row => row[2]).sort((a, b) => a - b), .5) };
   };
+  /** 전투를 그리는 화면. */
+  probe.canvas = () => document.getElementById('gl');
   /** 다음에 그린 그림. 그린 바로 그 일 안에서 읽어야 화면이 비지 않는다. */
   probe.picture = async name => {
-    const blob = await new Promise(done => { probe.drawn = () => { probe.drawn = undefined; window.__battle.renderer.domElement.toBlob(done, 'image/png'); }; });
+    const blob = await new Promise(done => { probe.drawn = () => { probe.drawn = undefined; probe.canvas().toBlob(done, 'image/png'); }; });
     await post(await blob.arrayBuffer(), '/__probe/picture/' + name); // WKWebView 는 앱 안 주소로 가는 Blob 본문을 비워 보낸다
   };
   /** 자바스크립트 셈 한 벌의 가장 빠른 시간(ms). 가속이 꺼지면 수십 배 는다. */
@@ -113,23 +115,37 @@
     try { const response = await get(...args); asked.bytes += Number(response.headers.get('content-length')) || 0; return response; } finally { const now = performance.now(); asked.waited += now - from; if (!--asked.open) asked.busy += now - asked.since; }
   };
   probe.loading = () => ({ links: probe.links, linked, now: Math.round(performance.now()), files: { count: asked.count, mb: Math.round(asked.bytes / 1e6), most: asked.most, meanMs: +(asked.waited / asked.count).toFixed(1), busyMs: Math.round(asked.busy) }, marks: Object.fromEntries(performance.getEntriesByType('mark').map(({ name, startTime }) => [name, Math.round(startTime)])) });
-  /** 첫 화면에서 투입을 눌러 전투가 보일 때까지. 단계마다 시각을 알린다. */
+  /** 투입을 눌러 전투가 보일 때까지. 단계마다 시각을 알리고 고른 길의 이름을 돌려준다. 게임이 화면에 보이는 것만 읽는다.
+   * 앱은 투입을 누르면 새 창에서 전투 페이지를 열고 이 창을 닫으며, 대본은 새 창에서 처음부터 다시 돈다. */
   probe.enter = async (trace = false) => {
-    const button = await probe.until('투입 단추', () => document.querySelector('#boot:not([hidden]):not([data-loading]) [data-entry=battle]'), 120);
-    await probe.tell('ready', probe.loading());
-    if (trace && (location.protocol === 'tauri:' || location.hostname === 'tauri.localhost')) await probe.ask('trace');
-    button.click();
-    const go = await probe.until('출발 단추', () => document.querySelector('.argos-operation[open] [data-go]:enabled'), 60);
-    await probe.tell('plan');
+    const look = selector => document.querySelector(selector), mark = 'probe-entered';
+    const page = await probe.until('화면', () => document.body?.dataset.page, 120);
+    if (page !== 'battle') {
+      if (sessionStorage.getItem(mark)) throw new Error('전투가 첫 화면으로 돌아왔습니다.');
+      const button = await probe.until('투입 단추', () => look('#boot:not([hidden]):not([data-loading]) [data-entry=battle]'), 120);
+      await probe.tell('ready', probe.loading());
+      if (trace && (location.protocol === 'tauri:' || location.hostname === 'tauri.localhost')) await probe.ask('trace');
+      sessionStorage.setItem(mark, '1');
+      button.click();
+      await probe.until('전투 창', () => false, 60); // 새 창이 열리면 이 창은 닫힌다.
+    }
+    const go = await probe.until('출발 단추', () => look('.argos-operation[open] [data-go]:enabled'), 90);
+    const plan = look('.argos-operation[open] [data-plan][aria-pressed=true]')?.dataset.plan;
+    await probe.tell('plan', { plan });
     go.click();
-    await probe.until('전투', () => document.body.dataset.battle != null && document.getElementById('boot')?.hidden !== false && window.__battle?.field.ready, 90);
-    await probe.tell('battle', { canvas: [__battle.renderer.domElement.width, __battle.renderer.domElement.height], buffer: [__battle.renderer.getContext().drawingBufferWidth, __battle.renderer.getContext().drawingBufferHeight], samples: __battle.renderer.getContext().getParameter(0x80A9) });
+    await probe.until('전투', () => {
+      if (look('#overlay[data-error]')) throw new Error('전투가 열리지 않았습니다: ' + look('#overlay').textContent.slice(0, 200));
+      return document.body.hasAttribute('data-battle') && look('#boot')?.hidden !== false && look('#overlay')?.hidden &&
+        look('#battle-hud')?.hidden === false && look('#battle-pause:enabled') && !look('.argos-operation[open]');
+    }, 150);
+    const canvas = probe.canvas(), gl = canvas.getContext('webgl2');
+    await probe.tell('battle', { canvas: [canvas.width, canvas.height], buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight], samples: gl.getParameter(gl.SAMPLES) });
+    return plan;
   };
-  /** 화면을 끌어 시선을 돌린다. 게임이 받는 포인터 사건을 그대로 보낸다. */
-  probe.swing = async (times, rise = 0) => {
-    const canvas = __battle.renderer.domElement, x = innerWidth / 2, y = innerHeight * .52, reach = innerWidth * .18;
+  /** 화면을 끌어 시선을 돌린다. 게임이 받는 포인터 사건을 그대로 보낸다. `yaw()` 는 부르는 대본이 읽는 시선의 방위다. */
+  probe.swing = async (times, rise, yaw) => {
+    const canvas = probe.canvas(), x = innerWidth / 2, y = innerHeight * .52, reach = innerWidth * .18;
     const send = (type, clientX, clientY) => canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1, clientX, clientY }));
-    const yaw = () => { const { elements } = __battle.camera.matrixWorld; return Math.atan2(elements[8], elements[10]); };
     let side = 1, turned = 0;
     for (let i = 0; i < times; i++) {
       const from = yaw();

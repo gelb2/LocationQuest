@@ -31,9 +31,10 @@
   - 현상: `game-map/src/battle/index.js`가 `__LQ_CHEAT__` 가드 없이 `?debug`로 `window.__battle`(내부 객체 30+개·시간배속·카메라 조작)을 운영판에 열며, `verification/cheat/cheat-free.mjs` 정규식에 `__battle`이 빠져 검사가 0건 통과한다.
   - 할 일: `debug`/`window.__battle` 분기를 `__LQ_CHEAT__` 전용으로 옮기고 `cheat-free.mjs` 탐지 정규식에 `__battle`을 추가한다.
   - 처리(2027-01-02): 손잡이는 치트 빌드의 `cheat/inspect.js` 에서만 걸고, 산출물 검사에 `__battle` 표식을 넣었다. `__battle` 을 읽는 node 조립과 도구는 치트 빌드를 쓴다. PRD에는 `__battle` 항목이 없어 고치지 않았다.
-- [ ] **[P1] 데스크톱 샌드박스 대본을 `__battle` 없이 다시 작성**
+- [x] **[P1] 데스크톱 샌드박스 대본을 `__battle` 없이 다시 작성**
   - 현상: `desktop/tauri/probe/common.js`, `sandbox.js` 가 `__battle` 을 읽는데 샌드박스 대본은 측정판에서만 돌고 측정판에는 `__battle` 이 없다. 치트판은 웹 저장소를 써서 `/__desktop/progress` 저장 검사를 대신하지 못한다.
   - 할 일: 두 대본의 전투 판정을 화면과 저장 결과로 바꾼다.
+  - 처리(2027-01-03): `desktop/tauri/probe/common.js`·`sandbox.js`에서 `__battle` 참조를 전면 제거하고, `투입` 후 새 `battle.html` 웹뷰 창 전환을 따라가 `#battle-hud`·`#battle-destination` 변화·`#gl` WebGL2 프레임·`probe.errors` 및 일시정지 후 `/__desktop/progress/`(`operation`·`argos`·`story`, `driven > from`) 저장 결과로 판정하도록 재작성했다(`play.mjs`·`entry.mjs`·`sandbox.mjs`·`frames.js`·`sandbox-probe.test.mjs` 등 36/36·`check:hotpaths`·`check:fsd`·`check:docs` 통과, Opus 5.6 승인; 실측정판 `app.mjs measure --sandbox` → `play.mjs app sandbox` 실실행은 앱 창 띄움 검증 시 확인).
 - [x] **[P0] 고속 투사체·폭탄 단일 점 판정 터널링 수정**
   - 현상: `game-mode/src/effects/shot-hit.js`와 `game-mode/src/enemies/jets.js`가 이전 위치→새 위치 선분 대신 단일 점만 검사해, 120~200 m/s 신규 부포(`losat`, `cram`, `kashtan`, `flak20`, `autocannon30`)와 폭탄이 프레임 드랍 시 최대 10m를 건너뛰며 벽·유닛을 관통한다.
   - 할 일: `shot-hit.js`와 `jets.js`에 이전 위치→새 위치 선분(swept segment) 충돌 판정을 넣는다.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { runInNewContext, Script } from 'node:vm';
-import { daylight, entered, enterFirst, firstPage, pageText } from '../scripts/entry.mjs';
+import { daylight, entered, enterFirst, firstPage, measured, pageText } from '../scripts/entry.mjs';
 
 const folder = new URL('../probe/', import.meta.url), code = name => readFileSync(new URL(name + '.js', folder), 'utf8');
 
@@ -19,6 +19,11 @@ test('치트 전투를 받는 대본은 모두 입장을 앞에 붙이고, 스�
     assert.equal(text.includes('window.lqEntry'), entered.includes(script), script);
     if (/__lqCheat/.test(code(script)) && !/\.enter\(/.test(code(script))) assert.ok(entered.includes(script), script + ' 는 전투에 들어갈 길이 없다');
   }
+});
+
+test('측정판에서 도는 대본은 공통 대본까지 __battle 을 읽지 않는다', () => {
+  assert.ok(measured.includes('sandbox'));
+  for (const script of measured) assert.doesNotMatch(pageText(script, code), /__battle/, script);
 });
 
 /** `path` 의 페이지에서 대본을 한 번 돌린다. */
