@@ -129,7 +129,7 @@ export function roadEdges(data, ground) {
     if (!sidewalks) {
       sidewalks = street.roadSurfaces.filter(shape => shape.role === 'sidewalk');
       carriageway = areaIndex(street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'));
-      crossing = areaIndex(street.crosswalks);
+      crossing = areaIndex(street.crosswalks.filter(row => !row.unpainted));
       // 터널 입구까지 이은 길을 가로질러 경계석을 놓지 않는다(mapped/tunnel-mouths.js).
       door = areaIndex(street.roadSurfaces.filter(shape => shape.door));
       water = areaIndex(surface?.water ?? []);

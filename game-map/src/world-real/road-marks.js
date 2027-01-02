@@ -11,7 +11,7 @@ const footways = new WeakMap();
 export function footwayPaint({ roadSurfaces = [], crosswalks = [] }) {
   // The near parts of a tile are made square by square from the same surfaces.
   if (footways.has(roadSurfaces)) return footways.get(roadSurfaces);
-  const footway = areaIndex(roadSurfaces.filter(({ role }) => role === 'sidewalk')), street = areaIndex([...roadSurfaces.filter(({ role }) => role !== 'sidewalk'), ...crosswalks]);
+  const footway = areaIndex(roadSurfaces.filter(({ role }) => role === 'sidewalk')), street = areaIndex([...roadSurfaces.filter(({ role }) => role !== 'sidewalk'), ...crosswalks.filter(row => !row.unpainted)]);
   const off = (x, z) => Boolean(footway(x, z)) && !street(x, z);
   footways.set(roadSurfaces, off);
   return off;
@@ -40,12 +40,12 @@ function zebra(batch, ground, { center, axis, lengthM, widthM }) {
 
 /** 횡단보도의 줄무늬와 과속방지턱의 두 색. */
 export function* crossingPaint(white, yellow, street, ground) {
-  for (const crossing of street.crosswalks) zebra(white, ground, crossing);
+  for (const crossing of street.crosswalks) if (!crossing.unpainted) zebra(white, ground, crossing);
   yield;
   const off = street.humps.length ? footwayPaint(street) : undefined;
   for (const hump of street.humps) {
     // A raised crossing is already painted as a crosswalk.
-    if (!hump.axis || street.crosswalks.some(({ center }) => center && Math.hypot(center[0] - hump.center[0], center[1] - hump.center[1]) < 7)) continue;
+    if (!hump.axis || street.crosswalks.some(({ center, unpainted }) => center && !unpainted && Math.hypot(center[0] - hump.center[0], center[1] - hump.center[1]) < 7)) continue;
     for (let offset = -hump.lengthM / 2 + .3, index = 0; offset < hump.lengthM / 2; offset += .6, index++) {
       const at = [hump.center[0] + hump.axis[0] * offset, hump.center[1] + hump.axis[1] * offset];
       if (!off(...at)) quad(index % 2 ? white : yellow, ground, at, hump.axis, .58, Math.min(3.6, hump.widthM));

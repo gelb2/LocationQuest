@@ -48,6 +48,8 @@ Use the [map comparison tool](../../verification/map2d-parity.mjs) to count sour
 
 Both maps use [shared road paint rules](../../game-map/src/mapped/lane-paint.js) to follow traffic direction and road width. Recorded centre lines, lane dividers, bus lane lines and stop lines follow the recorded paths. White dividers derived from road width use 3 m of paint and a 5 m gap. Surveyed lines follow the pattern for their type. Deck lines stay on the bridge. [3D road paint](../../game-map/src/world-real/roads.js) · [2D paint](../../game-map/src/pixel-real/lane-paint.js)
 
+In Seoul both maps leave out guide lines that cross each other in junctions, yellow lines away from a carriageway edge, and crosswalks that lie on a traffic island. [Reconciliation rules](TERRAIN-DATA-CANON.en.md#reconciling-street-records-from-different-years)
+
 When a 2D pixel covers less than a metre, each line is at least one pixel wide. Lines leave crossings, speed humps and pavements clear. Distant views retain the centre lines of major roads. Compare the curves at Sungnyemun and the junction by Gwangju Bus Terminal at matching widths, checking direction and stop lines before crossings.
 
 ### Completion criteria

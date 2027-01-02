@@ -341,6 +341,30 @@ The OpenStreetMap lines of residential, living, service and unclassified roads s
 - **Paint.** Only stretches that the paving on screen leaves uncovered for 8 m or more remain in `ring` as a band with building footprints cut out. When two bands of one road are less than 24 m apart and the paving between them carries less than 90% of the band's width, the gap is painted too. Slits at bends and junctions are closed up to 1.5 m. Scraps under 20 m² that no road line crosses are not painted. A road with no band gets `recorded`. `widthM` stays. Recorded lane lines and road words keep their coordinates; parts outside the new carriageway are dropped.
 - **Rebuilding.** After tile data is rebuilt, run `lane_lines.py all` once. Processed rows carry `surveyedLine`, so a second run changes nothing. Then run `road_paving.py`, `battle-navigation.mjs`, `battle-starts.mjs`, `battle-argos-legs.mjs` and `deck-roads.mjs`. After that, rebuild what is derived from buildings and roads: the walks of the sightseeing courses with `courses/build.mjs` and `courses/links.mjs`, the Namsan park boards with `namsan-park-maps.mjs`, the advertising sites with `ads/ground-sites.mjs`, the distant boxes with `build-seoul-boxes.mjs`, and the number of wall fixtures with `facade-capacity.mjs`. `--dry` only counts and `--out` writes the changed layers elsewhere. The test is [test_lane_lines.py](../../game-map/tools/geography/test_lane_lines.py).
 
+### Reconciling street records from different years
+
+Lane lines and crosswalks (2021), street trees (2026) and the current OpenStreetMap roads were surveyed in different years. [street-tidy.js](../../game-map/src/mapped/street-tidy.js) reconciles them when a Seoul tile opens. The 3D view, the ground plan worker and the 2D map call the same function. The tile files do not change. Here the carriageway is the roadway of the pavement records plus the width of OpenStreetMap roads where no footway covers it. The widths of `recorded` roads and block alleys are left out because neither map draws them as roadway.
+
+| Record | Rule |
+| --- | --- |
+| Crosswalk | Not painted when at least half of its stripes are on a traffic island or square (`square`) and outside the paved roadway. Route finding still uses it. |
+| Dashed line | Where it crosses a dashed, bus or centre line at 25 degrees or more, a record of 60 m or less is removed. A longer one is cleared 12 m either side of the crossing. |
+| Yellow line | Sampled every 2 m and cut where no carriageway edge lies within 3 m (6 m for records over 30 m). Pieces under 6 m left by a cut are dropped. Lines on bridge decks stay. |
+| Street tree | Not drawn on a painted crosswalk. Kept inside filled-in roadway (`ngii-fill`). A tree in an OpenStreetMap carriageway, or on the paving of a `recorded` road (`ngii-road`) within 1 m of a dashed or bus line or within 1.5 m of a road line that has no centre line marking, moves 0.6 m outside an edge found within 3 m, stays within 2.5 m of a centre line, and is otherwise not drawn. |
+| Subway entrance | When it overlaps a crosswalk it slides up to 8 m along the street, to the nearest clear spot that overlaps the fewest trees, lamps and signs. If there is no clear spot it stays. |
+
+Counts over all 762 Seoul tiles on 2027-01-02:
+
+| Item | Before | Change |
+| --- | --- | --- |
+| Yellow lines | 1,419.6 km | 100.7 km (7.1%) removed |
+| Dashed lines | 4,024.6 km | 199.8 km (5.0%) removed |
+| Street trees | 294,840 | 8,844 removed, 17,017 moved |
+| Crosswalks | 38,499 | 60 not painted |
+| Subway entrances | 1,830 | 34 moved |
+
+The work pauses between parts. In the same run with Node on a Mac it averaged 6.0 ms a tile, and 1 of 136,817 parts took more than 5 ms (6.8 ms). [Test](../../game-map/src/street-tidy.test.js)
+
 ## Which Sources Take Priority
 
 | Feature | Preferred Sources and Verification |

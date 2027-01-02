@@ -8,6 +8,7 @@ import { tileManifest, tileScene } from '../mapped/load-tiles.js';
 import { withRoadPaving } from '../mapped/road-paving.js';
 import { shotsIn } from '../mapped/shots.js';
 import { stopSiteSteps } from '../mapped/stop-sites.js';
+import { withTidyStreets } from '../mapped/street-tidy.js';
 import { squares, tileName, tileOf } from '../mapped/tile-index.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
 import { withViaducts } from '../mapped/viaducts.js';
@@ -32,6 +33,7 @@ function cityData(index, id, layers, { seoul, records, entries, landmarks }) {
   withBridges(data, records.bridges);
   withRoadPaving(data, records.roads);
   withLanePaving(data, lanePavingOf(id));
+  withTidyStreets(data);
   landmarks?.prepare(data, index.grid);
   applyBuildingSettings(data, entries);
   if (entries && Object.keys(entries).length) markRidges(data);

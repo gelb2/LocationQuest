@@ -162,7 +162,7 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
       ...paint('lane', unrecorded.filter(road => !foot(road))), ...paint('trail', unrecorded.filter(road => foot(road) && road.role !== 'cycleway')),
       ...paint('bike', [...bikePaths, ...unrecorded.filter(road => road.role === 'cycleway')]), ...paint('lot', street.parkingLots),
       ...paint('road', street.roadSurfaces.filter(shape => shape.role !== 'sidewalk')), ...paint('walk', [...street.roadSurfaces.filter(shape => shape.role === 'sidewalk'), ...open.filter(road => road.block)]),
-      ...paint('hump', street.humps), ...paint('stripe', street.crosswalks), ...paint('deck', bridges).map((item, index) => ({ ...item, street: bridges[index].role === 'official_deck_outline' ? land.road : land.trail })),
+      ...paint('hump', street.humps), ...paint('stripe', street.crosswalks.filter(row => !row.unpainted)), ...paint('deck', bridges).map((item, index) => ({ ...item, street: bridges[index].role === 'official_deck_outline' ? land.road : land.trail })),
     ])),
     buildings,
     buildingsAt(area, metres) {
