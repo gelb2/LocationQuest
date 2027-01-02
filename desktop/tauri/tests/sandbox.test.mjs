@@ -19,7 +19,14 @@ test('샌드박스 안에서 보낸 전투 그림은 순서, 길이와 실제 �
   await assert.rejects(shot.write(events, out), /컨테이너/);
   events[0].inside = true;
   await assert.rejects(shot.write(events, out), /진행 기록/);
-  events.push({ event: 'saved', plan: 'short', pending: 0 }, { event: 'cleared', count: 2, bytes: 134 });
+  const saved = { event: 'saved', plan: 'short', chosen: 'short', argos: true, from: 0, driven: 40 };
+  events.push({ ...saved }, { event: 'cleared', count: 2, bytes: 134 });
+  const at = events.length - 2;
+  for (const wrong of [{ plan: undefined }, { chosen: 'long' }, { argos: false }, { driven: 0 }, { driven: undefined }, { from: 40 }]) {
+    events[at] = { ...saved, ...wrong };
+    await assert.rejects(shot.write(events, out), /진행 기록/, JSON.stringify(wrong));
+  }
+  events[at] = saved;
   await assert.rejects(shot.write(events, out), /빠졌/);
   events[2].length = data.length;
   await assert.rejects(shot.write(events, out), /크기/);

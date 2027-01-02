@@ -4,6 +4,8 @@ import { entryScript, homeAddress } from '../../../verification/cheat/home-entry
 
 /** 치트 전투를 열린 채로 받는 대본. 나머지는 probe.enter() 로 첫 화면의 단추를 누르거나 첫 화면에 머문다. */
 export const entered = ['arsenal', 'moves'];
+/** `__battle` 이 없는 측정판에서도 도는 대본. */
+export const measured = ['explore', 'sandbox'];
 /** 이 대본들이 재던 시각. 옛 주소의 `light=day` 가 가리키던 13:51이다. */
 export const daylight = '13:51';
 
