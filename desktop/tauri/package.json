@@ -6,6 +6,8 @@
   "scripts": {
     "app": "node scripts/app.mjs",
     "cheat": "node scripts/app.mjs cheat",
+    "atlas": "node scripts/app.mjs --product=atlas --channel=prod",
+    "breach": "node scripts/app.mjs --product=breach --channel=prod",
     "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {

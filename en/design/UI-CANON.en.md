@@ -198,6 +198,8 @@ User instruction of 2026-12-25. Browser tabs, phone home screens, and app stores
 | Mac app (every size) | The master, fitted to Apple's margin and rounded square. The 16px and 32px sizes use the same picture | [`icon.icns`](../../tauri/src-tauri/icons/icon.icns) |
 | iPhone and iPad app (every size) | The master as it is, with no alpha channel and no cropped corners. iOS crops it | [`AppIcon.appiconset`](../../ios/native/Assets.xcassets/AppIcon.appiconset/Contents.json) |
 | Windows app | The master from 48px up, and the plain top-down tank ([`favicon.svg`](../../scripts/app-icon/favicon.svg)) at 16~32px | [`icon.ico`](../../tauri/src-tauri/icons/icon.ico) |
+| Mac and Windows Atlas app (session decision) | The iOS Atlas app icon, also at 16~32px on Windows | [`icons/atlas/`](../../tauri/src-tauri/icons/atlas/icon.icns) |
+| Android Atlas and Breach apps (session decision) | Each iOS app icon in the central 72dp of a 108dp adaptive icon, with the edges mirrored outward | `android/app/src/{atlas,breach}/res/mipmap-*/ic_launcher_art.png` (108~432px) |
 | Browser tabs (16~192px), main web and `breach.sass.studio` | The app icon master as it is | `public/favicon.ico` (16, 32, 48px), `icon-192.png`, `apple-touch-icon.png` |
 | Browser tabs and home screens, `atlas.sass.studio` | The iOS Atlas app icon ([`AppIconAtlas`](../../ios/native/Assets.xcassets/AppIconAtlas.appiconset/AppIcon-1024.png)) as it is | `public/icons/atlas/` |
 
@@ -205,7 +207,7 @@ User instruction of 2027-01-02: browser tabs use the same artwork as the iOS, iP
 
 - Use no lettering, real company marks, or artwork from other games. Keep the tank's shape and material colors, and set only the lighting.
 - Keep the masters in `design/app-icon/` at 1024px, as uncropped, opaque squares. The background (`background.png`) and the tank (`tank.png`) are separate files for stores that use layers.
-- User instruction of 2026-12-28: the Mac app and the iPhone and iPad app use the same icon. One run of `node scripts/app-icon/build.mjs apps` makes every Mac, Windows, iPhone, and iPad file from the master. The test and cheat apps use the same icon. The check compares the committed files with pictures made again from the master.
+- User instruction of 2026-12-28: the Mac app and the iPhone and iPad app use the same icon. One run of `node scripts/app-icon/build.mjs apps` makes every Mac, Windows, iPhone, iPad, and Android file from the masters. `variants` makes only the Atlas and Android icons. The test and cheat apps use the same icon. The check compares the committed files with pictures made again from the master.
 - The background is a sunset view of Yeouido and the Han River (`design/app-icon/city.webp`), kept apart from the home screen picture. When the tank model or the background changes, run `node scripts/app-icon/build.mjs` and inspect the results at 16, 32, 180, 192, and 512px.
 - The game screen, home screen, and service screens point to the same files. The game and home screens also open the [manifest](../../public/manifest.webmanifest). The installed app opens in landscape. [Check](../../game-map/src/app-icon.test.js) · [Drafts and the choice](../records/APP-ICON-20261225.en.md)
 

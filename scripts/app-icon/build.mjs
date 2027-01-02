@@ -2,13 +2,14 @@
 // 앱 아이콘을 모두 만든다. 저장소 맨 위에서 `node scripts/app-icon/build.mjs`. 맥에서 돌린다(iconutil).
 // 원본은 design/app-icon 에, 웹이 쓰는 파일은 public 에, 맥·윈도·아이폰·아이패드 앱이 쓰는 파일은 tauri/ 와 ios/ 에 쓴다.
 // `apps` 를 붙이면 원본을 다시 그리지 않고 앱이 쓰는 파일만 만든다. `store <폴더>` 를 붙이면 스토어용 크기를 그 폴더에 쓴다.
+// `variants` 를 붙이면 Atlas 의 맥·윈도 아이콘과 안드로이드 두 앱의 아이콘만 만든다. `apps` 에도 들어 있다.
 // `web` 을 붙이면 원본과 앱 파일은 두고 웹의 탭 아이콘, 아틀라스 아이콘, 링크 미리보기 카드를 만든다.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { writeCards } from './cards.mjs'
-import { atlasMaster, catalog, favicon, ico, ios, iosPicture, iosSizes, mac, macFiles, pages, resized, tauri, windowPicture, windows } from './sizes.mjs'
+import { android, androidArt, androidSizes, atlasMaster, catalog, favicon, ico, ios, iosPicture, iosSizes, mac, macFiles, pages, resized, tauri, windowPicture, windows } from './sizes.mjs'
 
 const side = 1024, source = 'design/app-icon'
 const [command, storeFolder] = process.argv.slice(2)
@@ -65,6 +66,22 @@ async function apps(master) {
   await icns(master, join(tauri, 'icon.icns'))
   writeFileSync(join(ios, 'Contents.json'), JSON.stringify(catalog, null, 2) + '\n')
   for (const size of iosSizes) writeFileSync(join(ios, `AppIcon-${size}.png`), await iosPicture(master, size))
+  await variants(master)
+}
+
+/** 두 앱으로 나눠 까는 플랫폼의 아이콘. 데스크톱 Breach 는 위의 기본 아이콘을 쓴다. */
+async function variants(master) {
+  const atlas = readFileSync(atlasMaster), folder = join(tauri, 'atlas')
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(join(folder, '32x32.png'), await windowPicture(atlas))
+  // 작은 크기의 전차 그림은 Breach 의 것이라 Atlas 는 모든 크기에 자기 그림을 쓴다.
+  writeFileSync(join(folder, 'icon.ico'), await windows(atlas, resized))
+  await icns(atlas, join(folder, 'icon.icns'))
+  for (const [product, art] of Object.entries({ atlas, breach: master })) for (const [density, size] of Object.entries(androidSizes)) {
+    const to = androidArt(product, density)
+    mkdirSync(join(to, '..'), { recursive: true })
+    writeFileSync(to, await android(art, size))
+  }
 }
 
 /** 웹의 탭 아이콘과 아틀라스 아이콘, 링크 미리보기 카드. 앱 아이콘과 같은 그림이다. */
@@ -91,6 +108,9 @@ if (command === 'store') {
 } else if (command === 'web') {
   await web(readFileSync(join(source, 'master.png')))
   console.log('웹 아이콘과 공유 카드를 만들었습니다: public')
+} else if (command === 'variants') {
+  await variants(readFileSync(join(source, 'master.png')))
+  console.log('두 앱의 아이콘을 만들었습니다: ' + [join(tauri, 'atlas'), 'android/app/src'].join(', '))
 } else if (command === 'apps') {
   await apps(readFileSync(join(source, 'master.png')))
   console.log('앱 아이콘을 만들었습니다: ' + [tauri, ios].join(', '))

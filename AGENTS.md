@@ -99,6 +99,16 @@ Claude와 Codex 모두 이전의 검사 의무보다 이 지시를 우선한다.
 | 데스크톱·Seoul Breach 정식판 번들 ID와 안드로이드 패키지 | `studio.sass.argos.seoulbreach` |
 | 아이폰·아이패드 시험 앱 | SB 치트, `studio.sass.argos.seoulbreach.validation` |
 
+세션 판단(2027-01-03). 맥·윈도와 안드로이드도 Atlas와 Breach 두 앱으로 나눠 만든다. Breach는 위 표의 이름과 ID를 그대로 쓴다.
+
+| 자리 (세션 판단) | 값 |
+| --- | --- |
+| 맥·윈도의 Atlas 앱 파일·실행 파일·창 제목, 안드로이드 Atlas 앱 이름 | Seoul Atlas |
+| 맥·윈도와 안드로이드의 Atlas 정식판 ID | `studio.sass.argos.seoulatlas` |
+| 맥·윈도와 안드로이드의 개발판 | 이름 끝에 ` Dev`, ID 끝에 `.dev` |
+
+제품을 적지 않은 데스크톱 빌드는 통합 앱이다. Breach 정식판과 ID가 같아 서로를 덮어쓴다.
+
 데스크톱의 치트판과 측정판은 번들 ID 끝에 `.validation`을 붙이고, 샌드박스판은 그 앞에 `.sandbox`를 붙인다. 값은 [app-name.mjs](scripts/app-name.mjs) 한 곳에서 정한다. 게임의 글은 웹과 앱이 함께 쓰므로 `LocationQuest`로 적고, 앱을 묶는 대본이 완성된 빌드에서 앱의 이름으로 바꾼다. `npm run check:fsd`의 [앱 이름 검사](verification/check-app-name.mjs)가 설정 파일의 값이 다르거나 앱 폴더에 LocationQuest가 다시 들어오면 실패한다.
 
 iOS의 Atlas 정식판은 `studio.sass.argos.seoulatlas`, Breach 정식판은 `studio.sass.argos.seoulbreach`를 쓴다. 개발판은 각 ID 끝에 `.dev`를 붙인다. 두 앱은 한 Xcode 워크스페이스에서 정식·개발 설정별 Rust 라이브러리와 웹 파일을 묶는다. 공용 iOS 호스트는 로컬 Swift 패키지 [LQSharedHost](ios/packages/LQSharedHost/Package.swift)에 두고 SB 치트도 함께 쓴다. [빌드와 설치](ios/README.md#seoul-atlas와-seoul-breach)

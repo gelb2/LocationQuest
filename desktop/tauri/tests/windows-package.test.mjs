@@ -23,7 +23,7 @@ function write(path, bytes) {
 }
 
 function pe(code = 'release', machine = 0x8664) {
-  const bytes = Buffer.alloc(96);
+  const bytes = Buffer.alloc(Math.max(96, 72 + code.length));
   bytes.writeUInt16LE(0x5a4d, 0);
   bytes.writeUInt32LE(64, 0x3c);
   bytes.writeUInt32LE(0x4550, 64);
@@ -170,4 +170,29 @@ test('전달 폴더는 정식 EXE와 웹 자산이 있는 경우만 통과한다
   populate(delivery);
   write(join(delivery, 'setup.exe'), 'installer');
   assert.throws(() => inspectWindowsDelivery(delivery, expectedWeb, expectedProgram), /예상하지 않은 파일/);
+});
+
+test('독립 앱의 설치 파일은 제 실행 파일 이름, 한 모드의 웹, 제품 표식으로 검사한다', t => {
+  const release = scratch(t), name = 'Seoul Atlas', marker = 'LQ_VARIANT:atlas:prod:explore', exe = name + '.exe';
+  const binary = pe(`\0${marker}\0`);
+  write(join(release, exe), binary);
+  const site = folder => {
+    for (const page of ['home', 'explore']) write(join(folder, 'game-map', page + '.html'), '<title>Seoul Atlas</title>');
+    write(join(folder, 'source.json'), source);
+    return folder;
+  };
+  const expectedWeb = site(join(release, 'candidate-web'));
+  const files = new Map(walk(expectedWeb)), texts = new Map([['source.json', source]]);
+  files.delete('source.json');
+  const staged = { files, texts };
+  const opts = { setup: { arch: 'x64', path: join(release, 'installer.exe') }, release, extractor: 'mock', staged, webDigest: stagedWindowsWebDigest(staged, expectedWeb), name, mode: 'explore', marker };
+  const populate = folder => { site(join(folder, 'web')); write(join(folder, exe), binary); };
+  assert.equal(inspectWindowsSetup(opts, (_, __, folder) => populate(folder)).count, 3);
+  for (const [spoil, reason] of [
+    [folder => write(join(folder, program), binary), /예상하지 않은 파일/],
+    [folder => write(join(folder, 'web', 'game-map', 'battle.html'), 'other'), /forbidden/],
+    [folder => rmSync(join(folder, 'web', 'game-map', 'explore.html')), /Missing standalone entry/],
+    [folder => write(join(folder, exe), pe('release')), /제품 표식이 없습니다/],
+  ]) assert.throws(() => inspectWindowsSetup(opts, (_, __, folder) => { populate(folder); spoil(folder); }), reason);
+  assert.throws(() => inspectWindowsSetup({ ...opts, marker: 'LQ_VARIANT:breach:prod:battle' }, () => assert.fail('풀기 전에 검사한다')), /제품 표식/);
 });

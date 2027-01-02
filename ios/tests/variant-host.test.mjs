@@ -35,6 +35,8 @@ path = "test.rs"
 extern crate self as tauri;
 pub use http;
 pub use url::Url;
+#[path = ${at('tauri/src-tauri/src/entry.rs')}]
+mod entry;
 mod platform {
     #[path = ${at('ios/host/entry.rs')}]
     mod entry;

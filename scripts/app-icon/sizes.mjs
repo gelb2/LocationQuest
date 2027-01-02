@@ -25,7 +25,7 @@ export function ico(images) {
 }
 /** 윈도만 32px 까지 단순한 그림을 쓴다. */
 export const windowsPicture = (master, size) => size <= 32 ? plain(size) : resized(master, size)
-export const windows = async master => ico(await pages([16, 24, 32, 48, 64, 128, 256], size => windowsPicture(master, size)))
+export const windows = async (master, picture = windowsPicture) => ico(await pages([16, 24, 32, 48, 64, 128, 256], size => picture(master, size)))
 /** .ico 에 든 PNG 들. */
 export const icoPictures = bytes => Array.from({ length: bytes.readUInt16LE(4) }, (_, i) => { const row = 6 + i * 16, from = bytes.readUInt32LE(row + 12); return { size: bytes[row] || 256, data: bytes.subarray(from, from + bytes.readUInt32LE(row + 8)) } })
 
@@ -65,3 +65,12 @@ export const atlasMaster = 'ios/native/Assets.xcassets/AppIconAtlas.appiconset/A
 export const tauri = 'tauri/src-tauri/icons', ios = 'ios/native/Assets.xcassets/AppIcon.appiconset'
 /** 타우리가 창의 기본 그림으로 읽는 파일. 투명 채널이 있어야 한다. */
 export const windowPicture = master => mac(master, 32)
+
+/** 안드로이드 적응형 아이콘의 밀도마다 한 변(108dp). */
+export const androidSizes = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
+export const androidArt = (product, density) => `android/app/src/${product}/res/mipmap-${density}/ic_launcher_art.png`
+/** 그림을 가운데 72dp 에 그대로 두고, 움직이거나 잘릴 때 보이는 바깥 18dp 는 가장자리를 뒤집어 채운다. */
+export async function android(master, size) {
+  const body = size * 2 / 3, edge = size / 6
+  return sharp(await resized(master, body)).extend({ top: edge, bottom: edge, left: edge, right: edge, extendWith: 'mirror' }).png({ compressionLevel: 9 }).toBuffer()
+}

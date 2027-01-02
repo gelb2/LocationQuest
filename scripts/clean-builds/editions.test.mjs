@@ -225,3 +225,30 @@ test('경로를 벗어난 이름, 링크, 모르는 앱은 건드리지 않는�
   assert.equal(ownId(own + 'x'), undefined);
   assert.equal(ownId(former + '.sandbox.validation'), own + '.sandbox.validation');
 });
+
+test('데스크톱 독립 앱의 웹 폴더, 앱, 설치 파일과 flavor 별 apk 는 앱마다 따로 남긴다', t => {
+  const { tree, data, web, app } = stage(t), newest = [], older = [];
+  for (const [product, name, entry] of [['atlas', 'Seoul Atlas', 'explore.html'], ['breach', 'ARGOS Seoul Breach', 'battle.html']]) {
+    for (const [channel, suffix, tail] of [['prod', '', ''], ['dev', ' Dev', '.dev']]) {
+      const id = `studio.sass.argos.seoul${product}${tail}`;
+      // 단독 묶음은 첫 화면 home.html 을 함께 담는다.
+      const staged = web(`tauri/variants/${product}/${channel}/web`, 3, { entry });
+      write(join(staged, 'game-map/home.html'));
+      const ios = web(`ios/variants/${product}/${channel}/assets/web`, 9, { entry });
+      newest.push([staged, '웹 정식 ' + id + ' 데스크톱'], [ios, '웹 정식 ' + id]);
+      for (const [version, hours, list] of [['1.0.74', 3, newest], ['1.0.73', 9, older]]) {
+        const setup = join(data, 'tauri/target/release/bundle/nsis', `${name}${suffix}_${version}_x64-setup.exe`);
+        write(setup); aged(setup, hours);
+        list.push([setup, '윈도 정식 ' + id]);
+      }
+      const apk = join(tree, `android/app/build/outputs/apk/${product}/${channel === 'dev' ? 'debug' : 'release'}/app-${product}.apk`);
+      write(apk); card(apk, id);
+      newest.push([apk, `안드로이드 ${channel === 'dev' ? '테스트' : '정식'} ${id} apk`]);
+    }
+  }
+  const built = app('tauri/target/release/bundle/macos/Seoul Atlas.app', 3, { platform: 'MacOSX', id: 'studio.sass.argos.seoulatlas', entry: 'explore.html' });
+  newest.push([built, '맥 정식 studio.sass.argos.seoulatlas']);
+  const seen = look(tree);
+  for (const [path, kind] of newest) assert.deepEqual([seen.said(path), seen.of(path)?.kind], ['남김', kind], path);
+  for (const [path] of older) assert.equal(seen.said(path), '지움', path);
+});

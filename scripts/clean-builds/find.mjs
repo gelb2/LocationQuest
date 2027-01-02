@@ -58,7 +58,8 @@ function whole(folder, all) {
 }
 const walled = all => all.some(list => Object.hasOwn(list, '/' + wall));
 const standaloneEntry = (web, entry) => file(join(web, 'game-map', entry))?.size &&
-  ['index.html', 'home.html', entry === 'explore.html' ? 'battle.html' : 'explore.html']
+  // 첫 화면 home.html 은 독립 앱에도 들어 있다.
+  ['index.html', entry === 'explore.html' ? 'battle.html' : 'explore.html']
     .every(name => !look(join(web, 'game-map', name)));
 /** 아이폰·아이패드 앱이 어디에서 켜지는지. 기기용인지 시뮬레이터용인지 적혀 있지 않거나 둘 다이면 undefined. 기기용은 서명(`seal`)이 있는지로 가르고, 맥에서 켤 것은 앱 안에 표시가 없어 굽는 대본(ios/scripts/xcode.mjs)이 정한 폴더 이름으로 안다. */
 function phone({ CFBundleSupportedPlatforms: listed, DTPlatformName: name }, path, seal) {

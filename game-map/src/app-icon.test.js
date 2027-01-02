@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import sharp from 'sharp';
-import { atlasMaster, icnsPictures, icoPictures, ios, iosPicture, mac, tauri, resized, windowPicture, windowsPicture } from '../../scripts/app-icon/sizes.mjs';
+import { android, androidArt, androidSizes, atlasMaster, icnsPictures, icoPictures, ios, iosPicture, mac, tauri, resized, windowPicture, windowsPicture } from '../../scripts/app-icon/sizes.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url));
 const manifest = JSON.parse(read('public/manifest.webmanifest'));
@@ -102,4 +102,23 @@ test('맥, 윈도, 아이폰, 아이패드 앱의 아이콘은 모두 원본 그
   assert.deepEqual(windows.map(({ size }) => size), [16, 24, 32, 48, 64, 128, 256]);
   for (const { size, data } of windows) await same('icon.ico ' + size, data, await windowsPicture(master, size));
   await same('32x32.png', read(tauri + '/32x32.png'), await windowPicture(master));
+});
+
+test('Atlas 의 맥·윈도 아이콘은 모든 크기가 Atlas 그림이다', async () => {
+  const atlas = read(atlasMaster), folder = tauri + '/atlas';
+  const apple = icnsPictures(read(folder + '/icon.icns')), windows = icoPictures(read(folder + '/icon.ico'));
+  assert.deepEqual([...new Set(apple.map(({ size }) => size))].sort((a, b) => a - b), [32, 64, 128, 256, 512, 1024]);
+  for (const { size, data } of apple) await same('atlas icon.icns ' + size, data, await mac(atlas, size));
+  assert.deepEqual(windows.map(({ size }) => size), [16, 24, 32, 48, 64, 128, 256]);
+  for (const { size, data } of windows) await same('atlas icon.ico ' + size, data, await resized(atlas, size));
+  await same('atlas 32x32.png', read(folder + '/32x32.png'), await windowPicture(atlas));
+});
+
+test('안드로이드 두 앱의 아이콘은 밀도마다 제 앱의 그림이다', async () => {
+  for (const [product, source] of [['atlas', atlasMaster], ['breach', 'design/app-icon/master.png']]) for (const [density, size] of Object.entries(androidSizes)) {
+    const path = androidArt(product, density), file = read(path), { width, height } = await sharp(file).metadata();
+    assert.deepEqual([width, height], [size, size], path);
+    assert.ok((await sharp(file).stats()).isOpaque, path);
+    await same(path, file, await android(read(source), size));
+  }
 });

@@ -1,6 +1,6 @@
 // 정본: [빌드 정리](../../INFRASTRUCTURE-MIGRATION-CANON.md#빌드-정리)
 // 빌드가 놓이는 자리의 표. 여기에 없는 자리는 찾지도 지우지도 않는다. 자리를 더할 때는 이 표에 한 줄을 더한다.
-import { former, id as now, iosVariant } from '../app-name.mjs';
+import { appVariant, former, id as now, iosVariant } from '../app-name.mjs';
 
 /** 화면과 기록에 적는 플랫폼 이름. 아이폰·아이패드는 서명한 기기용, 서명 없는 기기용, 맥에서 iPad 앱으로 켤 것, 시뮬레이터용이 서로를 대신하지 못해 따로 센다. */
 export const platforms = { web: '웹', mac: '맥', windows: '윈도', iphone: '아이폰·아이패드', unsigned: '아이폰·아이패드 서명 없음', ipadOnMac: '맥에서 켜는 아이패드 앱', simulator: '아이폰·아이패드 시뮬레이터', android: '안드로이드' };
@@ -13,6 +13,11 @@ export const platforms = { web: '웹', mac: '맥', windows: '윈도', iphone: '�
 const tauri = '.local-data/tauri/', release = 'release/bundle/', ios = '.local-data/ios/', products = 'derived-*/Build/Products/*/*.app';
 const variants = ['atlas', 'breach'].flatMap(product => ['prod', 'dev'].map(channel => ({
   ...iosVariant(product, channel), directory: `${ios}variants/${product}/${channel}/`,
+  entry: product === 'atlas' ? 'explore.html' : 'battle.html',
+})));
+/** 맥·윈도 독립 앱. 이름은 설치 파일의 앞머리이고, 웹 폴더는 iOS 의 같은 앱과 서로 밀어내지 않게 따로 센다. */
+const desktopVariants = ['atlas', 'breach'].flatMap(product => ['prod', 'dev'].map(channel => ({
+  ...appVariant(product, channel), directory: `${tauri}variants/${product}/${channel}/`,
   entry: product === 'atlas' ? 'explore.html' : 'battle.html',
 })));
 export const places = [
@@ -52,7 +57,10 @@ export const places = [
     { at: directory + 'derived/Build/Products/*/*.app', shape: 'app', id, entry },
     { at: directory + products, shape: 'app', id, entry },
   ]),
+  ...desktopVariants.map(({ directory, id, entry }) => ({ at: directory + 'web', shape: 'web', id: id + ' 데스크톱', entry })),
+  // 앞은 flavor 를 나누기 전의 자리, 뒤는 flavor/빌드 종류다.
   { at: 'android/app/build/outputs/apk/*/*.apk', shape: 'package' },
+  { at: 'android/app/build/outputs/apk/*/*/*.apk', shape: 'package' },
   { at: 'android/app/build/outputs/bundle/*/*.aab', shape: 'package' },
 ];
 /** Xcode의 공용 폴더. info.plist의 WorkspacePath가 이 저장소의 작업 사본 안인 것만 본다. */
@@ -75,6 +83,8 @@ export function ownId(id) {
 }
 /** 윈도 설치 파일은 이름이 앱 이름_판_종류-setup.exe 이다. */
 export function setupId(file) {
+  const variant = desktopVariants.find(({ name }) => file.startsWith(name + '_'));
+  if (variant) return variant.id;
   const [, app] = /^(?:LocationQuest|ARGOS Seoul Breach)((?: Sandbox)?(?: (?:Validation|Measure))?)_/.exec(file) ?? [];
   if (app !== undefined) return now + (app.includes('Sandbox') ? '.sandbox' : '') + (/Validation|Measure/.test(app) ? '.validation' : '');
 }

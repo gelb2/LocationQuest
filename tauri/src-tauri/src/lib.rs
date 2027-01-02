@@ -7,6 +7,7 @@ use tauri::http::{Method, Request, StatusCode};
 use tauri::webview::{NewWindowResponse, WebviewWindowBuilder};
 use tauri::{AppHandle, Manager, Wry};
 
+mod entry;
 #[cfg(desktop)]
 #[path = "../../../desktop/tauri/src/mod.rs"]
 mod platform;

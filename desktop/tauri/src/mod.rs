@@ -5,11 +5,16 @@ use tauri::utils::config::WindowConfig;
 use tauri::webview::WebviewWindowBuilder;
 use tauri::{App, AppHandle, Builder, Manager, RunEvent, WebviewWindow, Wry};
 
+use crate::entry::{self, EntryMode};
+
 #[cfg(feature = "validation")]
 mod validation;
 
 // 앞 이름으로 깐 앱의 번들 ID. 그 저장 폴더는 읽기만 한다.
 const FORMER: &str = "com.gelb2.locationquest";
+
+// LQ_ENTRY_MODE 없이 구우면 통합 앱(Legacy)이다. 검증판은 언제나 Legacy 다.
+const ENTRY: EntryMode = EntryMode::built();
 
 #[cfg(target_os = "macos")]
 pub(crate) fn source_reader(window: &WebviewWindow, command: crate::reader::Command) -> i32 {
@@ -66,7 +71,8 @@ pub fn at_once(_: &AppHandle, _: &Request<Vec<u8>>) -> Option<Response<Vec<u8>>>
 
 /// 진행 기록을 둘 폴더. 앞 이름의 진행 기록을 처음 켤 때 한 번 옮겨 적는다. 옮기지 못해도 게임은 연다.
 pub fn progress(app: &App, folder: PathBuf) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    if !cfg!(feature = "validation") {
+    // 앞 이름의 앱은 통합 앱이었다. 새 앱인 Atlas 에는 옮기지 않는다.
+    if !cfg!(feature = "validation") && ENTRY != EntryMode::Explore {
         let former = app.path().data_dir()?.join(FORMER).join("progress");
         let _ = crate::progress::inherit(&former, &folder);
     }
@@ -113,7 +119,8 @@ fn fullscreen(app: &AppHandle) -> Response<Vec<u8>> {
 }
 
 pub fn standalone_mode() -> Option<&'static str> {
-    None
+    entry::keep_marker();
+    ENTRY.standalone_mode()
 }
 
 /// 창을 만들기 전에 설정을 고친다.
@@ -128,6 +135,10 @@ pub fn dress<'a, M: Manager<Wry>>(
     game: WebviewWindowBuilder<'a, Wry, M>,
 ) -> WebviewWindowBuilder<'a, Wry, M> {
     let game = game.initialization_script(include_str!("fullscreen.js"));
+    let game = match ENTRY.initialization() {
+        Some(script) => game.initialization_script(script),
+        None => game,
+    };
     #[cfg(feature = "validation")]
     let game = {
         validation::started();
@@ -142,4 +153,22 @@ pub fn dress<'a, M: Manager<Wry>>(
 
 pub fn opened(window: &WebviewWindow) -> tauri::Result<()> {
     window.set_focus()
+}
+
+#[cfg(all(test, not(feature = "validation")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn desktop_entry_follows_the_compiled_mode() {
+        let mode = option_env!("LQ_ENTRY_MODE");
+        assert_eq!(standalone_mode(), mode);
+        let script = ENTRY.initialization();
+        assert_eq!(script.is_some(), mode.is_some());
+        if let (Some(script), Some(mode)) = (script, mode) {
+            let origin = if cfg!(windows) { "location.host === 'tauri.localhost'" } else { "location.host === 'localhost'" };
+            assert!(script.contains("window.top === window") && script.contains(origin));
+            assert!(script.contains(&format!("value: '{mode}'")));
+        }
+    }
 }

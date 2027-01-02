@@ -25,7 +25,9 @@ Enable web login for the release candidate by setting `LOCATIONQUEST_WEB_ORIGIN`
 
 ### Native app candidates and installation
 
-The [platform entry in the document map](CANONICAL.en.md#canonical-specs-code-and-checks-by-prd-requirement) points to the [app naming rules](AGENTS.en.md#app-name) and [ID definitions](../scripts/app-name.mjs). The iOS test app and desktop cheat and measurement builds use `.validation`. Desktop sandbox builds use `.sandbox`. The Android Gradle module distinguishes test signing and release signing under the same package ID. [App name check](../verification/check-app-name.mjs) · [Android signing and domain checks](ANDROID-DELIVERY-CANON.en.md#verify-signing-and-domain-settings)
+The [platform entry in the document map](CANONICAL.en.md#canonical-specs-code-and-checks-by-prd-requirement) points to the [app naming rules](AGENTS.en.md#app-name) and [ID definitions](../scripts/app-name.mjs). The iOS test app and desktop cheat and measurement builds use `.validation`. Desktop sandbox builds use `.sandbox`. Android debug builds use the `.dev` ID and the debug signature, and release builds use the release signature. [App name check](../verification/check-app-name.mjs) · [Android signing and domain checks](ANDROID-DELIVERY-CANON.en.md#verify-signing-and-domain-settings)
+
+Mac, Windows, and Android are also built as two apps (session decision). On desktop, run `node desktop/tauri/scripts/app.mjs --product=atlas|breach --channel=dev|prod`. The app holds only the first screen and its own mode, and the Mac signature is ad hoc unless `LQ_MAC_SIGNING_IDENTITY` is set. Android uses the `atlas` and `breach` Gradle flavors. [Desktop product settings](../desktop/tauri/scripts/editions.mjs) · [App name](AGENTS.en.md#app-name)
 
 | Platform | Installation, saved progress and recovery | Evidence |
 | --- | --- | --- |
@@ -264,6 +266,7 @@ For a `GET` or `HEAD` request to `/`, the worker reads the home screen above Seo
 | `/game-map/battle.html` | 302 to `/` | battle screen |
 | `/game-map/explore.html` | explore screen | 302 to `/` |
 | Map screens with a `battle` or `operation` query | 302 to `/` | opens |
+| `/.well-known/assetlinks.json` | Atlas app fingerprint; 404 until registered | Breach app fingerprint; 404 until registered |
 
 Visit signals, failure records, the map API, legal pages and static files stay open on both domains. The static file `/game-mode/index.html` would answer before the worker, so it is listed in `run_worker_first`. With all courses turned on, `/` on these two domains still does not go to the participant app. `/` and `/game-map` send `index.html` on every domain. Paths on other domains do not change.
 
@@ -326,7 +329,7 @@ The [test](../verification/check_team_artifacts.py) uses a disposable repository
 
 By a user directive of the same day, only the newest working cheat, test, and release build of each kind is kept. The session set the detailed rules below. The [build cleanup tool](../scripts/clean-builds/README.md) counts the separately baked builds (`.local-data`, the Android output, Xcode's shared folder) of the main checkout and every worktree together. The retention tool above handles `.next`, game-map/dist, and `public/game-map`.
 
-- **Kind.** Builds with the same platform, edition (cheat, test, or release), app identifier, and output format are one kind. iPhone and iPad apps count separately as signed device builds, unsigned device builds, builds to open on a Mac as an iPad app, and simulator builds. An Android apk and aab also count separately. Web builds have no app identifier and are told apart by where they are used (game, desktop app, iPhone app). An app built under the former bundle ID counts as an older build of the new name.
+- **Kind.** Builds with the same platform, edition (cheat, test, or release), app identifier, and output format are one kind. iPhone and iPad apps count separately as signed device builds, unsigned device builds, builds to open on a Mac as an iPad app, and simulator builds. An Android apk and aab also count separately. Web builds have no app identifier and are told apart by where they are used (game, desktop app, iPhone app). An app built under the former bundle ID counts as an older build of the new name. The desktop Atlas and Breach web folders (`.local-data/tauri/variants`) are counted separately for each product and channel.
 - **Cheat.** A build with the cheat marker `cheat-wall.js`, the iPhone trial app (`SBCheat` in `.local-data/ios/trial`, formerly `LQCheat`), or a Windows installer with `Validation` in its name.
 - **Test.** A measurement build (`Measure`), a `.validation` app without the cheat marker, an iPhone pack with no cheat build in it, or an Android debug build. Everything else is a release build.
 - **Newest.** The time the main file, such as the executable or `index.html`, was written decides. A build whose main file is missing or empty cannot replace an older one and is itself up for deletion. A copy re-signed or moved for an experiment, or a cheat app copied for a Mac measurement round, is the newest only when there is no original.
@@ -738,7 +741,7 @@ Measured on a Mac mini on 2026-12-05 using `python3 verification/check_account_m
 | `vercel deploy --prod` in the [release script](../.agents/team/release.sh) | `.vercel/` link in the base directory (team and project) | Run `vercel link` from step 11. If there are multiple teams, add `--scope <팀>`. [Vercel CLI project linking](https://vercel.com/docs/cli/project-linking) |
 | [Release script](../.agents/team/release.sh) · [Owner connection](../scripts/owner-connection.mjs) | Variable name `LQ_NEON_DATABASE_URL_UNPOOLED` and runtime roles `lq_web_cf`·`lq_inspector_cf` | Keep these if you create the new integration with the `LQ_NEON` prefix |
 | [`vercel.json`](../vercel.json) | Function region `sin1` | Keep it if the new Neon project is also in Singapore |
-| [Android build](../android/app/build.gradle) | Default game URL `https://locationquest-preview.example` | Pass the game URL as a build property. [Android App Links](ANDROID-DELIVERY-CANON.en.md) |
+| [Android build](../android/app/build.gradle) | Per-flavor URLs `https://atlas.sass.studio` · `https://breach.sass.studio` | When moving domains, edit the `atlas` and `breach` flavors separately (`locationQuestOrigin` overrides both flavors). [Android App Links](ANDROID-DELIVERY-CANON.en.md) |
 
 The production URL `locationquest.rainmaker8492.workers.dev` is recorded in the demo and operations guides ([Demo walkthrough](DEMO-SCRIPT.en.md), [Operator guide](OPERATOR-GUIDE.en.md)) and in this document. The old URL `locationquest-self.vercel.app` only forwards to the new URL. When you move accounts, update the URLs in those documents to the new domain. Keep Neon project and branch IDs, Vercel project and team IDs, the Blob store ID, and per-deployment URLs out of code, scripts, and documentation. Tools receive the SQL editor URL (`LQ_NEON_EDITOR`) and the production URL (`LQ_LIVE_URL`) through environment variables.
 

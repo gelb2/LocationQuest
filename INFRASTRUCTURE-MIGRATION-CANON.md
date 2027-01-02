@@ -23,9 +23,11 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 ### 네이티브 앱 후보와 설치
 
-[문서 관계도의 플랫폼 항목](CANONICAL.md#prd-요구별-정본코드검사)에 연결된 [앱 이름 규칙](AGENTS.md#앱-이름)과 [ID 정의](scripts/app-name.mjs)를 따른다. iOS 시험판과 데스크톱 치트·측정판은 `.validation`, 데스크톱 샌드박스판은 `.sandbox`로 구분한다. Android Gradle 모듈은 같은 패키지 ID에서 시험 서명과 배포 서명을 구분한다. [앱 이름 검사](verification/check-app-name.mjs) · [Android 서명과 도메인 대조](ANDROID-DELIVERY-CANON.md#서명과-도메인-대조)
+[문서 관계도의 플랫폼 항목](CANONICAL.md#prd-요구별-정본코드검사)에 연결된 [앱 이름 규칙](AGENTS.md#앱-이름)과 [ID 정의](scripts/app-name.mjs)를 따른다. iOS 시험판과 데스크톱 치트·측정판은 `.validation`, 데스크톱 샌드박스판은 `.sandbox`로 구분한다. Android의 debug 빌드는 `.dev` ID와 디버그 서명을 쓰고 release 빌드는 배포 서명을 쓴다. [앱 이름 검사](verification/check-app-name.mjs) · [Android 서명과 도메인 대조](ANDROID-DELIVERY-CANON.md#서명과-도메인-대조)
 
 iOS의 Seoul Atlas와 Seoul Breach는 제품별 스킴과 정식·개발 설정을 쓴다. 개발판에는 `.dev` ID와 `Dev` 이름을 붙이고 일반 게임과 진행 저장을 제공한다. SB 치트는 기존 `.validation` ID와 시험 기능을 쓴다. 기존 통합 앱의 `--app` 경로와 Seoul Breach 정식판은 같은 ID를 쓰므로 한 기기에서 서로를 교체한다. [iOS 제품 설정](ios/scripts/editions.mjs)
+
+맥·윈도와 Android도 두 앱으로 나눠 만든다(세션 판단). 데스크톱은 `node desktop/tauri/scripts/app.mjs --product=atlas|breach --channel=dev|prod`로 만든다. 앱에는 첫 화면과 그 앱의 모드만 넣고, 맥 서명은 `LQ_MAC_SIGNING_IDENTITY`가 없으면 임시 서명이다. Android는 Gradle flavor `atlas`와 `breach`다. [데스크톱 제품 설정](desktop/tauri/scripts/editions.mjs) · [앱 이름](AGENTS.md#앱-이름)
 
 | 플랫폼 | 설치·저장·복구 | 확인 근거 |
 | --- | --- | --- |
@@ -264,6 +266,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 | `/game-map/battle.html` | `/`로 302 | 전투 화면 |
 | `/game-map/explore.html` | 둘러보기 화면 | `/`로 302 |
 | `battle`이나 `operation` 질의가 붙은 지도 화면 | `/`로 302 | 연다 |
+| `/.well-known/assetlinks.json` | Atlas 앱의 지문. 등록 전에는 404 | Breach 앱의 지문. 등록 전에는 404 |
 
 방문 신호, 오류 기록, 지도 API, 법적 고지, 정적 파일은 두 도메인에서도 연다. `/game-mode/index.html`은 정적 파일이 워커보다 먼저 답하므로 `run_worker_first`에 넣는다. 전체 코스를 켜도 두 도메인의 `/`는 참가자 앱으로 넘기지 않는다. `/`와 `/game-map`은 모든 도메인에서 `index.html`을 보낸다. 다른 도메인의 경로는 그대로다.
 
@@ -326,7 +329,7 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 같은 날 사용자 지시로 치트·테스트·정식 빌드의 최신 정상판을 종류마다 하나만 둔다. 아래 세부 기준은 세션이 정했다. [빌드 정리 도구](scripts/clean-builds/README.md)가 저장소 본체와 모든 작업 사본의 따로 구운 빌드(`.local-data`, 안드로이드 출력, Xcode 공용 폴더)를 합쳐 센다. `.next`, game-map/dist, `public/game-map`은 위의 보관 도구가 맡는다.
 
-- **종류.** 플랫폼, 치트·테스트·정식, 앱 식별자, 출력 형식이 모두 같으면 한 종류다. 아이폰·아이패드 앱은 서명한 기기용, 서명 없는 기기용, 맥에서 아이패드 앱으로 켤 것, 시뮬레이터용을 따로 센다. 안드로이드의 apk와 aab도 따로 센다. 앱 식별자가 없는 웹 빌드는 쓰는 곳(게임, 데스크톱 앱, 아이폰 앱)으로 가른다. 앞 이름의 번들 ID로 만든 앱은 새 이름의 앞선 빌드로 친다.
+- **종류.** 플랫폼, 치트·테스트·정식, 앱 식별자, 출력 형식이 모두 같으면 한 종류다. 아이폰·아이패드 앱은 서명한 기기용, 서명 없는 기기용, 맥에서 아이패드 앱으로 켤 것, 시뮬레이터용을 따로 센다. 안드로이드의 apk와 aab도 따로 센다. 앱 식별자가 없는 웹 빌드는 쓰는 곳(게임, 데스크톱 앱, 아이폰 앱)으로 가른다. 앞 이름의 번들 ID로 만든 앱은 새 이름의 앞선 빌드로 친다. 데스크톱 Atlas·Breach의 웹 폴더(`.local-data/tauri/variants`)는 제품·판마다 따로 센다.
 - **치트.** 치트 표식 `cheat-wall.js`가 든 빌드, 아이폰 시험판(`.local-data/ios/trial`의 `SBCheat`, 앞 이름 `LQCheat`), 이름에 `Validation`이 든 윈도 설치 파일이다.
 - **테스트.** 측정판(`Measure`), 치트 표식이 없는 `.validation` 앱, 치트 판이 없는 아이폰 묶음, 안드로이드의 debug 빌드다. 나머지는 정식이다.
 - **최신.** 실행 파일이나 `index.html` 같은 대표 파일이 쓰인 시각으로 정한다. 대표 파일이 없거나 빈 판은 앞선 판을 대신하지 못하고 지울 대상이 된다. 실험하려고 다시 서명하거나 옮긴 사본과 맥 회차가 재려고 복사해 둔 치트 앱은 원본이 없을 때만 최신이 된다.
@@ -738,7 +741,7 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
 | [릴리스 스크립트](.agents/team/release.sh)의 `vercel deploy --prod` | 기준 폴더의 `.vercel/` 연결(팀과 프로젝트) | 11의 `vercel link`. 팀이 여럿이면 `--scope <팀>`을 붙인다. [Vercel CLI 연결](https://vercel.com/docs/cli/project-linking) |
 | [릴리스 스크립트](.agents/team/release.sh) · [소유자 연결](scripts/owner-connection.mjs) | 변수 이름 `LQ_NEON_DATABASE_URL_UNPOOLED`, 실행 역할 `lq_web_cf`·`lq_inspector_cf` | 새 통합도 접두사 `LQ_NEON`으로 만들면 그대로 |
 | [`vercel.json`](vercel.json) | 함수 지역 `sin1` | 새 Neon도 싱가포르면 그대로 |
-| [Android 빌드](android/app/build.gradle) | 게임 주소 기본값 `https://locationquest-preview.example` | 빌드할 때 게임 주소를 속성으로 넘긴다. [Android App Links](ANDROID-DELIVERY-CANON.md) |
+| [Android 빌드](android/app/build.gradle) | productFlavor별 주소 `https://atlas.sass.studio` · `https://breach.sass.studio` | 도메인을 옮기면 `atlas`·`breach` flavor의 주소를 각자 고친다(`locationQuestOrigin` 속성은 두 flavor를 모두 덮어쓴다). [Android App Links](ANDROID-DELIVERY-CANON.md) |
 
 운영 주소 `locationquest.rainmaker8492.workers.dev`는 시연·운영 안내 문서([시연 순서](DEMO-SCRIPT.md), [운영자 안내](OPERATOR-GUIDE.md))와 이 문서에 적는다. 옛 주소 `locationquest-self.vercel.app`은 새 주소로 넘기기만 한다. 계정을 옮기면 그 문서들의 주소를 새 도메인으로 고친다. Neon 프로젝트·브랜치 ID, Vercel 프로젝트·팀 ID, Blob 저장소 ID와 배포마다 붙는 주소는 코드·스크립트·문서에 두지 않는다. SQL 편집기 주소(`LQ_NEON_EDITOR`)와 운영 주소(`LQ_LIVE_URL`)는 도구가 환경 변수로 받는다.
 

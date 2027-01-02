@@ -10,6 +10,8 @@ use tauri::utils::config::WindowConfig;
 use tauri::webview::{PageLoadEvent, WebviewWindowBuilder};
 use tauri::{App, AppHandle, Builder, Manager, RunEvent, WebviewWindow, WindowEvent, Wry};
 
+use crate::entry::EntryMode;
+
 mod entry;
 #[cfg(not(feature = "validation"))]
 mod revive;
@@ -17,7 +19,7 @@ mod screen;
 #[cfg(feature = "validation")]
 mod validation;
 
-const ENTRY: entry::EntryMode = entry::EntryMode::built();
+const ENTRY: EntryMode = EntryMode::built();
 
 pub fn standalone_mode() -> Option<&'static str> {
     ENTRY.standalone_mode()
