@@ -52,6 +52,8 @@ test('먼 칸의 땅은 결과 잔디, 요철, 보도블록을 읽지 않고 길
   for (const waterCut of [false, true]) {
     const own = compiled(land(false, { waterCut })).fragmentShader, far = nearOnly(compiled(land(false, { waterCut, plain: true })).fragmentShader);
     assert.equal(reads(own) - reads(far) >= 7, true);
+    // 길의 윤곽을 선명히 하는 줄은 먼 칸의 읽기를 늘리지 않는다. 10 은 develop 의 값이다.
+    assert.equal(reads(far), 10);
     for (const kept of ['terrainRelief', 'farControl', 'farPaved', 'farPlan', 'meters / 134.', 'textureGrad(map,']) assert.ok(main(far).includes(kept), kept);
     for (const gone of ['textureGrad(terrainDetail, grainAt', 'textureGrad(turfColor', 'textureGrad(turfRoughness', 'turfNormal,', 'normalMap, bumpAt']) assert.ok(!main(far).includes(gone), gone);
     assert.deepEqual(own.match(/\bdiscard\b/g), far.match(/\bdiscard\b/g), '버리는 화소는 같다');

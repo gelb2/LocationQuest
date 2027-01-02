@@ -614,7 +614,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       }),
     } : {},
     async ground(parts) {
-      const [ground] = await Promise.all([loadFarGround(base, index.regions[region], { signal, anisotropy, detail: mats.detail,
+      const [ground] = await Promise.all([loadFarGround(base, index.regions[region], { signal, anisotropy, renderer, layers: slots.length, detail: mats.detail,
         cards: mats.facades.at(-1).userData.cards, han: parts.han, models: parts.landmarks, compress: packsColours() }), mats.packed, kit.packed]);
       return ground;
     },
