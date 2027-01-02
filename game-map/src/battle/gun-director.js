@@ -1,14 +1,16 @@
 // 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
 export const gunTags = {
   main: '', pod: 'POD // MISSILE', kashtan: 'AUX // KASHTAN CIWS',
-  cram: 'AUX // C-RAM', hmg: 'AUX // HMG', agl: 'AUX // AGL',
+  cram: 'AUX // C-RAM', hmg: 'AUX // HMG', agl: 'AUX // AGL', losat: 'AUX // LOSAT', mlrs: 'AUX // MLRS',
+  autocannon30: 'AUX // 30MM CANNON', mortar120: 'AUX // 120MM MORTAR', flak20: 'AUX // 20MM FLAK',
 };
+export const airGuns = new Set(['kashtan', 'cram', 'flak20']);
 
 export function gunPriority(source, target, inside, share, engaging = true) {
   if (!target?.alive || !Object.hasOwn(gunTags, source)) return 0;
   if (!engaging || (inside && share >= .12)) return 4;
   if (source === 'main' || source === 'pod') return 1;
-  if (source === 'kashtan' || source === 'cram') return target.kind === 'air' ? 2 : 4;
+  if (airGuns.has(source)) return target.kind === 'air' ? 2 : 4;
   return !inside && target.kind !== 'air' ? 3 : 4;
 }
 
@@ -51,8 +53,10 @@ export function gunDirector() {
       if (prefer(best, source, rank)) {
         best.target = target; best.source = source; best.rank = rank;
       }
-      if (target === view.target && source === view.source) continuing = rank;
-      else if (request && prefer(next, source, rank)) {
+      // 같은 부포 두 문이 한 적을 겨누면 더 급한 순위를 남긴다.
+      if (target === view.target && source === view.source) {
+        if (!continuing || rank < continuing) continuing = rank;
+      } else if (request && prefer(next, source, rank)) {
         next.target = target; next.source = source; next.rank = rank;
       }
     },

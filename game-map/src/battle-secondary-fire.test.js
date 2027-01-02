@@ -89,3 +89,26 @@ test('20mm 대공포는 카쉬탄이 닿지 않는 230m의 적을 겨누고, 탄
   const { maxRangeM, muzzleSpeed, fireIntervalS } = WEAPON_CATALOG.flak20;
   assert.ok(OWN_LIMIT * Math.ceil(maxRangeM / muzzleSpeed * 1.05 / fireIntervalS) <= projectileCapacity.flak20);
 });
+
+
+test('부포 열 가지의 다섯 문은 저마다의 문과 표적으로 발사를 알린다', t => {
+  const kept = { ...field }, reports = [];
+  Object.assign(field, { ready: true, clock: 10, tick: 1, gunShot: (gun, target) => reports.push([gun, target]), onShot() {}, spit() {}, velocity: (e, out) => out.set(0, 0, 0), land: () => 0 });
+  t.after(() => { Object.assign(field, kept, { ready: false }); empty(); });
+  tankRoot.position.set(0, 0, 0);
+  for (const id of SECONDARY_IDS) {
+    applyLoadout(Object.fromEntries(SLOT_IDS.map(slot => [slot, id])));
+    tankRoot.updateMatrixWorld(true);
+    empty();
+    reports.length = 0;
+    const worn = weaponModules.filter(mod => mod.userData.slot);
+    const targets = worn.map((_, i) => { const root = new T.Object3D(); root.position.set(30 * Math.sin(i), 0, 30 * Math.cos(i)); const unit = { id: i + 1, kind: 'heavy', alive: true, aimY: 1.75, root }; late.enemies.push(unit); return unit; });
+    worn.forEach((mod, i) => parts.fireSingleSecondary(mod, null, false, targets[i]));
+    assert.equal(reports.length, SLOT_IDS.length, id);
+    reports.forEach(([gun, target], i) => {
+      assert.equal(gun, worn[i].userData, `${id} ${i}`);
+      assert.equal(target, targets[i], `${id} ${i}`);
+    });
+    assert.equal(new Set(reports.map(([gun]) => gun.filmed)).size, SLOT_IDS.length, id);
+  }
+});
