@@ -10,8 +10,10 @@ test.after(closeEnemySession);
 const { fireTurretMissilePod, prepareProjectiles, turretModes } = await mode('weapons/guns.js');
 const { prepareBattleEffects, projectiles } = await mode('effects/spawn.js');
 const { POD } = await mode('weapons/catalog.js');
+const { flyShot } = await mode('effects/shot-flight.js');
 const { makePilot } = await import('./battle/tally.js');
 const { navigationPilot } = await import('./battle/navigation-pilot.js');
+const { targetLock } = await import('./battle/target-lock.js');
 done();
 const { field, late } = game;
 prepareBattleEffects();
@@ -73,12 +75,91 @@ test('이어 쏘다 적을 놓치면 남은 발로 다음 적에게 이어 쏜�
 for (const [name, prepare] of [
   ['건물에 가린 적뿐이면', t => battle(t, { sees: () => false })],
   ['교전 규칙이 공중인데 땅의 적뿐이면', t => { const made = battle(t); turretModes.pod = 'air'; return made; }],
-]) test(name + ' 스스로 쏘지 않고 탄을 아낀다', t => {
+]) for (const held of [true, false]) test(`${name} 주포 표적이 ${held ? '있어도' : '없어도'} 스스로 쏘지 않고 탄을 아낀다`, t => {
   const { enemy, run, fired } = prepare(t);
-  late.mainTarget = enemy('heavy', 0, 60);
+  const foe = enemy('heavy', 0, 60);
+  if (held) late.mainTarget = foe;
   run(8);
   assert.equal(fired().length, 0);
   assert.equal(late.podMissileGauge, 4);
+});
+
+test('주포 표적이 없어도 포드는 0.3초 안에 제 표적에게 쏜다', t => {
+  const { enemy, run, fired } = battle(t);
+  const foe = enemy('heavy', 0, 60);
+  run(.3);
+  assert.deepEqual(fired().map(shot => shot.homingTarget), [foe]);
+});
+
+for (const held of [true, false]) test(`주포는 지상, 포드는 공중이면 주포 표적이 ${held ? '있을' : '없을'} 때도 포드는 헬기를 쏜다`, t => {
+  const { enemy, run, fired } = battle(t);
+  turretModes.main = 'ground'; turretModes.pod = 'air';
+  const foe = enemy('heavy', 0, 30), heli = enemy('air', 0, 100);
+  if (held) late.mainTarget = foe;
+  run(2);
+  assert.equal(fired().length, 4);
+  assert.ok(fired().every(shot => shot.homingTarget === heli));
+});
+
+for (const [name, kind, range, isJet, shoots] of [
+  ['지상 160m', 'heavy', 160, false, true], ['지상 170m', 'heavy', 170, false, false],
+  ['전투기 220m', 'air', 220, true, true], ['전투기 230m', 'air', 230, true, false],
+]) test(`주포 표적이 없을 때 ${name}에는 ${shoots ? '쏜다' : '쏘지 않는다'}`, t => {
+  const { enemy, run, fired } = battle(t);
+  enemy(kind, 0, range).isJet = isJet;
+  run(.3);
+  assert.equal(fired().length, shoots ? 1 : 0);
+});
+
+test('건물이 앞을 막으면 주포 표적이 없어도 쏘지 않는다', t => {
+  const { enemy, run, fired } = battle(t);
+  // 앞을 막은 건물은 갈 곳이 있을 때 길 안내가 적는다. 직접 조종으로 두어 길 계산 없이 막힌 상태를 유지한다.
+  field.navigation.stops = [[0, 100]];
+  field.lockDrive(true);
+  run(1 / 30); // 조종이 바뀌는 첫 걸음은 막힌 건물을 지운다
+  enemy('heavy', 0, 60);
+  field.obstacle = { state: 'intact' };
+  run(8);
+  assert.equal(fired().length, 0);
+  assert.equal(late.podMissileGauge, 4);
+});
+
+test('주포가 사거리 때문에 놓은 적도 포드 사거리 안이면 쏜다', t => {
+  const { enemy, run, fired } = battle(t);
+  const lock = field.targetLock = targetLock(), foe = enemy('heavy', 0, 172);
+  foe.root.visible = true;
+  const origin = { x: 0, y: 0, z: 0 };
+  const main = (current, time) => lock.select(late.enemies, origin, 0, true, () => true, 'both', current, { origin, min: 14, max: 148, time });
+  foe.root.position.z = 148;
+  assert.equal(main(null, 0), foe);
+  foe.root.position.z = 172;
+  assert.equal(main(foe, 1), foe);
+  assert.equal(main(foe, 2.5), null);
+  foe.root.position.z = 155;
+  assert.equal(lock.suppressed(foe), true);
+  run(.3);
+  assert.deepEqual(fired().map(shot => shot.homingTarget), [foe]);
+  assert.equal(lock.suppressed(foe), true, '포드는 주포의 해제 상태를 바꾸지 않는다');
+});
+
+test('주포가 포 각도 때문에 놓은 헬기도 포드는 골라 쏘고 미사일이 따라간다', t => {
+  const { enemy, run, fired } = battle(t);
+  const lock = field.targetLock = targetLock(), heli = enemy('air', 0, 50);
+  heli.root.position.y = 40;
+  heli.root.visible = true;
+  const origin = { x: 0, y: 0, z: 0 };
+  const main = (current, time) => lock.select(late.enemies, origin, 0, true, () => true, 'both', current, { origin, min: 14, max: 148, time, pitchBlocked: true });
+  assert.equal(main(null, 0), heli);
+  assert.equal(main(heli, 0), heli);
+  assert.equal(main(heli, 4), null);
+  assert.equal(lock.suppressed(heli), true);
+  run(.3);
+  assert.deepEqual(fired().map(shot => shot.homingTarget), [heli]);
+  const [shot] = fired();
+  shot.age = .1;
+  flyShot(shot, 1 / 60);
+  assert.equal(shot.homingTarget, heli);
+  assert.equal(lock.suppressed(heli), true, '포드는 주포의 해제 상태를 바꾸지 않는다');
 });
 
 test('쏠 수 있는 적이 나타나면 0.3초 안에 쏜다', t => {

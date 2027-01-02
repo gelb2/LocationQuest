@@ -145,13 +145,13 @@ export function makePilot(random) {
     }
     return field.pilot();
   };
-  /** 적이 줄면 다음 웨이브를 부르고, 겨눈 적에게 미사일을 쏜다. 누가 몰든 이어진다. */
+  /** 적이 줄면 다음 웨이브를 부르고, 포드는 주포와 따로 고른 적에게 미사일을 쏜다. 누가 몰든 이어진다. */
   function fight(clock) {
     if (!document.body.hasAttribute('data-battle-lab')) {
       field.advanceWave(tour.fight);
       field.assignAttackers();
     }
-    if (podTurn(late.podMissileGauge) && late.mainTarget && !field.obstacle && clock >= podAt) {
+    if (podTurn(late.podMissileGauge) && !field.obstacle && clock >= podAt) {
       const ready = podTarget();
       if (ready) fireTurretMissilePod();
       podAt = clock + (ready ? POD.burstGapS : .2);

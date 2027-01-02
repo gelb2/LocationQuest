@@ -20,6 +20,8 @@ registerHooks({ load(url, context, next) {
 } });
 const stage = globalThis.gunStage = { field: {}, modules: [] };
 const { gunWatch } = await import('./battle/gun-camera/watch.js');
+const { projectiles } = await import('../../game-mode/src/effects/spawn.js');
+const { late } = await import('../../game-mode/src/late.js');
 
 const camera = new PerspectiveCamera(50, 16 / 9, .5, 900);
 camera.updateMatrixWorld(true);
@@ -108,4 +110,16 @@ test('카메라를 다시 열면 앞 기록을 지우고, 화염방사기는 비
   field.gunShot(flame, at);
   assert.equal(frame().phase, 'hidden');
   assert.equal(flame.filmed.shotAt, null);
+});
+
+test('주포가 놓은 적은 포드 표적일 때만 비춘다', t => {
+  stage.modules.length = 0;
+  t.after(() => { projectiles.length = 0; late.mainTarget = undefined; });
+  const main = enemy(1, 300), pod = enemy(2, -300), { field, frame } = open();
+  field.targetLock = { suppressed: () => true };
+  late.mainTarget = main;
+  assert.equal(frame().phase, 'hidden');
+  projectiles.push({ kind: 'podMissile', homingTarget: pod });
+  const view = frame();
+  assert.deepEqual([view.phase, view.source, view.target], ['live', 'pod', pod]);
 });

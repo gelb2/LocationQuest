@@ -28,7 +28,7 @@ export function gunWatch(director, mainCamera, trace) {
   const tracking = { main: { target: null, rank: 0 }, pod: { target: null, rank: 0 } };
 
   function rankFor(source, target, engaging) {
-    if (!target?.alive || !target.root.visible || field.targetLock.suppressed(target)) return 0;
+    if (!target?.alive || !target.root.visible || source !== 'pod' && field.targetLock.suppressed(target)) return 0;
     // 화면 안에 있는지는 0.1초에 한 번 본다. 한 표적을 노리는 무기와 날아가는 미사일이 같은 값을 쓴다.
     const since = field.tick - target.lookedAt;
     if (!(since >= 0 && since < 6)) {

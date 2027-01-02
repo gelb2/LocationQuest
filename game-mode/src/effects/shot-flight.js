@@ -16,15 +16,10 @@ const targetAt = new THREE.Vector3(), ahead = new THREE.Vector3(), puffAt = new 
 
 /** 탄을 한 걸음 옮긴다. */
 export function flyShot(pr, dt) {
-  const mapPod = field.ready && pr.kind === 'podMissile';
-  if (mapPod && pr.homingTarget && field.targetLock.suppressed(pr.homingTarget)) {
-    pr.homingTarget = null;
-    pr.prevTargetDist = null;
-  }
   if (pr.kind === 'podMissile' || (pr.kind === 'missile' && pr.homingTarget)) {
     const armTime = pr.kind === 'missile' ? 0.06 : 0.065;
     if (pr.age > armTime) {
-      if (!pr.homingTarget || !pr.homingTarget.alive || !pr.homingTarget.root.visible) pr.homingTarget = seekTarget(pr, mapPod);
+      if (!pr.homingTarget || !pr.homingTarget.alive || !pr.homingTarget.root.visible) pr.homingTarget = seekTarget(pr);
       if (pr.homingTarget && pr.homingTarget.alive && pr.homingTarget.root.visible) steer(pr, dt);
     }
   } else {
@@ -37,7 +32,7 @@ export function flyShot(pr, dt) {
 }
 
 /** 기수 앞 63도 안에서 가장 가까운 적. */
-function seekTarget(pr, mapPod) {
+function seekTarget(pr) {
   const mFwd = nose.copy(pr.vel).normalize();
   let bestRe = null, bestD = 185;
   for (let ei = 0; ei < enemies.length; ei++) {
@@ -45,7 +40,6 @@ function seekTarget(pr, mapPod) {
     if (!en.alive || !en.root.visible) continue;
     if (!matchesTargetMode(pr.targetMode || 'both', en)) continue;
     if (pr.owner?.escort && en.isJet && (en.prey || field.spoofing?.())) continue; // 반전한 전투기는 우리 편이다
-    if (mapPod && field.targetLock.suppressed(en)) continue;
     getEnemyAimPos(en, targetAt);
     const toE = toEnemy.copy(targetAt).sub(pr.grp.position);
     const d = toE.length();
