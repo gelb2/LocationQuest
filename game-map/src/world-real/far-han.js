@@ -84,7 +84,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
   geometry.setIndex(indices);
   geometry.userData.spans = Object.assign(cellSpans(geometry, 240), { room: hold });
   const mesh = new THREE.Mesh(geometry);
-  const decks = new THREE.Group(), deck = new GeometryBatch(), side = new GeometryBatch();
+  const decks = new THREE.Group(), deck = new GeometryBatch(), side = new GeometryBatch(), bridgeSpans = [];
   for (const [col, row, y, [ring, ...holes]] of bridges) {
     const move = ring => ring.map(([x, z]) => [x + ox + (col + .5) * size, z + oz + (row + .5) * size]);
     const shape = { ring: move(ring), holes: holes.map(move) };
@@ -183,7 +183,14 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         shader.fragmentShader = visibility + '\nvarying vec2 hanPoint;\n' + shader.fragmentShader.replace('void main() {',
           'void main() { if (!hanShown(hanPoint)) discard;');
       };
-      for (const batch of batches) addBatch(decks, batch, material);
+      for (const batch of batches) {
+        const shape = addBatch(decks, batch, material)?.geometry;
+        if (!shape) continue;
+        // 먼 물과 같은 240m 칸으로 나눠, 화면 밖과 다리의 끝을 넘은 칸은 보내지 않는다.
+        const { count } = shape.attributes.position, Type = count > 65535 ? Uint32Array : Uint16Array;
+        shape.setIndex(new THREE.BufferAttribute(Type.from({ length: count }, (_, at) => at), 1));
+        bridgeSpans.push(shape.userData.spans = Object.assign(cellSpans(shape, 240), { room: hold }));
+      }
     }
     for (const part of decks.children) part.layers.set(detailLayer);
   }
@@ -201,6 +208,11 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
       spans.beyond = outer !== inner;
       // 땅에서 볼 때는 눈에서 물의 끝에 여유를 더한 데까지만 보낸다(part-spans.js). 그 밖의 칸은 셰이더가 보는 곳에서 재어 화소를 모두 버리던 것이다.
       spans.kind = outer <= ends ? 'water' : undefined;
+      // 다리는 눈에서 조건표의 끝까지만 보낸다. 위에서 볼 때는 먼 땅의 끝까지 남긴다.
+      for (const each of bridgeSpans) {
+        each.beyond = spans.beyond;
+        each.kind = outer <= ends ? 'bridge' : undefined;
+      }
     },
     light(profile) { lightWater(mesh.material.uniforms, profile, true); },
     dispose() {
