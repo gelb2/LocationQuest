@@ -1,3 +1,5 @@
+import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import Link from '@/shared/ui/Link'
 import { courseFinished, questStateLabel } from '@/entities/quest/contract'
 import { CourseBoard, hasBoard, Steps } from '@/entities/quest/board'
@@ -14,6 +16,7 @@ import { mcpConfig } from '@/features/quest-mcp/web.server'
 import { openCourses } from '@/features/anonymous-account/web.server'
 import { QuestTimer } from '@/features/submit-evidence'
 import { atWebOrigin, readActor } from '@/shared/server/auth'
+import { askedTongue, shareMetadata, shareTongue } from '@/shared/server/share-card.mjs'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 import { returnPath } from '@/shared/server/web-session/return-path'
 import { ButtonLink } from '@/shared/ui/ButtonLink'
@@ -25,7 +28,10 @@ import { SignOutForm } from '@/shared/ui/SignOutForm'
 import { homeMetadata, siteDescription } from '@/shared/ui/site'
 import { webOrigin } from '@/shared/server/web-session/origin'
 
-export const metadata = homeMetadata
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ lang?: string | string[] }> }): Promise<Metadata> {
+  const query = new URLSearchParams([(await searchParams).lang ?? []].flat().map(value => ['lang', value]))
+  return { ...homeMetadata, description: siteDescription, ...shareMetadata(shareTongue(query, (await headers()).get('accept-language')), !!askedTongue(query)) }
+}
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ signin?: string; next?: string; region?: string }> }) {
   const actor = await readActor()

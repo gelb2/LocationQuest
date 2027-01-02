@@ -182,3 +182,12 @@ test('atlas.sass.studio와 breach.sass.studio 호스트는 각 앱의 단일 진
   assert.equal(webStandaloneTitle('explore'), 'Seoul Atlas');
   assert.equal(webStandaloneTitle('battle'), 'Seoul Breach');
 });
+
+for (const [hostname, title] of [['atlas.sass.studio', 'Seoul Atlas'], ['breach.sass.studio', 'Seoul Breach'], ['quest.test', 'LocationQuest · 서울 탐색과 ARGOS']]) {
+  test(`${hostname} 의 탭 제목`, t => {
+    const { document } = page(t);
+    window.location.hostname = hostname;
+    t.after(mountBoot().close);
+    assert.equal(document.title, title);
+  });
+}

@@ -28,8 +28,6 @@ export function mountBoot() {
     worded(screen.querySelector('.boot-description'), standalone === 'explore'
       ? '서울과 경기도 광주시를 둘러봅니다.'
       : '서울과 경기도 광주시에서 아르고스 전투를 시작합니다.');
-    const branded = webStandaloneTitle(standalone);
-    if (branded && typeof document !== 'undefined') document.title = branded;
   }
   const preferences = screen.querySelector('.boot-settings');
   preferences?.addEventListener('click', openSoundSettings);
@@ -125,6 +123,7 @@ export function mountBoot() {
     finally { held = false; }
   });
   document.body.dataset.boot = '';
-  document.title = say('LocationQuest · 서울 탐색과 ARGOS');
+  // 한 모드 도메인의 탭 제목은 그 이름이다. 앱의 제목은 앱 이름 대본이 바꾼 글을 쓴다.
+  document.title = webStandaloneTitle(webStandaloneMode(window.location?.hostname)) ?? say('LocationQuest · 서울 탐색과 ARGOS');
   return boot;
 }

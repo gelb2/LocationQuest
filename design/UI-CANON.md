@@ -195,8 +195,11 @@ Seoul Atlas와 Seoul Breach는 같은 서울 비행 화면에서 도시와 설�
 | 기기가 원이나 둥근 네모로 자르는 홈 화면 | 같은 그림에서 전차를 줄여 화소가 모두 가운데 원(반지름 40%) 안에 들게 한다 | `public/icon-maskable-192.png`, `icon-maskable-512.png` |
 | 맥 앱(모든 크기) | 원본 그림을 애플 틀의 여백과 둥근 네모에 맞춘다. 16px과 32px도 같은 그림이다 | [`icon.icns`](../tauri/src-tauri/icons/icon.icns) |
 | 아이폰·아이패드 앱(모든 크기) | 원본 그림 그대로다. 투명 채널이 없고 모서리를 자르지 않는다. iOS가 자른다 | [`AppIcon.appiconset`](../ios/native/Assets.xcassets/AppIcon.appiconset/Contents.json) |
-| 윈도 앱 | 48px부터 원본 그림, 16~32px은 브라우저 탭의 전차 | [`icon.ico`](../tauri/src-tauri/icons/icon.ico) |
-| 브라우저 탭(16~48px) | 위에서 본 전차. 16칸 격자에 궤도 둘, 차체, 포신 셋만 그린다 | `public/icon.svg`, `favicon.ico` |
+| 윈도 앱 | 48px부터 원본 그림, 16~32px은 위에서 본 단순한 전차([`favicon.svg`](../scripts/app-icon/favicon.svg)) | [`icon.ico`](../tauri/src-tauri/icons/icon.ico) |
+| 브라우저 탭(16~192px), 본 웹과 `breach.sass.studio` | 앱 아이콘 원본 그림 그대로 | `public/favicon.ico`(16·32·48px), `icon-192.png`, `apple-touch-icon.png` |
+| 브라우저 탭과 홈 화면, `atlas.sass.studio` | iOS 아틀라스 앱 아이콘([`AppIconAtlas`](../ios/native/Assets.xcassets/AppIconAtlas.appiconset/AppIcon-1024.png)) 그대로 | `public/icons/atlas/` |
+
+2027-01-02 사용자 지시로 브라우저 탭은 iOS·iPad·Tauri 앱 아이콘과 같은 그림을 쓴다. 16~32px에서는 전차가 흐리게 보인다. `node scripts/app-icon/build.mjs web`은 원본과 앱 파일을 두고 탭 아이콘, 아틀라스 아이콘, [공유 카드](../WEB-ARCHITECTURE-CANON.md#검색과-공유-미리보기)를 만든다. 아틀라스와 브리치 도메인은 이름을 적은 매니페스트(`public/icons/{atlas,breach}/`)를 연다.
 
 - 글자, 실제 회사 표지, 다른 게임의 그림을 넣지 않는다. 전차의 형상과 재질 색은 바꾸지 않고 빛만 정한다.
 - 원본은 `design/app-icon/`에 1024px로 둔다. 자르지 않은 네모이고 투명한 곳이 없다. 상점에서 층을 나눠 쓰도록 바탕(`background.png`)과 전차(`tank.png`)를 따로 둔다.

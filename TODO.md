@@ -178,6 +178,8 @@
   - 현상: 폐기된 운영자 TOTP 라우트와 `db/runtime-grants.sql` 실행 권한이 살아 있고, `src/app/api/failures/route.ts`에 레이트리밋이 없으며 `src/shared/server/request-limit.ts`는 `x-forwarded-for` 부재 시 제한을 건너뛴다.
   - 할 일: 폐기 TOTP 라우트·권한을 정리하고 `/api/failures` 레이트리밋 및 XFF 누락 폴백 키를 넣는다.
   - 처리(2027-01-02): 폐기된 운영자 TOTP API 라우트 2개·`operator-code.ts`·서버 함수 2개·`db/runtime-grants.sql`의 4개 TOTP 실행 권한을 제거했고, `/api/failures`에 메모리 기반 시간당 3,000회 레이트리밋(`limitFailures`)과 `request-limit.ts`의 XFF 누락 시 공유 `unknown` 폴백 키(`callerNetwork`)를 추가했다(테스트 52/52·`check-private-build`·`check_runtime_roles`·`tsc`·`check:fsd`·`check:docs` 통과).
+- [x] **[P1] iOS·Tauri 앱 아이콘 기반 파비콘 통일 및 영문 기본·4개 언어(`en`/`ko`/`ja`/`de`) OG 카드 적용**
+  - 처리(2027-01-02): `Seoul Atlas`(iOS `AppIconAtlas`)·`Seoul Breach`/본 웹(`design/app-icon/master.png`) 공식 앱 아이콘 그대로 웹 파비콘(`/favicon.ico`·`/apple-touch-icon.png`·`/icons/atlas/*`·구역 안내 페이지 `districts/pages.mjs`)을 통일하고, 1200×630 OG 카드 12장(`{main,atlas,breach}-{en,ko,ja,de}.png`)을 생성해 Cloudflare Worker(`worker.mjs`·`wrangler.jsonc`)·Next.js(`layout.tsx`·`page.tsx`·`proxy.ts`)에 영문 기본 + `?lang=` + `Accept-Language` 폴백을 연결했다(`cloudflare/*.test.mjs` 28/28·`share-card.test.mjs` 5/5·`districts/pages.test.mjs` 5/5·`explore-page-order.test.js`·`app-icon`·`boot`·`late-requests`·`tsc`·`check:fsd`·`check:docs` 통과).
 - [ ] **[P2] 2026-12-10 사진 기록·사진 검증 완전 제거 여부 확정 및 정리**
   - 현상: `LOCATIONQUEST_FULL_GAME=on` 토글 뒤로만 숨겨져 `PRD.md`·`DELIVERY-CHECKLIST-CMS.md`·`@vercel/blob`·`sharp`·`src/features/*-evidence`가 그대로 남아 있다.
   - 할 일: 완전 삭제 vs 보전 방침을 확정한 뒤 삭제 시 정본·코드·의존성을 일괄 정리한다.

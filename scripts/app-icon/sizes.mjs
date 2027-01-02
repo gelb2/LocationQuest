@@ -58,6 +58,9 @@ export const iosSizes = [...new Set(slots.map(([, size, scale]) => size * scale)
 /** 자르지 않은 네모이고 투명한 곳이 없다. iOS 가 모서리를 자른다. */
 export const iosPicture = (master, size) => size === 1024 ? master : resized(master, size)
 
+/** 아틀라스 아이콘의 원본. 전차(브리치)와 본 웹은 design/app-icon/master.png 다. */
+export const atlasMaster = 'ios/native/Assets.xcassets/AppIconAtlas.appiconset/AppIcon-1024.png'
+
 /** 저장소에 두는 앱 아이콘의 자리. 시험판과 치트판도 이 그림을 쓴다. */
 export const tauri = 'tauri/src-tauri/icons', ios = 'ios/native/Assets.xcassets/AppIcon.appiconset'
 /** 타우리가 창의 기본 그림으로 읽는 파일. 투명 채널이 있어야 한다. */

@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { deploymentName, onCloudflare } from '@/shared/server/host.mjs'
 import { mapEntry } from '@/shared/server/map-entry.mjs'
 import { mapStoreHeaders, mapStorePath } from '@/shared/server/map-store/request'
+import { askedTongue, shareTongue, visitorKey } from '@/shared/server/share-card.mjs'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { fullGame } from '@/shared/service'
 
@@ -110,7 +111,7 @@ export function proxy(request: NextRequest) {
   if (pathname === '/' && origin && request.headers.get('host') === new URL(origin).host &&
       !sessionCookies.some(name => request.cookies.has(name)) && !homeQuery.some(key => searchParams.has(key))) {
     // A page made ahead cannot carry a nonce for each response. It shows nothing from the request.
-    forwarded.set(visitorMark, edition)
+    forwarded.set(visitorMark, visitorKey(edition, shareTongue(searchParams, request.headers.get('accept-language')), !!askedTongue(searchParams)))
     const response = NextResponse.next({ request: { headers: forwarded } })
     response.headers.set('Content-Security-Policy', policyFor("'self' 'unsafe-inline'", false))
     return noStore(response)

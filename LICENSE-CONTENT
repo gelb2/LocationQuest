@@ -33,6 +33,10 @@ for the following original creative works and their translations/localizations:
   - `ios/native/Assets.xcassets/AppIcon.appiconset/`
   - `ios/native/Assets.xcassets/AppIconAtlas.appiconset/`
   - `ios/store/`
+  - `design/app-icon/`
+  - `public/favicon.ico`, `public/apple-touch-icon.png`, `public/icon-*.png`
+  - `public/icons/`
+  - `public/share/cards/`
 - Brand names, titles, and original worldbuilding concepts:
   - "Seoul Atlas", "Seoul Breach", "ARGOS" (super-heavy tank narrative & setting),
     and "S∆SS Studio".
