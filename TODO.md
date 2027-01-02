@@ -79,9 +79,10 @@
   - 현상: `game-mode/src/escort/move.js`의 `Math.max(3, 1.5 * top / own)` 호출로 추격 속도가 2배 폭주하고, `game-mode/src/escort/squad.js`가 신규 전투기의 `{ spawnPosition }`을 거부해 1회차 표적 분산이 돌지 않는다.
   - 할 일: `chasePace` 배율을 명세(1.5배)대로 고치고 `squad.target`이 `spawnPosition`을 읽도록 보완한다.
   - 처리(2027-01-02): `move.js`의 `chasePace(top, top)`(3배 폭주 90.7km/h)을 제거하고 `march.chase = 1.5`(12.6m/s, 45.4km/h)로 고쳤다. `squad.target` 초회 전투기 경로는 `game-mode/src/field/enemy-ports.js`가 이미 `{ spawnPosition }`을 `{ root: { position } }`으로 변환해 전달함을 확인해 회귀 테스트를 추가했다(`battle-escort.test.js` 68/68·`battle-escort/golden.txt`·`BATTLE-CANON.md`·`check:hotpaths`·`check:fsd`·`check:docs` 통과).
-- [ ] **[P2] 수명 만료 포탄 허공 폭발 차단 및 쿨다운 전투기 유령 표식 제거**
+- [x] **[P2] 수명 만료 포탄 허공 폭발 차단 및 쿨다운 전투기 유령 표식 제거**
   - 현상: `game-mode/src/effects/shot-hit.js`·`game-mode/src/effects/update.js`가 `maxLife` 만료 탄약에도 `strikeWith`를 불러 허공 폭발·스플래시를 일으키고, `game-map/src/battle/contacts.js`가 이탈 대기(`visible=false`) 전투기를 14~18.5초간 미니맵·화살표에 계속 띄운다.
   - 할 일: 공중 시한신관 외 수명 만료 탄약은 폭발 없이 소멸시키고, `contacts.js`에서 `!enemy.root.visible`을 제외한다.
+  - 처리(2027-01-03): `shot-hit.js`에서 비충돌 수명 만료 탄약은 `airburst` 태그 무기(`flak20`·`mlrs`)만 정상 공중폭발시키고 나머지 탄종은 피해·폭발·효과음 없이 풀로 반환하도록 수정했다(근접신관·마지막 걸음 직격은 유지). `contacts.js`에서 `!enemy.root.visible` 쿨다운 전투기를 화면 테두리 화살촉과 미니맵·큰 지도 표식에서 제외했다(`BATTLE-CANON.md`·관련 256/256 테스트·Opus 5.6 승인·`check:hotpaths`·`check:fsd`·`check:draw-rules`·`check:docs` 통과; PRD 변경 없음).
 - [ ] **[P2] 전투 오디오·연출 자잘한 버그 정리**
   - 현상: ① `game-mode/src/audio/polyphony.js`에서 전투 폭주 시 무전 시작음 45% 유실 및 호위전차 C-RAM/카쉬탄 시작음 누락, ② `game-mode/src/audio/library.js`에서 `MlrsShot` `voices` 미전달로 3발마다 끊김 + 미사용 `MlrsShot_v1~v4` 8파일 강제 프리로드, ③ `game-mode/src/effects/falling-wrecks.js` 격추 잔해 빌딩 상층부 충돌 시 지면 1프레임 텔레포트, ④ `game-map/src/battle/tally.js` 최초 교전 국가 코드 `enemy.country` 오타, ⑤ `game-mode/src/world/buildings.js` 시안 원형 붕괴 먼지 잔존.
   - 할 일: `signal` 예약 슬롯 분리, `_makeRoom` `voices` 전달 및 미사용 8파일 정리, 잔해 충돌 고도 유지, `owner?.country` 오타·원형 먼지를 고친다.

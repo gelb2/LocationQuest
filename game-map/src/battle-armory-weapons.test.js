@@ -158,3 +158,37 @@ test('화염의 직격·바닥 불 피해와 건물 피해가 그대로다', asy
   groundFires.length = 0;
   assert.deepEqual(seen, EXPECTED_FLAME);
 });
+
+test('수명이 끝난 탄은 시한신관만 터진다', async t => {
+  const { updateVFX } = await import('../../game-mode/src/effects/update.js');
+  const { HITS } = await import('../../game-mode/src/weapons/catalog.js');
+  const { projectiles } = await import(update.get('./spawn.js'));
+  const { enemies } = await import(update.get('../enemies/assets.js'));
+  const { homes } = await import(update.get('../world/buildings.js'));
+  const kept = late.airburst, fused = [];
+  late.airburst = kind => { fused.push(kind); return true; };
+  t.after(() => { late.airburst = kept; projectiles.length = enemies.length = homes.length = 0; });
+  // 적은 닿는 거리 밖, 둘레 피해 안에 선다. 건물은 탄 밑에 있어 둘레 피해만 받을 수 있다.
+  const expire = (kind, x = 4, fromEnemy = false) => {
+    projectiles.length = enemies.length = homes.length = hurt.length = built.length = burst.length = fused.length = 0;
+    const root = new T.Object3D(), grp = new T.Object3D();
+    root.position.set(x, 10, 0); grp.position.set(0, 10, 0);
+    enemies.push({ id: 'a', kind: 'light', radius: 1, aimY: 0, alive: true, root });
+    homes.push({ state: 'intact', x: 0, z: 0, baseY: 0, h: 2, w: 4, d: 4 });
+    projectiles.push({ kind, grp, vel: new T.Vector3(.001, 0, 0), age: 9, maxLife: 9, grav: 0, fromEnemy, homingTarget: null, targetMode: 'both', prevTargetDist: null, speed: 0, nearest: Infinity, whizzed: false });
+    updateVFX(1e-6);
+    assert.equal(projectiles.length, 0, `${kind} 반납`);
+  };
+  for (const [kind, fromEnemy] of [['main'], ['podMissile'], ['missile'], ['grenade'], ['losat'], ['autocannon30'], ['mortar120'], ['tracer'], ['locaasDart'], ['harop'], ['enemyShell', true], ['enemyRocket', true], ['enemyTracer', true]]) {
+    expire(kind, 4, fromEnemy);
+    assert.deepEqual({ hurt, built, burst, fused }, { hurt: [], built: [], burst: [], fused: [] }, kind);
+  }
+  for (const kind of ['flak20', 'mlrs']) {
+    expire(kind);
+    assert.deepEqual(fused, [kind]);
+    assert.deepEqual(hurt, [['a', HITS[kind].splash]], kind);
+  }
+  assert.ok(built.length, '6연장 로켓의 건물 둘레 피해');
+  expire('main', 0);
+  assert.deepEqual([hurt, burst], [[['a', 95]], [1]]);
+});

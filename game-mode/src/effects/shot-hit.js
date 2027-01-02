@@ -7,7 +7,7 @@ import { damageEnemy, getEnemyAimPos } from '../enemies/combat.js';
 import { field } from '../field/hook.js';
 import { late } from '../late.js';
 import { tankRoot } from '../tank/hull.js';
-import { buildingDamageOf, CRUISE_PHASE, HITS, LOB } from '../weapons/catalog.js';
+import { buildingDamageOf, CRUISE_PHASE, HITS, LOB, WEAPON_CATALOG } from '../weapons/catalog.js';
 import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings } from '../world/buildings.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { spawnImpactExplosion, spawnSprite } from './spawn.js';
@@ -24,6 +24,10 @@ let impactT = 1;
 const IMPACT_SCALE = { losat: .85, autocannon30: .3, mortar120: 1.25, locaasDart: .7, harop: 1.05 };
 /** 이번 탄이 닿은 것. 탄마다 다시 채운다. */
 const hit = { hitPlayer: false, hitEscort: null, directHitEnemy: null, directHitBuilding: null, hitBoard: false, hitGround: false, proxAirburst: false };
+/** 이번 탄이 무엇에든 닿았는지. */
+const touched = () => Boolean(hit.hitPlayer || hit.hitEscort || hit.directHitEnemy || hit.directHitBuilding || hit.hitBoard || hit.hitGround);
+/** 겨눈 거리에서 터지는 시한신관 탄. 다른 탄은 수명이 끝나면 폭발 없이 사라진다. */
+const timeFused = kind => Boolean(WEAPON_CATALOG[kind]?.tags.includes('airburst'));
 
 /**
  * 탄이 무엇에 닿았거나 수명이 끝났으면 참이다. 이번 걸음의 선분에서 가장 먼저 닿은 것을 고르고,
@@ -67,7 +71,7 @@ export function shotEnds(pr, dt) {
     hit.hitBoard = true;
   } else hit.hitBoard = Boolean(board) && !hit.hitPlayer && !hit.hitEscort && !hit.directHitEnemy && !hit.directHitBuilding;
   pr.grp.position.copy(stepEnd).addScaledVector(step, t - 1);
-  return Boolean(hit.hitPlayer || hit.hitEscort || hit.directHitEnemy || hit.directHitBuilding || hit.hitBoard || hit.hitGround || pr.age >= pr.maxLife);
+  return touched() || pr.age >= pr.maxLife;
 }
 
 /** 선분이 `c` 를 둘러싼 반지름 `r` 의 공에 처음 닿는 `t`. 닿지 않으면 Infinity. */
@@ -197,11 +201,12 @@ function buildingAt(p) {
   return null;
 }
 
-/** 방금 `shotEnds` 가 찾은 것에 피해와 폭발을 낸다. */
+/** 방금 `shotEnds` 가 찾은 것에 피해와 폭발을 낸다. 닿은 것 없이 수명이 끝난 탄은 시한신관만 터진다. */
 export function strikeWith(pr) {
   hitPt.copy(pr.grp.position);
   const lent = pr.kind === 'main' ? pr.owner?.hits : undefined; // 호위전차 주포의 피해(escort/fire.js)
   if (field.ready) field.onHit(pr, hit);
+  if (!touched() && !timeFused(pr.kind)) return;
   const bullet = pr.kind === 'tracer' || pr.kind === 'enemyTracer';
   if (bullet && hit.directHitEnemy) audio.playBulletHit('metal', hitPt);
   else if (bullet && hit.hitGround && !hit.hitPlayer && !hit.hitEscort && !hit.directHitBuilding) audio.playBulletHit('ground', hitPt);
