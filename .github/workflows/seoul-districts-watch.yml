@@ -35,33 +35,21 @@ jobs:
           done
           exit $bad
 
-      - name: 실패 원천과 번역 건수 요약
+      - name: 수집·게시 상태 요약
         id: status
         if: ${{ failure() && steps.check.outputs.health_failed == 'true' }}
         shell: bash
         run: |
-          if ! details=$(curl -fsS --max-time 15 "https://locationquest.rainmaker8492.workers.dev/seoul-events/status.json?at=$(date +%s)" |
-            jq -er '
-              def count: numbers // "?";
-              def preview:
-                if length == 0 then "없음"
-                else (.[0:3] | map(gsub("[[:cntrl:]`<>@]|\\[|\\]"; " ") | .[:100]) | join(", "))
-                  + (if length > 3 then " 외 \(length - 3)개" else "" end)
-                end;
-              select(type == "object" and (has("sources") or has("problems") or has("translated")))
-              | (.sources // {} | to_entries | map(select(.value.failed) | .key)) as $sources
-              | (.problems // [] | map(strings)) as $problems
-              | (.translated // {}) as $translated
-              | ($translated.bad // {} | to_entries | map("\(.key) \(.value)건")) as $reasons
-              | "- 실패 원천 (\($sources | length)곳) · \($sources | preview)",
-                "- 문제 (\($problems | length)건) · \($problems | preview)",
-                (if ($translated | length) == 0 then "- 번역 집계 없음"
-                 else "- 번역 · 새 글 \($translated.texts | count)건, 요청 \($translated.asked | count)건, 남음 \($translated.left | count)건, 호출 \($translated.calls | count)회, 실패 \($translated.failed | count)회"
-                 end),
-                (if ($reasons | length) > 0 then "- 번역 결과 제외 사유 · \($reasons | preview)" else empty end)
-            '); then
-            details='- 공개 status.json을 읽을 수 없습니다.'
+          if ! details=$(jq -er '
+              def clean: (. // "") | tostring | gsub("[[:cntrl:]`<>@]|\\[|\\]"; " ") | .[:300];
+              select(type == "object")
+              | "- 마지막 수집일 · \(.day // "없음" | clean)",
+                ([["수집","collect"],["게시","publish"],["검색 점검","search"],["백업","backup"]][] as [$label,$key]
+                 | .[$key] // {} | "- \($label) · " + (if .ok == true then "정상" else "\(.code // "기록 없음" | clean) · \(.message | clean)" end))
+            ' health.json); then
+            details='- health.json을 읽을 수 없습니다.'
           fi
+          details+=$'\n''- 원천별 실패 · /admin/sources'
           printf '### 자치구 소식 공개 상태\n\n%s\n' "$details" | tee -a "$GITHUB_STEP_SUMMARY"
           printf 'details<<STATUS_DETAILS\n%s\nSTATUS_DETAILS\n' "$details" >> "$GITHUB_OUTPUT"
 

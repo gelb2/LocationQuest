@@ -11,7 +11,6 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { dataFolder } from './data.mjs';
-import { elsewhere } from './rules.mjs';
 
 const squeeze = s => s.replace(/\s+/g, '');
 /** 줄 머리의 기호와 말한 이의 이름은 게임이 따로 둔다. 글 안의 글자는 하나도 빼지 않는다. */
@@ -61,7 +60,7 @@ const walk = (value, at, out) => {
 };
 export async function gameLines(root) {
   const { argos } = await import(pathToFileURL(join(root, 'game-map/src/shared/copy/ko.js')).href), zero = JSON.parse(readFileSync(join(root, 'game-map/src/battle/argos/zero-day.json'), 'utf8'));
-  return [...walk(argos, 'argos', []), ...walk(zero, 'zero-day', [])].filter(([at, s]) => !elsewhere(at.replace(/\.hongdae_daeheung/g, '')) && korean(s)).map(([at, s]) => ({ at, text: s, key: bare(s) }));
+  return [...walk(argos, 'argos', []), ...walk(zero, 'zero-day', [])].filter(([, s]) => korean(s)).map(([at, s]) => ({ at, text: s, key: bare(s) }));
 }
 const grams = s => { const g = new Set(); for (let i = 0; i < s.length - 1; i++) g.add(s.slice(i, i + 2)); return g; };
 function matcher(lines) {
@@ -91,8 +90,8 @@ export function compareWords(given, lines) {
   const when = (at, line) => at + '#' + String(line).padStart(6, '0'), later = new Map(); for (const source of given) for (const { text, at } of source.lines) { const key = bare(text), now = when(source.at, at); if (!later.has(key) || later.get(key) < now) later.set(key, now); }
   const text = new Map(lines.map(l => [l.at, l.key]));
   const replaced = (key, given) => [...later].some(([given2, at]) => at > given && key.endsWith(given2) && given2.length > key.length * .7);
-  const kept = rows.filter(r => !(r.where && (replaced(text.get(r.where), when(r.given, r.line)) || rows.some(o => o.where === r.where && o.given > r.given)))), other = r => /daeheung/.test(r.where ?? '') || /대흥|DAEHEUNG/i.test(r.original);
-  return { same, turned, english: [...english].map(([pair, where]) => ({ pair, where })), rows: kept.filter(r => !other(r)), aside: kept.filter(other) };
+  const kept = rows.filter(r => !(r.where && (replaced(text.get(r.where), when(r.given, r.line)) || rows.some(o => o.where === r.where && o.given > r.given))));
+  return { same, turned, english: [...english].map(([pair, where]) => ({ pair, where })), rows: kept };
 }
 export function givenTexts(folder) {
   const said = readFileSync(join(folder, 'originals/said.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l)).filter(r => !/^<(agent|cross-session)-message|^\[LocationQuest|^<command/.test(r.text));
@@ -100,15 +99,15 @@ export function givenTexts(folder) {
   const heard = id => said.find(r => r.id === id) ?? (() => { throw new Error(`사용자가 한 말에 없는 번호: ${id}`); })();
   const edit = (s, at) => edits.reduce((s, e) => heard(e.said).at >= at ? s.replaceAll(e.from, e.to) : s, s);
   for (const e of edits) if (!heard(e.said).text.includes(e.from) || !heard(e.said).text.includes(e.to)) throw new Error(`${e.said}에서 사용자가 말하지 않은 고침`);
-  return [...said.filter(r => !elsewhere(r.text.includes('대흥동 노드 분리') ? 'daeheung' : '')).map(r => ({ id: r.id, at: r.at, lines: linesOf(edit(r.text, r.at)) })),
+  return [...said.map(r => ({ id: r.id, at: r.at, lines: linesOf(edit(r.text, r.at)) })),
     ...read('files.json').map(f => { if (!heard(f.said).text.includes(f.path)) throw new Error(`사용자가 알려 준 파일이 아님: ${f.said}`); const at = heard(f.said).at; return { id: f.said, at, whole: true, lines: readFileSync(f.path, 'utf8').split('\n').map((s, i) => ({ at: i, text: s, sure: true })).filter(l => korean(l.text) && !(l.at < (f.from ?? 1) - 1)) }; })];
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [root, out, production] = process.argv.slice(2), given = givenTexts(dataFolder()), { same, turned, english, rows, aside } = compareWords(given, await gameLines(resolve(root)));
+  const [root, out, production] = process.argv.slice(2), given = givenTexts(dataFolder()), { same, turned, english, rows } = compareWords(given, await gameLines(resolve(root)));
   const before = production && new Set(compareWords(given, await gameLines(resolve(production))).rows.map(r => r.key + r.game));
   for (const r of rows) { r.production = before ? before.has(r.key + r.game) : null; delete r.key; }
-  if (out) writeFileSync(out, JSON.stringify({ same, turned, english, rows, aside }, null, 1));
+  if (out) writeFileSync(out, JSON.stringify({ same, turned, english, rows }, null, 1));
   const by = {}; for (const r of rows) { const k = `${r.source} ${r.given.slice(0, 10)} ${r.kind}${r.production === false ? ' (운영판에 없던 것)' : ''}`; by[k] = (by[k] ?? 0) + 1; }
   console.log(`원문과 같은 줄 ${same}, 영어 낱말만 우리말로 바꾼 줄 ${turned}(바꾼 짝 ${english.length}), 다르거나 빠진 줄 ${rows.length}${before ? `, 그 가운데 운영판에 없던 것 ${rows.filter(r => !r.production).length}` : ''}`);
   for (const [k, n] of Object.entries(by)) console.log(' ', k, n);

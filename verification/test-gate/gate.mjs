@@ -8,7 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { dataFolder, git } from './data.mjs';
 import { checkRuins, evidenceFor } from './ruins.mjs';
-import { cameras, compare, elsewhere, flat, floorChecks, hex, instant, judgeCheck, judgePromise, judgeRow, kinds, list, maybe, name, number, one, path, places, quote, rows, rowShape, shape, text, units } from './rules.mjs';
+import { cameras, compare, flat, floorChecks, hex, instant, judgeCheck, judgePromise, judgeRow, judgeShip, kinds, list, maybe, name, number, one, path, places, quote, rows, rowShape, shape, text, units } from './rules.mjs';
 
 const bad = [], no = (at, why) => { bad.push(`${at}: ${why}`); }, folder = dataFolder();
 const read = file => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch (error) { no(file, `읽을 수 없음(${error.message.slice(0, 80)})`); return null; } };
@@ -66,8 +66,7 @@ async function result(file) {
   const want = new Map();
   for (const who of requests()) {
     const asked = request(who);
-    if (/^fix\/argos-daeheung/.test(asked?.branch)) continue; // 다른 세션이 스스로 시험하고 병합한다
-    for (const c of rows(asked?.checks)) if (!elsewhere(c.id)) want.set(`${who}/${c.id}`, c);
+    for (const c of rows(asked?.checks)) want.set(`${who}/${c.id}`, c);
     if (hex(asked?.commit) && git('merge-base', '--is-ancestor', asked.commit, r.commit) === null) no('결과', `${who}의 커밋 ${asked.commit.slice(0, 9)}이 시험한 판에 없음`);
   }
   if (!want.size) no('결과', '입력이 하나도 없음');
@@ -94,8 +93,7 @@ async function ship(file, commit) {
   const judged = await result(file);
   if (!judged) return;
   if (judged.r.commit !== commit) no('배포', '시험한 커밋과 올릴 커밋이 다름');
-  for (const row of rows(judged.r.rows)) if (row.verdict === 'fail') no('배포', `실패 ${row.check}`);
-    else if (row.verdict === 'not-run') { if (judged.want.get(row.check)?.unmeasured) console.log(`안 잼: ${row.check} (${row.why})`); else if (judged.want.get(row.check)?.on === 'ios-device' && !(row.check in floorChecks)) console.log(`기기에서 확인 안 됨: ${row.check} (${row.why})`); else no('배포', `안 잰 확인 ${row.check}`); }
+  for (const row of rows(judged.r.rows)) judgeShip(no, row, judged.want.get(row.check));
 }
 const [mode, what, commit] = process.argv.slice(2);
 if (mode === 'in' && what) request(what);

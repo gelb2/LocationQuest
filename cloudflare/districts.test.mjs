@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { district, districtFile } from './districts.mjs'
 
@@ -19,6 +20,13 @@ test('자치구 주소만 받고 나머지는 앱에 넘긴다', () => {
   assert.deepEqual(districtFile('/seoul', 'fr-FR,fr;q=0.9,de;q=0.8'), { move: '/de/seoul' })
   assert.deepEqual(districtFile('/seoul', 'fr-FR'), { move: '/en/seoul' })
   for (const path of ['/', '/fr/seoul', '/en/seoul/busan', '/en/seoul/jongno/x', '/seoul-events/status.json', '/runs/seoul']) assert.equal(districtFile(path), undefined, path)
+})
+
+test('감시 워크플로가 읽는 파일은 모두 공개 목록에 있다', () => {
+  const watch = readFileSync(new URL('../.github/workflows/seoul-districts-watch.yml', import.meta.url), 'utf8')
+  const read = watch.match(/\/seoul-events\/[\w-]+\.json/gu) ?? []
+  assert.ok(read.length > 0)
+  for (const path of read) assert.ok(districtFile(path), path)
 })
 
 test('저장한 화면을 그대로 답하고 바뀌지 않았으면 304다', async () => {

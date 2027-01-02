@@ -89,11 +89,19 @@ test('틀린 그림: 민무늬 벽은 창·장식·간판이 없고, 한 층 모
   assert.equal(short.facts.floors, 5); assert.equal(short.facts.heightM, 20);
 });
 
-test('호출: 예산을 넘으면 claude를 부르지 않고 던진다', async () => {
+test('호출: 허락이 없거나 예산을 넘으면 claude를 부르지 않고 던진다', async t => {
+  const before = { PATH: process.env.PATH, LQ_FACTORY_ALLOW_CLAUDE: process.env.LQ_FACTORY_ALLOW_CLAUDE };
+  t.after(() => { for (const [key, value] of Object.entries(before)) if (value === undefined) delete process.env[key]; else process.env[key] = value; });
+  process.env.PATH = ''; // 거절이 깨져도 실제 claude는 실행되지 않는다
+  delete process.env.LQ_FACTORY_ALLOW_CLAUDE;
   mkdirSync(process.env.LQ_AGENTS_OUT, { recursive: true });
   const line = { event: 'start', call: 'x', role: 'judge', at: new Date().toISOString(), budget: 't' };
   writeFileSync(join(process.env.LQ_AGENTS_OUT, 'calls.jsonl'), JSON.stringify(line) + '\n');
-  await assert.rejects(() => callClaude({ role: 'judge', model: 'opus', schema: {}, tools: ['Read'], prompt: 'x', cwd: tmpdir(), limits: cfg.limits, budget: { tag: 't', max: 1 } }), error => error instanceof CallError && error.kind === 'budget');
+  const call = () => callClaude({ role: 'judge', model: 'opus', schema: {}, tools: ['Read'], prompt: 'x', cwd: tmpdir(), limits: cfg.limits, budget: { tag: 't', max: 1 } });
+  const refused = kind => error => error instanceof CallError && error.kind === kind;
+  await assert.rejects(call, refused('disabled'));
+  process.env.LQ_FACTORY_ALLOW_CLAUDE = '1';
+  await assert.rejects(call, refused('budget'));
   assert.equal(readCalls().length, 1);
 });
 

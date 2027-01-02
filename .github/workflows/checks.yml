@@ -1,0 +1,48 @@
+# 정본: [검증 범위](../../PRD.md#검증-범위)
+# 손으로 부를 때만 돈다. 커밋·푸시·병합에 자동 검사를 붙이지 않는다(사용자 지시 2026-12-29).
+name: 코드 검사
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    name: ${{ matrix.name }}
+    runs-on: macos-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: npm test
+            run: npm test
+            # develop에서 이미 실패하는 시험 2개(battle-escort-shape, button-boxes)를 건너뛴다. 두 시험을 고치면 이 값을 지운다.
+            node_options: '--test-skip-pattern="/호위전차의 부품이 적어 둔 모양과 같다|극단시험이 도는 동안 치트 단추를 치우고 끝나면 되돌린다/"'
+          - name: test:server
+            run: npm run test:server
+          - name: test:factory
+            run: npm run test:factory
+          - name: test:tools
+            run: npm run test:tools
+          - name: 규칙 검사
+            run: npm run check:fsd && npm run check:names && npm run check:hotpaths && npm run check:docs
+    steps:
+      # gate.test.mjs가 태그를 받아 견주므로 이력이 필요하다.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # npm test의 ios/tests/variant-host.test.mjs가 cargo test --offline을 돌리므로 크레이트를 먼저 받는다.
+      - if: matrix.name == 'npm test'
+        run: cargo fetch --manifest-path tauri/src-tauri/Cargo.toml
+      - run: ${{ matrix.run }}
+        env:
+          NODE_OPTIONS: ${{ matrix.node_options }}

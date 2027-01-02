@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { checkRuins, evidenceFor } from './ruins.mjs';
-import { floorChecks, judgeCheck, judgePromise, judgeRow, judgeRuins, median } from './rules.mjs';
+import { floorChecks, judgeCheck, judgePromise, judgeRow, judgeRuins, judgeShip, median } from './rules.mjs';
 
 const faults = run => { const found = []; run((at, why) => found.push(why)); return found; };
 const check = (pass, more = {}) => ({ id: 'one-check', change: 'one', kind: 'frame', on: 'web', url: '/game-map/index.html', at: null, camera: 'top', steps: ['그냥 본다'], pass, ...more });
@@ -66,6 +66,11 @@ test('결과를 못 읽거나 금지조건에 답하지 않은 판은 배포하�
     writeFileSync(join(folder, 'out/a.json'), JSON.stringify({ format: 'lq-test-result/1', commit: head, production: head, startedAt: '2026-12-27T10:00:00Z', endedAt: '2026-12-27T11:00:00Z', rows: [{ check: 'forbidden/no-secret', verdict: 'not-run', value: null, production: null, runs: [], productionRuns: [], evidence: [], why: '돌리지 않음' }], blame: [] }));
     const [some, told] = gate();
     assert.equal(some, 1); assert.match(told, /답이 빠진 확인 forbidden\/no-frame-loss/); assert.match(told, /안 잰 확인 forbidden\/no-secret|모두 \d+건/);
+    // 대흥동 브랜치와 항목도 다른 입력과 똑같이 답해야 한다.
+    const asked = join(folder, 'in/old-words.json');
+    writeFileSync(asked, JSON.stringify({ format: 'lq-test-request/1', worktree: 'old-words', branch: 'fix/argos-daeheung-1227', commit: head, changes: [], checks: [{ id: 'daeheung-words' }], bakes: [], dropped: [] }));
+    assert.match(gate()[1], /답이 빠진 확인 old-words\/daeheung-words/);
+    rmSync(asked);
     // 재지 않기로 한 갤럭시만 안 잼으로 두어도 배포를 막지 않는다.
     const idle = check => ({ check, verdict: 'not-run', value: null, production: null, runs: [], productionRuns: [], evidence: [], why: '재지 않기로 함' }), sent = JSON.parse(readFileSync(join(folder, 'out/a.json')));
     const check = 'forbidden/no-frame-loss', seen = join(folder, 'runs', head.slice(0, 9), 'seen.json');
@@ -77,6 +82,13 @@ test('결과를 못 읽거나 금지조건에 답하지 않은 판은 배포하�
     assert.match(stdout, /forbidden\/no-frame-loss.*빌드.json 누락/);
     assert.match(stdout, /^안 잼: floor\/galaxy/m); assert.doesNotMatch(stdout, /안 잰 확인 floor\/galaxy/); assert.match(stdout, /안 잰 확인 floor\/iphone$/m); assert.match(stdout, /안 잰 확인 floor\/iphone-river/, '한강 옆 회차가 없으면 막는다');
   } finally { rmSync(folder, { recursive: true }); }
+});
+
+test('실패와 안 잰 확인은 배포를 막고 갤럭시만 안 잼으로 지나간다', () => {
+  const skipped = { check: 'a/phone', verdict: 'not-run', why: '기기가 없었다' };
+  assert.match(faults(no => judgeShip(no, skipped, check(slower(0), { on: 'ios-device' })))[0], /안 잰 확인 a\/phone/);
+  assert.deepEqual(faults(no => judgeShip(no, { ...skipped, check: 'floor/galaxy' }, floorChecks['floor/galaxy'])), []);
+  assert.match(faults(no => judgeShip(no, { ...skipped, verdict: 'fail' }, floorChecks['floor/galaxy']))[0], /실패/);
 });
 
 const period = { startedAt: '2026-12-27T09:00:00Z', endedAt: '2026-12-27T11:00:00Z', production: 'a'.repeat(40), commit: 'b'.repeat(40) };

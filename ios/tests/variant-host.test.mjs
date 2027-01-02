@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import test from 'node:test';
@@ -13,6 +13,8 @@ const at = file => JSON.stringify(fileURLToPath(new URL('../../' + file, import.
 test('Rust launch, recovery and web policy agree for Legacy, Atlas, Breach and validation', t => {
   const folder = mkdtempSync(join(tmpdir(), 'lq-variant-host-'));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
+  // The app's lockfile keeps this crate on the versions `cargo fetch` downloads, so --offline works on a clean machine.
+  copyFileSync(new URL('../../tauri/src-tauri/Cargo.lock', import.meta.url), join(folder, 'Cargo.lock'));
   writeFileSync(join(folder, 'Cargo.toml'), `
 [package]
 name = "lq-entry-policy-tests"
