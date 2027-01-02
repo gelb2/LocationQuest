@@ -385,6 +385,32 @@ function addSkylineStep(tile, far, buildings, replaced) {
   });
 }
 
+/** The ground under a point of the scene: the tile that holds it, else the nearest tile that has arrived.
+ * A tile's samplers come a step after its data, and a frame may be drawn in between. */
+function tileSamplers(tiles, frame) {
+  const loaded = () => [...tiles.values()].filter(tile => tile.ground);
+  function owner(x, z) {
+    const tile = tiles.get(frame.at(x, z));
+    if (tile?.ground) return tile;
+    let best, distance = Infinity;
+    for (const each of loaded()) {
+      const away = Math.hypot(each.offset[0] - x, each.offset[1] - z);
+      if (away < distance) [best, distance] = [each, away];
+    }
+    return best;
+  }
+  const sample = key => (x, z) => {
+    const tile = owner(x, z);
+    return tile ? tile[key](x - tile.offset[0], z - tile.offset[1]) : 0;
+  };
+  const travelAt = sample('travelAt');
+  travelAt.levels = (x, z) => {
+    const tile = owner(x, z);
+    return tile ? tile.travelAt.levels(x - tile.offset[0], z - tile.offset[1]) : [0];
+  };
+  return { sample, travelAt };
+}
+
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
 /** 가림과 거리 검사는 모든 모드에서 건물별 구간을 읽는다. */
@@ -530,28 +556,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   slots.forEach(shareSlot);
   registerSharedTextures(sharedTextures, resources, slots, fines);
 
-  // The ground under a point of the scene: the tile that holds it, else the nearest tile that has arrived.
-  // A tile's samplers come a step after its data, and a frame may be drawn in between.
-  const loaded = () => [...tiles.values()].filter(tile => tile.ground);
-  function owner(x, z) {
-    const tile = tiles.get(frame.at(x, z));
-    if (tile?.ground) return tile;
-    let best, distance = Infinity;
-    for (const each of loaded()) {
-      const away = Math.hypot(each.offset[0] - x, each.offset[1] - z);
-      if (away < distance) [best, distance] = [each, away];
-    }
-    return best;
-  }
-  const sample = key => (x, z) => {
-    const tile = owner(x, z);
-    return tile ? tile[key](x - tile.offset[0], z - tile.offset[1]) : 0;
-  };
-  const ground = sample('ground'), roadAt = sample('roadAt'), travelAt = sample('travelAt'), roadAcross = roadAt;
-  travelAt.levels = (x, z) => {
-    const tile = owner(x, z);
-    return tile ? tile.travelAt.levels(x - tile.offset[0], z - tile.offset[1]) : [0];
-  };
+  const { sample, travelAt } = tileSamplers(tiles, frame), ground = sample('ground'), roadAt = sample('roadAt'), roadAcross = roadAt;
   const lighting = mappedLighting(scene, renderer, { around: () => cameraTarget }, ground), descent = landingShadow(lighting.sun), seat = fightSeat(lighting.sun);
   lifetime.defer(() => lighting.dispose());
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);

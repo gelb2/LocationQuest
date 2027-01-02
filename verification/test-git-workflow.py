@@ -15,6 +15,7 @@ FILES_TO_COPY = (
     "verification/check-fast-commit.mjs",
     "verification/draw-rules/frustum-ban.mjs",
     "verification/cheat/cheat-free.mjs",
+    "src/shared/server/map-entry.mjs",
     "references/Gemini/ht_03_3_3d.html",
     "references/Gemini/ht_01_molot_3d.html",
     "references/Gemini/argos_ci_3_6.html",
