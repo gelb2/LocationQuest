@@ -6,6 +6,7 @@ import { bounds, farRidges, pictureGeometry, ringGeometry } from './world-real/f
 import { ridgeGround, ridgeProfile } from './world-real/far-ridge-profile.js';
 import { chooseSpans } from './world-real/part-spans.js';
 import { drawRules, pictures } from './shared/draw-rules.js';
+import { runner } from '../../verification/draw-rules/paint.mjs';
 
 const { ridge } = drawRules(), { sectors, width, redo, blend } = pictures.ridge, size = 512, pitch = 75, half = size * pitch / 2;
 /** 평지에 봉우리(x, z, 높이, 반지름)를 세운 높이 자료. 가운데가 원점이다. */
@@ -155,4 +156,52 @@ test('화면 위로 벗어난 능선은 보내지 않는다', () => {
   assert.deepEqual([24, 28].map(awake), [0, 0]);
   // 눈보다 낮은 땅도 상자가 가린다. 상자의 밑은 땅에서 눈높이의 여유만큼만 내려간다.
   for (let i = 0; i < sectors; i++) assert.ok(spans.boxes[i * 6 + 1] <= 18.5 && spans.boxes[i * 6 + 1] >= 18.5 - 5.5, `${spans.boxes[i * 6 + 1]}`);
+});
+test('꼭짓점이 모두 화면 한쪽 밖인 칸은 보내지 않고, 화면에 걸친 칸은 재우지 않는다', () => {
+  const heights = new Uint16Array(size * size);
+  for (let row = 0; row < size; row++) for (let column = 0; column < size; column++) {
+    const cone = Math.max(0, 300 * (1 - Math.hypot(column * pitch - half - 900, row * pitch - half + 2200) / 900));
+    heights[row * size + column] = Math.round((40 + 30 * Math.sin(column / 3) * Math.cos(row / 4) + cone) * 10);
+  }
+  const land = { heights, size, pitch, west: -half, north: -half, edge: 20, sink: 1.5 }, metres = Float32Array.from(heights, value => value / 10), corner = new THREE.Vector2(-half, -half);
+  const texture = new THREE.DataTexture(metres, size, size, THREE.RedFormat, THREE.FloatType), farAim = { value: new THREE.Vector2() };
+  const uniforms = { farHeights: { value: texture }, farFirst: { value: corner }, farPitch: { value: pitch }, farSize: { value: size }, farAim, farCorner: { value: corner }, farSpan: { value: size * pitch } };
+  const map = new THREE.DataTexture(new Uint8Array(4), 1, 1), ridges = farRidges(map, uniforms, land, heightLots(metres, size)), [ring] = ridges.meshes, { spans } = ring.geometry.userData, { index } = ring.geometry;
+  // 꼭짓점의 자리는 게임의 GLSL 로 구한다. 투영과 보기가 단위 행렬인 카메라를 주면 잘라내기 좌표가 곧 세상 좌표다.
+  const flat = new THREE.Camera(), places = new Map();
+  /** 줄과 눈높이, 첫 줄의 가운데가 같으면 한 번 구한 자리를 다시 쓴다. */
+  function placed(key) {
+    if (!places.has(key)) {
+      const run = runner({ object: ring, geometry: ring.geometry, material: ring.material }, { camera: flat, scene: {} });
+      places.set(key, Array.from({ length: ring.geometry.attributes.position.count }, (_, i) => new THREE.Vector3(...run.stand(0, i).clip.slice(0, 3))));
+    }
+    return places.get(key);
+  }
+  const clip = new THREE.Vector4(), seen = new THREE.Matrix4();
+  /** 점이 벗어난 화면의 면(왼쪽, 오른쪽, 아래, 위, 눈의 뒤)을 비트로 적는다. */
+  const beyond = point => { const { x, y, w } = clip.set(point.x, point.y, point.z, 1).applyMatrix4(seen); return (x < -w) | (x > w) << 1 | (y < -w) << 2 | (y > w) << 3 | (w <= 0) << 4; };
+  let slept = 0, sent = 0;
+  for (const [x, z] of [[20, -30], [1510, -760]]) for (const down of [.08, .2, .32, .42]) for (let turn = 0; turn < 90; turn++) {
+    const yaw = turn / 90 * Math.PI * 2, camera = new THREE.PerspectiveCamera(44, 1440 / 663, 1, 9500), snapped = [Math.round(x / pitch) * pitch, Math.round(z / pitch) * pitch];
+    camera.position.set(x - Math.cos(yaw) * 60, ridgeGround(land, x, z) + 2 + Math.sin(down) * 60, z - Math.sin(yaw) * 60);
+    camera.lookAt(camera.position.x + Math.cos(yaw) * Math.cos(down), camera.position.y - Math.sin(down), camera.position.z + Math.sin(yaw) * Math.cos(down));
+    camera.updateMatrixWorld();
+    farAim.value.set(x, z);
+    ridges.update(camera, at(x, z), ...snapped, { from: 540, seconds: 1, battle: true });
+    assert.ok(ring.visible);
+    ring.updateMatrixWorld(); spans.pick(camera);
+    seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    const sides = placed(`${x} ${z} ${Math.round(camera.position.y / 25)}`).map(beyond);
+    for (let sector = 0; sector < sectors; sector++) {
+      const corners = index.array.subarray(spans.start[sector], spans.start[sector] + index.count / sectors);
+      if (spans.asleep[sector]) {
+        slept++;
+        for (let i = 0; i < corners.length; i += 3) assert.ok(sides[corners[i]] & sides[corners[i + 1]] & sides[corners[i + 2]], `재운 칸 ${sector} 의 삼각형이 화면에 걸친다: ${x} ${down} ${turn}`);
+      } else {
+        sent++;
+        assert.ok(!corners.reduce((all, i) => all & sides[i], 31), `화면 밖의 칸 ${sector} 를 보낸다: ${x} ${down} ${turn}`);
+      }
+    }
+  }
+  assert.ok(slept && sent);
 });

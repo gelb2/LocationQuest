@@ -4,7 +4,7 @@ import { stopWorker, trackWorker } from '../worker-count.js';
 import * as THREE from 'three';
 import { drawRules, pictures } from '../shared/draw-rules.js';
 import { squeezeFrom } from './far-shaders.js';
-import { picturePaint, ringPaint } from './far-ridge-shader.js';
+import { looks, picturePaint, ringPaint } from './far-ridge-shader.js';
 import { ridgeGround, ridgeProfile } from './far-ridge-profile.js';
 import { steps } from './span-ranks.js';
 
@@ -36,7 +36,7 @@ function arc(boxes, i, from, shifts) {
   }
 }
 /** 이 카메라의 화면에 걸치지 않는 방위 칸을 재운다(part-spans.js 가 그리기 앞에 부른다). 상자의 모서리는 호보다 가깝거나 멀어 위아래로 기운 화면에서 옆 칸까지 걸친다. 여기서는 칸을 `parts` 로 나눈 호마다 감싸는 세 점(두 끝과, 두 끝의 접선이 만나는 곳)을 낮은 곳과 높은 곳에 놓고 견준다. 나눈 호가 저마다 화면의 어느 한쪽 밖이면 칸 전체가 밖이다. `layers` 는 따로 견주는 줄의 무리다. `shifts` 는 그 줄의 호가 옮겨 갈 수 있는 자리의 이음, `heights` 는 나눈 호마다 적은 두 높이이고, 높이가 없으면 상자의 것을 쓴다. */
-function rest(mesh, reachOf, layers) {
+function rest(mesh, reachOf, layers, clear) {
   const { spans } = mesh.geometry.userData, asleep = spans.asleep = new Uint8Array(sectors), sides = new Float64Array(20), seen = new THREE.Matrix4(), turn = Math.PI * 2 / (sectors * parts), bulge = 1 / Math.cos(turn / 2);
   spans.pick = camera => {
     if (!camera) return;
@@ -57,7 +57,7 @@ function rest(mesh, reachOf, layers) {
           }
         }
       }
-      asleep[i] = out ? 1 : 0;
+      asleep[i] = out || clear?.(i, sides) ? 1 : 0;
     }
   };
 }
@@ -118,8 +118,50 @@ export function farRidges(map, uniforms, land, lots, start = thread) {
   ring.visible = picture.visible = false;
   let [now, last] = sets, ready = false, waiting = false, worker;
   const stood = { x: NaN, z: NaN, from: 0, high: 0, level: 0 }, shifts = new Float64Array(6), arcs = new Float32Array(sectors * parts * 2), first = new Float32Array(sectors * parts * 2), aim = { x: NaN, z: NaN };
+  // 가운데 줄의 꼭짓점. 고리의 가운데와 눈높이가 바뀔 때만 버리고, 견줄 열만 구한다.
+  const { array: way } = ring.geometry.attributes.position, stands = new Float32Array((rows - 1) * columns * 3), known = new Uint8Array(columns), left = new Uint8Array(parts), each = columns / (sectors * parts);
+  /** 열 하나의 가운데 줄 꼭짓점. far-ridge-shader.js ringPaint 와 같은 식이다. */
+  function stand(column) {
+    const { x, z, from, high } = stood, dx = way[column * 3], dz = way[column * 3 + 2], ratio = ends / from, apart = ratio ** (1 / rows);
+    for (let row = 1; row < rows; row++) {
+      const reach = from * ratio ** (row / rows), at = ((row - 1) * columns + column) * 3;
+      let best = -Infinity, kept = reach;
+      for (let n = 0; n < looks; n++) {
+        const r = reach * apart ** ((n + .5) / looks - .5), slope = (ridgeGround(land, x + dx * r, z + dz * r) - high) / r;
+        if (slope > best) { best = slope; kept = r; }
+      }
+      stands[at] = x + dx * kept; stands[at + 2] = z + dz * kept; stands[at + 1] = ridgeGround(land, x + dx * kept, z + dz * kept);
+    }
+    known[column] = 1;
+  }
+  /** `mask` 의 면 가운데 이 점도 밖에 두는 면만 남긴다. */
+  function beside(sides, mask, x, y, z) {
+    for (let p = 0; p < 5; p++) if (mask >> p & 1 && sides[p * 4] * x + sides[p * 4 + 1] * y + sides[p * 4 + 2] * z + sides[p * 4 + 3] >= 0) mask &= ~(1 << p);
+    return mask;
+  }
+  /** 나눈 호마다 모든 꼭짓점이 함께 벗어난 면이 있는가. 첫 줄과 끝 줄을 먼저 보아, 화면에 든 칸은 대개 가운데 줄을 구하지 않는다. */
+  function clear(sector, sides) {
+    for (let part = 0; part < parts; part++) {
+      let mask = 31;
+      for (let k = 0; k <= each && mask; k++) {
+        const column = ((sector * parts + part) * each + k) % columns, dx = way[column * 3], dz = way[column * 3 + 2];
+        let x = aim.x + dx * stood.from, z = aim.z + dz * stood.from;
+        mask = beside(sides, mask, x, ridgeGround(land, x, z), z);
+        x = stood.x + dx * ends; z = stood.z + dz * ends;
+        mask = beside(sides, mask, x, ridgeGround(land, x, z), z);
+      }
+      if (!mask) return false;
+      left[part] = mask;
+    }
+    for (let part = 0; part < parts; part++) for (let k = 0, mask = left[part]; k <= each; k++) {
+      const column = ((sector * parts + part) * each + k) % columns;
+      if (!known[column]) stand(column);
+      for (let at = column * 3; at < stands.length; at += columns * 3) { mask = beside(sides, mask, stands[at], stands[at + 1], stands[at + 2]); if (!mask) return false; }
+    }
+    return true;
+  }
   // 첫 줄은 보는 지점을 가운데로 돌고 옮겨 찾는 마루가 없다. 땅의 높이를 그대로 읽어 따로 견준다.
-  rest(ring, () => stood.from, [{ shifts: shifts.subarray(0, 2), heights: first }, { shifts: shifts.subarray(2), heights: arcs }]);
+  rest(ring, () => stood.from, [{ shifts: shifts.subarray(0, 2), heights: first }, { shifts: shifts.subarray(2), heights: arcs }], clear);
   rest(picture, () => bounds[0], [{ shifts: [0, 0] }]);
 
   /** 새로 구한 윤곽을 올리고 앞의 것에서 옮겨 간다. */
@@ -164,7 +206,6 @@ export function farRidges(map, uniforms, land, lots, start = thread) {
   }
   /** 첫 줄이 도는 땅의 낮은 곳과 높은 곳을 호마다 적는다. 두 호가 만나는 방위는 양쪽에 적는다. */
   function skirt(x, z, from) {
-    const each = columns / (sectors * parts);
     for (let i = 0; i < first.length; i += 2) {
       first[i] = Infinity; first[i + 1] = -Infinity;
       for (let k = 0; k <= each; k++) {
@@ -237,6 +278,7 @@ export function farRidges(map, uniforms, land, lots, start = thread) {
         Object.assign(stood, { x, z, from: begins, high, level });
         ring.position.set(x, 0, z);
         near.value.set(begins, ends, high);
+        known.fill(0);
         box(x, z, begins, level, second);
       }
       if (turned) { aim.x = target.x; aim.z = target.z; skirt(target.x, target.z, begins); rise(); }
