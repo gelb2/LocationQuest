@@ -1,4 +1,5 @@
 import { audio } from '../audio/index.js';
+import { armCruise } from '../effects/cruise-flight.js';
 import { configureEscort } from '../escort/escort-port.js';
 import { brassCasingMat, projectiles, spawnImpactExplosion, spawnShellCasing, spawnSprite, steelCasingMat } from '../effects/spawn.js';
 import { detachAndFlingTurret, enemies, FCS_SPECS, mainFcsLine } from '../enemies/assets.js';
@@ -32,7 +33,7 @@ configureDrive({
 });
 
 configureFire({
-  projectiles, brassCasingMat, steelCasingMat, spawnShellCasing, spawnSprite,
+  projectiles, brassCasingMat, steelCasingMat, spawnShellCasing, spawnSprite, armCruise,
   audio: {
     playCannonBlast: barrel => audio.playCannonBlast(barrel),
     playHatchSound: open => audio.playHatchSound(open),
