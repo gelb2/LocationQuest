@@ -9,9 +9,10 @@ import { ofMainEye, stageAt, stageEye } from '../world-real/stage-pick.js';
 import { ringSide } from '../world-real/stand-ring.js';
 import { addBox, emptyBox } from './shadow-patch.js';
 
-// 한 칸은 창 16칸이다. 동시 화면·원 내 잔해 벽 상한(384칸, 정점 36,864개)으로 줄여 16비트 색인을 쓰고 초기 버퍼를 절반으로 낮췄다.
+// 한 칸은 창 16칸이다. 잔해는 벽이 들어갈 때만 놓으므로 둘레를 채울 만큼 잡는다. 데스크톱 448칸(정점 43,008개)은 -13_-2 의 150m 안 255채(397칸)를,
+// 터치 288칸은 12_16 에서 가까운 100채(158칸)를 담는다. 16비트 색인에 든다.
 // 한 창의 양쪽 반을 펼친 12개는 궤도 판정에 남기고, 그림은 겹치는 모서리를 합친 6개만 쓴다.
-const room = 16 * 12, slots = touchDevice ? 144 : 384;
+const room = 16 * 12, slots = touchDevice ? 288 : 448;
 export const wallIndices = room * slots;
 const corner = [0, 1, 2, 5, 8, 11];
 const left = [0, 1, 2, 0, 2, 3], right = [3, 2, 4, 3, 4, 5];

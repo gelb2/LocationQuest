@@ -53,6 +53,8 @@ export const hooks = {
   opened(tile) { this.tiles.set(tile.id, tile); },
   closed(tile) { this.tiles.delete(tile.id); },
   planted() {}, joined() {},
+  /** 조각의 한 칸(`box`)에 벽에 달린 것이 들어왔다. */
+  propped() {},
   /** 거리에 선 것의 모형을 받아 둔다. */
   keep() {},
   /** 끊긴 다리 위인가. */

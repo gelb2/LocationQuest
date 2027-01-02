@@ -11,9 +11,10 @@
   - 현상: 메인화면 서울시청·덕수궁 3D 쿼터뷰 비행 중 일부 건물의 불 켜진 창문 영역이 깜박거린다.
   - 원인 후보: ① 맞붙은 건물 외벽의 공면 겹침, ② `game-map/src/world-real/factory/material-library.js`의 창 유리(`glassMaterial`)에 `polygonOffset` 없음 + `game-map/src/world-real/flyover.js` 카메라 깊이 범위(`near: 2`, `far: 24000`), ③ 원거리 1픽셀 미만 밝은 창문의 앨리어싱.
   - 할 일: `glassMaterial` `polygonOffset` 및 미세 법선 오프셋 적용, 메인화면 `flyover.js` `near`/`far` 범위 축소, 겹친 외벽·원거리 창문 반짝임 완화 후 실기기 확인.
-- [ ] **붕괴 건물 잔존 메쉬 뼈대 및 돌연 소실 버그 수정**
+- [x] **붕괴 건물 잔존 메쉬 뼈대 및 돌연 소실 버그 수정**
   - 현상: 전투 중 붕괴된 건물이 메쉬 뼈대만 남아 있다가 사라지거나 갑자기 화면에서 사라진다.
   - 할 일: 건물 절단·잔해 전환과 `cut-batch`·`ruin` 수명 정리 경계를 추적해 뼈대 잔존과 갑작스러운 소실을 고친다.
+  - 처리(2027-01-02): 절단 칸 부분 회수(`evict`) 시 건물 단위 통째 치우기, 터치 외벽/잔해 벽 칸 확충(외벽 300×42·900×6·4,200×8 / 잔해 벽 터치 144→288·데스크톱 384→448), 단면 무한 점유 상한, 붕괴 후 늦게 도착하는 창틀·실외기(`putProps`) 즉시 제거, `ruin-lay.js` 벽+뼈대 원자적 배치·회수(`regrow(b, false)` 제거 및 `reclaim` 깜박임 차단), `b.special` 대형 모형 누락 방지까지 일괄 수정했다(Opus 5.6 35시나리오×100채 연속 붕괴 실측 뼈대 단독 0건·깜박임 0건·1,803/1,804 통과·`check:hotpaths`·`check:fsd`·`check:draw-rules`·`check:frustum`·`check:docs` 통과).
 - [ ] **정밀공습(AS-03) 전투기 비행 경로와 탄약 궤적 불일치 버그 수정**
   - 현상: 정밀공습 발동 시 등장하는 전투기(AS-03)의 비행 경로와 기총·로켓 탄약 이동·탄착 경로가 따로 논다.
   - 원인 확인: ① `game-map/src/battle/precision-flight.js`가 적 전투기의 높은 진입·급강하·상승 이탈 경로(`jetPath`·`jetPose`·`pulloutOver`)를 그대로 공용 주입받아 기본 카메라 밖으로 벗어나자, `game-map/src/battle/precision-pass.js`의 `flyby`가 전투기 본체와 발사 시작점(`muzzle`)만 카메라 앞 허공으로 축소·회전(`scale < 1`, `yaw`) 투영했다. 반면 `game-map/src/battle/precision-strike.js`의 탄착점(`spot`)과 피해 직선은 원래 지면 `line` 그대로 남아 기체 진행 방향과 탄약 궤적이 엇갈린다. ② `precision-strike.js`의 `track(item)`이 `open()` 이후 첫 발 전까지 `line.x`/`line.z`를 옮기고, `shoot()`에서 `from()` 계산 뒤에 `spot` 횡분산(`wide`)을 더해 예광탄 방향과 착탄 위치도 미세하게 어긋난다.

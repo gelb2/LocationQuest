@@ -87,6 +87,7 @@ export function wireField(renderer, world, start, cars, lifetime) {
     group.traverse(split);
     if (tile.traffic) field.joinDrivers(tile);
     if (!group.userData.moving) group.updateMatrixWorld = settled; field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
+  hooks.propped = (tile, box) => field.stripLate(tile, box);
   /** 전투 코드가 준비되기 전에 선 조각을 잇는다. 앞 화면에서 무너진 건물은 이때 잔해를 놓으므로 잔해 자리(`reservePieces`)를 잡은 뒤에 부른다. 전차는 아직 제자리에 없어 여는 자리에서 잰다. */
   field.takeTiles = () => { for (const tile of hooks.takeTiles()) { open(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); } field.layRuins(...start.at); };
 

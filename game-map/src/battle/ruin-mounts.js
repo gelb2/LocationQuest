@@ -105,6 +105,8 @@ export function ruinMounts(evict) {
       const grp = new THREE.Group();
       grp.userData.unit = true;
       grp.userData.cuts = [];
+      // 보이는 외벽 한 장을 잃으면 건물 전체를 치운다(cut.js). 숨긴 조각과 깨진 단면은 건물을 치우지 않는다.
+      grp.userData.lose = (rank, torn) => { if (rank > 0 && !torn && grp.userData.house) evict(grp.userData.house); };
       pivot.add(grp);
       return grp;
     });
