@@ -5,7 +5,7 @@ import { touch } from './picture-size.js';
 import { drawnNearer, heightAt, sink } from './far-shaders.js';
 
 /** 마루를 찾는 걸음. 줄과 줄 사이를 이만큼 나눠 본다. */
-const looks = 13;
+export const looks = 13;
 /** 산의 땅빛은 먼 땅의 그림보다 이만큼 어둡다. */
 const shade = .62;
 
