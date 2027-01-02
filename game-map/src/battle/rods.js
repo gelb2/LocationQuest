@@ -11,6 +11,7 @@ import { pickLumps } from './rod-lumps.js';
 /** 원문에 없는 값은 모두 여기에 둔다. 길이는 m, 시간은 초다. `flash`·`cloud`의 시각은 착탄부터 센다. */
 export const rods = {
   radius: 82, // 살상반경. 버섯구름 갓의 가장 넓은 너비 71m보다 15% 크다(2026-12-24 사용자 지시)
+  ceiling: 26, // 공중 적이 맞는 높이(착탄점 기준). 빈 땅 위의 헬기는 23.4m까지, 전투기는 29m부터 난다
   building: 640, // 착탄점의 피해. 살상반경 끝까지 곧게 준다
   front: 110, // 충격파가 퍼지는 빠르기(m/s)
   fall: .45, // 기둥이 땅에 닿기까지
@@ -222,7 +223,7 @@ export function makeRods({ shared, noise }, {
     each.white = now - flashed >= glare.gap;
     if (each.white) flashed = now;
     nearby.length = 0;
-    for (const b of near(x, z, radius)) if (!b.isDeck && !b.lasting && b.state === 'intact') nearby.push(b);
+    for (const b of near(x, z, radius)) if (!b.lasting && b.state === 'intact') nearby.push(b);
     for (const b of nearby) b.rodGap = gap(b, x, z);
     nearby.sort((a, b) => a.rodGap - b.rodGap);
     for (const b of nearby) if (b.rodGap < radius && each.count < most.buildings) { each.gaps[each.count] = b.rodGap; each.list[each.count++] = b; }
@@ -244,10 +245,11 @@ export function makeRods({ shared, noise }, {
     // 잡힌 적은 목록에서 빠질 수 있어 뒤에서부터 본다.
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
-      if (!e?.alive || each.hit.has(e)) continue;
-      const d = away(each, e.root.position.x, e.root.position.z);
+      if (!e?.alive || !e.root.visible || each.hit.has(e)) continue;
+      const at = e.root.position, d = away(each, at.x, at.z);
       if (d > far) continue;
       each.hit.add(e);
+      if (e.kind === 'air' && at.y - y > rods.ceiling) continue; // 충격파가 밑으로 지나갔다
       const dmg = enemyDamage(d);
       if (dmg > 0) hitEnemy(e, dmg, point);
     }

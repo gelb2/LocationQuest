@@ -47,9 +47,10 @@
 - [ ] **[P0] 무장고 3단계 순항미사일 3종(`tomahawk`, `locaas`, `harop`) 및 공통 비행 엔진 작성**
   - 현상: 전략 타격 `game-map/src/battle/salvo.js`만 들어 있고, `game-mode/src/weapons/catalog.js` 및 전투 코드에 순항미사일 공통 비행 엔진과 파생 3종(`tomahawk`, `locaas`, `harop`), 미디어룸 3단계 효과음 연동이 비어 있다.
   - 할 일: 공통 순항미사일 비행 엔진과 3종 파생 무기를 추가하고 무장고·효과음에 연결한다.
-- [ ] **[P1] 신의 지팡이(`game-map/src/battle/rods.js`) 2D 오격추 수정 및 육교 파괴 복원**
+- [x] **[P1] 신의 지팡이(`game-map/src/battle/rods.js`) 2D 오격추 수정 및 육교 파괴 복원**
   - 현상: `rods.js`가 Y 고도·`visible` 없이 2D 수평 거리만 비교해 상공 항공기·이탈 대기(`visible=false`) 전투기까지 즉사시키며, 이미 한강 교량 보호용 `!b.lasting`이 있는데도 `!b.isDeck`을 함께 적어 육교·보행교까지 파괴되지 않게 막았다.
   - 할 일: 적 판정에 Y 고도·`visible` 조건을 넣고, 건물 목록에서 `!b.isDeck`만 제거해 한강 교량(`lasting: true`)은 그대로 보호하면서 육교·보행교만 정상 파괴되게 고친다.
+  - 처리(2027-01-02): `rods.js`에 `!e.root.visible` 제외 및 공중 적 고도 상한(`rods.ceiling = 26m`, 세션 판단)을 넣고, 건물 필터에서 `!b.isDeck`만 제거해 한강 다리(`lasting: true`)는 보호하면서 육교·보행교 파괴를 복원했다(`battle-rods.test.js` 13/13·`BATTLE-CANON.md`·`check:hotpaths`·`check:fsd`·`check:docs` 통과).
 - [ ] **[P1] 정밀공습(AS-03) 기총 피해 0 · 로켓 강제 즉사 · 건물 파괴 누락 수정**
   - 현상: `game-map/src/battle/precision-strike.js`의 22발 기총은 파티클만 뿌리고 피해가 0이며, 8발 로켓은 고도·엄폐 검사 없이 `e.hp`로 지상 적을 강제 즉사시키고 건물 파괴 호출은 0건이다.
   - 할 일: 기총 탄착 피해와 로켓 고정 화력·고도/엄폐·건물 파괴 판정을 넣는다(위 AS-03 전용 비행 경로 수정과 연계).
