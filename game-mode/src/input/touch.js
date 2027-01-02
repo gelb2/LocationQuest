@@ -7,6 +7,7 @@ import { keys, setMainAutoAim } from '../ui/panel.js';
 import { fireSalvo, fireTurretMissilePod } from '../weapons/guns.js';
 import { fireSecondaryWeapons } from '../weapons/secondary-port.js';
 import { driveKeys } from './drive-keys.js';
+import { heldTrigger } from './held-trigger.js';
 import { inputMode } from './mode.js';
 import { boxOf, screenWidth } from '../landscape.js';
 import { touchPad } from '../../../game-map/src/battle/touch-pad.js';
@@ -76,11 +77,15 @@ zone.addEventListener('pointerdown', e => {
 zone.addEventListener('pointermove', e => { if (e.pointerId === stickId) stickMove(e); });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(type, e => { if (e.pointerId === stickId) stickEnd(); });
 
-// 발사 버튼: 누르는 순간 한 번. 주포는 누르고 있으면 일제사격을 이어서 쏜다(키보드 Space 를 누르고 있을 때와 같다).
+// 발사 버튼: 누르는 순간 한 번. 주포는 누르고 있으면 프레임마다 확인해 재장전이 끝나는 즉시 이어 쏜다(자동 사격과 같다).
 const pressed = new Map();
 const zoom = f => { late.tgtDist = Math.max(9, Math.min(185, late.tgtDist * f)); };
+const mainTrigger = heldTrigger(fireSalvo), mainButton = $('.tbtn-main');
+export const stepMainTrigger = mainTrigger.step;
+/** 전투가 멈추거나 끝나면 주포 단추를 놓은 것으로 친다. */
+export function releaseMain() { mainTrigger.letGo(); mainButton.classList.remove('down'); }
 const actions = {
-  main: { down: fireSalvo, repeat: 760 },
+  main: { down: fireSalvo, hold: mainTrigger },
   pod: { down: fireTurretMissilePod },
   sec: { down: fireSecondaryWeapons, repeat: 420 },
   target: { down: () => window.dispatchEvent(new Event('lq:next-target')) },
@@ -96,12 +101,14 @@ for (const btn of root.querySelectorAll('[data-touch]')) {
     btn.setPointerCapture(e.pointerId);
     btn.classList.add('down');
     act.down();
-    if (act.repeat) pressed.set(e.pointerId, setInterval(act.down, act.repeat));
+    if (act.hold) act.hold.press(e.pointerId);
+    else if (act.repeat) pressed.set(e.pointerId, setInterval(act.down, act.repeat));
   });
   if (battle) btn.addEventListener('click', e => { if (e.detail === 0) act.down(); });
   const up = e => {
     btn.classList.remove('down');
     clearInterval(pressed.get(e.pointerId)); pressed.delete(e.pointerId);
+    act.hold?.lift(e.pointerId);
   };
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(type, up);
 }
@@ -110,6 +117,7 @@ const letAllGo = () => {
   stickEnd();
   for (const firing of pressed.values()) clearInterval(firing);
   pressed.clear();
+  mainTrigger.letGo();
   for (const btn of root.querySelectorAll('.tbtn.down')) btn.classList.remove('down');
 };
 window.addEventListener('blur', letAllGo);

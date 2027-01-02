@@ -85,7 +85,9 @@ test('탐색으로 나가면 예약한 발사를 거두고, 새 자리에는 멈
   const { field, steeringPolicy } = game;
   let shots = 0;
   field.queue.schedule(0, 550, () => shots++);
-  runWith(dispose, { Object, keys: {}, late: {}, escortLeft: null, field: partly({ queue: field.queue }) });
+  let released = 0;
+  runWith(dispose, { Object, keys: {}, late: {}, escortLeft: null, releaseMain: () => released++, field: partly({ queue: field.queue }) });
+  assert.equal(released, 1, '누르고 있던 주포 단추를 놓는다');
   field.queue.drain(9);
   assert.equal(shots, 0);
   Object.assign(steeringPolicy, { vL: 8, vR: 8, linearVel: 8 });

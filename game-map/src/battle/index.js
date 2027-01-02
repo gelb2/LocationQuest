@@ -119,7 +119,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   field.id = 'map';
   field.queue.clear();
   lifetime.defer(() => field.queue.clear());
-  await import('../../../game-mode/src/field/player-start.js'); const { update } = await import('../../../game-mode/src/frame.js');
+  await import('../../../game-mode/src/field/player-start.js'); const { update, releaseMain } = await import('../../../game-mode/src/frame.js');
   const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { stockPieces, restCuts }, { battleSmoke }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { prepareOrdnance }, { bombParts, bombCapacity }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }, { battleRehearsal }, { ownShades }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./contact-shades.js'), import('./tally.js'), import('./cut.js'), import('./smoke.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
@@ -279,7 +279,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   let paused = false, entered = false, debriefHeld = false;
   // 주행음·연사음·효과음은 걷고 음악은 그대로 둔다. 이어지면 전투가 다시 건다.
   const rest = on => {
-    if (on) { argos.checkpoint(); audio.holdEffects(); }
+    if (on) { releaseMain(); argos.checkpoint(); audio.holdEffects(); }
     armory.flush();
   };
   const debrief = mountDebrief({
@@ -491,7 +491,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       smoke.clearStrikes(); effects.clearBattleEffects?.();
       presence.leave();
       late.camShake = 0;
-      for (const code of Object.keys(keys)) keys[code] = false;
+      for (const code of Object.keys(keys)) keys[code] = false; releaseMain();
       for (const light of flashes) light.intensity = 0;
       resetCommand();
       argos.stop();

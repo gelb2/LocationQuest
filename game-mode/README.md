@@ -25,7 +25,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 | `src/textures/` | 장갑의 색·법선·거칠기 텍스처 |
 | `src/world/` | 지형, 건물·랜드마크와 4가지 붕괴, 배치 |
 | `src/audio/` | 원본 합성음(`synth.js`), 소리 파일 모음(`library.js`), 진입점(`index.js`) |
-| `src/input/` | 마우스(`pointer.js`), 키보드(`keyboard.js`), 앱이 알리는 외장 키(`hardware-keys.js`)와 그 키의 기본 동작(`key-defaults.js`), 글자 칸 판별(`typing.js`), 키보드와 스틱이 함께 쓰는 주행 방향(`drive-keys.js`), 입력 방식 판별(`mode.js`), 터치(`touch.js`) |
+| `src/input/` | 마우스(`pointer.js`), 키보드(`keyboard.js`), 앱이 알리는 외장 키(`hardware-keys.js`)와 그 키의 기본 동작(`key-defaults.js`), 글자 칸 판별(`typing.js`), 키보드와 스틱이 함께 쓰는 주행 방향(`drive-keys.js`), 입력 방식 판별(`mode.js`), 터치(`touch.js`), 누르고 있는 주포 단추(`held-trigger.js`) |
 | `src/ui/` | 패널 버튼·슬라이더, 시험실(`lab.js`) |
 | `src/field/hook.js` | 지도 전투(`game-map/src/battle`)와 만나는 자리 |
 | `src/compat/three.js` | r128 과 같은 그림을 내기 위한 three 0.187 맞춤 |
