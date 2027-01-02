@@ -10,11 +10,13 @@ import { deckLanes } from './mapped/deck-roads.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { tileOf } from './mapped/tile-index.js';
 import { sections } from './mapped/viaducts.js';
+import { drawRules, hold } from './shared/draw-rules.js';
 import { pixelWorld } from './pixel-real/world.js';
 import { supportSteps } from './world-real/bridge-supports.js';
 import { drawStructure } from './pixel-real/furniture.js';
 import { ink } from './pixel-real/inks.js';
 import { allPieces, deckHeight, farSectors, hanStructureSteps, hanStructures, inMainSpan, laneMargin, medianMargin, structurePieces, structurePiers, tilePieces } from './world-real/han-structures.js';
+import { spanSender } from './world-real/part-spans.js';
 import { viaductSteps } from './world-real/viaducts.js';
 
 const read = name => JSON.parse(readFileSync(new URL(name, import.meta.url)));
@@ -313,4 +315,79 @@ test('2D 지도의 막대는 기록의 색을 가진다', () => {
 test('고덕토평의 중앙 쪽 차선만 안으로 긋는다', () => {
   assert.ok(medianMargin('strip/1056163918') > laneMargin);
   assert.equal(medianMargin('strip/261477845'), laneMargin);
+});
+
+test('먼 한강 다리는 240m 칸으로 나눠 다리의 끝까지만 보낸다', async t => {
+  const { loadFarHan } = await import('./world-real/far-han.js'), { west, north } = index.grid;
+  t.mock.method(globalThis, 'fetch', async url => new Response(readFileSync(new URL(`../public/cities/seoul/${url}`, import.meta.url))));
+  globalThis.createImageBitmap = async () => ({ width: 1, height: 1, close() {} });
+  t.after(() => { delete globalThis.createImageBitmap; });
+  const centre = [west + size / 2, north - size / 2], far = await loadFarHan('', centre, index.grid, mats, '');
+  const meshes = [];
+  far.group.traverse(mesh => { if (mesh.isMesh && mesh.material.name === 'Impostor bridge') meshes.push(mesh); });
+  assert.ok(meshes.length > farSectors().length);
+  for (const { geometry } of meshes) {
+    assert.ok(geometry.userData.spans);
+    const corners = [...geometry.index.array].sort((a, b) => a - b);
+    assert.equal(corners.length, geometry.attributes.position.count);
+    assert.ok(corners.every((corner, at) => corner === at));
+  }
+
+  // 화면과 같은 전송기로 그려 보낸 색인 범위를 모은다.
+  let sent = [], drawing;
+  const gl = { getExtension: () => ({ multiDrawElementsWEBGL: (mode, counts, from, type, starts, at, drawn) => {
+    for (let i = 0; i < drawn; i++) sent.push([drawing, starts[i], counts[i]]);
+  } }), drawElements() {}, drawArrays() {} };
+  const renderer = { getContext: () => gl, info: { update() {} }, getRenderTarget: () => ({ height: 1000 }), properties: { get: ({ version }) => ({ __version: version }) },
+    renderBufferDirect: (camera, scene, geometry) => { drawing = geometry; gl.drawElements(4, geometry.index.count, 5123, 0); } };
+  const sender = spanSender(renderer);
+  sender.attach(far.group, true);
+  far.group.updateMatrixWorld(true);
+  t.after(() => { sender.close(); far.dispose(); });
+  const draw = (camera, inner, outer, target, height = 0) => {
+    far.update(target, inner, outer, true, 0, height);
+    camera.updateMatrixWorld();
+    sender.stand(camera, {});
+    sent = [];
+    for (const mesh of meshes) {
+      mesh.onBeforeRender(renderer, null, camera);
+      renderer.renderBufferDirect(camera, null, mesh.geometry, mesh.material, mesh, null);
+      mesh.onAfterRender();
+    }
+    return sent;
+  };
+  const eyeAt = (x, y, z, tx, ty, tz) => { const camera = new THREE.PerspectiveCamera(44, 2, .5, 40000); camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); return camera; };
+  const ground = (x, z, yaw) => eyeAt(x, 10, z, x + Math.sin(yaw) * 100, 10, z + Math.cos(yaw) * 100);
+  // 보낸 색인 범위에 든 칸마다 눈에서 칸 상자까지의 거리를 잰다.
+  const distances = (eye, cells) => cells.flatMap(([geometry, offset, count]) => {
+    const { spans } = geometry.userData, from = offset / geometry.index.array.BYTES_PER_ELEMENT, point = new THREE.Box3();
+    const found = [];
+    for (let i = 0; i < spans.count; i++) {
+      if (spans.start[i] < from || spans.start[i] >= from + count) continue;
+      point.min.fromArray(spans.boxes, i * 6); point.max.fromArray(spans.boxes, i * 6 + 3);
+      found.push(point.distanceToPoint(eye.position));
+    }
+    return found;
+  });
+
+  // 검사에서 어긋난 자리(조각 -7_-3). 가장 가까운 다리도 끝보다 멀어 아무것도 보내지 않는다.
+  for (const yaw of [Math.PI / 2, -Math.PI / 2, 0, Math.PI]) {
+    const camera = ground(-7 * size, -3 * size, yaw);
+    assert.equal(draw(camera, 300, 800, camera.position).length, 0, `yaw ${yaw}`);
+  }
+
+  // 성산대교 곁. 먼 막대의 좌표는 장면 좌표다.
+  const pieces = structurePieces(hanStructures.seongsan, true), [x, , z] = pieces[pieces.length >> 1][0];
+  for (const [outer, battle] of [[800, false], [560, true]]) {
+    const camera = ground(x, z, Math.PI / 2), end = drawRules({ battle }).bridge.end.m * (1 + hold);
+    const found = distances(camera, draw(camera, 300, outer, camera.position));
+    assert.ok(found.length > 0);
+    for (const metres of found) assert.ok(metres <= end + 1e-3, `${metres} > ${end}`);
+  }
+
+  // 위에서 볼 때는 다리의 끝보다 먼 다리도 남는다.
+  const aerial = eyeAt(x, 1400, z + 1400, x, 0, z);
+  aerial.userData.mapAerial = true;
+  const high = distances(aerial, draw(aerial, 500, 20000, new THREE.Vector3(x, 0, z), 1400));
+  assert.ok(high.some(metres => metres > drawRules().bridge.end.m * (1 + hold)));
 });
