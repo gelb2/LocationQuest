@@ -10,9 +10,6 @@ import { marchSteer } from './march/steer.js';
 import { marchThink } from './march/think.js';
 import { marchTrail } from './march/trail.js';
 
-/** 뒤처진 적과 같은 추격 배율(battle/roads.js 의 pace). */
-export const chasePace = (top, own) => Math.max(3, 1.5 * top / own);
-
 /** `tank` 는 우리 전차의 root, `policy` 는 그 주행 값이다. */
 export function createMarch({ field, tank, enemies, units, policy }) {
   const ground = marchGround(field, tank), trail = marchTrail(field, tank, ground), { lead } = trail;
@@ -46,7 +43,7 @@ export function createMarch({ field, tank, enemies, units, policy }) {
       if (unit.coast) want = convoy / march.lead * march.coast * Math.max(0, Math.cos(err));
     }
     if (aim.on) {
-      const err = wrap(Math.atan2(aim.x - p.x, aim.z - p.z) - root.rotation.y), pace = unit.drop ? 1 : unit.chasing ? chasePace(top, top) : keepUp(aim.left, unit.way === 'post' ? unit.gait : 1);
+      const err = wrap(Math.atan2(aim.x - p.x, aim.z - p.z) - root.rotation.y), pace = unit.drop ? 1 : unit.chasing ? march.chase : keepUp(aim.left, unit.way === 'post' ? unit.gait : 1);
       const rate = march.turn * Math.min(1.6, pace), off = Math.abs(err), far = Math.hypot(aim.x - p.x, aim.z - p.z);
       root.rotation.y += clamp(err, -rate * dt, rate * dt);
       want = Math.min(top * pace * Math.max(.12, Math.cos(Math.min(1.45, off))), Math.sqrt(2 * march.brake * .5 * aim.left) + .4);

@@ -67,9 +67,10 @@
   - 현상: `touch.js`가 760ms 고정 간격으로 폴링하는 반면 주포 재장전 주기는 916ms여서 매번 1틱이 씹히고 1,520ms마다 발사된다.
   - 할 일: 고정 `setInterval(760)` 대신 키보드 `Space` 홀드와 같은 매 프레임 재장전 완료 즉시 발사 방식으로 바꾼다.
   - 처리(2027-01-02): `touch.js`의 주포 `setInterval(760)` 폴링을 `heldTrigger(fireSalvo)` 매 프레임 재장전 확인(`stepMainTrigger`)으로 교체해 자동 사격과 동일한 ~916ms 연사 주기를 맞추고, `pointerup`/`pointercancel`/`lostpointercapture`/`blur`/일시정지·결산·전투 종료 시 `releaseMain()`으로 해제되게 했다(`battle-open/golden.txt`·`BATTLE-CANON.md`·테스트 75/75 및 `battle-order` 통과).
-- [ ] **[P1] 호위전차 추격 속도 2배 폭주(90.7 km/h) 및 초회 전투기 표적 데드코드 수정**
+- [x] **[P1] 호위전차 추격 속도 2배 폭주(90.7 km/h) 및 초회 전투기 표적 데드코드 수정**
   - 현상: `game-mode/src/escort/move.js`의 `Math.max(3, 1.5 * top / own)` 호출로 추격 속도가 2배 폭주하고, `game-mode/src/escort/squad.js`가 신규 전투기의 `{ spawnPosition }`을 거부해 1회차 표적 분산이 돌지 않는다.
   - 할 일: `chasePace` 배율을 명세(1.5배)대로 고치고 `squad.target`이 `spawnPosition`을 읽도록 보완한다.
+  - 처리(2027-01-02): `move.js`의 `chasePace(top, top)`(3배 폭주 90.7km/h)을 제거하고 `march.chase = 1.5`(12.6m/s, 45.4km/h)로 고쳤다. `squad.target` 초회 전투기 경로는 `game-mode/src/field/enemy-ports.js`가 이미 `{ spawnPosition }`을 `{ root: { position } }`으로 변환해 전달함을 확인해 회귀 테스트를 추가했다(`battle-escort.test.js` 68/68·`battle-escort/golden.txt`·`BATTLE-CANON.md`·`check:hotpaths`·`check:fsd`·`check:docs` 통과).
 - [ ] **[P2] 수명 만료 포탄 허공 폭발 차단 및 쿨다운 전투기 유령 표식 제거**
   - 현상: `game-mode/src/effects/shot-hit.js`·`game-mode/src/effects/update.js`가 `maxLife` 만료 탄약에도 `strikeWith`를 불러 허공 폭발·스플래시를 일으키고, `game-map/src/battle/contacts.js`가 이탈 대기(`visible=false`) 전투기를 14~18.5초간 미니맵·화살표에 계속 띄운다.
   - 할 일: 공중 시한신관 외 수명 만료 탄약은 폭발 없이 소멸시키고, `contacts.js`에서 `!enemy.root.visible`을 제외한다.

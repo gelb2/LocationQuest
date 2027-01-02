@@ -12,8 +12,8 @@ const { stationUnit } = await mode('enemies/station.js');
 await import('./battle/march-links.js');
 const { createEscort, escortRules, escortSeats } = await mode('escort/squad.js');
 const { cannon } = await mode('escort/fire.js');
-const { chasePace } = await mode('escort/move.js');
 const { idleEscortTank } = await mode('escort/mesh.js');
+const { planFighterJetSortie } = await mode('enemies/jets.js');
 const { motion } = await mode('tank/state-port.js');
 const { MAIN_SALVO } = await mode('weapons/catalog.js');
 const { place, unplace, wireGround } = await import('./battle/ground.js');
@@ -298,7 +298,7 @@ for (const han of [false, true]) {
     assert.equal(held, 4, units.map(u => [u.way, u.root.position.x.toFixed(), u.root.position.z.toFixed()]).join(' / '));
     assert.ok(units.every(u => u.live && !u.ford.phase && Math.abs(u.root.position.y) < .3), '둑 위에 섬');
     for (const each of depths) assert.ok(Math.abs(each - fordDepth) < .2, '우리 전차와 같은 깊이 ' + each);
-    assert.ok(Math.max(...speeds) <= steeringPolicy.maxFwd * fordSpeed * 3 + .01);
+    assert.ok(Math.max(...speeds) <= steeringPolicy.maxFwd * fordSpeed * 1.5 + .01);
     assert.ok(fired > 0);
   });
   test(name + ' 한가운데에 멈추면 물에서 둘레에 모여 퍼졌다 모이며 쏜다', t => {
@@ -507,8 +507,8 @@ test('2m 간격으로 겹친 고가의 위층에서도 한 층씩 내려와 모�
   run(60);
   assert.equal(gathered(units), 4, told(units));
 });
-test('옆으로 겹친 고가가 비탈로 갈라져 오르면 네 대가 우리 전차를 따라 같은 고가로 오른다', t => {
-  const { escort, deploy } = battle(t), { units } = escort;
+for (const seed of [7, 1, 5]) test('옆으로 겹친 고가가 비탈로 갈라져 오르면 네 대가 우리 전차를 따라 같은 고가로 오른다 (씨앗 ' + seed + ')', t => {
+  const { escort, deploy } = battle(t, { seed }), { units } = escort;
   late.enemyFireEnabled = false;
   // 성수대교 북쪽의 언주로 고가처럼 옆 상판과 같은 높이에서 시작해 6% 로 오른다.
   const rise = z => 12 + Math.max(0, Math.min(10, z * .06));
@@ -516,7 +516,9 @@ test('옆으로 겹친 고가가 비탈로 갈라져 오르면 네 대가 우리
   park(8, 12, -60);
   deploy();
   put(units, [[8, 12, -76], [-3, 12, -60], [-3, 12, -76], [-3, 12, -44]]);
-  run(130, lead([[8, 300]]));
+  // 게임처럼 카메라가 우리 전차를 따라간다. 멀어진 채 화면 밖에 남은 기체는 지나온 길로 옮겨진다.
+  const drive = lead([[8, 300]]), look = () => { const p = tankRoot.position; camera.position.set(p.x, p.y + 40, p.z - 50); camera.lookAt(p); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); };
+  run(130, () => { drive(); look(); });
   assert.ok(tankRoot.position.y > 21, '우리 전차가 오름 ' + tankRoot.position.y);
   assert.equal(gathered(units), 4, told(units));
 });
@@ -716,6 +718,23 @@ test('전투기는 가까운 호위전차에 폭탄을 떨어뜨리고, 폭탄�
   assert.equal(before - unit.hp, 85 + 42.5);
 });
 
+test('첫 전투기는 아직 뜨기 전에도 들어올 자리에서 가까운 호위전차를 노린다', t => {
+  const { escort, deploy } = battle(t);
+  deploy();
+  const [unit, other] = escort.units;
+  for (const each of escort.units) { pinned(each); each.root.position.set(300 + each.index * 12, 0, 300); }
+  // 각도 0 이면 우리 전차의 z+155m, 각도 π 면 z-155m 에서 들어온다. 자리는 게임의 포트가 squad.target 에 넘긴다.
+  const sortie = angle => planFighterJetSortie({ angle, outside: () => true });
+  unit.root.position.set(0, 0, 80);
+  assert.equal(sortie(0).foe, unit);
+  unit.root.position.set(0, 0, -80);
+  assert.equal(sortie(0).foe, undefined, '우리 전차가 가깝다');
+  // 들어오는 자리가 다르면 첫 표적도 갈린다.
+  unit.root.position.set(0, 0, 80); other.root.position.set(0, 0, -80);
+  assert.equal(sortie(0).foe, unit);
+  assert.equal(sortie(Math.PI).foe, other);
+});
+
 test('떨어진 헬기의 잔해가 밑에 있던 호위전차를 때린다', t => {
   const { escort, deploy } = battle(t);
   deploy();
@@ -833,10 +852,8 @@ test('우리 편의 탄과 폭발은 호위전차와 우리 전차를 다치게 
 
 /** 우리 전차가 곧은 길을 달린다. */
 const drive = speed => () => { tankRoot.position.z += speed * dt; };
-test('멀어지면 적의 추격과 같은 배율로 쫓아와 편대로 돌아온다', t => {
+test('멀어지면 우리 전차 최고 속도의 1.5배로 쫓아와 편대로 돌아온다', t => {
   const { escort, deploy } = battle(t);
-  assert.equal(chasePace(10, 10), 3);
-  assert.equal(chasePace(10, 2), 7.5);
   deploy();
   run(1);
   const top = steeringPolicy.maxFwd;
@@ -849,7 +866,7 @@ test('멀어지면 적의 추격과 같은 배율로 쫓아와 편대로 돌아�
   tankRoot.position.z += 90;
   let fastest = 0;
   run(12, () => { for (const u of escort.units) fastest = Math.max(fastest, u.speed); });
-  assert.ok(fastest > top * 1.5, '빨라짐 ' + fastest);
+  assert.ok(Math.abs(fastest - top * 1.5) < .01, '추격 최고 속도 ' + fastest);
   assert.ok(escort.units.every(u => near(u) < 26), escort.units.map(near).join());
   for (const u of escort.units) for (const o of escort.units) if (o !== u) assert.ok(u.root.position.distanceTo(o.root.position) > 6);
 });
