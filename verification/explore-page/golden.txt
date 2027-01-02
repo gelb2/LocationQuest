@@ -228,7 +228,7 @@
 탐색 1 · 재출격 |  | /game-map/battle.html?city=seoul&view=3d&battle=1&region=jongno&at=37.532056%2C127.153144 · 기록 1/1 homeBehind,argosOperation | 문서 a52c4d5ca615 | 부름 9 6c7a322ec431 결산 판 돌려줌 지도3.전투.mix 지도3.전투.setBattle 지도3.전투.beginBattle 주소 바꿈 오프닝에서 전투로 오프닝 걷음 지도3.전투.hideMap 지도3.전투.clearOperationPreview
 탐색 1 · 전환 | 나가기 home → 바꿔 엶 explore 미리,무장고  → 바꿔 엶 | /game-map/explore.html?city=seoul&view=3d · 기록 1/1 homeBehind · 몸 data-entry-ready,data-explore · 종로·광화문 게임 지도 · LocationQuest · 나동 · 도심 한 바퀴 위치를 표시합니다. · 메인화면으로 나가기 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 6 mission · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 | 문서 bac0e0307804 | 부름 40 3e90f09ee850 결산 판 닫음 지도3.destroy 막대.close 떠남 바꿔 엶×2 주소 바꿈×2 표시 첫 화면 준비 시작 조각 목록×2 구역 장소×2 3D 지도×2 지도4.prepareFlightEntry 표시 서울 비행 첫 장면 지도4.startFlight 표시 첫 화면 준비 완료 지도4.destroy 시간 막대 물음 /api/me/next×2 물음 /seoul-events/map.json 물음 /api/map/sights 구역 목록×2 배경 소리 막대.show×2 물음 /api/me/places 지도5.light 구역 자료 들기 지도5.focus 지도5.detailView 동네 이름 지도5.onJump 막대.setMode 지도5.whole 지도5.looking 코스 다시 봄
 탐색 1 · 구역 | gangnam |  | 문서 bac0e0307804 | 부름 1 d121d35464a4 구역 장소
-탐색 1 · 위치 |  | /game-map/explore.html?city=seoul&view=3d&region=gangnam · 기록 1/1  · 강남역·신논현 게임 지도 · LocationQuest · 강남역·신논현으로 옮겼습니다. · 덮개 (숨김)3D 지도 여는 중 · 장소 6  | 문서 923d71c28fc8 | 부름 11 9f15b47dae0d 위치 켬 지도5.focus 지도5.moveTo 구역 자료 들기 지도5.whole 구역 목록 주소 바꿈 코스 다시 봄 지도5.refresh×2 지도5.looking
+탐색 1 · 위치 |  | /game-map/explore.html?city=seoul&view=3d&region=gangnam · 기록 1/1  · 강남역·신논현 게임 지도 · LocationQuest · 강남역·신논현으로 옮겼습니다. · 덮개 (숨김)3D 지도 여는 중 · 장소 6  | 문서 923d71c28fc8 | 부름 14 617aa371f61f 위치 켬 지도5.focus 구역 자료 지도5.moveTo 구역 자료 들기 지도5.whole 구역 목록 주소 바꿈 코스 다시 봄 지도5.refresh×2 지도5.route×2 지도5.looking
 탐색 1 · 연결 끊김 |  → 새로 고침 |  · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 5  | 문서 b4972d714f1d | 부름 32 a2144b66164e 지도5.suspend 지도5.looking 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 위치 끔 지도5.route 지도5.refresh 지도5.destroy 막대.close 시간 막대 물음 /api/me/next×2 물음 /seoul-events/map.json 물음 /api/map/sights 구역 목록 배경 소리 막대.show×2 조각 목록 구역 장소 물음 /api/me/places 3D 지도 지도6.light 구역 자료 들기 동네 이름 지도6.onJump 막대.setMode 지도6.whole 지도6.looking 코스 다시 봄
 탐색 1 · 숨김 |  |  | 문서 b4972d714f1d | 부름 3 46a69c4dad4e 지도6.looking×3
 탐색 1 · 장소 판 |  | 몸 data-entry-ready,data-explore,data-places-open | 문서 167da3995df9 | 부름 0 e3b0c44298fc
@@ -1079,17 +1079,17 @@
 끼운 지도 3 · 새로 고침 |  → 새로 고침 | 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 | 문서 411c6fdce9a4 | 부름 11 8807c454bf0c 떠남 새로 고침 평면2.destroy 구역 목록 조각 목록 구역 장소 물음 /api/me/places 2D 지도 평면3.light 동네 이름×2 평면3.onJump
 끼운 지도 4 · 엶 |  → 바꿔 엶 | /game-map/explore.html?view=3d&region=jung · 기록 1/1  · 몸 data-entry-ready · 모드 3d surface · 중구 게임 지도 · LocationQuest · 없음 · 지도에서 장소를 누르세요. · (숨김)메인화면으로 나가기 · 첫 화면 없음 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장  | 문서 ff7f43719a03 | 부름 12 af936850ae6e 떠남 바꿔 엶 구역 목록 조각 목록 구역 장소 물음 /api/me/places 3D 지도 지도1.light 구역 자료 들기 동네 이름 지도1.onJump 지도1.whole 지도1.looking
 끼운 지도 4 · 장소 |  | jung 장소 2 위치를 표시합니다. · 장소 4 jung-2 | 문서 419f2441d071 | 부름 1 a7066b0e62e5 지도1.focus
-끼운 지도 4 · 위치 |  | jung 장소 2까지 약 1,500m · 걸어서 23분 · 장소 4 self · 횡단보도로 건너세요 | 문서 efd09a548cea | 부름 9 d3730bbe1553 위치 켬 지도1.focus 구역 자료 지도1.looking 지도1.route×3 지도1.refresh×2
-끼운 지도 4 · 평면으로 |  | /game-map/explore.html?view=2d&region=jung · 기록 2/2  · 모드 2d surface · 덮개 (숨김)2D 지도 여는 중 | 문서 eb62aff803fc | 부름 13 fbb22723d021 지도1.looking 지도1.view 지도1.destroy 2D 지도 평면2.light 평면2.focus 평면2.restore 주소 더함 평면2.route 동네 이름 평면2.onJump 평면2.looking×2
-끼운 지도 4 · 평면으로 |  |  | 문서 eb62aff803fc | 부름 2 13877a3dd412 평면2.looking×2
-끼운 지도 4 · 입체로 | 고장 지도 만들기 그래픽 없음 | 덮개 3D 지도 여는 중 | 문서 b0c5681a8c15 | 부름 6 cf375573682f 평면2.looking×2 평면2.cityAt 평면2.view 평면2.destroy 3D 지도
-끼운 지도 4 · 화면 멈춤 | 창 없음 |  | 문서 b0c5681a8c15 | 부름 0 e3b0c44298fc
-끼운 지도 4 · 빠른 뒤로 |  | /game-map/explore.html?view=3d&region=jung · 기록 3/3  · 모드 3d surface · 덮개 (숨김)3D 지도 여는 중 | 문서 093209924dec | 부름 13 f875019faede 지도3.light 지도3.focus×2 지도3.restore×2 지도3.moveTo 지도3.view 주소 더함 지도3.route 지도3.onJump 지도3.whole 지도3.looking×2
-끼운 지도 4 · 지도에서 장소 |  | 장소 4 jung-2 | 문서 65c6b233969c | 부름 3 6849901644ae 지도3.focus 지도3.route 지도3.looking
-끼운 지도 4 · 주소 지도 |  |  | 문서 65c6b233969c | 부름 0 e3b0c44298fc
-끼운 지도 4 · 오래 |  |  | 문서 65c6b233969c | 부름 8 fbb3c91922cb 지도3.looking×8
-끼운 지도 4 · 빠른 뒤로 |  |  | 문서 65c6b233969c | 부름 1 e52169bd257a 지도3.looking
-끼운 지도 4 · 빠른 뒤로 |  |  | 문서 65c6b233969c | 부름 2 4c5bcbf3bfa3 지도3.looking×2
+끼운 지도 4 · 위치 |  | jung 장소 2까지 약 1,500m · 걸어서 24분 · 장소 4 self · 횡단보도로 건너세요 | 문서 3eee86a9ded2 | 부름 9 d3730bbe1553 위치 켬 지도1.focus 구역 자료 지도1.looking 지도1.route×3 지도1.refresh×2
+끼운 지도 4 · 평면으로 |  | /game-map/explore.html?view=2d&region=jung · 기록 2/2  · 모드 2d surface · 덮개 (숨김)2D 지도 여는 중 | 문서 13dd7d02066d | 부름 13 fbb22723d021 지도1.looking 지도1.view 지도1.destroy 2D 지도 평면2.light 평면2.focus 평면2.restore 주소 더함 평면2.route 동네 이름 평면2.onJump 평면2.looking×2
+끼운 지도 4 · 평면으로 |  |  | 문서 13dd7d02066d | 부름 2 13877a3dd412 평면2.looking×2
+끼운 지도 4 · 입체로 | 고장 지도 만들기 그래픽 없음 | 덮개 3D 지도 여는 중 | 문서 d00333c96693 | 부름 6 cf375573682f 평면2.looking×2 평면2.cityAt 평면2.view 평면2.destroy 3D 지도
+끼운 지도 4 · 화면 멈춤 | 창 없음 |  | 문서 d00333c96693 | 부름 0 e3b0c44298fc
+끼운 지도 4 · 빠른 뒤로 |  | /game-map/explore.html?view=3d&region=jung · 기록 3/3  · 모드 3d surface · 덮개 (숨김)3D 지도 여는 중 | 문서 6b6af4e45865 | 부름 13 f875019faede 지도3.light 지도3.focus×2 지도3.restore×2 지도3.moveTo 지도3.view 주소 더함 지도3.route 지도3.onJump 지도3.whole 지도3.looking×2
+끼운 지도 4 · 지도에서 장소 |  | 장소 4 jung-2 | 문서 ca520654960a | 부름 3 6849901644ae 지도3.focus 지도3.route 지도3.looking
+끼운 지도 4 · 주소 지도 |  |  | 문서 ca520654960a | 부름 0 e3b0c44298fc
+끼운 지도 4 · 오래 |  |  | 문서 ca520654960a | 부름 8 fbb3c91922cb 지도3.looking×8
+끼운 지도 4 · 빠른 뒤로 |  |  | 문서 ca520654960a | 부름 1 e52169bd257a 지도3.looking
+끼운 지도 4 · 빠른 뒤로 |  |  | 문서 ca520654960a | 부름 2 4c5bcbf3bfa3 지도3.looking×2
 끼운 지도 4 · 연결 끊김 | 숨은 채 → 새로 고침 | 지도에서 장소를 누르세요. · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 | 문서 ff7f43719a03 | 부름 21 c75adeecac7a 지도3.suspend 지도3.looking 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 위치 끔 지도3.route 지도3.refresh 지도3.destroy 구역 목록 조각 목록 구역 장소 물음 /api/me/places 3D 지도 지도4.light 구역 자료 들기 동네 이름 지도4.onJump 지도4.whole 지도4.looking
 끼운 지도 4 · 화면 멈춤 |  |  | 문서 ff7f43719a03 | 부름 1 6b5a00cfb09e 다시 그림
 촬영 1 · 엶 |  → 바꿔 엶 | /game-map/explore.html?view=3d&region=jung&still=1&light=dusk · 기록 1/1  · 몸 data-entry-ready · 모드 3d surface · 중구 게임 지도 · LocationQuest · 없음 · 지도에서 장소를 누르세요. · (숨김)메인화면으로 나가기 · 첫 화면 없음 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장  | 문서 ee8461c3e3ab | 부름 12 fd654b7f3ee0 떠남 바꿔 엶 구역 목록 조각 목록 구역 장소 물음 /api/me/places 3D 지도 지도1.light 구역 자료 들기 동네 이름 지도1.onJump 지도1.whole 지도1.looking

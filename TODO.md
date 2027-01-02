@@ -172,9 +172,10 @@
 
 ## 탐색·동적 월드·다국어 보완 (v1.0.73+)
 
-- [ ] **[P0] Explore 지역 전환 시 도보 길안내 고장 수정 및 웹 `reader-directory.json` 404 해소**
+- [x] **[P0] Explore 지역 전환 시 도보 길안내 고장 수정 및 웹 `reader-directory.json` 404 해소**
   - 현상: `game-map/src/explore/walk/guide.js`의 `if (data.lite && !home) return;` 때문에 다른 구역으로 바꾸면 길안내가 침묵 중단된다. 또 `cloudflare/districts.mjs` 공개 허용 목록에 `/seoul-events/reader-directory.json`이 빠져 웹 Explore에서 404가 난다.
   - 할 일: 타일 전환 후에도 도보 길안내를 그리게 고치고(`63 m/min` 기준 통일), `cloudflare/districts.mjs`에 `reader-directory.json`·`reader-index.json`을 허용한다.
+  - 처리(2027-01-02): 구역 전환 시 원점 오프셋(`shift`)을 보정해 lite 모드에서도 도보 길안내가 이어지도록 고치고 `63 m/min` 기준으로 통일했다(`guide.js`·`walking-route.js`·`explore/index.js`). `cloudflare/districts.mjs` 공개 허용 및 일일 발행(`reader-files.mjs`)에 `reader-directory.json`·`reader-index.json`을 추가하고 `walk-guide.test.js`·`districts.test.mjs`·정본 문서를 갱신했다(운영 반영은 다음 워커 배포 및 일일 발행 이후).
 - [ ] **[P1] Seoul Atlas 미번역 공공 행사·명소 및 Explore `"Seoul Bak"` 오역·UI 다국어 보완**
   - 현상: 번들 내 `events` 60/208건과 `places` 약 275/1,129건이 `en`/`ja`/`de`에서 한국어로 남고, `game-map/src/explore/index.js`의 `'서울 밖'`이 `"Seoul Bak"`/`"ソウル パク"`로 오역된다. `explore.html`·`course-editor.js` 등 `game-map` 일부 화면과 Next.js 비관리자 페이지, `en/` 문서 32편 누락·30편 구버전도 남아 있다.
   - 할 일: `"Seoul Bak"` 오역과 누락된 행사·명소·UI 번역을 채우고 영·일·독 전환 화면과 `en/` 핵심 문서를 맞춘다.
