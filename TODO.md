@@ -16,10 +16,11 @@
   - 현상: 전투 중 붕괴된 건물이 메쉬 뼈대만 남아 있다가 사라지거나 갑자기 화면에서 사라진다.
   - 할 일: 건물 절단·잔해 전환과 `cut-batch`·`ruin` 수명 정리 경계를 추적해 뼈대 잔존과 갑작스러운 소실을 고친다.
   - 처리(2027-01-02): 절단 칸 부분 회수(`evict`) 시 건물 단위 통째 치우기, 터치 외벽/잔해 벽 칸 확충(외벽 300×42·900×6·4,200×8 / 잔해 벽 터치 144→288·데스크톱 384→448), 단면 무한 점유 상한, 붕괴 후 늦게 도착하는 창틀·실외기(`putProps`) 즉시 제거, `ruin-lay.js` 벽+뼈대 원자적 배치·회수(`regrow(b, false)` 제거 및 `reclaim` 깜박임 차단), `b.special` 대형 모형 누락 방지까지 일괄 수정했다(Opus 5.6 35시나리오×100채 연속 붕괴 실측 뼈대 단독 0건·깜박임 0건·1,803/1,804 통과·`check:hotpaths`·`check:fsd`·`check:draw-rules`·`check:frustum`·`check:docs` 통과).
-- [ ] **정밀공습(AS-03) 전투기 비행 경로와 탄약 궤적 불일치 버그 수정**
+- [x] **정밀공습(AS-03) 전투기 비행 경로와 탄약 궤적 불일치 버그 수정**
   - 현상: 정밀공습 발동 시 등장하는 전투기(AS-03)의 비행 경로와 기총·로켓 탄약 이동·탄착 경로가 따로 논다.
-  - 원인 확인: ① `game-map/src/battle/precision-flight.js`가 적 전투기의 높은 진입·급강하·상승 이탈 경로(`jetPath`·`jetPose`·`pulloutOver`)를 그대로 공용 주입받아 기본 카메라 밖으로 벗어나자, `game-map/src/battle/precision-pass.js`의 `flyby`가 전투기 본체와 발사 시작점(`muzzle`)만 카메라 앞 허공으로 축소·회전(`scale < 1`, `yaw`) 투영했다. 반면 `game-map/src/battle/precision-strike.js`의 탄착점(`spot`)과 피해 직선은 원래 지면 `line` 그대로 남아 기체 진행 방향과 탄약 궤적이 엇갈린다. ② `precision-strike.js`의 `track(item)`이 `open()` 이후 첫 발 전까지 `line.x`/`line.z`를 옮기고, `shoot()`에서 `from()` 계산 뒤에 `spot` 횡분산(`wide`)을 더해 예광탄 방향과 착탄 위치도 미세하게 어긋난다.
-  - 설계 방향 (할 일): 적 전투기 공용 비행 경로 의존(`precision-flight.js` 외부 주입)과 `precision-pass.js`의 가짜 축소·회전 투영(`flyby`)을 걷어내고, **정밀공습(AS-03) 전용 저고도 직선 소사(CAS) 진입·강하·사격·급상승 이탈 경로**를 새로 작성한다. 기체가 실제 타격선(`line`) 바로 위를 진짜 3D 좌표로 저고도 통과하게 해 기체 비행 경로 = 기총·로켓 궤적 = 지면 탄착선을 100% 일치시키고, `shoot()`의 `wide` 적용 순서도 `from()` 앞으로 고친다.
+  - 원인 확인: ① `game-map/src/battle/precision-flight.js`가 적 전투기의 높은 진입·급강하·상승 이탈 경로(`jetPath`·`jetPose`·`pulloutOver`)를 그대로 공용 주입받아 기본 카메라 밖으로 벗어나자, 구 `precision-pass.js`의 `flyby`가 전투기 본체와 발사 시작점(`muzzle`)만 카메라 앞 허공으로 축소·회전(`scale < 1`, `yaw`) 투영했다. 반면 `game-map/src/battle/precision-strike.js`의 탄착점(`spot`)과 피해 직선은 원래 지면 `line` 그대로 남아 기체 진행 방향과 탄약 궤적이 엇갈린다. ② `precision-strike.js`의 `track(item)`이 `open()` 이후 첫 발 전까지 `line.x`/`line.z`를 옮기고, `shoot()`에서 `from()` 계산 뒤에 `spot` 횡분산(`wide`)을 더해 예광탄 방향과 착탄 위치도 미세하게 어긋난다.
+  - 설계 방향 (할 일): 적 전투기 공용 비행 경로 의존(`precision-flight.js` 외부 주입)과 구 `precision-pass.js`의 가짜 축소·회전 투영(`flyby`)을 걷어내고, **정밀공습(AS-03) 전용 저고도 직선 소사(CAS) 진입·강하·사격·급상승 이탈 경로**를 새로 작성한다. 기체가 실제 타격선(`line`) 바로 위를 진짜 3D 좌표로 저고도 통과하게 해 기체 비행 경로 = 기총·로켓 궤적 = 지면 탄착선을 100% 일치시키고, `shoot()`의 `wide` 적용 순서도 `from()` 앞으로 고친다.
+  - 처리(2027-01-03): 적 전투기 경로 공용 주입(`flight-profile.js`)과 가짜 축소·회전 투영(`precision-pass.js`)을 삭제하고, `precision-flight.js`에 전용 저고도 직선 소사(CAS) 경로(강하→14m 저공 통과→급상승)를 구현해 실제 3D 좌표로 타격선 바로 위를 비행하도록 교체했다. `precision-strike.js`의 `wide` 적용 순서를 `from()` 앞으로 고치고 첫 발 후 부동소수점 선 이동 오차를 제거했다(`battle-precision-flight.test.js` 8방향 1e-6m 일치 검증·`BATTLE-CANON.md`·Opus 5.6 비행 검증 통과·`check:hotpaths`·`check:fsd`·`check:draw-rules`·`check:frustum`·`check:docs` 통과).
 
 ## 전투·게임모드 버그 및 미완성 수정
 

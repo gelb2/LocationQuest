@@ -1,6 +1,5 @@
 // 정본: [수동 전술 지정 타격](../../design/BATTLE-CANON.md#수동-전술-지정-타격)
-// 정밀공습: 직선 고르기, 적 전투기와 같은 길, 한 번씩만 맞는 피해, 퇴장음 한 번, 소모와 취소, 멈춤과 정리.
-import './battle/flight-profile.js';
+// 정밀공습: 직선 고르기, 전용 저고도 소사 길, 한 번씩만 맞는 피해, 퇴장음 한 번, 소모와 취소, 멈춤과 정리.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -108,10 +107,11 @@ test('적 전투기도 길과 높이를 같은 모듈에서 읽는다', () => {
   assert.doesNotMatch(source, /1\.35\)|1\.48\)/, '식의 사본이 남아 있다');
 });
 
-function play(enemies = [], { skyline = () => -Infinity, land = () => 0, fail = false } = {}) {
+function play(enemies = [], { houses = [], land = () => 0, fail = false } = {}) {
   const hits = [], blasts = [], heard = [], drawn = [], loops = [];
   const field = {
-    ready: true, blame: 'escortDeploy', stats: { breachUsed: breachTally(), breachKills: breachTally() }, skyline, land,
+    ready: true, blame: 'escortDeploy', stats: { breachUsed: breachTally(), breachKills: breachTally() }, land,
+    near: (x, z) => houses.filter(({ at }) => Math.hypot(at[0] - x, at[1] - z) < 20), gap: ({ at }, x, z) => Math.hypot(at[0] - x, at[1] - z),
     puff: (...args) => drawn.push(args), flame: (...args) => drawn.push(args), grain: (...args) => drawn.push(args), spit: (...args) => drawn.push(args),
   };
   const breach = openBreach({ field }), index = strikes.findIndex(({ name }) => name === 'precisionStrike'), firing = [];
@@ -287,7 +287,7 @@ test('편대의 방향과 지붕의 높이에 따라 들어오고 나가는 자�
   assert.ok(a.from.x * a.to.x < 0 && b.from.z * b.to.z < 0, '들어온 쪽으로 되돌아갔다');
   // 내 전차(z -80) 뒤에서 들어와 앞으로 나간다. 그쪽 지붕이 높으면 반대로 들어온다.
   assert.ok(b.from.z < 0);
-  const high = ends(northSouth, { skyline: (x, z, dx, dz) => dz > 0 ? 90 : 10 });
+  const high = ends(northSouth, { houses: [{ at: [0, 40], state: 'intact', baseY: 0, h: 60 }] });
   assert.ok(high.from.z > 0);
   assert.ok(high.to.y > b.to.y, '지붕 위로 더 높이 지나야 한다');
   // 앞머리(+z)가 나아가는 쪽을 본다.
