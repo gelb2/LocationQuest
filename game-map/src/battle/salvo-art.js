@@ -5,7 +5,7 @@ import { unitLayer } from '../shared/unit-layers.js';
 import { rules, screenDither } from '../world-real/lod.js';
 import { stageGlsl, stages, view } from '../render/effect-view.js';
 import { seeRim } from '../render/puff-rim.js';
-import { arch as lift, long, missileBodies } from './salvo-body.js';
+import { arch as lift, long, missileBodies, pathAt } from './salvo-body.js';
 import { sheet } from './salvo-paint.js';
 
 export const streaks = 8;
@@ -17,12 +17,14 @@ const bends = 72, linger = 3.4;
 export const cleared = travel + (streaks - 1) * interval + linger;
 // 몸 가운데에서 노즐까지의 거리(m)
 const stern = long * .462;
+/** 아직 터지지 않은 불꽃 줄의 시작 시각(초). 어느 발동의 시각도 여기에 닿지 않는다. */
+const unlit = 1e9;
 /** 결을 읽지 않는 가는 연기가 쓰는 결의 값. 덮는 넓이가 결을 읽은 그림과 같아지는 값이다. */
 const mean = .57;
 /** 줄기의 두 끝에서 활처럼 솟고, 바람에 밀리고, 넓어진 연기와 퍼지는 불꽃까지 닿는 거리(m): 옆, 아래, 위. */
-const spans = { side: 18, below: 9, above: 22 };
-/** 들어오는 미사일의 빠르기(m/초). 300m를 `travel` 초에 난다. */
-const fastest = 300 / travel;
+const spans = { side: 18, below: 9, above: 13 };
+/** 들어오는 미사일의 가장 큰 빠르기(m/초). 내리꽂는 끝에서 372m/초다. */
+const fastest = 380 / travel;
 const bandPath = `
 attribute vec4 origin, tip;
 uniform float age;
@@ -44,7 +46,8 @@ varying float back;
 void main() {
   float u = (age - origin.w) / ${travel.toFixed(2)};
   shown = share;
-  if (u < 0. || u >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  // tip.w 가 음수면 길의 1 + tip.w 에서 건물에 막혀 멈춘다.
+  if (u < 0. || u >= 1. + min(0., tip.w)) { gl_Position = vec4(2., 2., 2., 1.); return; }
   vec3 along = normalize(tangentAt(u, ${lift.toFixed(1)}));
   vec3 across = normalize(cross(vec3(0., 1., 0.), along));
   // 날개를 조금씩 기울이며 들어온다.
@@ -91,17 +94,20 @@ ${bandPath}
 varying vec2 at;
 varying float faint, spark, frame;
 void main() {
-  spark = tip.w;
+  spark = max(0., tip.w);
+  float stop = 1. + min(0., tip.w);
   frame = floor(origin.w / ${interval} + .5);
   float duration = mix(${travel.toFixed(2)}, ${spread}, spark);
   float time = (age - origin.w) / duration, reach = max(1., length(tip.xyz - origin.xyz));
-  if (time < 0. || time >= mix(1., 1.48, spark)) { gl_Position = vec4(2., 2., 2., 1.); return; }
+  if (time < 0. || time >= mix(stop, 1.48, spark)) { gl_Position = vec4(2., 2., 2., 1.); return; }
   // 배기 불꽃은 노즐에서 나와 21m 안에서 사그라든다. 불꽃 줄기는 명중 자리에서 퍼진다.
   float flicker = 1. + .16 * sin(age * 91. + frame * 2.1) + .1 * sin(age * 173. + frame);
-  float length1 = mix(21. * flicker / reach, .48, spark), first = mix(${stern.toFixed(2)} / reach, 0., spark);
-  float u = clamp(time - first - position.y * length1, 0., 1.);
   // 처음에는 낮은 활 모양으로 들어오고 불꽃은 둥글게 부풀어 오른다.
-  float arch = mix(9., 11., spark);
+  float arch = mix(${lift.toFixed(1)}, 11., spark);
+  // 노즐은 몸 가운데에서 m 로 떨어져 있어, 그 자리의 빠르기로 길의 몫을 셈한다.
+  float nozzle = ${stern.toFixed(2)} / max(1., length(tangentAt(clamp(time, 0., 1.), arch)));
+  float length1 = mix(21. * flicker / reach, .48, spark), first = mix(nozzle, 0., spark);
+  float u = clamp(time - first - position.y * length1, 0., 1.);
   vec3 p = bandPosition(u, arch);
   vec3 slope = tangentAt(u, arch);
   vec4 view = viewMatrix * vec4(p, 1.);
@@ -146,21 +152,22 @@ varying vec3 ray;
 varying float old, wide, thick, seed, rest;
 ${stageGlsl}
 void main() {
-  float row = floor(origin.w / ${interval} + .5), reach = max(1., length(tip.xyz - origin.xyz)), gap = ${stern.toFixed(2)} / reach;
+  float row = floor(origin.w / ${interval} + .5), reach = max(1., length(tip.xyz - origin.xyz)), stop = 1. + min(0., tip.w);
+  float time = (age - origin.w) / ${travel.toFixed(2)}, gap = ${stern.toFixed(2)} / max(1., length(tangentAt(clamp(time, 0., stop), ${lift.toFixed(1)})));
   seed = fract(sin(row * 12.9898 + 4.1) * 43758.5453);
   // 아직 지나지 않은 자리는 노즐에 접어 둔다. 띠의 끝이 늘 노즐에 붙는다.
-  float head = (age - origin.w) / ${travel.toFixed(2)} - gap, u = min(position.y, clamp(head, 0., 1. - gap));
+  float head = time - gap, u = min(position.y, clamp(head, 0., max(0., stop - gap)));
   if (head <= 0. || age - origin.w >= ${(travel + linger).toFixed(2)}) { gl_Position = vec4(2., 2., 2., 1.); return; }
   old = max(0., age - origin.w - ${travel.toFixed(2)} * (u + gap));
   float along = u * reach;
-  vec3 p = bandPosition(u, 9.), way = normalize(tangentAt(u, 9.));
+  vec3 p = bandPosition(u, ${lift.toFixed(1)}), way = normalize(tangentAt(u, ${lift.toFixed(1)}));
   vec3 across = normalize(cross(vec3(0., 1., 0.), way)), up = cross(way, across);
   float loose = 1. - exp(-.9 * old);
   // 휘어짐은 뒤로 갈수록 커진다. 마디마다 다른 물결 셋을 겹쳐 되풀이가 보이지 않게 한다.
   p += across * loose * (1.7 * sin(along * .11 + seed * 40.) + 1.1 * sin(along * .23 - age * .8 + seed * 17.));
   p += up * loose * (1.3 * sin(along * .15 + seed * 23. + age * .5) + .8 * sin(along * .31 + seed * 9.));
   p += vec3(1.5, .55, .8) * old * old / (1. + .55 * old);
-  rest = (1. - gap - u) * reach;
+  rest = max(0., stop - gap - u) * reach;
   wide = (.7 + 5.6 * (1. - exp(-.95 * old))) * (1. + .22 * loose * sin(along * .19 + seed * 31.));
   vec4 view = viewMatrix * vec4(p, 1.);
   stage = stageAt(wide * 2., view.xyz);
@@ -244,11 +251,22 @@ function pathBox(box, { array: from }, { array: to }, i, u0, u1, arch, side, bel
   return true;
 }
 const lengthOf = ({ array: from }, { array: to }, i) => Math.max(1, Math.hypot(to[i * 4] - from[i * 4], to[i * 4 + 1] - from[i * 4 + 1], to[i * 4 + 2] - from[i * 4 + 2]));
+/** 줄기 `i` 가 `u` 에서 멈추기까지의 몫. 건물에 막힌 줄기만 1보다 작다. */
+const stopOf = ({ array: to }, i) => 1 + Math.min(0, to[i * 4 + 3]);
+/** 줄기 `i` 의 `u` 에서 길의 접선 길이(m). tangentAt 과 같다. */
+function speed({ array: from }, { array: to }, i, u, arch = lift) {
+  const k = i * 4;
+  return Math.max(1, Math.hypot(to[k] - from[k], to[k + 1] - from[k + 1] + arch * (4 - 8 * u), to[k + 2] - from[k + 2]));
+}
+/** 몸 가운데와 노즐 사이의 길의 몫. `time` 은 떠난 뒤의 길의 몫이다. */
+const gapAt = (origin, tip, i, time) => stern / speed(origin, tip, i, Math.max(0, Math.min(stopOf(tip, i), time)));
 /** 지금 연기가 남은 줄기면 그 네모를 적는다. 노즐을 떠나기 전과 끝자리까지 흩어진 뒤에는 그리지 않는다. */
 function smokeBox(box, origin, tip, i, age) {
-  const time = age - origin.array[i * 4 + 3], gap = stern / lengthOf(origin, tip, i), head = time / travel - gap;
+  // 자리를 받지 않은 줄은 두 끝이 같다.
+  if (lengthOf(origin, tip, i) <= 1) return false;
+  const time = age - origin.array[i * 4 + 3], gap = gapAt(origin, tip, i, time / travel), head = time / travel - gap;
   if (head <= 0 || time >= travel + linger) return false;
-  return pathBox(box, origin, tip, i, 0, Math.min(head, 1 - gap), 9, spans.side, spans.below, spans.above - 9);
+  return pathBox(box, origin, tip, i, 0, Math.min(head, Math.max(0, stopOf(tip, i) - gap)), lift, spans.side, spans.below, spans.above);
 }
 /**
  * 연기 줄기 `i` 가 여섯 면 `sides` 안에 조금이라도 드는가. 비스듬한 300m 줄기는 네모의 모서리만 화면에 걸치는 일이 잦아, 띠의 마디(smokeVertex)를 따라가며 본다.
@@ -256,15 +274,15 @@ function smokeBox(box, origin, tip, i, age) {
  * 물결은 씨앗의 소수가 기기마다 달라 가장 큰 값으로 잡는다. 띠의 폭은 눈을 보고 펴지므로 본 화면(`camera`)에서는 펴지는 쪽으로만 잡고, 물결이 그 쪽을 돌릴 수 있는 만큼 더한다.
  */
 function smokeInside(sides, camera, origin, tip, i, age) {
-  const { array: a } = origin, { array: b } = tip, k = i * 4, time = age - a[k + 3], reach = lengthOf(origin, tip, i), gap = stern / reach, front = Math.min(time / travel - gap, 1 - gap);
+  const { array: a } = origin, { array: b } = tip, k = i * 4, time = age - a[k + 3], gap = gapAt(origin, tip, i, time / travel), front = Math.max(0, Math.min(time / travel - gap, stopOf(tip, i) - gap));
   const dx = b[k] - a[k], dy = b[k + 1] - a[k + 1], dz = b[k + 2] - a[k + 2], level = Math.hypot(dx, dz) || 1, ax = dz / level, az = -dx / level, m = camera?.matrixWorld.elements;
   for (let s = 0; s < 24; s += 4) {
     const nx = sides[s], ny = sides[s + 1], nz = sides[s + 2];
     let met = false;
     for (let j = 0; j <= bends && !met; j++) {
       const u = Math.min(j / bends, front), old = Math.max(0, time - travel * (u + gap)), blown = old * old / (1 + .55 * old), loose = 1 - Math.exp(-.9 * old);
-      const x = a[k] + dx * u + 1.5 * blown, y = a[k + 1] + dy * u + 36 * u * (1 - u) + .55 * blown, z = a[k + 2] + dz * u + .8 * blown;
-      const rise = dy + 9 * (4 - 8 * u), long = Math.hypot(level, rise), wx = dx / long, wy = rise / long, wz = dz / long;
+      const x = a[k] + dx * u + 1.5 * blown, y = a[k + 1] + dy * u + 4 * lift * u * (1 - u) + .55 * blown, z = a[k + 2] + dz * u + .8 * blown;
+      const rise = dy + lift * (4 - 8 * u), long = Math.hypot(level, rise), wx = dx / long, wy = rise / long, wz = dz / long;
       // across = (ax, 0, az), up = way × across
       const wave = loose * (2.8 * Math.abs(nx * ax + nz * az) + 2.1 * Math.abs(nx * wy * az + ny * (wz * ax - wx * az) - nz * wy * ax));
       let turned = 1;
@@ -285,10 +303,10 @@ function smokeInside(sides, camera, origin, tip, i, age) {
 /** 지금 타는 배기 불꽃이나 퍼지는 명중 불꽃이면 그 네모를 적는다. */
 function fireBox(box, origin, tip, i, age) {
   const spark = tip.array[i * 4 + 3] > .5, time = (age - origin.array[i * 4 + 3]) / (spark ? spread : travel), long = lengthOf(origin, tip, i);
-  if (time < 0 || time >= (spark ? 1.48 : 1)) return false;
+  if (time < 0 || time >= (spark ? 1.48 : stopOf(tip, i))) return false;
   if (spark) return pathBox(box, origin, tip, i, Math.max(0, time - .48), Math.min(1, time), 11, 1, 1, 1);
-  const front = Math.max(0, time - stern / long);
-  return pathBox(box, origin, tip, i, Math.max(0, front - 21 * 1.26 / long), front, 9, 2, 2, 2);
+  const front = Math.max(0, time - gapAt(origin, tip, i, time));
+  return pathBox(box, origin, tip, i, Math.max(0, front - 21 * 1.26 / long), front, lift, 2, 2, 2);
 }
 /**
  * 불꽃의 네모가 걸친 면에서만 띠의 마디를 대조한다. vertexShader와 같은 시각과 길이로
@@ -303,9 +321,10 @@ export function flameInside(sides, camera, origin, tip, i, age, box) {
     if (nx * box[nx > 0 ? 0 : 3] + ny * box[ny > 0 ? 1 : 4] + nz * box[nz > 0 ? 2 : 5] + d >= 0) continue;
     if (first === undefined) {
       const spark = b[k + 3] > .5, reach = lengthOf(origin, tip, i), frame = Math.floor(a[k + 3] / interval + .5);
-      first = (age - a[k + 3]) / (spark ? spread : travel) - (spark ? 0 : stern / reach);
+      const time = (age - a[k + 3]) / (spark ? spread : travel);
+      first = time - (spark ? 0 : stern / speed(origin, tip, i, Math.max(0, Math.min(1, time))));
       span = spark ? .48 : 21 * (1 + .16 * Math.sin(age * 91 + frame * 2.1) + .1 * Math.sin(age * 173 + frame)) / reach;
-      bend = 4 * (spark ? 11 : 9);
+      bend = 4 * (spark ? 11 : lift);
       width = spark ? .52 : 1.12;
     }
     const m = camera?.matrixWorld.elements;
@@ -379,20 +398,31 @@ export function salvoArt(model, { flame, plume }, paint, { day, sun, noise }) {
     const delay = i * interval;
     origin.setXYZW(i, fromX, fromY, fromZ, delay);
     tip.setXYZW(i, end.x, end.y, end.z, 0);
+    // 앞선 발동의 명중 불꽃이 남아 있으면 새 시각에 다시 타므로, 이 발의 불꽃 줄은 터질 때까지 시작을 미뤄 둔다.
+    if (i >= firstBurst) for (let k = 0, j = streaks + (i - firstBurst) * petals; k < petals; k++, j++) {
+      origin.setXYZW(j, 0, 0, 0, unlit);
+      tip.setXYZW(j, 0, 0, 0, 0);
+    }
+    origin.needsUpdate = tip.needsUpdate = true;
   }
+  /** 길의 `u` 에서 막힌 줄기는 몸체와 불꽃, 연기가 거기서 끝난다. */
+  function stop(i, u) { tip.setW(i, u - 1); tip.needsUpdate = true; }
+  const at = (i, u, out) => pathAt(out, origin.array, tip.array, i, u);
+  /** 길을 훑는 걸음의 수를 정하는 위쪽 값. 접선은 `u` 에 대해 곧게 변해 두 끝 가운데 하나가 가장 길다. */
+  const fastestAlong = i => Math.max(speed(origin, tip, i, 0), speed(origin, tip, i, 1));
   function move(i, end) {
     if (tip.getX(i) === Math.fround(end.x) && tip.getY(i) === Math.fround(end.y) && tip.getZ(i) === Math.fround(end.z)) return;
     tip.setXYZ(i, end.x, end.y, end.z);
     tip.needsUpdate = true;
   }
-  function burst(i, end) {
+  function burst(i, end, u = 1) {
     if (i < firstBurst) return;
-    const delay = i * interval;
+    const delay = i * interval + u * travel;
     for (let k = 0; k < petals; k++) {
       const j = streaks + (i - firstBurst) * petals + k;
       const turn = k * Math.PI * 2 / petals + i * 1.3, r = 9 + 4 * Math.sin(k * 5 + i);
       const x = end.x + r * Math.cos(turn), z = end.z + r * Math.sin(turn);
-      origin.setXYZW(j, end.x, end.y, end.z, delay + travel);
+      origin.setXYZW(j, end.x, end.y, end.z, delay);
       tip.setXYZW(j, x, end.y, z, 1);
     }
     origin.needsUpdate = tip.needsUpdate = true;
@@ -401,5 +431,5 @@ export function salvoArt(model, { flame, plume }, paint, { day, sun, noise }) {
     if (on) { origin.needsUpdate = tip.needsUpdate = true; age.value = 0; }
     for (let i = 0; i < meshes.length; i++) meshes[i].visible = on;
   }
-  return { mesh, body, smoke, meshes, place, move, burst, show, age };
+  return { mesh, body, smoke, meshes, place, move, stop, at, speed: fastestAlong, burst, show, age };
 }

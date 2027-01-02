@@ -201,17 +201,20 @@ export function wireGround(world) {
       return h;
     },
   });
-  /** 땅, 서 있는 건물, 다리 상판이 선을 막는다. */
-  const solid = (x, y, z, skip, floor = land) => {
-    if (y < floor(x, z)) return true;
+  /** 점을 막는 것. 땅이면 `'ground'`, 서 있는 건물이나 다리 상판이면 그 기록, 없으면 null. */
+  const blocker = (x, y, z, skip, floor = land) => {
+    if (y < floor(x, z)) return 'ground';
     for (const b of cellOf(x, z)) {
       if (b === skip || b.state !== 'intact' || y < b.baseY - 1 || y > b.baseY + b.h) continue;
       const [w, n, e, s] = b.box;
-      if (x >= w && x <= e && z >= n && z <= s && containsAt(b, x, z) && (!b.topAt || Math.abs(b.topAt(x, z) - b.depth / 2 - y) < b.depth / 2)) return true;
+      if (x >= w && x <= e && z >= n && z <= s && containsAt(b, x, z) && (!b.topAt || Math.abs(b.topAt(x, z) - b.depth / 2 - y) < b.depth / 2)) return b;
     }
-    return false;
+    return null;
   };
+  /** 땅, 서 있는 건물, 다리 상판이 선을 막는다. */
+  const solid = (x, y, z, skip, floor) => blocker(x, y, z, skip, floor) !== null;
   field.solid = solid;
+  field.blocker = blocker;
   /** 선이 처음 막히는 거리. */
   field.march = (o, d, reach, stride = 2, from = 0) => {
     for (let t = from; t <= reach; t += stride) {
