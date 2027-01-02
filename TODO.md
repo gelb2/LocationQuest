@@ -178,7 +178,7 @@
 
 ## 검증 게이트·저장소 위생·플랫폼 정비
 
-- [ ] **[P0] `.git/config` 가짜 `hooksPath` 복구 · `check:fsd` 및 `test-git-workflow.py` 실패 수정 · 잔여 워크트리 정리**
+- [x] **[P0] `.git/config` 가짜 `hooksPath` 복구 · `check:fsd` 및 `test-git-workflow.py` 실패 수정 · 잔여 워크트리 정리**
   - 현상: ① `.git/config`에 존재하지 않는 `hooksPath`가 남아 새 워크트리에서 Git 훅이 무력화된다. ② `npm run check:fsd`가 `game-map/src/world-real/tile-world.js` `buildTileWorld` 1,288줄(상한 1,286줄) 초과로 실패해 뒤따르는 5개 검사를 중단시킨다. ③ `verification/test-git-workflow.py`의 `FILES_TO_COPY`에 `src/shared/server/map-entry.mjs`가 빠져 `workflow:test`가 실패한다. ④ `release/v1.0.73-light` 잔여 워크트리(`lq-light`)가 로컬에 남아 있다.
   - 할 일: `.git/config` 훅 경로와 잔여 워크트리를 정리하고 `tile-world.js` 줄 수·`test-git-workflow.py` 복사 목록을 고쳐 두 검사를 통과시킨다.
 - [ ] **[P1] 미연결 테스트 94개·CI 워크플로 정비 및 감시 크론 404 수정**
