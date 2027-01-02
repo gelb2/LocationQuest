@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+import { shareMetadata } from '@/shared/server/share-card.mjs'
 import { serviceProvider } from '@/shared/server/provider'
 import { webOrigin } from '@/shared/server/web-session/origin'
 import { IconSprite } from '@/shared/ui/Icon'
@@ -13,8 +14,8 @@ export const metadata: Metadata = {
   metadataBase: webOrigin() ? new URL(webOrigin()!) : undefined,
   title: { default: 'LocationQuest', template: '%s · LocationQuest' },
   description,
-  icons: { icon: [{ url: '/favicon.ico', sizes: '32x32' }, { url: '/icon.svg', type: 'image/svg+xml' }], apple: '/apple-touch-icon.png' },
-  openGraph: { title: 'LocationQuest', description, images: { url: '/share.jpg', width: 1200, height: 630, alt: 'LocationQuest. 실제 장소를 찾아가 사진을 찍으세요' }, siteName: 'LocationQuest', locale: 'ko_KR', type: 'website' },
+  icons: { icon: [{ url: '/favicon.ico', sizes: '48x48' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: '/apple-touch-icon.png' },
+  openGraph: shareMetadata('en', false).openGraph,
   twitter: { card: 'summary_large_image' },
 }
 

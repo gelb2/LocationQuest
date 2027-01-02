@@ -195,8 +195,11 @@ User instruction of 2026-12-25. Browser tabs, phone home screens, and app stores
 | Home screens where the device crops to a circle or rounded square | The same artwork with a smaller tank, so every pixel of it falls inside the central circle (radius 40%) | `public/icon-maskable-192.png`, `icon-maskable-512.png` |
 | Mac app (every size) | The master, fitted to Apple's margin and rounded square. The 16px and 32px sizes use the same picture | [`icon.icns`](../../tauri/src-tauri/icons/icon.icns) |
 | iPhone and iPad app (every size) | The master as it is, with no alpha channel and no cropped corners. iOS crops it | [`AppIcon.appiconset`](../../ios/native/Assets.xcassets/AppIcon.appiconset/Contents.json) |
-| Windows app | The master from 48px up, and the browser tab tank at 16~32px | [`icon.ico`](../../tauri/src-tauri/icons/icon.ico) |
-| Browser tabs (16~48px) | The tank from above on a 16-cell grid: two tracks, the hull, and three barrels | `public/icon.svg`, `favicon.ico` |
+| Windows app | The master from 48px up, and the plain top-down tank ([`favicon.svg`](../../scripts/app-icon/favicon.svg)) at 16~32px | [`icon.ico`](../../tauri/src-tauri/icons/icon.ico) |
+| Browser tabs (16~192px), main web and `breach.sass.studio` | The app icon master as it is | `public/favicon.ico` (16, 32, 48px), `icon-192.png`, `apple-touch-icon.png` |
+| Browser tabs and home screens, `atlas.sass.studio` | The iOS Atlas app icon ([`AppIconAtlas`](../../ios/native/Assets.xcassets/AppIconAtlas.appiconset/AppIcon-1024.png)) as it is | `public/icons/atlas/` |
+
+User instruction of 2027-01-02: browser tabs use the same artwork as the iOS, iPad, and Tauri app icons. The tank looks soft at 16~32px. `node scripts/app-icon/build.mjs web` leaves the masters and app files alone and makes the tab icons, the Atlas icons, and the [share cards](../WEB-ARCHITECTURE-CANON.en.md#search-and-share-previews). The Atlas and Breach domains open manifests that carry their own names (`public/icons/{atlas,breach}/`).
 
 - Use no lettering, real company marks, or artwork from other games. Keep the tank's shape and material colors, and set only the lighting.
 - Keep the masters in `design/app-icon/` at 1024px, as uncropped, opaque squares. The background (`background.png`) and the tank (`tank.png`) are separate files for stores that use layers.

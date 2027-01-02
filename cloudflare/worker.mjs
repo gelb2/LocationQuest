@@ -8,8 +8,9 @@ import { district } from './districts.mjs'
 import { freshPage } from './fresh-page.mjs'
 import { mapFileKeeping } from './keep.mjs'
 import { standaloneBlock } from './standalone.mjs'
-import { mapEntry, mapPage, webStandaloneMode, webStandaloneTitle } from '../src/shared/server/map-entry.mjs'
+import { mapEntry, mapPage, webStandaloneMode } from '../src/shared/server/map-entry.mjs'
 import { mapStoreHeaders, mapStorePath } from '../src/shared/server/map-store/request.ts'
+import { brandHead } from '../src/shared/server/share-card.mjs'
 import { readVisit } from '../src/shared/server/visits/intake.mjs'
 import { Visits } from '../src/shared/server/visits/store.mjs'
 
@@ -97,16 +98,20 @@ function trusted(request, url) {
   return new Request(request, { headers, redirect: 'manual' })
 }
 
-async function brandPage(request, response, hostMode) {
-  const title = webStandaloneTitle(hostMode)
-  if (!title || request.method === 'HEAD') return response
-  const type = response.headers.get('content-type') ?? ''
-  if (!type.includes('text/html')) return response
-  const html = (await response.text()).replace(/<title>[^<]*<\/title>/u, `<title>${title}</title>`)
+/** 지도 화면에 링크 미리보기를 넣는다. 한 모드 도메인은 이름과 아이콘도 바꾼다. 글의 언어는 요청마다 다르다. */
+async function brandPage(request, response, mode) {
+  if (response.status !== 200 || !(response.headers.get('content-type') ?? '').includes('text/html')) return response
   const headers = new Headers(response.headers)
+  headers.append('Vary', 'Accept-Language')
+  if (request.method === 'HEAD') return new Response(null, { status: 200, headers })
+  const html = brandHead(await response.text(), { mode, url: new URL(request.url), acceptLanguage: request.headers.get('accept-language') })
   headers.delete('content-length')
-  return new Response(html, { status: response.status, headers })
+  headers.delete('etag')
+  return new Response(html, { status: 200, headers })
 }
+
+/** 주소만으로 묻는 아이콘. 아틀라스 도메인은 자기 그림을 준다. */
+const rootIcons = new Set(['/favicon.ico', '/apple-touch-icon.png'])
 
 export default {
   async fetch(request, env) {
@@ -115,6 +120,7 @@ export default {
     const block = hostMode && standaloneBlock(hostMode, url)
     if (block === 'closed') return new Response(null, { status: 404, headers: { ...site.everyPage, ...noStore } })
     if (block === 'home') return Response.redirect(new URL('/', url).href, 302)
+    if (rootIcons.has(pathname)) return env.ASSETS.fetch(new Request(new URL(hostMode === 'explore' ? '/icons/atlas' + pathname : pathname, url), request))
     if (pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) {
       // A one-mode host never opens the participant app. The map page keeps its own script at `/` on every host.
       const entry = mapEntry(url.searchParams, !hostMode && env.LOCATIONQUEST_FULL_GAME === 'on')

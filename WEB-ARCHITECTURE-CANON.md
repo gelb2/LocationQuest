@@ -264,11 +264,13 @@ Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용�
 
 | 화면 | 검색 | 공유 미리보기 |
 | --- | --- | --- |
-| 첫 화면 `/`, 방문자 첫 화면 | 색인한다. 제목 `LocationQuest · 경기도 광주시 장소 찾기 게임`, 게임 설명, `WebSite` 구조화 데이터. 정규 주소는 `/`다. 방문자에게 미리 만든 화면도 같은 값을 쓴다. | 공통 그림 `/share.jpg` 1200×630 |
+| 첫 화면 `/`, 방문자 첫 화면 | 색인한다. 제목 `LocationQuest · 경기도 광주시 장소 찾기 게임`, 게임 설명, `WebSite` 구조화 데이터. 정규 주소는 `/`다. 방문자에게 미리 만든 화면도 같은 값을 쓴다. | 아래 언어별 카드 |
 | 코스 `/runs/<코스>` | 누구나 참가하는 코스만 색인한다. 정규 주소에서 `with`·`retry`를 뺀다. 겨루기 주소(`with`)는 보낸 사람의 이름이 보여 색인하지 않는다. 참가 전 화면에 `TouristTrip` 구조화 데이터로 이름, 설명, 장소 수, 그림을 넣는다. | 코스 지도와 번호, 코스 이름, 장소 수를 그린 1200×630 그림 `/share/<지도>.jpg`. 설명은 장소 수와 코스 카드의 거리·예상 시간·난이도, 제한 시간이 없으면 그 사실이다. |
-| 순위 | 참가자 이름이 보여 robots.txt에서 막고 noindex를 붙인다. | 공통 |
-| 내 기록, 저장된 내 정보, 미션, 휴대폰 점검, 장소 제보 | noindex. 세션이 없으면 개인 정보가 없으므로 크롤러가 noindex를 읽게 robots.txt에서 막지 않는다. | 공통 |
+| 순위 | 참가자 이름이 보여 robots.txt에서 막고 noindex를 붙인다. | 본 웹 영어 카드 |
+| 내 기록, 저장된 내 정보, 미션, 휴대폰 점검, 장소 제보 | noindex. 세션이 없으면 개인 정보가 없으므로 크롤러가 noindex를 읽게 robots.txt에서 막지 않는다. | 본 웹 영어 카드 |
 | 운영 화면, API, MCP | robots.txt에서 막고 운영 화면에 noindex·nofollow | 없음 |
+
+첫 화면의 카드는 도메인과 언어마다 하나씩 12장(`/share/cards/{main,atlas,breach}-{en,ko,ja,de}.png`, 1200×630)이다. 언어는 `?lang=en|ko|ja|de`, 없으면 `Accept-Language`의 q 순서, 그것도 없으면 영어다. `?lang`은 미리보기 글과 그림만 바꾸고 게임의 표시 언어는 바꾸지 않는다. `og:url`에는 적힌 `lang`을 남긴다. 워커는 지도 화면 HTML에 설명, Open Graph, Twitter 태그를 넣고 `Vary: Accept-Language`를 보낸다. 앱에 담는 원본 HTML에는 넣지 않는다. 전체 코스를 켠 Next.js 첫 화면도 같은 값을 쓴다. 되돌림용 Vercel 배포의 지도 첫 화면에는 태그가 없다. 코스 밖의 다른 화면은 본 웹의 영어 카드를 쓴다. [언어와 글](src/shared/server/share-card.mjs) · [그림 생성](scripts/app-icon/cards.mjs) · [시험](src/shared/server/share-card.test.mjs)
 
 [`/sitemap.xml`](src/app/sitemap.ts)은 첫 화면, 멈추지 않은 게임에서 누구나 참가하는 코스, 사업자 정보가 있으면 처리방침과 위치 약관을 싣는다. 주소와 [`/robots.txt`](src/app/robots.ts)의 사이트맵 줄은 `LOCATIONQUEST_WEB_ORIGIN`으로 만들고, 값이 없으면 사이트맵을 비운다. robots.txt는 [자치구 화면](#자치구-화면)의 사이트맵도 함께 적는다. 게임을 멈춘 동안 코스 화면은 noindex라 사이트맵에 싣지 않는다. 코스 목록은 방문자 조회의 30분 캐시를 함께 쓴다. 코스 그림은 [공유 그림 생성](db/places/build_share.mjs)이 코스 지도 그림과 촬영 지점 위치에서 만든다. 구조화 데이터에는 화면에 보이는 사실만 넣는다. 장소 이름은 참가하기 전 화면에 없으므로 넣지 않는다. [검사](verification/check-search-meta.mjs)
 

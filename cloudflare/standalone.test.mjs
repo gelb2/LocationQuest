@@ -18,7 +18,13 @@ const app = `export default { async fetch(request) {
   return new Response('app ' + pathname, { status, headers: { 'x-app': '1', ...(status === 307 ? { location: '/login' } : {}) } })
 } }`
 
-const page = name => `<!doctype html><title>LocationQuest</title><body>${name}</body>`
+const head = '<meta name="description" content="원본"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png" vite-ignore><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest">'
+const page = name => `<!doctype html><title>LocationQuest</title>${head}<body>${name}</body>`
+/** 저장소의 진짜 아이콘과 카드를 워커의 정적 파일로 둔다. */
+const pictures = ['favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icons/atlas/favicon.ico', 'icons/atlas/apple-touch-icon.png', 'icons/atlas/icon-192.png',
+  'icons/atlas/manifest.webmanifest', 'icons/breach/manifest.webmanifest',
+  ...['main', 'atlas', 'breach'].flatMap(mode => ['en', 'ko', 'ja', 'de'].map(tongue => `share/cards/${mode}-${tongue}.png`))]
+const original = name => readFile(new URL('../public/' + name, import.meta.url))
 const assets = {
   'game-map/index.html': page('map'), 'game-map/home.html': page('home'), 'game-map/explore.html': page('explore'),
   'game-map/battle.html': page('battle'), 'game-mode/index.html': page('game-mode'),
@@ -41,6 +47,10 @@ test('단독 도메인은 백오피스와 반대 모드를 닫고 다른 도메�
     await mkdir(dirname(join(folder, name)), { recursive: true })
     await writeFile(join(folder, name), body)
   }
+  for (const name of pictures) {
+    await mkdir(dirname(join(folder, name)), { recursive: true })
+    await writeFile(join(folder, name), await original(name))
+  }
   const { outputFiles: [bundle] } = await build({
     entryPoints: [new URL('worker.mjs', import.meta.url).pathname], bundle: true, format: 'esm', write: false, external: ['cloudflare:workers', 'node:*'],
     plugins: [{ name: 'app', setup(on) {
@@ -60,7 +70,8 @@ test('단독 도메인은 백오피스와 반대 모드를 닫고 다른 도메�
     t.after(() => worker.dispose())
     return async (address, method = 'GET', headers = {}, body) => {
       const answer = await worker.dispatchFetch(address, { method, headers, body, redirect: 'manual' })
-      return { status: answer.status, headers: answer.headers, body: await answer.text() }
+      const bytes = Buffer.from(await answer.arrayBuffer())
+      return { status: answer.status, headers: answer.headers, body: bytes.toString(), bytes }
     }
   }
   const get = await start({})
@@ -123,7 +134,7 @@ test('단독 도메인은 백오피스와 반대 모드를 닫고 다른 도메�
     for (const [host, title] of [[atlas, 'Seoul Atlas'], [breach, 'Seoul Breach']]) for (const [path, name] of entries) {
       const answer = await send(host + path)
       assert.equal(answer.status, 200, host + path)
-      assert.ok(answer.body.includes(`<title>${title}</title><body>${name}</body>`), `${host}${path}: ${answer.body}`)
+      assert.ok(answer.body.includes(`<title>${title}</title>`) && answer.body.includes(`<body>${name}</body>`), `${host}${path}: ${answer.body}`)
     }
   }
 
@@ -157,8 +168,58 @@ test('단독 도메인은 백오피스와 반대 모드를 닫고 다른 도메�
       for (const [path, name] of [['/game-map/explore.html', 'explore'], ['/game-map/battle.html', 'battle'], ['/game-map/index.html?battle=1', 'map'], ['/game-map', 'map'], ['/', 'home']]) {
         const answer = await get(host + path)
         assert.equal(answer.status, 200, host + path)
-        assert.ok(answer.body.includes(`<title>LocationQuest</title><body>${name}</body>`), host + path)
+        assert.ok(answer.body.includes('<title>LocationQuest</title>') && answer.body.includes(`<body>${name}</body>`), host + path)
       }
+    }
+  })
+
+  const sites = [[atlas, 'atlas', 'Seoul Atlas'], [breach, 'breach', 'Seoul Breach'], [mains[0], 'main', 'LocationQuest']]
+  const content = (html, key) => html.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`, 'u'))?.[1]
+  const card = async (address, site, tongue, headers) => {
+    const [host, mode, name] = site, answer = await get(address, 'GET', headers), at = `${address} ${JSON.stringify(headers ?? {})}`
+    assert.equal(answer.status, 200, at)
+    assert.equal(content(answer.body, 'og:site_name'), name, at)
+    assert.equal(content(answer.body, 'og:image'), `${host}/share/cards/${mode}-${tongue}.png`, at)
+    assert.equal(content(answer.body, 'twitter:image'), content(answer.body, 'og:image'), at)
+    assert.equal(content(answer.body, 'og:locale'), { en: 'en_US', ko: 'ko_KR', ja: 'ja_JP', de: 'de_DE' }[tongue], at)
+    assert.match(answer.headers.get('vary'), /Accept-Language/u, at)
+    return answer
+  }
+
+  await t.test('첫 화면의 미리보기는 기본 영어이고 ?lang 과 Accept-Language 를 따른다', async () => {
+    for (const site of sites) {
+      const [host] = site
+      assert.equal(content((await card(host + '/', site, 'en')).body, 'og:url'), host + '/')
+      for (const tongue of ['ko', 'en', 'ja', 'de']) {
+        const answer = await card(`${host}/?lang=${tongue}`, site, tongue, { 'accept-language': 'fr, ko;q=0.5' })
+        assert.equal(content(answer.body, 'og:url'), `${host}/?lang=${tongue}`)
+        assert.match(answer.body, /<body>home<\/body>/u)
+      }
+      for (const [header, tongue] of [['ko-KR,ko;q=0.9,en;q=0.8', 'ko'], ['ja', 'ja'], ['en;q=0.2,de;q=0.9', 'de'], ['fr-FR', 'en']]) await card(host + '/', site, tongue, { 'accept-language': header })
+      await card(host + '/?lang=xx', site, 'de', { 'accept-language': 'de' })
+      await card(host + '/game-map/home.html?lang=ko', site, 'ko')
+      const empty = await get(host + '/?lang=ko', 'HEAD')
+      assert.deepEqual([empty.status, empty.body, empty.headers.get('vary')?.includes('Accept-Language')], [200, '', true], host)
+      for (const tongue of ['en', 'ko', 'ja', 'de']) {
+        const picture = await get(`${host}/share/cards/${site[1]}-${tongue}.png`)
+        assert.deepEqual([picture.status, picture.headers.get('content-type')], [200, 'image/png'], host + tongue)
+      }
+    }
+  })
+
+  await t.test('파비콘과 홈 화면 아이콘은 200이고 아틀라스는 자기 그림이다', async () => {
+    const icons = [['/favicon.ico', /^image\/(x-icon|vnd\.microsoft\.icon)/u], ['/apple-touch-icon.png', /^image\/png/u], ['/icon-192.png', /^image\/png/u]]
+    for (const host of [...alone, ...mains]) for (const [path, type] of icons) for (const method of ['GET', 'HEAD']) {
+      const answer = await get(host + path, method), at = `${method} ${host}${path}`
+      assert.equal(answer.status, 200, at)
+      assert.match(answer.headers.get('content-type'), type, at)
+      const own = host.includes('atlas') && path !== '/icon-192.png'
+      if (method === 'GET') assert.deepEqual(answer.bytes, await original((own ? 'icons/atlas' : '') + path), at)
+    }
+    for (const [host, mode] of sites) {
+      const html = (await get(host + '/')).body
+      assert.equal(html.includes('href="/icons/atlas/icon-192.png"'), mode === 'atlas', host)
+      assert.equal(html.includes(`href="/icons/${mode}/manifest.webmanifest"`), mode !== 'main', host)
     }
   })
 })

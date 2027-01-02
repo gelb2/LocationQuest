@@ -2,11 +2,13 @@
 // 앱 아이콘을 모두 만든다. 저장소 맨 위에서 `node scripts/app-icon/build.mjs`. 맥에서 돌린다(iconutil).
 // 원본은 design/app-icon 에, 웹이 쓰는 파일은 public 에, 맥·윈도·아이폰·아이패드 앱이 쓰는 파일은 tauri/ 와 ios/ 에 쓴다.
 // `apps` 를 붙이면 원본을 다시 그리지 않고 앱이 쓰는 파일만 만든다. `store <폴더>` 를 붙이면 스토어용 크기를 그 폴더에 쓴다.
+// `web` 을 붙이면 원본과 앱 파일은 두고 웹의 탭 아이콘, 아틀라스 아이콘, 링크 미리보기 카드를 만든다.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { catalog, favicon, ico, ios, iosPicture, iosSizes, mac, macFiles, pages, plain, resized, tauri, windowPicture, windows } from './sizes.mjs'
+import { writeCards } from './cards.mjs'
+import { atlasMaster, catalog, favicon, ico, ios, iosPicture, iosSizes, mac, macFiles, pages, resized, tauri, windowPicture, windows } from './sizes.mjs'
 
 const side = 1024, source = 'design/app-icon'
 const [command, storeFolder] = process.argv.slice(2)
@@ -65,6 +67,16 @@ async function apps(master) {
   for (const size of iosSizes) writeFileSync(join(ios, `AppIcon-${size}.png`), await iosPicture(master, size))
 }
 
+/** 웹의 탭 아이콘과 아틀라스 아이콘, 링크 미리보기 카드. 앱 아이콘과 같은 그림이다. */
+async function web(master) {
+  const atlas = readFileSync(atlasMaster), tab = picture => pages([16, 32, 48], size => resized(picture, size)).then(ico)
+  writeFileSync('public/favicon.ico', await tab(master))
+  mkdirSync('public/icons/atlas', { recursive: true })
+  writeFileSync('public/icons/atlas/favicon.ico', await tab(atlas))
+  for (const [name, size] of [['apple-touch-icon', 180], ['icon-192', 192], ['icon-512', 512]]) writeFileSync(`public/icons/atlas/${name}.png`, await resized(atlas, size, true))
+  await writeCards({ main: master, atlas, breach: master }, 'public/share/cards')
+}
+
 if (command === 'store') {
   if (!storeFolder) throw new Error('스토어용 파일을 쓸 폴더를 적습니다.')
   const master = readFileSync(join(source, 'master.png')), to = (...path) => join(storeFolder, ...path)
@@ -76,6 +88,9 @@ if (command === 'store') {
   writeFileSync(to('apple/AppIcon-1024.png'), master)
   for (const layer of ['background', 'tank']) writeFileSync(to('apple/layers', layer + '.png'), readFileSync(join(source, layer + '.png')))
   console.log('스토어용 아이콘을 만들었습니다: ' + storeFolder)
+} else if (command === 'web') {
+  await web(readFileSync(join(source, 'master.png')))
+  console.log('웹 아이콘과 공유 카드를 만들었습니다: public')
 } else if (command === 'apps') {
   await apps(readFileSync(join(source, 'master.png')))
   console.log('앱 아이콘을 만들었습니다: ' + [tauri, ios].join(', '))
@@ -89,6 +104,6 @@ if (command === 'store') {
   }
   writeFileSync('public/apple-touch-icon.png', await resized(master, 180, true))
   writeFileSync('public/icon.svg', favicon)
-  writeFileSync('public/favicon.ico', ico(await pages([16, 32, 48], plain)))
+  await web(master)
   await apps(master)
 }

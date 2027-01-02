@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import sharp from 'sharp';
-import { icnsPictures, icoPictures, ios, iosPicture, mac, tauri, windowPicture, windowsPicture } from '../../scripts/app-icon/sizes.mjs';
+import { atlasMaster, icnsPictures, icoPictures, ios, iosPicture, mac, tauri, resized, windowPicture, windowsPicture } from '../../scripts/app-icon/sizes.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url));
 const manifest = JSON.parse(read('public/manifest.webmanifest'));
@@ -22,19 +22,48 @@ test('매니페스트의 아이콘은 적힌 크기의 불투명한 PNG다', asy
 
 test('게임 화면과 웹이 가리키는 아이콘 파일이 있다', () => {
   const page = read('game-map/index.html').toString(), layout = read('src/app/layout.tsx').toString();
-  for (const file of ['/favicon.ico', '/icon.svg', '/apple-touch-icon.png']) {
-    assert.ok(page.includes(`href="${file}"`), file);
+  for (const file of ['/icon-192.png', '/apple-touch-icon.png']) {
+    for (const name of ['index', 'explore', 'battle']) assert.ok(read(`game-map/${name}.html`).includes(`href="${file}"`), name + file);
     assert.ok(layout.includes(`'${file}'`), file);
     assert.ok(read('public' + file).length > 100, file);
   }
+  assert.ok(layout.includes("'/favicon.ico'"));
+  assert.doesNotMatch(page, /icon\.svg|favicon\.ico/);
   assert.match(page, /<link rel="manifest" href="\/manifest\.webmanifest"/);
   assert.match(read('next.config.mjs').toString(), /const mapPolicy = \{[^}]*manifest-src 'self'/, '지도의 보안 정책이 매니페스트를 막는다');
 });
 
 test('favicon.ico 는 16, 32, 48px 을 담는다', () => {
-  const ico = read('public/favicon.ico'), count = ico.readUInt16LE(4);
+  for (const file of ['public/favicon.ico', 'public/icons/atlas/favicon.ico']) {
+  const ico = read(file), count = ico.readUInt16LE(4);
   assert.deepEqual(Array.from({ length: count }, (_, i) => ico[6 + i * 16]), [16, 32, 48]);
   for (let i = 0; i < count; i++) assert.equal(ico.subarray(ico.readUInt32LE(6 + i * 16 + 12), ico.readUInt32LE(6 + i * 16 + 12) + 4).toString('latin1'), '\x89PNG');
+  }
+});
+
+// 그림을 줄이는 라이브러리의 판이 달라도 지나가도록 화소의 평균 차이로 견준다. 다른 그림이면 수십이 나온다.
+async function same(name, made, wanted) {
+  const [a, b] = await Promise.all([made, wanted].map(image => sharp(image).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
+  assert.deepEqual([a.info.width, a.info.height], [b.info.width, b.info.height], name);
+  const apart = a.data.reduce((sum, value, i) => sum + Math.abs(value - b.data[i]), 0) / a.data.length;
+  assert.ok(apart < 2, `${name} 은 원본에서 나온 그림이 아니다. 평균 차이 ${apart.toFixed(1)}. node scripts/app-icon/build.mjs 로 다시 만든다`);
+}
+
+test('웹의 탭·홈 화면 아이콘은 앱 아이콘과 같은 그림이다', async () => {
+  const master = read('design/app-icon/master.png'), atlas = read(atlasMaster);
+  assert.deepEqual(read(ios + '/AppIcon-1024.png'), master, '브리치와 본 웹의 원본은 iOS 앱 아이콘이다');
+  for (const [folder, source] of [['public', master], ['public/icons/atlas', atlas]]) {
+    for (const [name, size] of [['apple-touch-icon', 180], ['icon-192', 192], ['icon-512', 512]]) await same(`${folder}/${name}.png`, read(`${folder}/${name}.png`), await resized(source, size, true));
+    for (const { size, data } of icoPictures(read(folder + '/favicon.ico'))) await same(`${folder}/favicon.ico ${size}`, data, await resized(source, size));
+  }
+  for (const [key, name] of [['atlas', 'Seoul Atlas'], ['breach', 'Seoul Breach']]) {
+    const own = JSON.parse(read(`public/icons/${key}/manifest.webmanifest`));
+    assert.equal(own.name, name);
+    for (const { src, sizes } of own.icons) {
+      const { width, height } = await sharp(read('public' + src)).metadata();
+      assert.equal(`${width}x${height}`, sizes, src);
+    }
+  }
 });
 
 test('잘리는 아이콘의 전차는 가운데 원(반지름 40%) 안에 있다', async () => {
@@ -55,13 +84,6 @@ test('잘리는 아이콘의 전차는 가운데 원(반지름 40%) 안에 있�
 
 test('맥, 윈도, 아이폰, 아이패드 앱의 아이콘은 모두 원본 그림에서 나왔다', async () => {
   const master = read('design/app-icon/master.png');
-  // 그림을 줄이는 라이브러리의 판이 달라도 지나가도록 화소의 평균 차이로 견준다. 다른 그림이면 수십이 나온다.
-  const same = async (name, made, wanted) => {
-    const [a, b] = await Promise.all([made, wanted].map(image => sharp(image).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
-    assert.deepEqual([a.info.width, a.info.height], [b.info.width, b.info.height], name);
-    const apart = a.data.reduce((sum, value, i) => sum + Math.abs(value - b.data[i]), 0) / a.data.length;
-    assert.ok(apart < 2, `${name} 은 원본에서 나온 그림이 아니다. 평균 차이 ${apart.toFixed(1)}. node scripts/app-icon/build.mjs apps 로 다시 만든다`);
-  };
   const { images } = JSON.parse(read(ios + '/Contents.json')), names = [...new Set(images.map(({ filename }) => filename))];
   assert.deepEqual(readdirSync(new URL('../../' + ios, import.meta.url)).sort(), [...names, 'Contents.json'].sort(), '쓰지 않는 그림이 있거나 빠졌다');
   const has = (idiom, size, scale) => images.some(each => each.idiom === idiom && each.size === `${size}x${size}` && each.scale === scale + 'x');

@@ -8,7 +8,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none", "not_found_handling": "none",
-    "run_worker_first": ["/game-map/index.html", "/game-map/home.html", "/game-map/explore.html", "/game-map/battle.html", "/game-mode/index.html"] },
+    "run_worker_first": ["/game-map/index.html", "/game-map/home.html", "/game-map/explore.html", "/game-map/battle.html", "/game-mode/index.html",
+      "/favicon.ico", "/apple-touch-icon.png"] },
   "durable_objects": { "bindings": [{ "name": "APP", "class_name": "AppServer" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AppServer"] }],
   "r2_buckets": [

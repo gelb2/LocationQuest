@@ -17,7 +17,9 @@ assert.ok(!robots.text.includes('Disallow: /runs'), 'courses stay open to crawle
 const home = (await read('/')).text;
 assert.ok(home.includes('<title>LocationQuest · 경기도 광주시 장소 찾기 게임</title>'));
 assert.ok(meta(home, 'description')?.startsWith('경기도 광주시의 다리'));
-assert.ok(meta(home, 'og:image')?.endsWith('/share.jpg'));
+assert.ok(meta(home, 'og:image')?.endsWith('/share/cards/main-en.png'));
+assert.equal(meta(home, 'og:locale'), 'en_US');
+assert.ok(meta((await read('/?lang=ko')).text, 'og:image')?.endsWith('/share/cards/main-ko.png'));
 assert.equal(meta(home, 'twitter:card'), 'summary_large_image');
 assert.equal(meta(home, 'robots'), undefined);
 const data = JSON.parse(home.match(/<script type="application\/ld\+json"[^>]*>([^<]*)<\/script>/u)[1]);

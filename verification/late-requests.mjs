@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { leaveBattle } from './leave-battle.mjs';
 import { checkHomeAddress, chooseBattle, exploreReady, goHome, homeReady } from './mode-entry.mjs';
 
-const tabIcon = path => path === '/icon.svg' || path === '/favicon.ico';
+const tabIcon = path => path === '/icon.svg' || path === '/favicon.ico' || path === '/icon-192.png' || path === '/icons/atlas/icon-192.png';
 
 /** 막이 걷힌 뒤에도 받아도 되는 것: 달리거나 둘러보는 자리의 지도 조각(낱개와 묶음), 서버에 알리는 요청, 주소가 바뀔 때 브라우저가 스스로 다시 묻는 탭 아이콘. 출발지 묶음(`starts/`)은 로딩에서 받아야 하므로 들지 않는다. */
 export const allowedLate = path => tabIcon(path) || path.startsWith('/api/') || /\/cities\/[a-z-]+\/(?:tiles|buildings\/meshes|flight|wide|rest)\/-?\d+_-?\d+/.test(path);
