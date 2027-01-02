@@ -77,6 +77,7 @@ configureFire({
 });
 const { fireSalvo, fireTurretMissilePod, prepareProjectiles } = await import('../../game-mode/src/weapons/guns.js');
 const { updateVFX } = await import('../../game-mode/src/effects/update.js');
+const { flyShot } = await import('../../game-mode/src/effects/shot-flight.js');
 const { bindWreckEffects } = await import('../../game-mode/src/effects/falling-wrecks.js');
 hook.deregister();
 delete globalThis.document;
@@ -201,6 +202,34 @@ test('앞으로 나간 포드 미사일이 옆과 뒤의 적까지 돌아가 맞
     assert.deepEqual(hits, [1], `${degrees}도 ${range}m`);
   }
   field.ready = true;
+});
+
+test('날아가는 포드 미사일은 주포가 사거리나 포 각도로 놓은 적도 따라간다', t => {
+  const before = { ready: field.ready, targetLock: field.targetLock };
+  t.after(() => { Object.assign(field, before); homingList.length = 0; });
+  field.ready = true;
+  const origin = { x: 0, y: 0, z: 0 };
+  for (const reason of ['range', 'pitch']) {
+    const lock = field.targetLock = targetLock(), foe = at(1, 0, 100);
+    foe.root.visible = true;
+    const select = (current, time) => lock.select([foe], origin, 0, true, () => true, 'both', current,
+      { origin, min: 14, max: 148, time, pitchBlocked: reason === 'pitch' });
+    assert.equal(select(null, 0), foe);
+    if (reason === 'range') foe.root.position.z = 172;
+    assert.equal(select(foe, 1), foe);
+    assert.equal(select(foe, 5), null);
+    assert.equal(lock.suppressed(foe), true);
+    homingList.splice(0, homingList.length, foe);
+    const shot = homingTarget => {
+      const grp = new T.Object3D();
+      grp.position.set(0, 4, 0);
+      const pr = { kind: 'podMissile', age: .1, grp, vel: new T.Vector3(0, 0, 62), homingTarget, targetMode: 'both', grav: 0 };
+      flyShot(pr, 1 / 60);
+      return pr.homingTarget;
+    };
+    assert.equal(shot(foe), foe, reason + ' 유도 유지');
+    assert.equal(shot(null), foe, reason + ' 재탐색');
+  }
 });
 
 // 주포의 반동은 frame.js 처럼 초당 2.1씩 돌아온다.

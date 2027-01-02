@@ -57,9 +57,10 @@
 - [ ] **[P1] 순항미사일 살보(`game-map/src/battle/salvo.js`) `e.hp` 등분 조작 및 빌딩 관통 수정**
   - 현상: `salvo.js`가 고정 화력 대신 `e.hp / 남은 발수`로 피해를 조작하고, 표적 130m 앞 고도 `end.y + 18~28.5m` 빌딩 내부 허공에서 생성돼 건물을 관통한다.
   - 할 일: 고정 화력·사거리·건물 충돌 판정과 도심 밖 고고도 진입 경로로 바꾼다.
-- [ ] **[P1] 미사일 포드 자동 사격의 주포 표적 종속 해제 (`game-map/src/battle/tally.js`)**
+- [x] **[P1] 미사일 포드 자동 사격의 주포 표적 종속 해제 (`game-map/src/battle/tally.js`)**
   - 현상: `tally.js`가 `late.mainTarget`이 있을 때만 포드를 자동 발사해, 주포 `지상` + 포드 `공중` ROE 조합이나 주포 사거리(148m) 밖 표적에서 포드가 발사되지 않는다.
   - 할 일: 포드가 자기 ROE·사거리·가림 판정으로 독립 표적을 골라 발사하도록 분리한다.
+  - 처리(2027-01-02): `tally.js`의 `late.mainTarget` 조건을 제거하고, `guns.js`·`shot-flight.js`·`gun-camera/watch.js`에서 주포의 사거리/고각 해제(`suppressed`)에 묶여 있던 포드 표적 선택·유도·건카메라 제약을 모두 분리했다(`battle-helm`·`battle-rear-auto-fire`·`battle-gun-watch`·`BATTLE-CANON.md`·`check:hotpaths`·`check:fsd`·`check:docs` 통과).
 - [ ] **[P1] 다층 고가·교량 수직(`y`) 판정 분리**
   - 현상: `game-mode/src/world/buildings.js`(탱크-건물 충돌), `game-mode/src/enemies/crush.js`·`game-map/src/battle/drivers.js`(적·민간차 압사), `game-mode/src/effects/flames.js`(다리 아래 화염방사기 불발), `game-mode/src/enemies/jets.js`(옥상 폭탄 지상 타격)에서 Y 고도 비교가 빠져 층간 유령 충돌·압사·폭발이 생긴다.
   - 할 일: 5곳 모두 수직(`y`) 겹침 범위를 검사해 다른 층 간섭을 막는다.
