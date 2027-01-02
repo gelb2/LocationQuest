@@ -40,7 +40,7 @@ export function* bridgeDataSteps(data, { drop = [], level = {}, rise, ramps = []
   data.mobility.bridges = settle(data.mobility.bridges);
   if (data.edge?.bridges) data.edge.bridges = settle(data.edge.bridges);
   if (rise) data.viaducts = { ...data.viaducts, strips: data.viaducts.strips.map((strip, index) => rise[index] ? { ...strip, p: strip.p.map((row, at) => row.with(4, row[4] + rise[index][at])) } : strip) };
-  if (piers && data.viaducts) data.viaducts = { ...data.viaducts, piers: data.viaducts.piers.flatMap((row, index) => { const fix = piers[index]; if (fix === 0) return []; if (!fix) return [row]; const [x, z, top, turn, cap, single] = fix; return [[x, z, top, turn, row[4], cap, single]]; }) };
+  if (piers && data.viaducts) data.viaducts = { ...data.viaducts, piers: data.viaducts.piers.flatMap((row, index) => { const fix = piers[index]; if (fix === 0) return []; if (!fix) return [row]; return [[...fix.slice(0, 4), row[4], ...fix.slice(4)]]; }) };
   // 끊긴 상판 사이를 잇는 상판은 고가 목록의 뒤에 붙인다. 앞의 차례 번호를 쓰는 기록은 그대로다.
   if (links) data.viaducts = { v: 1, hide: [], piers: [], footbridges: [], ...data.viaducts, strips: [...data.viaducts?.strips ?? [], ...links] };
   // 고가 선로의 교각은 목록의 맨 뒤에 있어야 한다(withRailDecks). 이음의 교각은 그 앞에 넣는다.

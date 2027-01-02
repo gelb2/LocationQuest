@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Group } from 'three';
+import { pierStats, stripStats } from '../tools/geography/viaduct-audit.mjs';
 import { groundRoads, sections, undersides, withViaducts } from './mapped/viaducts.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { drain } from './world-real/steps.js';
@@ -113,4 +114,19 @@ test('a footbridge the source data does not confirm is not built, and a recorded
   const data = withViaducts({ mobility: { roads: [], bridges: [] }, street: { lamps: [], signals: [], footbridges: [{ id: 'street_objects/footbridge/1' }, { id: 'street_objects/footbridge/2' }] }, vegetation: { trees: [] } },
     { hide: [], strips: [], footbridges: [], noFoot: ['street_objects/footbridge/1'] });
   assert.deepEqual(data.street.footbridges.map(item => item.id), ['street_objects/footbridge/2']);
+});
+
+test('상판은 꼬이지 않고 폭이 한 사각형에서 2m 넘게 바뀌지 않는다', () => {
+  // 고치기 전에는 자기교차 53곳, 가장자리 후퇴 51곳, 2m 이상 점프 143곳(최대 17.95m)이었다.
+  const { quads, bowties, reversed, jumps } = stripStats();
+  assert.ok(quads > 17000, String(quads));
+  assert.deepEqual({ bowties, reversed, jumps }, { bowties: [], reversed: [], jumps: [] });
+});
+
+test('도로 고가의 교각은 차로에 서지 않는다', () => {
+  // 고치기 전에는 차도 면 안 260개, 그 가운데 차로 안 139개였다. 남은 하나(-21_-1#56)는 설 자리가 없다.
+  const { standing, paved, running } = pierStats();
+  assert.ok(standing > 3800, String(standing));
+  assert.ok(paved.length <= 58, String(paved.length));
+  assert.ok(running.length <= 1, String(running));
 });

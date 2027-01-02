@@ -152,3 +152,9 @@ test('부풀어 상판을 뚫은 땅은 상판 밑으로 낮추고, 곁 차도�
   deck.water = false;
   assert.deepEqual(cleared([]), [far]);
 });
+
+test('옮긴 고가 교각은 문형의 두 기둥 간격까지 넘긴다', () => {
+  const data = { mobility: { bridges: [] }, viaducts: { strips: [], piers: [[0, 0, 900, 0, 1200], [100, 0, 900, 0, 1200], [200, 0, 900, 0, 1200]] } };
+  withBridges(data, { piers: { 0: [10, 20, 950, 90, 30, 0, 1400], 1: 0 } });
+  assert.deepEqual(data.viaducts.piers, [[10, 20, 950, 90, 1200, 30, 0, 1400], [200, 0, 900, 0, 1200]]);
+});
