@@ -196,3 +196,51 @@ test('성수대교 북단 램프의 두 토막은 열리고, 상판보다 0.35m 
   assert.ok(left('part/1091572952/0', -207));
   assert.ok(!left('1029057349', -230));
 });
+
+/** 남쪽 끝(z=50)이 땅 위 12m에 뜬 고가. 먼 끝은 24m다. */
+function hanging(extra = {}) {
+  const rows = [[50, 1200], [130, 1600], [260, 2400]].map(([z, y]) => [-400, z * 100, 400, z * 100, y]);
+  const tile = { id: '0_0', out: p => p, data: { viaducts: { strips: [{ id: 'low', kind: 'viaduct', p: rows }] } }, own: {}, made: [], decks: [], roads: [], ...extra };
+  const soft = new Map([['low', [{ at: [0, 50], top: 10.04 }]]]), refused = new Set();
+  return { tile, rows, soft, refused, run: async (pins) => (await import('../tools/geography/lift-decks.mjs')).pinStrips([tile], { height: () => 10, soft, refused, pins }) };
+}
+
+test('둑 자리가 없는 고가 끝은 길 높이로 내리고, 따로 적은 높이가 있으면 그 값이 앞선다', async () => {
+  const place = hanging();
+  assert.equal(await place.run(), 1);
+  assert.equal(place.rows[0][4] + place.tile.own.rise[0][0], 1004);
+  assert.equal(place.refused.size, 0);
+  const told = hanging();
+  await told.run(new Map([['low', { at: [0, 50], top: 14 }]]));
+  assert.equal(told.rows[0][4] + told.tile.own.rise[0][0], 1400);
+});
+
+test('끝을 내리면 상판에서 떨어지는 고가는 내리지 않는다', async () => {
+  const deck = { ring: rect(-6, 40, 6, 52), holes: [], box: [-6, 40, 6, 52], y: 12, official: true };
+  const place = hanging({ decks: [deck] });
+  assert.equal(await place.run(), 0);
+  assert.equal(place.refused.size, 1);
+  assert.equal(place.tile.own.rise, undefined);
+});
+
+test('끝을 내리면 밑을 가로지르는 길의 틈이 4.5m 아래로 줄어드는 고가는 내리지 않는다', async () => {
+  // z=140의 고가 밑면은 약 14.8m라 길(10m) 위 틈이 4.8m이고, 끝을 내리면 4.1m가 된다.
+  const place = hanging({ roads: [{ line: [[-40, 140], [40, 140]], half: 4 }] });
+  assert.equal(await place.run(), 0);
+  assert.equal(place.refused.size, 1);
+});
+
+test('곁의 차도 때문에 비탈로 못 낮추는 묻힌 상판은 3m까지 외곽만 수직으로 파고, 외곽 밖의 땅은 그대로다', () => {
+  const { tile, deck } = town({ y: 14 }), height = () => 16;
+  const [cleared] = clearDecks([tile], { height, roadsNear: () => [[10, 0]] });
+  assert.equal(cleared.kept, true);
+  assert.equal(cleared.well.floor, deck.y - .3);
+  assert.deepEqual([Math.min(...cleared.well.ring.map(p => p[1])), Math.max(...cleared.well.ring.map(p => p[1]))], [-54, 54]);
+  assert.equal(clearDecks([tile], { height: () => 17.5, roadsNear: () => [[10, 0]] })[0].well, undefined);
+  const cm = value => Math.round(value * 100), data = { mobility: { bridges: [], roads: [], bikePaths: [] }, street: { roadSurfaces: [] }, surface: { water: [] } };
+  withBridges(data, { wells: [[cm(cleared.well.floor), ...cleared.well.ring.flatMap(([x, z]) => [cm(x), cm(z)])]] });
+  const at = bridgeGrade(data).over(height);
+  assert.equal(at(0, 0), 13.7);
+  assert.equal(at(8.1, 0), 16);
+  assert.equal(at(0, 54.1), 16);
+});

@@ -61,7 +61,7 @@ export function openStrip(strip, ranges) {
   return { ...strip, p };
 }
 
-export function* bridgeDataSteps(data, { drop = [], level = {}, rise, open, cut = {}, caps = {}, ramps = [], banks = [], arms = [], dips = [], piers, links, linkPiers, roads } = {}) {
+export function* bridgeDataSteps(data, { drop = [], level = {}, rise, open, cut = {}, caps = {}, ramps = [], banks = [], arms = [], dips = [], wells = [], piers, links, linkPiers, roads } = {}) {
   const settle = decks => decks.filter(deck => !drop.includes(deckKey(deck))).map(deck => level[deckKey(deck)] === undefined ? deck : { ...deck, deckY: level[deckKey(deck)] });
   data.mobility.bridges = settle(data.mobility.bridges);
   // 보행 상판의 끝을 물린 외곽과 난간으로 막는 끝 변(cm). 좌표가 조각마다 다르므로 이 조각이 가진 상판에만 적용한다.
@@ -83,6 +83,7 @@ export function* bridgeDataSteps(data, { drop = [], level = {}, rise, open, cut 
   data.dips = dips;
   data.banks = banks;
   data.arms = arms;
+  data.wells = wells;
   return roads ? yield* deckRoadSteps(data, roads) : data;
 }
 
@@ -96,12 +97,81 @@ function bakedRamps(rows = [], most = shoulder, slant = 1.3) {
   });
 }
 
-/** 고가 끝에 이어진 땅 위 길의 둑. 반폭 밖 60cm에서 원래 땅까지 떨어진다. */
-const bakedBanks = rows => bakedRamps(rows, .6, 6);
+const sharp = Math.cos(Math.PI / 3);
 
-/** 둑(`banks`)이나 접속교(`arms`)의 옆면인지 묻는 함수. 60cm 안에서 바닥이 25cm 넘게 꺾인 자리에는 경계석도 길바닥 표시도 놓지 않는다. 그런 옆면이 없는 조각에는 함수가 없다. */
-export function brinks({ arms = [], banks = [] }, ground) {
-  const boxes = [...bakedArms(arms), ...bakedBanks(banks)].map(({ box: [west, north, east, south] }) => [west - 1, north - 1, east + 1, south + 1]), by = .3, drop = .25;
+/** 고가 끝에 이어진 땅 위 길의 좁은 둑(`[반폭, x, z, 높이, …]`, cm)을 접속교와 같은 꼴의 옹벽 외곽으로 바꾼다.
+ * 비탈 대신 반폭의 선에서 수직으로 선다. 60°보다 크게 꺾인 자리에서는 외곽을 나누고, 두 조각을 반폭만큼 늘여 모서리를 메운다. */
+export function bankWalls(rows = []) {
+  return rows.flatMap(([wide, ...rest]) => {
+    const half = wide / 100, points = [];
+    for (let i = 0; i < rest.length; i += 3) {
+      const point = [rest[i] / 100, rest[i + 1] / 100, rest[i + 2] / 100], last = points.at(-1);
+      if (!last || Math.hypot(point[0] - last[0], point[1] - last[1]) > .05) points.push(point);
+    }
+    if (points.length < 2) return [];
+    const heading = (a, b) => { const long = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / long, (b[1] - a[1]) / long]; };
+    const pieces = [[points[0]]];
+    for (let i = 1; i < points.length; i++) {
+      pieces.at(-1).push(points[i]);
+      if (i === points.length - 1) break;
+      const before = heading(points[i - 1], points[i]), after = heading(points[i], points[i + 1]);
+      if (before[0] * after[0] + before[1] * after[1] < sharp) pieces.push([points[i]]);
+    }
+    const stretch = (from, to, by) => { const [dx, dz] = heading(from, to); return [to[0] + dx * by, to[1] + dz * by, to[2]]; };
+    return pieces.map((piece, at) => {
+      const path = [...piece];
+      if (at) path[0] = stretch(path[1], path[0], half);
+      if (at < pieces.length - 1) path[path.length - 1] = stretch(path.at(-2), path.at(-1), half);
+      return wall(ribbon(path, half), [path.flat()]);
+    });
+  });
+}
+
+/** 꺾은선 양옆 `half`m의 닫힌 외곽. 꺾인 점은 두 변의 선이 만나는 자리에 놓는다. */
+function ribbon(path, half) {
+  const normals = path.slice(1).map((b, i) => { const a = path[i], long = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(a[1] - b[1]) / long, (b[0] - a[0]) / long]; });
+  const side = sign => path.map(([x, z], i) => {
+    const a = normals[Math.max(0, i - 1)], b = normals[Math.min(normals.length - 1, i)], reach = sign * half / (1 + a[0] * b[0] + a[1] * b[1]);
+    return [x + (a[0] + b[0]) * reach, z + (a[1] + b[1]) * reach];
+  });
+  const left = side(1);
+  return [...left, ...side(-1).reverse(), left[0]];
+}
+
+/** 외곽 안의 바닥이 길의 높이인 옹벽 한 곳. */
+function wall(ring, paths) {
+  const shape = { ring, holes: [] }, level = (x, z) => armLevel(paths, x, z);
+  return { ...shape, box: boxOf(shape), level, holds: (x, z) => containsAt(shape, x, z), over: (x, z, height) => containsAt(shape, x, z) ? Math.max(height, level(x, z) ?? height) : height };
+}
+
+/** 둑의 바닥. 둑 외곽 안에서는 길 높이(겹치면 높은 쪽)이고, 땅이 더 높은 자리는 깎는다. */
+function overBanks(walls, x, z, height) {
+  let top = -Infinity;
+  for (let i = 0; i < walls.length; i++) {
+    const { box, holds, level } = walls[i];
+    if (x < box[0] || x > box[2] || z < box[1] || z > box[3] || !holds(x, z)) continue;
+    const own = level(x, z);
+    if (own > top) top = own;
+  }
+  return top > -Infinity ? top : height;
+}
+
+/** 묻힌 상판 밑을 파낸 자리(`[바닥, x, z, …]`, cm). 외곽 안의 땅을 바닥까지 낮추고, 둘레의 옹벽이 안을 향해 선다. */
+export function bakedWells(rows = []) {
+  return rows.map(([floor, ...outline]) => {
+    const ring = [], level = floor / 100;
+    for (let i = 0; i < outline.length; i += 2) ring.push([outline[i] / 100, outline[i + 1] / 100]);
+    const shape = { ring, holes: [] };
+    return { ...shape, box: boxOf(shape), level: () => level, holds: (x, z) => containsAt(shape, x, z), over: (x, z, height) => containsAt(shape, x, z) ? Math.min(height, level) : height };
+  });
+}
+
+/** 땅이 수직으로 끊기는 자리: 좁은 둑, 접속교, 상판 밑을 판 자리. */
+export const groundWalls = ({ arms, banks, wells }) => [...bankWalls(banks), ...bakedArms(arms), ...bakedWells(wells)];
+
+/** 둑(`banks`), 접속교(`arms`), 판 자리(`wells`)의 옆면인지 묻는 함수. 60cm 안에서 바닥이 25cm 넘게 꺾인 자리에는 경계석도 길바닥 표시도 놓지 않는다. 그런 옆면이 없는 조각에는 함수가 없다. */
+export function brinks(data, ground) {
+  const boxes = groundWalls(data).map(({ box: [west, north, east, south] }) => [west - 1, north - 1, east + 1, south + 1]), by = .3, drop = .25;
   if (!boxes.length) return undefined;
   return (x, z) => boxes.some(([west, north, east, south]) => x > west && x < east && z > north && z < south)
     && (Math.abs(ground(x + by, z) - ground(x - by, z)) > drop || Math.abs(ground(x, z + by) - ground(x, z - by)) > drop);
@@ -153,8 +223,7 @@ export function bakedArms(rows = []) {
   return rows.map(([outline, ...lines]) => {
     const ring = [], paths = lines.map(line => line.map(value => value / 100));
     for (let i = 0; i < outline.length; i += 2) ring.push([outline[i] / 100, outline[i + 1] / 100]);
-    const shape = { ring, holes: [] }, level = (x, z) => armLevel(paths, x, z);
-    return { ...shape, box: boxOf(shape), level, holds: (x, z) => containsAt(shape, x, z), over: (x, z, height) => containsAt(shape, x, z) ? Math.max(height, level(x, z) ?? height) : height };
+    return wall(ring, paths);
   });
 }
 
@@ -176,7 +245,7 @@ function armLevel(paths, x, z) {
 
 /** Every recorded street climbs to the level of the bridge it leads onto. The contours alone let it sink towards the water. */
 export function bridgeGrade(data) {
-  const { mobility, street, surface } = data, ramps = bakedRamps(data.ramps), dips = bakedRamps(data.dips, 30, 3.5), banks = bakedBanks(data.banks), arms = bakedArms(data.arms);
+  const { mobility, street, surface } = data, ramps = bakedRamps(data.ramps), dips = bakedRamps(data.dips, 30, 3.5), banks = bankWalls(data.banks), arms = bakedArms(data.arms), wells = bakedWells(data.wells);
   const decks = mobility.bridges.filter(deck => deck.role === 'official_deck_outline' && deck.widthM >= 8).map(deck => {
     // The edges without a rail meet a street.
     const rails = bridgeRails(deck, surface.water), middle = (a, b) => [a[0] + b[0], a[1] + b[1]].map(value => value.toFixed(1)).join();
@@ -195,8 +264,8 @@ export function bridgeGrade(data) {
   const atEnd = (ends, x, z) => { for (let i = 0; i < ends.length; i++) if (edgeDistance(ends[i], x, z) < tuck) return true; return false; };
   const rampsAt = rampsNear(ramps), dipsAt = rampsNear(dips), banksAt = rampsNear(banks);
   return {
-    arms,
-    boxes: [...decks, ...ramps, ...banks, ...dips, ...arms].map(({ box }) => box),
+    walls: [...banks, ...arms, ...wells],
+    boxes: [...decks, ...ramps, ...banks, ...dips, ...arms, ...wells].map(({ box }) => box),
     over: ground => (x, z) => {
       let height = ground(x, z);
       for (let i = 0; i < decks.length; i++) {
@@ -217,8 +286,9 @@ export function bridgeGrade(data) {
       }
       if (dips.length) height = overRamps(dipsAt(x, z), x, z, height, true);
       if (ramps.length) height = overRamps(rampsAt(x, z), x, z, height);
-      if (banks.length) height = overRamps(banksAt(x, z), x, z, height);
+      if (banks.length) height = overBanks(banksAt(x, z), x, z, height);
       for (let i = 0; i < arms.length; i++) { const { box, over } = arms[i]; if (x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3]) height = over(x, z, height); }
+      for (let i = 0; i < wells.length; i++) { const { box, over } = wells[i]; if (x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3]) height = over(x, z, height); }
       return height;
     },
   };

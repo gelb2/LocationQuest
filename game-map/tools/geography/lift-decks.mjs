@@ -2,13 +2,15 @@
 // 부술 수 없는 큰 다리를, 밑을 지나는 간선도로로 전차가 다닐 수 있는 높이까지 올린다.
 import { containsPoint } from '../../src/mapped/polygon-coverage.js';
 import { edgeDistance } from '../../src/mapped/bridge-grade.js';
-import { sections } from '../../src/mapped/viaducts.js';
+import { deckDepth, sections } from '../../src/mapped/viaducts.js';
 
 /** 차도에서 상판 윗면까지: 전차 8.9m, 상판 두께 0.82m와 여유. */
 export const passing = 10;
 const most = 7.5, arterial = 4.5, spread = 150, sunken = 4;
 // 서울교는 짧아서 올리면 옆의 노들로와 여의대로가 비탈에 묻힌다. 밑의 올림픽대로를 낮춘다.
 const kept = new Set(['bridges/603']);
+// 밑을 수직으로 파면 상판 옆 길에서 상판으로 드는 자리에 2.5m 턱이 생기는 상판(-5_6).
+const unwalled = new Set(['bridges/613']);
 const smooth = t => t * t * (3 - 2 * t), gapOf = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** 상판 밑을 끝에서 끝까지 가로지르는 간선도로마다 가장 좁은 간격. 상판과 나란한 길은 그 다리의 진입로다. */
@@ -113,22 +115,73 @@ export function liftDecks(tiles, { height, lasting, whole, links, roofs, banks =
  * 고가를 만들 때 끝을 붙인 상판(`tile.made`)의 높이가 그 뒤에 바뀌었거나 그 상판을 뺐으면, 그 자리를 덮는 남은 상판의 높이에 고가 끝을 맞춘다.
  * 이어진 고가도 함께 150m(높이 차가 크면 6% 경사가 되는 거리)에 걸쳐 원래 높이로 내린다.
  * `pins`는 상판에 닿지 않고 끝나 높이를 따로 적은 고가 끝이다(deck-fixes.mjs).
+ * `soft`는 땅의 길과 만나는데 둑 자리가 없는 끝(고가 번호 → `[{ at, top }]`)이고 `pins`가 앞선다. 상판에 얹힌 고가를 떼거나 밑을 지나는 길의 틈을 4.5m 아래로 줄이면 내리지 않고 `refused`에 넣는다.
  */
-export function pinStrips(tiles, { height, pins = new Map() }) {
+export function pinStrips(tiles, { height, pins = new Map(), soft = new Map(), refused = new Set() }) {
   const covers = (deck, p, near) => p[0] >= deck.box[0] - near && p[0] <= deck.box[2] + near && p[1] >= deck.box[1] - near && p[1] <= deck.box[3] + near && (containsPoint(deck, p) || edgeDistance(deck, ...p) < near);
   const made = tiles.flatMap(tile => tile.made), kept = tiles.flatMap(tile => tile.decks.filter(deck => deck.official));
   const strips = tiles.flatMap(tile => (tile.data.viaducts?.strips ?? []).map((strip, index) => {
     const lifted = tile.own.rise?.[index];
     const rows = sections(strip).map(({ l, r, y }, at) => { const a = tile.out(l), b = tile.out(r); return { p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], y, now: y + (lifted?.[at] ?? 0) / 100 }; });
-    return { tile, index, rows, id: String(strip.id) };
+    return { tile, index, rows, id: String(strip.id), depth: deckDepth[strip.kind] ?? 1.2 };
   }));
   const ends = strip => [strip.rows[0], strip.rows.at(-1)], more = new Map();
+  const roads = tiles.flatMap(tile => tile.roads ?? []);
+  /** `p`에서 `way` 방향의 고가 밑을 가로지르는 차도가 있는지. */
+  const crossing = (p, way) => roads.some(({ line, half }) => line.slice(1).some((b, i) => {
+    const a = line[i], u = b[0] - a[0], v = b[1] - a[1], long = Math.hypot(u, v) || 1;
+    if (Math.abs(u * way[0] + v * way[1]) / long > .85) return false;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * u + (p[1] - a[1]) * v) / (long * long)));
+    return Math.hypot(p[0] - a[0] - u * t, p[1] - a[1] - v * t) < half;
+  }));
+  /** 고가를 `own`만큼 옮길 때 단면마다 실제로 바뀌는 높이. 이미 올린 단면은 내리지 않는다. */
+  const shift = ({ tile, index, rows }, own) => {
+    const lifted = tile.own.rise?.[index];
+    return rows.map((row, at) => { const before = (lifted?.[at] ?? 0) / 100, pin = own[at]; return row.y + (pin > 0 ? Math.max(before, pin) : before || pin) - row.now; });
+  };
+  /** 옮기면 이어져 있던 고가끼리나 고가 끝과 땅 사이에 1.2m 넘는 턱이 생기는지. */
+  const parts = drafts => {
+    const moves = new Map(drafts.map(([one, own]) => [one, shift(one, own)])), by = (one, at) => moves.get(one)?.[at] ?? 0;
+    return drafts.some(([one]) => strips.some(other => other !== one && [[one, other], [other, one]].some(([a, b]) => [0, a.rows.length - 1].some(tip => {
+      const end = a.rows[tip];
+      return b.rows.some((row, at) => {
+        const gap = Math.abs(end.now - row.now);
+        return gap <= 1.2 && gapOf(end.p, row.p) < 8 && Math.abs(end.now + by(a, tip) - row.now - by(b, at)) > 1.2;
+      });
+    })))) || drafts.some(([one]) => [0, one.rows.length - 1].some(tip => {
+      // 끝과 끝 밖 3m의 땅을 본다. 길은 고가 끝 너머에서 이어받는다.
+      const end = one.rows[tip], prior = one.rows[tip ? tip - 1 : 1] ?? end, long = gapOf(prior.p, end.p) || 1;
+      return [0, 3].some(out => {
+        const ground = height([end.p[0] + (end.p[0] - prior.p[0]) / long * out, end.p[1] + (end.p[1] - prior.p[1]) / long * out]);
+        return ground !== undefined && Math.abs(end.now - ground) <= 1.2 && Math.abs(end.now + by(one, tip) - ground) > 1.2;
+      });
+    }));
+  };
+  /** 고가를 `own`만큼 옮기면 얹혀 있던 상판에서 떨어지거나 밑의 길 틈이 4.5m 아래로 줄어드는지. */
+  const harms = (one, own, decks, crossed) => {
+    const { rows, depth } = one, moved = shift(one, own);
+    // 끝이 같은 높이로 이어지던 옆 상판에서 떨어지는지.
+    const apart = [0, rows.length - 1].some(at => decks.some(deck => Math.abs(deck.y - rows[at].now) <= 1.2 && Math.abs(deck.y - rows[at].now - moved[at]) > 1.2 && covers(deck, rows[at].p, 8)));
+    return apart || rows.some((row, at) => {
+      if (Math.abs(moved[at]) > .3 && decks.some(deck => Math.abs(deck.y - row.now) < 1 && Math.abs(deck.y - row.now - moved[at]) > .5 && covers(deck, row.p, 0))) return true;
+      const next = rows[at + 1];
+      if (!next || moved[at] >= -.01 && moved[at + 1] >= -.01) return false;
+      const long = gapOf(row.p, next.p) || 1, way = [(next.p[0] - row.p[0]) / long, (next.p[1] - row.p[1]) / long];
+      for (let step = 0, pieces = Math.ceil(long / 2); step <= pieces; step++) {
+        const t = step / pieces, p = [row.p[0] + way[0] * long * t, row.p[1] + way[1] * long * t], ground = height(p), now = row.now + (next.now - row.now) * t - depth;
+        if (ground !== undefined && now - ground >= 4.5 && now + moved[at] + (moved[at + 1] - moved[at]) * t - ground < 4.5 && crossed(p, way)) return true;
+      }
+      return false;
+    });
+  };
   for (const strip of strips) for (const end of ends(strip)) {
-    const pin = pins.get(strip.id), told = pin && gapOf(pin.at, end.p) < 3 ? pin.top : undefined;
+    const pin = pins.get(strip.id), explicit = pin && gapOf(pin.at, end.p) < 3 ? pin.top : undefined;
+    const wish = explicit === undefined ? soft.get(strip.id)?.find(item => gapOf(item.at, end.p) < 3) : undefined;
+    const told = explicit ?? wish?.top;
     const held = told === undefined && made.some(deck => Math.abs(deck.y - end.y) < .6 && covers(deck, end.p, 6));
     // 큰 다리의 상판 안에서 끊긴 고가는 그 상판에서 갈라진 길이다. 다른 고가가 그 자리를 이어받으면 아니다.
     const over = kept.filter(deck => held ? covers(deck, end.p, 4) : deck.lasting && Math.abs(deck.y - end.now) < 4 && covers(deck, end.p, 0));
-    if (told === undefined && !held && strips.some(other => other !== strip && other.rows.slice(1, -1).some(row => Math.hypot(row.p[0] - end.p[0], row.p[1] - end.p[1]) < 4 && Math.abs(row.now - end.now) < 1.5))) continue;
+    if ((told === undefined && !held || wish) && strips.some(other => other !== strip && other.rows.slice(1, -1).some(row => Math.hypot(row.p[0] - end.p[0], row.p[1] - end.p[1]) < 4 && Math.abs(row.now - end.now) < 1.5))) continue;
     // 붙인 높이의 상판이 그대로 있으면 둔다.
     if (told === undefined && (!over.length || over.some(deck => Math.abs(deck.y - end.now) < 1))) continue;
     const top = told ?? Math.min(...over.map(deck => deck.y)), delta = top - end.y;
@@ -145,13 +198,19 @@ export function pinStrips(tiles, { height, pins = new Map() }) {
       const away = Math.hypot(row.p[0] - end.p[0], row.p[1] - end.p[1]), ground = height(row.p);
       return away < 60 && ground !== undefined && ground > row.now + delta * smooth(1 - away / spread) + .15;
     }))) continue;
-    for (const one of reached) {
-      const own = more.get(one) ?? more.set(one, one.rows.map(() => 0)).get(one);
+    const drafts = reached.map(one => {
+      const own = one.rows.map(() => 0);
       one.rows.forEach((row, at) => {
         const away = Math.hypot(row.p[0] - end.p[0], row.p[1] - end.p[1]), share = 1 - away / spread, ground = height(row.p);
         // 이어 붙이는 끝에서 먼 곳의 땅에 닿은 자리는 그대로 둔다.
-        if (share > 0 && !(away > 20 && ground !== undefined && Math.abs(row.now - ground) < .5)) if (Math.abs(delta) * smooth(share) > Math.abs(own[at])) own[at] = delta * smooth(share);
+        if (share > 0 && !(away > 20 && ground !== undefined && Math.abs(row.now - ground) < .5)) own[at] = delta * smooth(share);
       });
+      return [one, own];
+    });
+    if (wish && (parts(drafts) || drafts.some(([one, own]) => harms(one, own, kept, crossing)))) { refused.add(wish); continue; }
+    for (const [one, draft] of drafts) {
+      const own = more.get(one) ?? more.set(one, one.rows.map(() => 0)).get(one);
+      draft.forEach((value, at) => { if (Math.abs(value) > Math.abs(own[at])) own[at] = value; });
     }
   }
   let count = 0;
@@ -242,8 +301,9 @@ export function dipRoads(tiles, { height, lasting }) {
 /**
  * 상판을 뚫고 솟은 땅을 상판 밑으로 낮추는 구간. 등고선만으로 이은 땅은 물길 위와 입체교차 옆에서 부풀어 오른다.
  * 상판의 길이 방향으로 중심선을 놓고 양 끝 `inset`m는 이어진 길을 위해 그대로 둔다. 다리 밖의 차도를 `spared`m 넘게 낮추는 자리는 하지 않는다.
+ * 그런 상판에서 솟은 높이가 `cover`m 이하면 양 끝 `inset`m를 뺀 외곽만 수직으로 파는 `well`(`{ floor, ring }`)을 붙인다. 외곽 밖의 땅은 그대로다.
  */
-export function clearDecks(tiles, { height, roadsNear, inset = 6, depths = [1.3, .7, .3], widest = 45, spared = .4 }) {
+export function clearDecks(tiles, { height, roadsNear, inset = 6, depths = [1.3, .7, .3], widest = 45, spared = .4, cover = 3 }) {
   const out = [], seen = new Set();
   for (const tile of tiles) for (const deck of tile.decks) {
     if (!deck.official || !deck.axis || seen.has(deck.id)) continue;
@@ -251,6 +311,7 @@ export function clearDecks(tiles, { height, roadsNear, inset = 6, depths = [1.3,
     const from = Math.min(...along), to = Math.max(...along), low = Math.min(...across), high = Math.max(...across), long = to - from;
     if (long < 2 * inset + 6) continue;
     const spot = (s, t) => [s * ax - t * az, s * az + t * ax], bumps = [], lefts = [], rights = [];
+    let above = 0;
     for (let s = from + inset; s <= to - inset; s += 1) {
       let top = -Infinity, left, right;
       for (let t = low; t <= high; t += 1) {
@@ -260,7 +321,7 @@ export function clearDecks(tiles, { height, roadsNear, inset = 6, depths = [1.3,
         const y = height(p);
         if (y > top) top = y;
       }
-      if (top > deck.y + .1) { bumps.push(s); lefts.push(left); rights.push(right); }
+      if (top > deck.y + .1) { bumps.push(s); lefts.push(left); rights.push(right); above = Math.max(above, top - deck.y); }
     }
     if (!bumps.length) continue;
     // 진입로 쪽으로 벌어진 자리는 폭에 넣지 않는다.
@@ -283,6 +344,15 @@ export function clearDecks(tiles, { height, roadsNear, inset = 6, depths = [1.3,
       }));
       best = { id: deck.id, name: deck.name, tile: tile.id, half, points, hurt, under, bump: bumps.length, kept: hurt > spared };
       if (!best.kept) break;
+    }
+    if (best.kept && above <= cover && !unwalled.has(deck.id)) {
+      // 상판 외곽을 길이 방향 두 선에서 자른다.
+      const clip = (ring, inner) => ring.flatMap((p, i) => {
+        const q = ring[(i + 1) % ring.length], a = inner(p), b = inner(q), t = a / (a - b);
+        return [...a >= 0 ? [p] : [], ...(a >= 0) !== (b >= 0) ? [[p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]] : []];
+      }), s = ([x, z]) => x * ax + z * az;
+      const open = deck.ring.slice(0, -1), ring = clip(clip(open, p => s(p) - from - inset), p => to - inset - s(p));
+      if (ring.length > 2) best.well = { floor: deck.y - .3, ring: [...ring, ring[0]] };
     }
     out.push(best);
   }

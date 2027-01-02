@@ -1,7 +1,7 @@
 // 정본: [고가도로와 다리](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)
 // 외곽이 기록된 접속교(mapped/bridge-grade.js의 arms)에서 땅이 끊기는 선. 1.5m 격자에 급한 비탈을 걸면 톱니가 되므로, 선이 지나는 칸을 선에서 잘라 위와 아래를 따로 만든다.
 
-const least = .02, small = 1e-4;
+const least = .02, small = 1e-4, near = .001;
 
 /** `across`, `down` 은 격자의 가로와 세로 점 수다. 선이 지나는 1.5m 칸마다 그 칸을 자를 변들: `열 + 행 * across` → 변의 목록. 양쪽 높이가 같은 곳은 자르지 않는다. */
 export function rimCells(rims, ground, [originX, originZ], pitch, across, down) {
@@ -14,11 +14,13 @@ export function rimCells(rims, ground, [originX, originZ], pitch, across, down) 
     let drop = 0;
     for (let step = 0; step < count; step++) drop = Math.max(drop, apart((step + .5) / count));
     if (drop < least) continue;
-    const range = (p, q, origin, points) => [Math.max(0, Math.floor((Math.min(p, q) - origin) / pitch)), Math.min(points - 2, Math.floor((Math.max(p, q) - origin) / pitch))];
+    const range = (p, q, origin, points) => [Math.max(0, Math.floor((Math.min(p, q) - near - origin) / pitch)), Math.min(points - 2, Math.floor((Math.max(p, q) + near - origin) / pitch))];
     const [west, east] = range(ax, bx, originX, across), [north, south] = range(az, bz, originZ, down);
     for (let row = north; row <= south; row++) for (let col = west; col <= east; col++) {
       const x = originX + col * pitch, z = originZ + row * pitch;
-      if (!inside(edge, [[x, z], [x, z + pitch], [x + pitch, z + pitch], [x + pitch, z]])) continue;
+      const frame = [[x, z], [x, z + pitch], [x + pitch, z + pitch], [x + pitch, z]];
+      // 선이 모서리만 스치는 칸도 담는다. 선 위의 격자점은 칸마다 제 쪽의 높이를 써야 한다.
+      if (!inside(edge, frame) && !frame.some(corner => onRim([edge], ...corner))) continue;
       const key = col + row * across;
       if (cells.has(key)) cells.get(key).push(edge); else cells.set(key, [edge]);
     }
@@ -58,8 +60,6 @@ export function rimPieces(piece, edges) {
   });
   return pieces;
 }
-
-const near = .001;
 
 /** 점이 끊기는 선 위에 있는지. */
 export const onRim = (edges, x, z) => edges.some(edge => {

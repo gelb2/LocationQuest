@@ -5,7 +5,10 @@
 대상은 1:5,000 육교 면(N3A_A0063321) 가운데 지도의 상판이 5분의 1도 덮지 않는 것이다.
 넣는 조건: 면이 곧고(최소 사각형의 7할 이상, 긴 변 8m 이상), 면의 짧은 변이 자료의 폭과 1m 안, 긴 변이 자료의 연장과 3m(또는 1할) 안이고,
 높이가 있으며 자료끼리 0.3m 안이다. 높이는 1:5,000 HEIG, 1:1,000 `높이`, 서울시 `통행제한높이`이고 상판 밑의 틈이다.
-긴 변이 짧은 변의 2배가 안 되면 건너는 방향을 정하지 못해 남긴다. 중심선의 1할 넘게 지도 건물에 들거나, 지도에 선 육교와 3m 안에서 겹쳐도 남긴다."""
+긴 변이 짧은 변의 2배가 안 되면 건너는 방향을 정하지 못해 남긴다. 중심선의 1할 넘게 지도 건물에 들거나, 지도에 선 육교와 3m 안에서 겹쳐도 남긴다.
+
+계단까지 한 면에 그려 곧지 않은 면은 면 안의 가장 긴 곧은 살(rib)을 중심선으로 본다. 살의 길이가 연장과 3m(또는 1할) 안, 폭 8m 이하, 높이 4m 이상이고
+살이 차도를 건너며 면의 절반 넘게가 국가기본도에도 있고, 건물이나 선 육교와 부딪치지 않으며 양 끝에 만들어질 계단이 건물에 닿지 않아야 넣는다."""
 import collections
 import csv
 import json
@@ -16,7 +19,9 @@ import sys
 from pathlib import Path
 
 from shapely import STRtree
-from shapely.geometry import LineString
+from shapely import affinity
+from shapely.geometry import LineString, Polygon, box
+from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "game-map" / "tools" / "geography"))
 import viaducts  # noqa: E402
@@ -62,6 +67,60 @@ def clashes(tiles, path, clearance):
     return why
 
 
+def rib(face, width):
+    """폭 `width`m의 곧은 띠가 면 안에 가장 길게 눕는 중심선의 두 끝. 면을 2도씩 돌려 가로로 0.5m마다 자른다."""
+    erode = max(.3, width / 2 - .7)
+    core = face.buffer(-erode, join_style=2)
+    if core.is_empty:
+        return None
+    best, middle = None, face.centroid
+    for angle in range(0, 180, 2):
+        turned = affinity.rotate(core, -angle, origin=middle)
+        x0, y0, x1, y1 = turned.bounds
+        y = y0 + .05
+        while y < y1:
+            hit = turned.intersection(LineString([(x0 - 1, y), (x1 + 1, y)]))
+            for part in getattr(hit, "geoms", [hit]):
+                if part.geom_type == "LineString" and (best is None or part.length > best[0]):
+                    best = part.length, affinity.rotate(part, angle, origin=middle)
+            y += .5
+    if not best:
+        return None
+    (ax, ay), (bx, by) = best[1].coords[0], best[1].coords[-1]
+    long = best[0] or 1
+    ux, uy = (bx - ax) / long, (by - ay) / long
+    return [[round(ax - ux * erode, 2), round(ay - uy * erode, 2)], [round(bx + ux * erode, 2), round(by + uy * erode, 2)]]
+
+
+def stairs_hit(tiles, path, clearance):
+    """다리 양 끝 밖의 계단(mapped/footbridges.js의 stairPlan: 디딤판 0.3m, 단높이 0.15m, 참 2.4m, 폭 2.4m)이 지도 건물에 닿는지."""
+    line = LineString(path)
+    levels = [tiles.ground(*line.interpolate(k / 20, normalized=True).coords[0]) for k in range(21)]
+    top = max(g for g in levels if g is not None) + clearance + viaducts.DEPTH["bridge"]
+    for end, other in ((path[0], path[-1]), (path[-1], path[0])):
+        long = math.dist(end, other)
+        ux, uy = (end[0] - other[0]) / long, (end[1] - other[1]) / long
+        run = 2.4
+        for count in range(2, 401):
+            run = count * .3 + 2.4
+            ground = tiles.ground(end[0] + ux * run, end[1] + uy * run)
+            if ground is None or (top - ground) / count <= .15:
+                break
+        side = (-uy * 1.2, ux * 1.2)
+        far = (end[0] + ux * run, end[1] + uy * run)
+        area = Polygon([(end[0] + side[0], end[1] + side[1]), (far[0] + side[0], far[1] + side[1]), (far[0] - side[0], far[1] - side[1]), (end[0] - side[0], end[1] - side[1])])
+        tile = tiles.at(*far)
+        if tile not in tiles.where:
+            return True
+        near = {tile, tiles.at(*end)}
+        if any(g.intersection(area).area > .5 for t in near if t in tiles.where for g, _ in tiles.polygons(t, tiles.layer(t, "structures")["buildings"])):
+            return True
+    return False
+
+
+DRIVEN = re.compile(r"^(motorway|trunk|primary|secondary|tertiary)(_link)?$|^(unclassified|residential|living_street|service)$")
+
+
 def main():
     sources, judged, register, listed, table = sys.argv[1:]
     s = pickle.load(open(sources, "rb"))
@@ -72,6 +131,9 @@ def main():
         if plain(row["육교명"]):
             named[plain(row["육교명"])].append(row)
     keep, rows, tiles = [], [], viaducts.Tiles()
+    basic, based = [g for g, _ in s["basic"]], STRtree([g for g, _ in s["basic"]])
+    driven = [g for g, d in s["roads"] if DRIVEN.match(d["kind"] or "")]
+    ways = STRtree(driven)
     for back in json.load(open(judged))["back"]:
         if back["from"] != "n5walk" or back["drawn"] >= .2:
             continue
@@ -112,6 +174,18 @@ def main():
         path = [middle(i), middle(i + 2)]
         if not why:
             why += clashes(tiles, path, found[0])
+        elif "면이 곧지 않음" in why and width and width <= 8 and length and found and min(found) >= 4 and max(found) - min(found) <= .3:
+            line = rib(face, width)
+            if line and abs(math.dist(*line) - length) <= max(3, .1 * length):
+                doubts = clashes(tiles, line, found[0])
+                if not len(ways.query(LineString(line), predicate="intersects")):
+                    doubts.append("살이 차도를 건너지 않음")
+                if unary_union([basic[i] for i in based.query(face, predicate="intersects")]).intersection(face).area < .5 * face.area:
+                    doubts.append("국가기본도에 없음")
+                if not doubts and stairs_hit(tiles, line, found[0]):
+                    doubts.append("계단이 건물에 닿음")
+                why, path = doubts, line
+                long = math.dist(*line)
         c = face.centroid
         rows.append({"n5": d["UFID"], "n1": fine.get("UFID"), "seoul": city.get("육교명"), "name": name, "at": [round(c.x, 1), round(c.y, 1)], "lengthM": round(long, 1), "faceWidthM": round(wide, 1), "fill": round(fill, 2),
                      "width": widths, "height": heights, "length": length, "why": why})

@@ -45,9 +45,10 @@ function clear(bridges) {
 }
 const whole = ({ rest, had }) => rest.every((section, i) => had[i] > 0 && drawn(section) === had[i]);
 
-test('고가가 셋 이상인 조각 142곳에서 고가를 모두 끊어도 멀쩡한 상판이 남고, 떨어진 두 조각도 남는다', () => {
+// 2027-01-03 고가 선로 끝을 땅까지 내리는 상판을 더해 고가가 셋 이상인 조각이 142곳에서 144곳이 됐다.
+test('고가가 셋 이상인 조각 144곳에서 고가를 모두 끊어도 멀쩡한 상판이 남고, 떨어진 두 조각도 남는다', () => {
   const many = tiles.filter(({ found }) => found.length > 2), short = [], fallen = [];
-  assert.equal(many.length, 142);
+  assert.equal(many.length, 144);
   for (const { name, found } of many) {
     const bridges = [];
     for (const one of found) {
