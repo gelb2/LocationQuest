@@ -132,3 +132,18 @@ test('굽고 나면 설정 없이 서게 될 건물을 하나에서 멈추지 �
   });
   assert.deepEqual(found.map(one => [one.tile, one.key, one.새설정]), [['0_0', 'bare', false], ['0_0', 'moved', true], ['1_0', 'bare-2', false], ['1_0', 'new-bad', true], ['1_0', 'new-none', true]]);
 });
+
+test('옛 담과 포장은 길 층에서 한 번만 바뀌고 다시 걸어도 같다', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'lq-yards-'));
+  const save = (name, data) => { const text = JSON.stringify({ data }), hash = createHash('sha256').update(text).digest('hex'); mkdirSync(join(folder, '0_0'), { recursive: true }); writeFileSync(join(folder, '0_0', `${name}-${hash.slice(0, 12)}.json`), text); return [hash, Buffer.byteLength(text)]; };
+  try {
+    const street = save('street', { fences: [{ id: 'wall' }, { id: 'kept' }], roadSurfaces: [{ id: 'old' }] }), mobility = save('mobility', { roads: [] });
+    writeFileSync(join(folder, 'index.json'), JSON.stringify({ grid: { west: 0, north: 0, size: 960 }, tiles: { '0_0': { layers: { street, mobility } } } }));
+    const yards = { tiles: { '0_0': { drop: ['wall', 'old'], add: [{ id: 'new' }] } } }, run = () => correctTiles(folder, ['0_0'], { buildings: [], demolished: [], yards });
+    assert.deepEqual(run().바꾼층, ['0_0/street']);
+    const list = JSON.parse(readFileSync(join(folder, 'index.json'))), data = JSON.parse(readFileSync(join(folder, '0_0', `street-${list.tiles['0_0'].layers.street[0].slice(0, 12)}.json`))).data;
+    assert.deepEqual(data, { fences: [{ id: 'kept' }], roadSurfaces: [{ id: 'new' }] });
+    assert.deepEqual(list.tiles['0_0'].layers.mobility, mobility);
+    assert.equal(run().바꾼층.length, 0);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+});

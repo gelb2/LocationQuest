@@ -783,15 +783,26 @@ function galleryGrid(f, L, inner, count) {
  * 행각: 길을 따라 도는 맞배 기와 회랑. courses는 각 구간을 등분해 놓는 기단 윗면의 높이다. nodes = [x, z, 땅 높이]의 꺾은 길, half = 가운데에서 처마 끝, 왼쪽(left)과 오른쪽(right)은 길을 따라 걸을 때의 벽면이다.
  * 칸 글자는 infill과 같고 o는 트인 회랑이라 안쪽 벽이 보인다. 땅이 기울면 0.5m 안쪽의 층으로 나눠 지붕이 계단지게 한다.
  */
-export function cloister(m, nodes, { half = 4.8, eave = 1.15, h = 3, base = .5, rise = 2.5, bay = 3.9, left = 'b', right = 'o', paint: over = {}, r = .2, pitch = .85, tile = '#5b6062', closed = [true, true], step = .5, courses, loft, trim = 0, square = true, middle = false, innerBays, leaves, transom, bayAt, rafterAt, spur = false } = {}) {
+export function cloister(m, nodes, { half = 4.8, eave = 1.15, h = 3, base = .5, rise = 2.5, bay = 3.9, left = 'b', right = 'o', paint: over = {}, r = .2, pitch = .85, tile = '#5b6062', closed = [true, true], step = .5, courses, loft, trim = 0, square = true, middle = false, innerBays, leaves, transom, bayAt, rafterAt, spur = false, levelCorners = false } = {}) {
   const paint = { ...PAINT, ...over }, roof = m.finish('roof-tile', tile, .35, .4), stone = m.finish('stone', '#bdb7aa', .3, .45), crest = m.finish('stucco', '#6c7072', .4, .5), n = nodes.length - 1;
   const dirs = range(n, i => { const [a, b] = [nodes[i], nodes[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; }), normal = ([x, z]) => [-z, x];
   const corner = (i, off) => { const a = normal(dirs[Math.max(0, i - 1)]), b = normal(dirs[Math.min(n - 1, i)]), k = off / (1 + a[0] * b[0] + a[1] * b[1]); return [nodes[i][0] + (a[0] + b[0]) * k, nodes[i][1] + (a[1] + b[1]) * k]; };
   const floor = paint.earth ? m.finish('stucco', paint.earth, .28, .4) : stone;
   const wall = half - eave, climb = d => rise * (.72 * d + .28 * d * d), rows = m.fine ? [0, .3, .65, 1] : [0, 1];
+  // 구간마다 층의 기단 높이. levelCorners면 모서리에 닿는 두 층이 꼭짓점의 땅 높이를 함께 써서 층은 구간 중간에서만 진다.
+  const levels = range(n, i => {
+    if (courses?.[i]) return courses[i];
+    const g0 = nodes[i][2] ?? 0, g1 = nodes[i + 1][2] ?? 0, count = Math.max(1, Math.round(Math.abs(g1 - g0) / step));
+    const from = levelCorners && i > 0, to = levelCorners && i < n - 1, level = t => lerp(g0, g1, t) + base;
+    if (from && to) return count === 1 && g0 === g1 ? [level(0)] : range(count + 1, q => level(q / count));
+    return range(count, q => level((q + (from ? 0 : to ? 1 : .5)) / count));
+  });
+  const apart = (a, b) => Math.abs(a - b) > 1e-6;
   let previous;
   for (let i = 0; i < n; i++) {
-    const g0 = nodes[i][2] ?? 0, g1 = nodes[i + 1][2] ?? 0, pieces = courses?.[i]?.length ?? Math.max(1, Math.round(Math.abs(g1 - g0) / step));
+    const g0 = nodes[i][2] ?? 0, g1 = nodes[i + 1][2] ?? 0, pieces = levels[i].length, length = Math.hypot(nodes[i + 1][0] - nodes[i][0], nodes[i + 1][1] - nodes[i][1]);
+    // 안칸이 정해진 구간은 층의 경계를 칸의 경계에 맞춘다.
+    const cut = q => innerBays && !courses?.[i] ? Math.round(q / pieces * innerBays[i]) / innerBays[i] : q / pieces;
     const walk = Array.isArray(left) ? left[i] : left, inner = walk.includes('o') ? 1 : -1;
     const at = (t, off) => {
       if (t === 0 || t === 1) return corner(i + t, off);
@@ -800,9 +811,12 @@ export function cloister(m, nodes, { half = 4.8, eave = 1.15, h = 3, base = .5, 
       return [lerp(a[0], b[0], t) - dirs[i][1] * (off - offset), lerp(a[1], b[1], t) + dirs[i][0] * (off - offset)];
     };
     for (let q = 0; q < pieces; q++) {
-      const t0 = q / pieces, t1 = (q + 1) / pieces, ground = lerp(g0, g1, (q + .5) / pieces), y = courses?.[i]?.[q] ?? ground + base, ye = y + h + .12, [nx, nz] = normal(dirs[i]), first = i === 0 && q === 0, last = i === n - 1 && q === pieces - 1;
+      const t0 = cut(q), t1 = cut(q + 1), y = levels[i][q], ye = y + h + .12, [nx, nz] = normal(dirs[i]), first = i === 0 && q === 0, last = i === n - 1 && q === pieces - 1;
       // 정자 쪽 마루 끝만 정자 팔각형 변에 맞추고, 벽과 지붕은 더 안으로 물린다.
-      const end = last && trim ? t1 - trim / Math.hypot(nodes[i + 1][0] - nodes[i][0], nodes[i + 1][1] - nodes[i][1]) : t1;
+      const end = last && trim ? t1 - trim / length : t1;
+      // 아래층 위로 걸치는 쪽 지붕은 12cm 내민다.
+      const higher = k => levels[i][k] !== undefined && y - levels[i][k] > 1e-6, over = k => m.fine && higher(k) ? .12 / length : 0;
+      const r0 = t0 - over(q - 1), r1 = t1 + over(q + 1);
       const pad = [at(t0, wall + .55), at(end, wall + .55), at(end, -wall - .55), at(t0, -wall - .55)]; m.poly(pad.map(([x, z]) => [x, y, z]), floor, [0, 1, 0]);
       // 양 끝은 박공 아래에서 지면까지 닫고 중간 단은 높이 차이만큼 한 면을 댄다.
       const bottom = y - (courses ? 2.5 : 1.6);
@@ -811,7 +825,7 @@ export function cloister(m, nodes, { half = 4.8, eave = 1.15, h = 3, base = .5, 
         m.poly([[a[0], low, a[1]], [b[0], low, b[1]], [b[0], high, b[1]], [a[0], high, a[1]]], stone, facing, { eaves: high });
       };
       if (first && closed[0]) fascia(pad[0], pad[3], bottom, y, -1);
-      if (!first && previous !== y) fascia(pad[0], pad[3], Math.min(previous, y), Math.max(previous, y), previous < y ? -1 : 1);
+      if (!first && apart(previous, y)) fascia(pad[0], pad[3], Math.min(previous, y), Math.max(previous, y), previous < y ? -1 : 1);
       if (last && closed[1]) fascia(pad[1], pad[2], bottom, y, 1);
       previous = y;
       if (loft) {
@@ -822,10 +836,11 @@ export function cloister(m, nodes, { half = 4.8, eave = 1.15, h = 3, base = .5, 
         const pts = (off, to = t1) => s > 0 ? [at(t0, off * s), at(to, off * s)] : [at(to, off * s), at(t0, off * s)], [A, B] = pts(wall), [C, D] = pts(half), L = Math.hypot(B[0] - A[0], B[1] - A[1]), f = face(A[0], A[1], nx * s, nz * s), own = s > 0 ? left : right, kinds = Array.isArray(own) ? own[i] : own;
         const grid = innerBays && galleryGrid(f, L, pts(s * inner * wall), Math.round(t1 * innerBays[i]) - Math.round(t0 * innerBays[i]));
         const k = grid ? grid.length - 1 : Math.max(1, Math.round(L / bay)), station = j => grid?.[j] ?? L * j / k;
+        const roofed = off => s > 0 ? [at(r0, off * s), at(r1, off * s)] : [at(r1, off * s), at(r0, off * s)];
         const [P, Q] = pts(wall + .55, end); m.poly([[P[0], bottom, P[1]], [Q[0], bottom, Q[1]], [Q[0], y, Q[1]], [P[0], y, P[1]]], stone, [nx * s, 0, nz * s], { eaves: y });
-        skin(m, rows.map(d => { const [a, b] = pts(half * (1 - d)); const c = a[0] * f.tx + a[1] * f.tz, e = b[0] * f.tx + b[1] * f.tz; return [[a[0], ye + climb(d), a[1], c, d], [b[0], ye + climb(d), b[1], e, d]]; }), roof);
+        skin(m, rows.map(d => { const [a, b] = roofed(half * (1 - d)); const c = a[0] * f.tx + a[1] * f.tz, e = b[0] * f.tx + b[1] * f.tz; return [[a[0], ye + climb(d), a[1], c, d], [b[0], ye + climb(d), b[1], e, d]]; }), roof);
         const quad = (a, b, y0, y1, hex) => flat(m, [[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], hex);
-        quad(C, D, ye - .24, ye, paint.eave); flat(m, [[A[0], y + h + .14, A[1]], [B[0], y + h + .14, B[1]], [D[0], ye - .24, D[1]], [C[0], ye - .24, C[1]]], paint.soffit);
+        quad(...roofed(half), ye - .24, ye, paint.eave); flat(m, [[A[0], y + h + .14, A[1]], [B[0], y + h + .14, B[1]], [D[0], ye - .24, D[1]], [C[0], ye - .24, C[1]]], paint.soffit);
         if (!m.fine) {
           distantGallery(m, f, L, k, kinds, y, loft ?? h, r, paint, bayAt, grid);
           if (loft) distantGallery(m, f, L, k, kinds, y + loft, h - loft, r, paint, bayAt, grid);
@@ -837,8 +852,7 @@ export function cloister(m, nodes, { half = 4.8, eave = 1.15, h = 3, base = .5, 
         }
         const reach = j => {
           if (last || j !== (s > 0 ? k : 0)) return [y, y + h];
-          const next = q + 1 < pieces ? courses?.[i]?.[q + 1] ?? lerp(g0, g1, (q + 1.5) / pieces) + base
-            : courses?.[i + 1]?.[0] ?? g1 + base;
+          const next = levels[i][q + 1] ?? levels[i + 1][0];
           return [Math.min(y, next), Math.max(y, next) + h];
         };
         lintelLine(m, f, L, y + h, paint, r);
@@ -909,17 +923,27 @@ export function cloister(m, nodes, { half = 4.8, eave = 1.15, h = 3, base = .5, 
         }
       }
       // 마루의 끝 기와는 박공보다 5cm 내민다. 끝의 면과 박공이 같은 평면에 놓이지 않는다.
-      const top = ye + climb(1), line = [at(t0, 0), at(t1, 0)].map(([x, z], j) => {
+      const top = ye + climb(1), line = [at(r0, 0), at(r1, 0)].map(([x, z], j) => {
         const lip = m.fine ? (j ? .05 : -.05) : 0;
         return [x + dirs[i][0] * lip, top, z + dirs[i][1] * lip];
       });
       ridge(m, line, .34, .32, crest, { ends: m.fine });
-      // 지붕이 끝나거나 층이 지는 자리의 박공.
-      for (const [t, on, d] of [[t0, q || first && closed[0], -1], [t1, q < pieces - 1 || last && closed[1], 1]]) if (on) for (const s of [1, -1]) {
-        const gable = first && d < 0 || last && d > 0;
+      // 지붕이 끝나는 자리의 박공.
+      for (const [t, on, d] of [[t0, first && closed[0], -1], [t1, last && closed[1], 1]]) if (on) for (const s of [1, -1]) {
         const e = rows.map(v => { const p = at(t, half * (1 - v) * s); return [p[0], ye + climb(v), p[1]]; });
-        for (let j = 1; j < e.length; j++) flat(m, [[e[j - 1][0], ye, e[j - 1][2]], [e[j][0], ye, e[j][2]], e[j], e[j - 1]], gable ? paint.board : paint.eave);
-        if (gable) { const a = at(t, wall * s), b = at(t, 0); m.poly([[a[0], y, a[1]], [b[0], y, b[1]], [b[0], ye, b[1]], [a[0], ye, a[1]]], m.finish('hanok', '#d9d2c0', .2, .3), [dirs[i][0] * d, 0, dirs[i][1] * d]); }
+        for (let j = 1; j < e.length; j++) flat(m, [[e[j - 1][0], ye, e[j - 1][2]], [e[j][0], ye, e[j][2]], e[j], e[j - 1]], paint.board);
+        const a = at(t, wall * s), b = at(t, 0); m.poly([[a[0], y, a[1]], [b[0], y, b[1]], [b[0], ye, b[1]], [a[0], ye, a[1]]], m.finish('hanok', '#d9d2c0', .2, .3), [dirs[i][0] * d, 0, dirs[i][1] * d]);
+      }
+      // 층이 지는 자리는 높은 쪽만 아래 지붕에서 제 지붕까지 한 장으로 막는다.
+      for (const [k, t] of [[q - 1, r0], [q + 1, r1]]) if (higher(k)) for (const s of [1, -1]) {
+        const drop = y - levels[i][k] + .05, e = rows.map(v => { const p = at(t, half * (1 - v) * s); return [p[0], ye + climb(v), p[1]]; });
+        for (let j = 1; j < e.length; j++) flat(m, [[e[j - 1][0], e[j - 1][1] - drop, e[j - 1][2]], [e[j][0], e[j][1] - drop, e[j][2]], e[j], e[j - 1]], paint.eave);
+        if (m.fine) ridge(m, e, .22, .2, crest);
+      }
+      // 높이가 같은 모서리는 바깥 지붕이 만나는 선에 추녀마루를 얹는다.
+      if (m.fine && q === pieces - 1 && i < n - 1 && !apart(levels[i + 1][0], y)) {
+        const turn = dirs[i + 1][0] * normal(dirs[i])[0] + dirs[i + 1][1] * normal(dirs[i])[1];
+        if (Math.abs(turn) > .5) ridge(m, rows.map(v => { const p = corner(i + 1, -Math.sign(turn) * half * (1 - v)); return [p[0], ye + climb(v), p[1]]; }), .26, .22, crest);
       }
     }
   }

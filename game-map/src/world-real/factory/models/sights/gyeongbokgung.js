@@ -255,16 +255,16 @@ function galleryLoft(m, x, z, ground, name) {
 /** 근정전 서행각과 사정전·강녕전 서쪽 행각(융무루 포함). 좌표는 근정전 가운데가 원점이다. */
 export function geunjeongWest(lib, place) {
   const m = new Mason(lib, place);
-  cloister(m, [[-8.02, 88.9, -2.5], [-54.8, 88.9, -2.45], [-54.6, -40.9, -.1], [-4.27, -40.8, -.18]], { half: 5.28, base: .65, innerBays: [14, 42, 16], middle: true, square: false, spur: true, bayAt: southGate, step: .8, h: 3.4, rise: 2.7, left: ['o', 'o', 'o'], right: ['c', 'j', 'psp'] });
-  galleryLoft(m, -54.7, 39.9, -1.4, '隆武樓');
-  cloister(m, [[-49.6, -45.5, 0], [-49.6, -79.2, .6], [-4.81, -79.1, .5]], { half: 3.6, h: 2.9, rise: 2.1, bay: 3, left: ['sd', 'sdd'], right: ['b', 'dsd'], closed: [false, true] });
+  cloister(m, [[-8.02, 88.9, -2.5], [-54.8, 88.9, -2.45], [-54.6, -40.9, -.1], [-4.27, -40.8, -.18]], { half: 5.28, base: .65, innerBays: [14, 42, 16], middle: true, square: false, spur: true, bayAt: southGate, step: .8, h: 3.4, rise: 2.7, left: ['o', 'o', 'o'], right: ['c', 'j', 'psp'], levelCorners: true });
+  galleryLoft(m, -54.7, 39.9, -1.79, '隆武樓');
+  cloister(m, [[-49.6, -45.5, 0], [-49.6, -79.2, .6], [-4.81, -79.1, .5]], { half: 3.6, h: 2.9, rise: 2.1, bay: 3, left: ['sd', 'sdd'], right: ['b', 'dsd'], closed: [false, true], levelCorners: true });
   cloister(m, [[-49.6, -82.5, .65], [-49.4, -121.7, 1.35]], { half: 3.1, h: 2.7, rise: 1.9, bay: 3, left: 'sd', right: 'b', closed: [false, true] });
   cloister(m, [[-55.1, -116, 1.25], [-55, -172.4, 2.1]], { half: 3.2, h: 2.7, rise: 1.9, bay: 3, left: 'sd', right: 'b' });
   return m.build('geunjeong-west');
 }
 // 일화문과 근정문 사이. 안뜰에서 보이는 목계단을 널벽과 손스침 사이에 끼운다.
 function eastSteps(m) {
-  const x = 7.78, width = 1.44, y = -1.655, z = 85.16, run = 3.47, climb = 3.05, steps = 14;
+  const x = 7.78, width = 1.44, y = -1.68, z = 85.16, run = 3.47, climb = 3.05, steps = 14;
   const side = face(x + width + .019, z, 1, 0), wood = '#925041';
   const slope = (f, offset, thickness, tone) => {
     const a = y + offset, b = a + climb;
@@ -293,10 +293,10 @@ function eastSteps(m) {
 /** 근정전 동행각과 사정전·강녕전 동쪽 행각(융문루 포함). */
 export function geunjeongEast(lib, place) {
   const m = new Mason(lib, place);
-  cloister(m, [[7.32, 88.9, -2.2], [52.5, 89, -2.25], [53.4, -40.8, -.05], [5.07, -40.8, 0]], { half: 5.28, base: .57, innerBays: [14, 42, 16], middle: true, square: false, spur: true, bayAt: southGate, step: .8, h: 3.4, rise: 2.7, left: ['c', 'j', 'psp'], right: ['o', 'o', 'o'] });
+  cloister(m, [[7.32, 88.9, -2.2], [52.5, 89, -2.25], [53.4, -40.8, -.05], [5.07, -40.8, 0]], { half: 5.28, base: .57, innerBays: [14, 42, 16], middle: true, square: false, spur: true, bayAt: southGate, step: .8, h: 3.4, rise: 2.7, left: ['c', 'j', 'psp'], right: ['o', 'o', 'o'], levelCorners: true });
   eastSteps(m);
-  galleryLoft(m, 53, 39.7, -1.38, '隆文樓');
-  cloister(m, [[50.4, -45.4, .1], [50.9, -79.1, .65], [7.21, -79, .75]], { half: 3.6, h: 2.9, rise: 2.1, bay: 3, left: ['b', 'dsd'], right: ['sd', 'sdd'], closed: [false, true] });
+  galleryLoft(m, 53, 39.7, -1.75, '隆文樓');
+  cloister(m, [[50.4, -45.4, .1], [50.9, -79.1, .65], [7.21, -79, .75]], { half: 3.6, h: 2.9, rise: 2.1, bay: 3, left: ['b', 'dsd'], right: ['sd', 'sdd'], closed: [false, true], levelCorners: true });
   cloister(m, [[51, -82.4, .7], [51.5, -125, 1.4]], { half: 3.5, h: 2.7, rise: 2, bay: 3, left: 'b', right: 'sd', closed: [false, true] });
   return m.build('geunjeong-east');
 }

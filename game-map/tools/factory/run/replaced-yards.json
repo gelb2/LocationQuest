@@ -1,0 +1,71 @@
+{
+ "v": 1,
+ "note": "전용 모형의 월대가 대신하는 옛 담(OpenStreetMap의 retaining_wall)과 그 사이의 포장을 길 층에서 뺀다. drop은 뺄 담과 포장의 번호, add는 모형 밑의 빈 땅을 덮을 포장이다.",
+ "tiles": {
+  "-13_-3": {
+   "drop": [
+    "street_objects/osm-retaining_wall/381956873:0",
+    "street_objects/osm-retaining_wall/381956875:0",
+    "street_objects/osm-retaining_wall/381956877:0",
+    "street_objects/osm-retaining_wall/381956878:0",
+    "street_objects/osm-retaining_wall/381956879:0",
+    "street_objects/osm-retaining_wall/381956880:0",
+    "street_objects/osm-retaining_wall/381956882:0",
+    "street_objects/osm-retaining_wall/381956883:0",
+    "street_objects/osm-retaining_wall/381956884:0",
+    "street_objects/osm-retaining_wall/381956885:0"
+   ],
+   "add": [
+    {
+     "id": "site/replaced-yard/geunjeongjeon",
+     "source": "street_objects",
+     "ring": [
+      [
+       -301.17,
+       196.77
+      ],
+      [
+       -244.51,
+       199.05
+      ],
+      [
+       -246.92,
+       259.0
+      ],
+      [
+       -303.57,
+       256.73
+      ],
+      [
+       -301.17,
+       196.77
+      ]
+     ],
+     "holes": [],
+     "point": [
+      -274.04,
+      227.89
+     ],
+     "role": "sidewalk"
+    }
+   ]
+  },
+  "-13_-1": {
+   "drop": [
+    "street_objects/osm-retaining_wall/381755262:0",
+    "street_objects/osm-retaining_wall/381755263:0",
+    "street_objects/square/0:0~0",
+    "street_objects/square/0:0~1"
+   ]
+  },
+  "-14_-1": {
+   "drop": [
+    "street_objects/osm-retaining_wall/381755258:0",
+    "street_objects/osm-retaining_wall/381755259:0",
+    "street_objects/osm-retaining_wall/381755260:0",
+    "street_objects/osm-retaining_wall/381755261:0",
+    "street_objects/square/0:0"
+   ]
+  }
+ }
+}
