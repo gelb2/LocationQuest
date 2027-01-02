@@ -4,9 +4,9 @@
 
 2026-12-27. [부위와 조립 순서](../../game-map/tools/factory/models/README.md)에 따라 건물 윤곽과 사진을 대조한다. x축은 정면을 보고 오른쪽, z축은 정면 바깥쪽이다. 치수는 별도 출처가 없으면 사진과 지도에서 추정한 모형 값이다.
 
-[합격 목록](../../game-map/tools/factory/models/links/large.json)과 [검토 중인 목록](../../game-map/tools/factory/models/links/large-next.json)은 조각에 있는 번호를 한 번씩만 쓴다. 지도에는 합격한 모형을 잇는다. `model`은 모형 이름, `settings.model.json`은 파일 이름이다. 떨어져 선 건물은 따로 잇는다. 한 몸인 건물에서 함께 가릴 번호는 `hide`에 적는다. 면적 20㎡ 이상인 각 건물은 합친 윤곽이 면적의 90%를 초과해 덮어야 한다. 고척돔 내부의 `osm/way/842076947`은 [중복 목록](../../game-map/tools/factory/run/overlapped.json)에 따라 이미 가렸다. 사진 원본은 저장소에 두지 않는다.
+[지도 연결 목록](../../game-map/tools/factory/models/links/large.json)과 [대기 목록](../../game-map/tools/factory/models/links/large-next.json)은 조각에 있는 번호를 한 번씩만 쓴다. 2027-01-02 할 일 목록의 발행 지시에 따라 38개를 모두 지도에 이었다. `model`은 모형 이름, `settings.model.json`은 파일 이름이다. 떨어져 선 건물은 따로 잇는다. 한 몸인 건물에서 함께 가릴 번호는 `hide`에 적는다. 면적 20㎡ 이상인 각 건물은 합친 윤곽이 면적의 90%를 초과해 덮어야 한다. 고척돔 내부의 `osm/way/842076947`은 [중복 목록](../../game-map/tools/factory/run/overlapped.json)에 따라 이미 가렸다. 사진 원본은 저장소에 두지 않는다.
 
-아래 한가람디자인미술관부터 꿈마루까지는 작업을 멈춘 시점의 초안이다. 조립용 이름은 유지한다. 사진 대조와 감독 판정이 남아 있어 합격 목록에서 제외했다.
+아래 한가람디자인미술관부터 꿈마루까지의 25개는 사진 대조와 감독 판정이 남은 채 지도에 이었다. 조립용 이름은 유지한다.
 
 브이월드 18단계 항공사진은 [지붕색 측정 자료](../../game-map/tools/factory/README.md)를 읽어 건물의 위쪽을 확인한다. 5m 눈금을 두고 조각의 바닥 윤곽을 겹친다. 촬영 방향에 따라 옥상 위치가 벽 아래와 어긋나므로, 위치와 방향은 지상 윤곽을 따르고 사진에서는 지붕의 비례와 배치를 잰다.
 
