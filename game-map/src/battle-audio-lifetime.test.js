@@ -591,6 +591,10 @@ test('호위전차의 연사음은 우리 전차와 따로 이어지고 포구�
   assert.deepEqual(active(), [own]);
   assert.deepEqual(plays.filter(each => each.name === 'CramFire_end').map(each => each.at.x), [44]);
   assert.deepEqual(plays.filter(each => each.name === 'CramFire_start').map(each => Boolean(each.at)), [false, true]);
+  // 호위전차의 시작음과 꼬리음은 우리 연사와 이름을 따로 센다.
+  for (const name of ['CramFire_start', 'CramFire_end'])
+    assert.deepEqual(plays.filter(each => each.name === name && each.at).map(each => [each.as, each.priority]), [['Escort' + name, 5]]);
+  assert.deepEqual(plays.filter(each => each.name === 'CramFire_start' && !each.at).map(each => each.as), [undefined]);
 });
 
 test('호위전차의 포성과 착탄음은 주포와 같은 길에서 크기만 줄여 내고, 우리 주포의 크기는 그대로다', async t => {

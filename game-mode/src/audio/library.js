@@ -233,7 +233,7 @@ export class SoundLibrary {
         if (!victim) return true;
       }
     }
-    if (polyphony && (priority === 1 || EVERY_SHOT.has(as)) && !polyphony.cooling(as, ctx.currentTime + delay)) this._makeRoom(as, def);
+    if (polyphony && (priority === 1 || EVERY_SHOT.has(as) || polyphony.sounds.get(as).group.kept) && !polyphony.cooling(as, ctx.currentTime + delay)) this._makeRoom(as, def, voices);
     const sound = polyphony?.permit(as, ctx.currentTime + delay, 1, voices ?? def.maxVoices);
     if (polyphony && !sound) return true; // 상한에 닿으면 합성음으로도 우회하지 않는다.
     polyphony?.prepare(ctx);
@@ -352,10 +352,10 @@ export class SoundLibrary {
 
   /** 순위가 더 낮은 소리의 꼬리를 줄여 자리를 만든다. 순위 1은 우리 전차의 무기와 큰 폭발이라 적의 소리가 먼저 빠진다.
    *  EVERY_SHOT은 밀어낼 소리가 없으면 같은 이름의 앞 소리를 줄이고, 다른 소리는 자기 앞 소리를 자르지 않는다. */
-  _makeRoom(name, def) {
+  _makeRoom(name, def, limit = def.maxVoices) {
     const polyphony = this.owner.polyphony, group = polyphony.sounds.get(name).group, every = EVERY_SHOT.has(name);
     for (let i = 0; i < MAX_VOICES_ALL; i++) {
-      const full = polyphony.blocked(name, 1, def.maxVoices);
+      const full = polyphony.blocked(name, 1, limit);
       if (!full) break;
       const own = every ? this.voices.get(name)?.[0] : undefined;
       const old = full === 'sound' ? own : this._weakest(def.priority, full === 'group' ? group : undefined) ?? own;
@@ -369,7 +369,11 @@ export class SoundLibrary {
 
   _weakest(priority, group) {
     let best = null;
-    for (const list of this.voices.values()) for (const v of list) if (v.priority > priority && (!group || this.owner.polyphony.sounds.get(v.name).group === group) && (!best || v.priority > best.priority)) best = v;
+    for (const list of this.voices.values()) for (const v of list) {
+      const own = this.owner.polyphony?.sounds.get(v.name).group;
+      // 예약 갈래의 소리를 줄여도 전체 자리는 비지 않으므로 같은 갈래 안에서만 밀어낸다.
+      if (v.priority > priority && (group ? own === group : !own?.kept) && (!best || v.priority > best.priority)) best = v;
+    }
     return best;
   }
 

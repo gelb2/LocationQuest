@@ -48,3 +48,16 @@ test('연사 탄은 0.05초에 한 번만 내고, 가장 빠른 연사를 다 �
   const longest = 2.3, alive = chipping.tracer.chips / .05 * longest + (chipping.main.chips * 3 + chipping.podMissile.chips * 4 + chipping.autocannon30.chips * 8) * 1;
   assert.ok(alive < caps.grit / 2, String(alive));
 });
+
+test('건물이 무너질 때 바닥 먼지는 원을 그리지 않고 안쪽까지 흩어져 사방으로 퍼진다', () => {
+  puffs.length = 0;
+  for (let i = 0; i < 100; i++) field.floorDust(0, 0, 0, 10, 16);
+  const from = puffs.map(([x, , z]) => Math.hypot(x, z));
+  // 넓이에 고르게 뿌리면 반지름의 절반 안에 넷 중 하나가 든다.
+  const inner = from.filter(d => d < 5).length / from.length;
+  assert.ok(inner > .15 && inner < .35, String(inner));
+  assert.ok(from.every(d => d <= 10));
+  // 뿜은 자리의 바깥쪽이 아닌 쪽으로 가는 먼지도 있다.
+  const inward = puffs.filter(([x, , z, vx, , vz]) => x * vx + z * vz < 0).length / puffs.length;
+  assert.ok(inward > .03, String(inward));
+});

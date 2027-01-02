@@ -28,7 +28,7 @@ export function wireTally(world) {
     if (e.country) add(s.byCountry.spawned, e.country);
   };
   field.add = key => add(s.street, key);
-  field.onShot = (kind, enemy, owner) => { add(s.shots, kind); if (enemy && owner?.foe) s.escort.aimed++; if (enemy) field.argos?.engagement(enemy.country); };
+  field.onShot = (kind, enemy, owner) => { add(s.shots, kind); if (enemy && owner?.foe) s.escort.aimed++; if (enemy) field.argos?.engagement(owner?.country); };
   field.onHit = (shot, { hitPlayer, hitEscort, directHitEnemy, directHitBuilding, hitBoard, hitGround }) => {
     field.blame = shot.owner?.escort ? 'escortDeploy' : shot.owner?.prey ? 'iffSpoof' : undefined;
     const on = hitPlayer ? '탱크' : hitEscort ? '호위전차' : directHitEnemy ? '적' : directHitBuilding ? (directHitBuilding.isDeck ? '다리' : '건물') : hitBoard ? '광고판' : hitGround ? '땅' : '소멸';

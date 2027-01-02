@@ -19,7 +19,7 @@ function retire(w) {
 const hulls = new ReusePool(256, () => ({
   root: null, mainRotor: null, upperRotor: null, vel: new THREE.Vector3(), angVel: new THREE.Vector3(),
   baseY: 0, radius: 0, wreckBumpH: 0, age: 0, holdDur: 0, fadeDur: 0, smokeCd: 0,
-  isFallingAir: false, isJet: false, crashed: true,
+  isFallingAir: false, isJet: false, crashed: true, struck: false,
 }), retire);
 
 const flashes = ['muzzleFlash', 'mgFlash', 'coaxFlash'];
@@ -37,6 +37,7 @@ export function knockOut(enemy, baseY, bump, hold, fade, air = false) {
   w.isFallingAir = air;
   w.isJet = air && !!enemy.isJet;
   w.crashed = !air;
+  w.struck = false;
   w.mainRotor = air ? enemy.mainRotor : null;
   w.upperRotor = air ? enemy.upperRotor : null;
   w.vel.set(0, 0, 0);
