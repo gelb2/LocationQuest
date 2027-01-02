@@ -47,6 +47,8 @@ delete globalThis.location;
 const { field } = await import(url('field/hook'));
 const { hits, dust } = await import(url('effects/spawn'));
 const { enemies } = await import(url('enemies/assets'));
+const { tankRoot } = await import(url('tank/hull'));
+const { late } = await import(url('late'));
 
 let cars;
 function preparedCars() {
@@ -455,6 +457,82 @@ test('실제 거리 충돌 판정으로 시설과 나무를 쓰러뜨리고 재�
   close();
   assert.equal(kitRelease, 0);
   tile.planting.dispose();
+});
+
+/** 전차 옆(z=0)에 나무를 심을 조각을 만든다. `places` 는 밑동의 x 와 수관 반지름이다. */
+function grove(t, id, places) {
+  const group = new T.Group();
+  const kit = {
+    models: skeletons.map(() => ({ wood: new T.BoxGeometry(), leaves: new T.BoxGeometry() })),
+    barks: skeletons.map(() => new T.MeshStandardMaterial()), leaves: skeletons.map(() => new T.MeshStandardMaterial()), felled: new T.MeshStandardMaterial(),
+  };
+  const rows = places.map(([x, spread]) => ({ variant: 0, x, y: 0, z: 0, height: 8, spread, turn: 0, tint: '#102030' }));
+  const tile = { id, offset: [0, 0], group, planting: makeTrees(group, { shadowMap: {} }, rows, kit) };
+  t.after(() => tile.planting.dispose());
+  return { tile, rows, felled: () => rows.map(row => Boolean(row.felled)) };
+}
+function parkAt(t, x, z) {
+  Object.assign(tankRoot.position, { x, y: 0, z });
+  t.after(() => { Object.assign(tankRoot.position, { x: 0, y: 0, z: 0 }); late.steeringPolicy.vL = late.steeringPolicy.vR = 0; });
+}
+/** 밑동이 차체 안, 수관만 닿음, 수관도 닿지 않음, 밑동이 먼 넓은 숲 나무. */
+const beside = [[3, 2], [8.5, 3], [9.5, 3], [-15.5, 10]];
+
+test('선 전차는 차체에 밑동이나 수관이 닿는 나무를 쓰러뜨리지 않고 빼고, 늦게 심은 조각에서도 뺀다', t => {
+  prepare(t, true);
+  parkAt(t, 0, 0);
+  let shaded = 0;
+  field.shade = () => { shaded++; };
+  const first = grove(t, 'a', beside);
+  field.tiles.set('a', first.tile);
+  hooks.planted(first.tile);
+  assert.deepEqual(first.felled(), [false, false, false, false], '투입 전에는 두어 둔다');
+  field.enterStreets();
+  assert.deepEqual(first.felled(), [true, true, false, true]);
+  assert.equal(shaded, 3);
+  field.updateStreets(1 / 60);
+  assert.equal(field.streetPoolCounts().trees.active, 0, '쓰러지는 나무가 없다');
+  assert.equal(dust.length, 0);
+
+  const late_ = grove(t, 'b', beside);
+  hooks.planted(late_.tile);
+  assert.deepEqual(late_.felled(), [true, true, false, true]);
+  // 같은 조각을 다시 열면 뺀 자리를 기억한다.
+  field.leaveStreets();
+  const again = grove(t, 'a', beside);
+  hooks.planted(again.tile);
+  assert.deepEqual(again.felled(), [true, true, false, true]);
+  const after = grove(t, 'c', beside);
+  hooks.planted(after.tile);
+  field.standStreets();
+  assert.deepEqual(after.felled(), [false, false, false, false], '탐색으로 나간 뒤에는 빼지 않는다');
+});
+
+test('전투 중에 전차를 옮기면 그 자리의 나무를 빼고, 달리면 수관 반지름의 0.75에 닿은 나무가 쓰러진다', t => {
+  prepare(t, true);
+  parkAt(t, 0, -200);
+  field.shade = () => {};
+  const moved = grove(t, 'a', beside);
+  field.tiles.set('a', moved.tile);
+  hooks.planted(moved.tile);
+  field.enterStreets();
+  assert.deepEqual(moved.felled(), [false, false, false, false]);
+  tankRoot.position.z = 0;
+  field.standStreets();
+  assert.deepEqual(moved.felled(), [true, true, false, true]);
+
+  // 차체 반폭 6.2m 에 수관 4m 의 0.75 를 더하면 9.2m 다.
+  tankRoot.position.z = -200;
+  const driven = grove(t, 'b', [[9, 4], [9.4, 4], [-13, 10]]);
+  driven.tile.details = makeDetailRange(driven.tile.group, { kept: hooks.keep });
+  field.tiles.set('b', driven.tile);
+  hooks.planted(driven.tile);
+  tankRoot.position.z = 0;
+  late.steeringPolicy.vL = late.steeringPolicy.vR = 5;
+  field.updateStreets(1 / 60);
+  assert.deepEqual(driven.felled(), [true, false, true]);
+  assert.equal(field.streetPoolCounts().trees.active, 2, '달리며 닿은 나무는 쓰러지는 움직임이 있다');
+  field.restoreStreets();
 });
 
 test('쓰러진 나무는 화면에 드는 것만 그리고, 멈춘 뒤에는 그림자를 한 번만 맡긴다', t => {

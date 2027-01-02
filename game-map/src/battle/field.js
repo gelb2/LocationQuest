@@ -146,6 +146,7 @@ export function wireField(renderer, world, start, cars, lifetime) {
     Object.assign(tankRoot.userData, { surfY: tankRoot.position.y, surfPitch: 0, surfRoll: 0, fall: 0 });
     before.copy(tankRoot.position);
     restFord(ford);
+    field.standStreets?.();
   };
   field.limitTank = policy => {
     const p = tankRoot.position;

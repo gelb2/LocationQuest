@@ -7,6 +7,8 @@ import { lockMark, lockScale, lockStatus, switchKeyScale } from './battle/lock-m
 import { gunDirector, gunPriority, gunTags } from './battle/gun-director.js';
 import { SECONDARY_IDS } from '../../game-mode/src/weapons/catalog.js';
 import { projectSubject } from './battle/subject.js';
+import { ink } from './battle/ink.js';
+import { openLockOverlay } from './battle/lock-overlay.js';
 import { stencilWidth } from './battle/stencil.js';
 
 const tank = { x: 0, y: 0, z: 0 };
@@ -407,4 +409,48 @@ test('이미 비추고 있는 적이 있어도 락온한 적을 같은 시각에
   gun.begin(.05); gun.offer('pod', a, 1);
   assert.equal(gun.finish().target, a);
   assert.equal(gun.view.phase, 'live');
+});
+
+test('표적 글자는 전투 화면을 연 뒤에 붙은 단추를 비킨다', t => {
+  const mounted = [], text = [], watched = [];
+  let added;
+  const element = box => ({ id: '', getBoundingClientRect: () => box });
+  const names = ['document', 'ResizeObserver', 'MutationObserver', 'addEventListener', 'removeEventListener', 'innerWidth', 'innerHeight'];
+  const before = names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]);
+  t.after(() => { for (const [name, was] of before) if (was) Object.defineProperty(globalThis, name, was); else delete globalThis[name]; });
+  Object.assign(globalThis, {
+    innerWidth: 1280, innerHeight: 800, addEventListener() {}, removeEventListener() {},
+    ResizeObserver: class { observe(each) { watched.push(each); } disconnect() {} },
+    MutationObserver: class { constructor(run) { added = run; } observe() {} disconnect() {} },
+    document: {
+      body: { dataset: {} }, getElementById: () => ({}),
+      querySelector: () => ({ classList: { toggle() {} }, setAttribute() {}, toggleAttribute() {} }),
+      querySelectorAll: selector => selector.includes('[data-lock-clear]') ? mounted : [],
+    },
+  });
+  for (const name of ['moveTo', 'lineTo']) t.mock.method(ink, name, (x, y) => text.push([x, y]));
+  t.mock.method(ink, 'bend', () => {});
+  const camera = new PerspectiveCamera(50, 1.6, .1, 100);
+  camera.updateMatrixWorld();
+  const geometry = new BoxGeometry(2, 2, 2), material = new MeshBasicMaterial();
+  const root = new Mesh(geometry, material);
+  root.position.z = -10;
+  t.after(() => { geometry.dispose(); material.dispose(); });
+  const field = { targetLock: { canSwitch: false, outOfRange: false }, mainInRange: true, mainAligned: true, clock: 0 };
+  const overlay = openLockOverlay(field, { mainTarget: { alive: true, kind: 'late-button-box', country: 'FRA', name: 'Leclerc', root } }, camera);
+  const drawn = () => { text.length = 0; overlay.draw(false); return text.slice(); };
+  drawn(); field.clock = 1;
+  const free = drawn(), scale = lockScale(1280, 800);
+  assert.ok(free.length > 0);
+  // 글자가 있던 자리에 단추를 붙인다.
+  const xs = free.map(point => point[0]), ys = free.map(point => point[1]);
+  const box = { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+  const button = element({ left: box.left * scale, right: box.right * scale, top: box.top * scale, bottom: box.bottom * scale, width: (box.right - box.left) * scale, height: (box.bottom - box.top) * scale });
+  mounted.push(button);
+  added();
+  assert.ok(watched.includes(button), '크기가 바뀌면 다시 잰다');
+  const moved = drawn();
+  assert.ok(moved.length > 0);
+  assert.deepEqual(moved.filter(([x, y]) => x > box.left && x < box.right && y > box.top && y < box.bottom), []);
+  overlay.dispose();
 });
