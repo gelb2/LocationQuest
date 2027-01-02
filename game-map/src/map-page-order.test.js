@@ -10,6 +10,7 @@ function checkTransitions(lines) {
   let previews = 0, returns = 0;
   for (const line of lines) {
     const [step, result, , calls] = line.split(' | ');
+    assert.doesNotMatch(calls ?? '', /광고\.measure/, step);
     if (calls?.includes('무장고.frame')) {
       const count = pattern => {
         const part = calls.match(pattern);

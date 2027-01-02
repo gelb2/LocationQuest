@@ -63,14 +63,14 @@ Added on 2026-12-12. The test injects code into a local map build and leaves pro
    LQ_PORT=43950 LQ_MAP_PORT=43951 node research/billboard-ad-poc/dusk-measure.mjs /tmp/lq-ads-dusk 4
    ```
 
-6. Check the aerial ads integrated into the map (game-map/src/ads/). Verify that Gwangju and Seoul with ads disabled fetch no ad files, and that Seoul with `ads=1` records impressions. Skip frame measurements. Run the check from a shell that holds the GPU measurement lock.
+6. Check the aerial ads integrated into the map (game-map/src/ads/). Verify that Gwangju and Seoul with ads disabled fetch no ad files, and that Seoul with `ads=1` records impressions. Impressions are recorded only in a build that restores the `boards.measure()` call in [picture.js](../../../game-map/src/world-real/map/picture.js) ([impression criteria](../../SKY-ADS-CANON.en.md#impression-criteria)). Skip frame measurements. Run the check from a shell that holds the GPU measurement lock.
 
    ```sh
    npm run -s build:map
    bash .agents/team/tools/gpu-lock.sh take LocationQuest-ads $$ && LQ_MAP_PORT=43951 node research/billboard-ad-poc/sky-check.mjs /tmp/lq-sky 150; bash .agents/team/tools/gpu-lock.sh release $$
    ```
 
-7. Check the ground-level ads and digital billboards integrated into the map. Verify that Gwangju and Seoul with ads disabled fetch no ad files. In Seoul with `ads=1`, position the camera at the viewpoints in the placement file. Save impression records and daytime and nighttime screenshots for wall-mounted digital billboards (intersection rules and OpenStreetMap), rooftop digital billboards, shelter ad panels, and the Namsan digital billboard. When map tiles or source data change, run the placement tool first. These tools produce the source data: [district permits and fund-raising billboards](../../../game-map/tools/ads/rooftop_permits.py), [confirmed screens and department stores](../../../game-map/tools/ads/real_screens.py), and [OpenStreetMap](../../../game-map/tools/ads/osm_ads.py).
+7. Check the ground-level ads and digital billboards integrated into the map. Verify that Gwangju and Seoul with ads disabled fetch no ad files. In Seoul with `ads=1`, position the camera at the viewpoints in the placement file. Save impression records and daytime and nighttime screenshots for wall-mounted digital billboards (intersection rules and OpenStreetMap), rooftop digital billboards, shelter ad panels, and the Namsan digital billboard. As in item 6, impression records require a build with the call restored. When map tiles or source data change, run the placement tool first. These tools produce the source data: [district permits and fund-raising billboards](../../../game-map/tools/ads/rooftop_permits.py), [confirmed screens and department stores](../../../game-map/tools/ads/real_screens.py), and [OpenStreetMap](../../../game-map/tools/ads/osm_ads.py).
 
    ```sh
    node game-map/tools/ads/ground-sites.mjs

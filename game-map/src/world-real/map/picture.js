@@ -74,7 +74,6 @@ export function mapPicture({ renderer, world, stage, cameras, flight, hover, gat
       const gunAt = trace && performance.now();
       session?.picture();
       trace?.cost('gunCamera', gunAt);
-      if (!flight.now) boards.measure(now, camera, world.film.picture.depthTexture);
       if (!session) { marks?.pins.draw(camera, places.active, near); marks?.signs?.draw(camera, near); }
       sample.after(now);
       gate.drawn(weaving);

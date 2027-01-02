@@ -39,6 +39,7 @@ export function billboards({ renderer, world, tiles, signal, lifetime, prepare, 
     /** 첫 화면의 비행이 시작될 때 광고를 모두 숨기고 판정을 멈춘다. 다음 `update` 가 다시 보인다. */
     rest() { ads?.rest(); },
     update(now, camera, reduced, held) { ads?.update(now, camera, reduced, held); },
+    /** 노출 판정. 집계를 쓰는 기능이 생길 때까지 부르지 않는다. 다시 켤 때는 picture.js 가 필름을 그린 뒤에 부른다. */
     measure(now, camera, depth) { ads?.measure(now, camera, depth); },
   };
 }

@@ -362,6 +362,8 @@ See the [Fly Pieter case study](records/BILLBOARD-ADS-FLY-PIETER-20261229.en.md)
 
 [Impression detection](../game-map/src/ads/exposure.js) follows the IAB and MRC In-Game Measurement Guidelines 2.0 (2022-08-31) and the Metamoa SDK values.
 
+Since 2027-01-02, neither exploration nor battle runs this check. It stays off until a feature uses the impression data. The values below apply when it is turned back on. Ads still render as before.
+
 | Criterion | Value |
 | --- | --- |
 | Screen coverage | The visible ad surface covers at least 1.5% of the screen. |
@@ -370,4 +372,4 @@ See the [Fly Pieter case study](records/BILLBOARD-ADS-FLY-PIETER-20261229.en.md)
 | Continuous duration | 2 consecutive seconds (same for aerial ads and ground billboards). Restart the timer if the tab is hidden, the window loses focus, or any criterion stops being met. |
 | Check interval | 200ms. Render only the ad faces once to a small render target (half the screen size), test them against the map depth, and read the pixels asynchronously. The scene is never rendered again for this check, and the buffers are created once and reused. River reflections and back faces are excluded. Aerial ads and ground billboards take turns using the same [ID pass](../game-map/src/ads/id-pass.js). |
 | Ground display candidates | The display must be in the current batch, in view, facing the camera (within 65°), and within 1.1 times the distance at which it can cover 1.5% of the screen when viewed head-on. Measure up to 12 displays at once, starting with those expected to appear largest on screen. Restart the timer for any display that drops out of the candidate set. Exclude displays with a recorded impression. |
-| Record | One impression per token. Currently, impressions are stored only in the tab's record (the latest 200 entries). The app sends them to neither the server nor the provider. |
+| Record | One impression per token. When the check is on, impressions are stored only in the tab's record (the latest 200 entries). The app sends them to neither the server nor the provider. |
