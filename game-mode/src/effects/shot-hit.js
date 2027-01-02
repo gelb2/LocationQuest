@@ -15,78 +15,183 @@ import { spawnImpactExplosion, spawnSprite } from './spawn.js';
 // 한 호출 안에서만 쓰는 좌표와 방향. 보관할 값은 발사체·입자 칸에 복사한다.
 const targetAt = new THREE.Vector3(), hitPt = new THREE.Vector3(), bDir = new THREE.Vector3(), burstAt = new THREE.Vector3();
 const sparkAt = new THREE.Vector3(), sparkVel = new THREE.Vector3(), scatter = new THREE.Vector3();
+// 한 걸음에 지나온 선분. 점 `t` 는 `position - step * (1 - t)` 라서 `t = 1` 은 걸음 끝 그대로다.
+const step = new THREE.Vector3(), probe = new THREE.Vector3(), stepEnd = new THREE.Vector3();
+/** 벽·땅·호위전차를 찾는 걸음(m)과 닿은 자리를 좁히는 횟수. 벽은 여유 0.7m 를 양쪽에 더해 1.4m 보다 두껍다. */
+const STRIDE = 1.35, HALVINGS = 6;
+/** 전차나 적에 맞았을 때 터지는 자리. */
+let impactT = 1;
 const IMPACT_SCALE = { losat: .85, autocannon30: .3, mortar120: 1.25 };
 /** 이번 탄이 닿은 것. 탄마다 다시 채운다. */
 const hit = { hitPlayer: false, hitEscort: null, directHitEnemy: null, directHitBuilding: null, hitBoard: false, hitGround: false, proxAirburst: false };
 
-/** 탄이 무엇에 닿았거나 수명이 끝났으면 참이다. */
+/**
+ * 탄이 무엇에 닿았거나 수명이 끝났으면 참이다. 이번 걸음의 선분에서 가장 먼저 닿은 것을 고르고,
+ * 닿았으면 탄을 그 자리로 되돌린다.
+ */
 export function shotEnds(pr, dt) {
   hit.hitPlayer = hit.hitBoard = hit.hitGround = hit.proxAirburst = false;
   hit.hitEscort = hit.directHitEnemy = hit.directHitBuilding = null;
-  if (pr.fromEnemy) touchOurs(pr); else touchEnemy(pr);
+  step.copy(pr.vel).multiplyScalar(dt); // flyShot 이 옮긴 만큼이다.
   // 곡사탄은 올라가는 동안 건물을 넘는다.
-  if (refBuildings.visible && !hit.directHitEnemy && !hit.hitPlayer && !hit.hitEscort && !(LOB[pr.kind] && pr.vel.y > 0)) touchBuilding(pr);
-  const groundAtProj = sampleTerrainHeight(pr.grp.position.x, pr.grp.position.z, pr.grp.position.y);
-  hit.hitGround = pr.grp.position.y <= groundAtProj + 0.22;
+  const walls = refBuildings.visible && !(LOB[pr.kind] && pr.vel.y > 0);
+  const unitT = pr.fromEnemy ? touchOurs(pr) : touchEnemy(pr);
+  const solidT = firstSolid(pr, Math.min(1, unitT), walls);
+  let t = 1;
+  if (solidT < unitT) {
+    t = solidT;
+    hit.hitPlayer = hit.proxAirburst = false;
+    hit.directHitEnemy = null;
+    solidAt(pr, t, walls);
+  } else if (unitT <= 1) {
+    // 같은 자리면 전차와 적이 먼저다.
+    t = impactT;
+    hit.hitEscort = hit.directHitBuilding = null;
+    probe.copy(pr.grp.position).addScaledVector(step, t - 1);
+    hit.hitGround = onGround(probe);
+  }
   // 지도의 거리에 선 광고판(game-map/src/battle/boards.js). 벽에 붙은 판은 상하기만 하고 포탄은 벽까지 간다.
-  hit.hitBoard = !hit.hitPlayer && !hit.hitEscort && !hit.directHitEnemy && Boolean(field.boards?.strike(pr, dt)) && !hit.directHitBuilding;
+  // 전차·적·벽·땅에 먼저 닿는 곳까지만 걸음을 줄여 넘기므로 그 뒤의 판은 보지 않는다.
+  const end = Math.min(1, unitT, solidT);
+  // 자리는 매번 걸음 끝에서 한 번에 구한다. 두 번에 나눠 옮기면 반올림 값이 달라진다.
+  stepEnd.copy(pr.grp.position);
+  pr.grp.position.addScaledVector(step, end - 1);
+  const board = field.boards?.strike(pr, dt * end);
+  if (typeof board === 'number') { // 포탄이 막힌 판. 값은 넘긴 걸음에서 판에 닿은 자리라 다른 것보다 앞이다.
+    t = Math.min(1, end * board);
+    hit.hitPlayer = hit.hitGround = hit.proxAirburst = false;
+    hit.hitEscort = hit.directHitEnemy = hit.directHitBuilding = null;
+    hit.hitBoard = true;
+  } else hit.hitBoard = Boolean(board) && !hit.hitPlayer && !hit.hitEscort && !hit.directHitEnemy && !hit.directHitBuilding;
+  pr.grp.position.copy(stepEnd).addScaledVector(step, t - 1);
   return Boolean(hit.hitPlayer || hit.hitEscort || hit.directHitEnemy || hit.directHitBuilding || hit.hitBoard || hit.hitGround || pr.age >= pr.maxLife);
 }
 
-function touchOurs(pr) {
-  const dxP = pr.grp.position.x - tankRoot.position.x;
-  const dzP = pr.grp.position.z - tankRoot.position.z;
-  const yP = field.ready ? pr.grp.position.y - tankRoot.position.y : pr.grp.position.y; // 원본은 지면이 0m 근처, 지도는 해발 높이다
-  if (Math.hypot(dxP, dzP) <= 6.2 && yP >= 0.4 && yP <= 7.2) {
-    hit.hitPlayer = true;
-  } else hit.hitEscort = field.squad?.at(pr.grp.position) ?? null;
+/** 선분이 `c` 를 둘러싼 반지름 `r` 의 공에 처음 닿는 `t`. 닿지 않으면 Infinity. */
+function sphereEntry(pr, c, r) {
+  const p = pr.grp.position;
+  const ox = p.x - step.x - c.x, oy = p.y - step.y - c.y, oz = p.z - step.z - c.z;
+  const a = step.lengthSq(), b = ox * step.x + oy * step.y + oz * step.z, k = ox * ox + oy * oy + oz * oz - r * r;
+  if (k <= 0) return 0;
+  const root = b * b - a * k;
+  if (b >= 0 || root < 0) return Infinity;
+  const t = (-b - Math.sqrt(root)) / a;
+  return t <= 1 ? t : Infinity;
 }
 
+/** 우리 전차를 둘러싼 세운 원기둥(반지름 6.2m, 바닥에서 0.4~7.2m)에 처음 닿는 `t`. */
+function touchOurs(pr) {
+  const p = pr.grp.position, q = tankRoot.position;
+  const ox = p.x - step.x - q.x, oz = p.z - step.z - q.z;
+  const a = step.x * step.x + step.z * step.z, b = ox * step.x + oz * step.z, k = ox * ox + oz * oz - 6.2 * 6.2;
+  let from = 0, to = 1;
+  if (a === 0) { if (k > 0) return Infinity; }
+  else {
+    const root = b * b - a * k;
+    if (root < 0) return Infinity;
+    from = Math.max(from, (-b - Math.sqrt(root)) / a);
+    to = Math.min(to, (-b + Math.sqrt(root)) / a);
+  }
+  const base = field.ready ? q.y : 0; // 원본은 지면이 0m 근처, 지도는 해발 높이다
+  const y = p.y - step.y - base;
+  if (step.y === 0) { if (y < 0.4 || y > 7.2) return Infinity; }
+  else {
+    const low = (0.4 - y) / step.y, high = (7.2 - y) / step.y;
+    from = Math.max(from, Math.min(low, high));
+    to = Math.min(to, Math.max(low, high));
+  }
+  if (from > to) return Infinity;
+  hit.hitPlayer = true;
+  return impactT = from;
+}
+
+/**
+ * 가장 먼저 닿는 적과 그 `t`. 먼저 닿은 것은 여유를 더한 공으로 고르고, 터지는 자리는 몸체 반지름에 닿은 곳이다.
+ * 몸체를 지나치지 않으면 가장 가까운 곳이고, 그 전에 걸음이 끝나면 걸음 끝이다.
+ */
 function touchEnemy(pr) {
   const isProxMissile = (pr.kind === 'podMissile' || pr.kind === 'missile');
   const hitPad = pr.kind === 'main' ? 1.8 : (isProxMissile ? 2.4 : 1.4);
+  let first = Infinity, struck = null, fused = null;
   for (let ei = 0; ei < enemies.length; ei++) {
     const en = enemies[ei];
     if (!en.alive || !en.root.visible) continue;
     getEnemyAimPos(en, targetAt);
-    const dNow = pr.grp.position.distanceTo(targetAt);
     const directR = en.radius + hitPad + (en.isJet && !isProxMissile ? 1.6 : 0);
-    if (dNow <= directR) {
-      hit.directHitEnemy = en;
-      break;
+    const entry = sphereEntry(pr, targetAt, directR);
+    if (entry <= 1) {
+      if (entry < first) { first = entry; struck = en; }
+      continue;
     }
     // True Proximity-Fuse (근접신관) CPA Airburst for Pod Missiles & Kashtan SAMs
     if (isProxMissile && pr.age > 0.14) {
+      const dNow = pr.grp.position.distanceTo(targetAt);
       const proxR = en.radius + (en.isJet ? 8.8 : (en.kind === 'air' ? 6.0 : 3.6));
       if (dNow <= proxR) {
         if (en === pr.homingTarget) {
-          if (pr.prevTargetDist !== null && dNow > pr.prevTargetDist) {
-            hit.directHitEnemy = en;
-            hit.proxAirburst = true;
-            break;
-          }
+          if (pr.prevTargetDist !== null && dNow > pr.prevTargetDist) fused ??= en;
           pr.prevTargetDist = dNow;
-        } else if (dNow <= proxR * 0.72) {
-          hit.directHitEnemy = en;
-          hit.proxAirburst = true;
-          break;
-        }
+        } else if (dNow <= proxR * 0.72) fused ??= en;
       }
     }
   }
+  if (struck) {
+    hit.directHitEnemy = struck;
+    getEnemyAimPos(struck, targetAt);
+    impactT = bodyT(pr, targetAt, struck.radius, first);
+    return first;
+  }
+  if (!fused) return Infinity;
+  hit.directHitEnemy = fused;
+  hit.proxAirburst = true;
+  return impactT = 1;
 }
 
-function touchBuilding(pr) {
-  const pp = pr.grp.position;
-  const nearby = buildingsNear(pp.x, pp.z, 2);
+function bodyT(pr, c, r, contact) {
+  let t = sphereEntry(pr, c, r);
+  if (t === Infinity) {
+    const p = pr.grp.position, a = step.lengthSq();
+    t = a > 0 ? ((c.x - p.x) * step.x + (c.y - p.y) * step.y + (c.z - p.z) * step.z) / a + 1 : 1;
+  }
+  return Math.min(1, Math.max(contact, t));
+}
+
+const onGround = p => p.y <= sampleTerrainHeight(p.x, p.z, p.y) + 0.22;
+
+/** 선분의 점 `t` 에 있는 호위전차, 건물, 땅을 `hit` 에 적는다. 하나라도 있으면 참이다. */
+function solidAt(pr, t, walls) {
+  probe.copy(pr.grp.position).addScaledVector(step, t - 1);
+  hit.hitEscort = pr.fromEnemy ? field.squad?.at(probe) ?? null : null;
+  hit.directHitBuilding = walls && !hit.hitEscort ? buildingAt(probe) : null;
+  hit.hitGround = onGround(probe);
+  return Boolean(hit.hitEscort || hit.directHitBuilding || hit.hitGround);
+}
+
+/** `limit` 까지에서 처음 단단한 것에 닿는 `t`. 없으면 Infinity. 걸음의 시작점은 보지 않는다. */
+function firstSolid(pr, limit, walls) {
+  if (limit <= 0) return Infinity;
+  const n = Math.max(1, Math.ceil(step.length() * limit / STRIDE));
+  for (let i = 1; i <= n; i++) {
+    let high = limit * i / n;
+    if (!solidAt(pr, high, walls)) continue;
+    let low = limit * (i - 1) / n;
+    for (let k = 0; k < HALVINGS; k++) {
+      const middle = (low + high) / 2;
+      if (solidAt(pr, middle, walls)) high = middle; else low = middle;
+    }
+    return high;
+  }
+  return Infinity;
+}
+
+function buildingAt(p) {
+  const nearby = buildingsNear(p.x, p.z, 2);
   for (let bi = 0; bi < nearby.length; bi++) {
     const b = nearby[bi];
     if (b.state !== 'intact') continue;
-    if (overBuilding(b, pp.x, pp.z, 0.7) && pp.y >= b.baseY - 1.5 && pp.y <= b.baseY + b.h + 0.8) {
-      hit.directHitBuilding = b;
-      break;
-    }
+    if (overBuilding(b, p.x, p.z, 0.7) && p.y >= b.baseY - 1.5 && p.y <= b.baseY + b.h + 0.8) return b;
   }
+  return null;
 }
 
 /** 방금 `shotEnds` 가 찾은 것에 피해와 폭발을 낸다. */

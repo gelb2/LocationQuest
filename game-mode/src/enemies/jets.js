@@ -5,6 +5,11 @@ const _pose = { y: 0, pitch: 0, bank: 0, phase: '' };
 const lead = { x: 0, y: 0, z: 0 };
 const hitPos = { x: 0, y: 0, z: 0 }, blastDirection = { x: 0, y: 0, z: 0 };
 
+/** 폭탄이 닿은 것을 찾는 걸음(m)과 닿은 자리를 좁히는 횟수. 탄의 값과 같다(effects/shot-hit.js). */
+const BOMB_STRIDE = 1.35, BOMB_HALVINGS = 6;
+/** `bombStops` 가 마지막으로 본 점의 건물. */
+let struck = null;
+
 export const freeFallBombs = [];
 const jetFlares = [];
 
@@ -225,6 +230,39 @@ export function updateJetEnemy(e, dt) {
   }
 }
 
+/** 그 점에서 폭탄이 건물이나 땅에 닿는지 본다. */
+function bombStops(terrain, x, y, z) {
+  struck = null;
+  if (terrain.buildingsVisible()) {
+    const nearby = terrain.buildingsNear(x, z, 2);
+    for (let bi = 0; bi < nearby.length; bi++) {
+      const b = nearby[bi];
+      if (b.state !== 'intact') continue;
+      if (terrain.overBuilding(b, x, z, 0.8) && y >= b.baseY - 1.0 && y <= b.baseY + b.h + 0.8) {
+        struck = b; break;
+      }
+    }
+  }
+  return struck !== null || y <= terrain.heightAt(x, z) + 0.35;
+}
+
+/** 이번 걸음 (`sx`,`sy`,`sz`) 의 선분에서 처음 닿은 자리로 폭탄을 되돌린다. 닿은 것이 없으면 걸음 끝에 둔다. */
+function stopBomb(terrain, pp, sx, sy, sz) {
+  const n = Math.max(1, Math.ceil(Math.hypot(sx, sy, sz) / BOMB_STRIDE));
+  for (let i = 1; i <= n; i++) {
+    let high = i / n;
+    if (!bombStops(terrain, pp.x - sx * (1 - high), pp.y - sy * (1 - high), pp.z - sz * (1 - high))) continue;
+    let low = (i - 1) / n;
+    for (let k = 0; k < BOMB_HALVINGS; k++) {
+      const middle = (low + high) / 2;
+      if (bombStops(terrain, pp.x - sx * (1 - middle), pp.y - sy * (1 - middle), pp.z - sz * (1 - middle))) high = middle; else low = middle;
+    }
+    pp.x -= sx * (1 - high); pp.y -= sy * (1 - high); pp.z -= sz * (1 - high);
+    bombStops(terrain, pp.x, pp.y, pp.z);
+    return;
+  }
+}
+
 export function updateFreeFallBombsAndMarkers(dt) {
   const { state, terrain, flight } = rulePorts;
   // Update decoy flares
@@ -249,7 +287,8 @@ export function updateFreeFallBombsAndMarkers(dt) {
     fb.age += dt;
     fb.vel.y -= 28.0 * dt;
     const pp = flight.bombPosition(fb);
-    pp.x += fb.vel.x * dt; pp.y += fb.vel.y * dt; pp.z += fb.vel.z * dt;
+    const sx = fb.vel.x * dt, sy = fb.vel.y * dt, sz = fb.vel.z * dt;
+    pp.x += sx; pp.y += sy; pp.z += sz;
     flight.orient(fb);
 
     fb.smokeCd -= dt;
@@ -258,17 +297,8 @@ export function updateFreeFallBombsAndMarkers(dt) {
       flight.bombTrail(fb);
     }
 
-    let hitBld = null;
-    if (terrain.buildingsVisible()) {
-      const nearby = terrain.buildingsNear(pp.x, pp.z, 2);
-      for (let bi = 0; bi < nearby.length; bi++) {
-        const b = nearby[bi];
-        if (b.state !== 'intact') continue;
-        if (terrain.overBuilding(b, pp.x, pp.z, 0.8) && pp.y >= b.baseY - 1.0 && pp.y <= b.baseY + b.h + 0.8) {
-          hitBld = b; break;
-        }
-      }
-    }
+    stopBomb(terrain, pp, sx, sy, sz);
+    const hitBld = struck;
     const gy = terrain.heightAt(pp.x, pp.z);
     if (hitBld || pp.y <= gy + 0.35 || fb.age > 8.0) {
       setPoint(hitPos, pp.x, Math.max(gy + 0.3, pp.y), pp.z);

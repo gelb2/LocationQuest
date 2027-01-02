@@ -32,9 +32,10 @@
 - [ ] **[P1] 데스크톱 샌드박스 대본을 `__battle` 없이 다시 작성**
   - 현상: `desktop/tauri/probe/common.js`, `sandbox.js` 가 `__battle` 을 읽는데 샌드박스 대본은 측정판에서만 돌고 측정판에는 `__battle` 이 없다. 치트판은 웹 저장소를 써서 `/__desktop/progress` 저장 검사를 대신하지 못한다.
   - 할 일: 두 대본의 전투 판정을 화면과 저장 결과로 바꾼다.
-- [ ] **[P0] 고속 투사체·폭탄 단일 점 판정 터널링 수정**
+- [x] **[P0] 고속 투사체·폭탄 단일 점 판정 터널링 수정**
   - 현상: `game-mode/src/effects/shot-hit.js`와 `game-mode/src/enemies/jets.js`가 이전 위치→새 위치 선분 대신 단일 점만 검사해, 120~200 m/s 신규 부포(`losat`, `cram`, `kashtan`, `flak20`, `autocannon30`)와 폭탄이 프레임 드랍 시 최대 10m를 건너뛰며 벽·유닛을 관통한다.
   - 할 일: `shot-hit.js`와 `jets.js`에 이전 위치→새 위치 선분(swept segment) 충돌 판정을 넣는다.
+  - 처리(2027-01-02): 탄과 폭탄이 한 걸음의 선분에서 가장 먼저 닿은 것(적·아군·벽·지면·독립 광고판)에 맞게 했다. [전투 정본](design/BATTLE-CANON.md#전투-효과음과-불길)에 규칙을 적었고 PRD 변경은 없다. [관통 검사](game-map/src/battle-swept-hit.test.js) 19건 통과. 적의 판정 여유 안에 붙은 벽·광고판 너머와 1.35m보다 얇은 지형 턱은 여전히 지나칠 수 있다.
 - [x] **[P0] 무장고 신규 유료 부포 5종 건카메라 PIP 누락 수정 및 복수 장착 덮어쓰기 분리**
   - 현상: 같은 부포의 복수 슬롯 장착(예: 카쉬탄 2문) 사격 자체는 정상이나, `game-map/src/battle/gun-director.js`와 `game-map/src/battle/gun-camera/watch.js` 목록에 신규 부포 5종(`losat`, `mlrs`, `autocannon30`, `mortar120`, `flak20`)이 빠져 건카메라 중계가 0회다. 또한 `groundFire`가 무기 이름당 1칸만 써 같은 부포 2문이 동시에 쏠 때 중계 기록을 덮어쓴다.
   - 할 일: 신규 부포 5종을 `gun-director.js`·`gun-camera/watch.js`에 추가하고, 중계 키를 무기 종류가 아닌 슬롯·포탑 인스턴스 단위로 분리한다.
