@@ -11,7 +11,7 @@ const instead = {
   '/effects/spawn.js': 'export const projectiles = gunStage.projectiles;',
   '/enemies/jet-art.js': 'export const bombParts = gunStage.bombParts;',
   '/enemies/jets.js': 'export const freeFallBombs = gunStage.bombs;',
-  '/enemies/assets.js': 'export const FCS_SPECS = { agl: { cd: .5 }, hmg: { cd: .1 } };',
+  '/enemies/assets.js': 'export const FCS_SPECS = { agl: { cd: .5 }, hmg: { cd: .1 }, losat: { cd: 6 }, mlrs: { cd: .85 }, autocannon30: { cd: .24 }, mortar120: { cd: 4.5 } };',
   '/tank/modules.js': 'export const weaponModules = gunStage.modules;',
   '/weapons/guns.js': 'export const projectileShape = kind => gunStage.shape(kind);',
   '/battle/units.js': 'export const gunDetail = mesh => gunStage.details.get(mesh);',
@@ -116,7 +116,7 @@ export async function sessions() {
       await act({
         gun, renderer, camera, late, field, unit, quiet, missile, spot, box, media, anchor, world, line,
         resized() { for (const each of observers) each.run(); },
-        turret(id, target) { const mod = { userData: { id, target } }; modules.push(mod); return mod.userData; },
+        turret(id, target) { const mod = { userData: { id, target, filmed: { shotAt: null, until: 0, fresh: false, target: null, rank: 0 } } }; modules.push(mod); return mod.userData; },
         /** 화면을 `count` 장 그린다. 한 장은 1/60초다. */
         frames(label, count = 1, each) { for (let i = 0; i < count; i++) { field.clock = Math.round((field.clock + 1 / 60) * 1e6) / 1e6; field.tick++; each?.(i); gun.draw(); line(count > 1 ? `${label} ${i + 1}` : label); } },
         skip(seconds) { field.clock += seconds; field.tick += Math.round(seconds * 60); },
@@ -153,28 +153,34 @@ export async function sessions() {
   await play('부포', {}, t => {
     t.resized(); const near = t.unit('보병', 'ground', 2, 0, -20, 1), back = t.unit('트럭', 'ground', 5, 0, 90, 3), jet = t.unit('전투기', 'air', -5, 30, -70, 5);
     const hmg = t.turret('hmg', near), second = t.turret('hmg', back), agl = t.turret('agl', near); t.frames('쏘기 전', 2);
-    t.field.gunShot('hmg', near); t.field.gunShot('cram', near); t.frames('한 문 쏨', 2); t.field.gunShot('hmg', back); t.frames('뒤를 쏨', 3); t.skip(.3); t.frames('그친 뒤', 2);
-    t.field.gunShot('agl', near); t.frames('유탄', 2); agl.target = back; t.field.gunShot('agl', back); t.skip(2.1); t.field.gunShot('agl', back); t.frames('유탄도 뒤로', 3); second.target = null; hmg.target = jet; t.field.gunShot('hmg', jet); t.frames('하늘로', 2);
+    t.field.gunShot(hmg, near); t.frames('한 문 쏨', 2); t.field.gunShot(second, back); t.frames('뒤를 쏨', 3); t.skip(.3); t.frames('그친 뒤', 2);
+    t.field.gunShot(agl, near); t.frames('유탄', 2); agl.target = back; t.field.gunShot(agl, back); t.skip(2.1); t.field.gunShot(agl, back); t.frames('유탄도 뒤로', 3); second.target = null; hmg.target = jet; t.field.gunShot(hmg, jet); t.frames('하늘로', 2);
     t.turret('kashtan', jet); t.turret('kashtan', near); t.frames('카슈탄', 2); t.turret('losat', near); near.alive = back.alive = jet.alive = false; t.frames('모두 쓰러짐', 2);
-    const one = t.unit('첫째', 'ground', 300, 0, 40), two = t.unit('둘째', 'ground', -300, 0, 40); modules.length = 0; const a = t.turret('hmg', one), b = t.turret('hmg', two); t.skip(4); t.field.gunShot('hmg', two); t.frames('같은 급함', 2); t.field.gunShot('hmg', one); t.frames('방금 쏜 문', 2); a.target = two; b.target = one; t.frames('보던 적', 2);
+    const one = t.unit('첫째', 'ground', 300, 0, 40), two = t.unit('둘째', 'ground', -300, 0, 40); modules.length = 0; const a = t.turret('hmg', one), b = t.turret('hmg', two); t.skip(4); t.field.gunShot(b, two); t.frames('같은 급함', 2); t.field.gunShot(a, one); t.frames('방금 쏜 문', 2); a.target = two; b.target = one; t.frames('보던 적', 2);
   });
   await play('급한 차례', {}, t => {
     t.resized(); const big = t.unit('앞', 'ground', 0, 0, -10, 8), one = t.unit('하나', 'ground', 300, 0, 40), two = t.unit('둘', 'ground', -300, 0, 40);
     t.missile(one); t.missile(big); t.frames('급한 미사일이 먼저', 2); projectiles.length = 0; t.skip(3); t.frames('비움', 2); t.missile(big); t.missile(one); t.frames('급한 미사일이 나중', 2); projectiles.length = 0; t.skip(3); t.frames('비움 둘', 2);
-    const a = t.turret('hmg', one), b = t.turret('hmg', two); t.frames('쏜 적 없음', 2); t.skip(2.5); t.frames('오래 봄', 2); t.field.gunShot('hmg', two); t.frames('둘째가 쏨', 2); t.skip(.09); t.frames('다음 탄 앞', 2); t.skip(.04); t.frames('쏘는 동안의 끝', 2); t.skip(3); t.frames('쉼', 2);
-    t.field.gunShot('hmg', one); t.frames('첫째가 쏨'); t.field.gunShot('hmg', two); a.target = two; b.target = two; t.frames('같은 적', 2); a.target = one; t.field.gunShot('hmg', one); t.frames('첫째가 다시 쏨', 2);
-    modules.length = 0; t.skip(4); t.frames('비움 셋', 2); t.turret('hmg', one); t.turret('agl', two); t.field.gunShot('hmg', one); t.frames('기관총', 2); t.field.gunShot('agl', two); t.skip(2.1); t.field.gunShot('hmg', one); t.field.gunShot('agl', two); t.frames('번갈아', 3); t.field.gunShot('hmg', one); t.field.gunShot('agl', two); t.skip(.02); t.frames('같이 쏨', 2);
-    t.turret('cram', two); for (let i = 0; i < 5; i++) { t.skip(.45); t.field.gunShot('agl', two); t.frames(`유탄 되풀이 ${i}`); }
-    for (let i = 0; i < 30; i++) { t.skip(.08); t.field.gunShot('hmg', one); if (i % 6 === 0) t.field.gunShot('agl', two); t.frames(`섞어 쏨 ${i}`); }
+    const a = t.turret('hmg', one), b = t.turret('hmg', two); t.frames('쏜 적 없음', 2); t.skip(2.5); t.frames('오래 봄', 2); t.field.gunShot(b, two); t.frames('둘째가 쏨', 2); t.skip(.09); t.frames('다음 탄 앞', 2); t.skip(.04); t.frames('쏘는 동안의 끝', 2); t.skip(3); t.frames('쉼', 2);
+    t.field.gunShot(a, one); t.frames('첫째가 쏨'); t.field.gunShot(b, two); a.target = two; b.target = two; t.frames('같은 적', 2); a.target = one; t.field.gunShot(a, one); t.frames('첫째가 다시 쏨', 2);
+    modules.length = 0; t.skip(4); t.frames('비움 셋', 2); const hmg = t.turret('hmg', one), agl = t.turret('agl', two); t.field.gunShot(hmg, one); t.frames('기관총', 2); t.field.gunShot(agl, two); t.skip(2.1); t.field.gunShot(hmg, one); t.field.gunShot(agl, two); t.frames('번갈아', 3); t.field.gunShot(hmg, one); t.field.gunShot(agl, two); t.skip(.02); t.frames('같이 쏨', 2);
+    t.turret('cram', two); for (let i = 0; i < 5; i++) { t.skip(.45); t.field.gunShot(agl, two); t.frames(`유탄 되풀이 ${i}`); }
+    for (let i = 0; i < 30; i++) { t.skip(.08); t.field.gunShot(hmg, one); if (i % 6 === 0) t.field.gunShot(agl, two); t.frames(`섞어 쏨 ${i}`); }
   });
   await play('보는 때', {}, t => {
-    t.resized(); const mover = t.unit('움직이는 적', 'ground', 300, 0, 40, 6); t.turret('hmg', mover); const shoot = () => t.field.gunShot('hmg', mover);
+    t.resized(); const mover = t.unit('움직이는 적', 'ground', 300, 0, 40, 6); const hmg = t.turret('hmg', mover), shoot = () => t.field.gunShot(hmg, mover);
     t.frames('밖', 3, shoot); mover.root.position.set(0, 0, -5); t.frames('안으로', 8, shoot); mover.root.position.set(300, 0, 40); t.frames('밖으로', 8, shoot); t.field.tick = 2; t.frames('시각이 되돌아감', 3, shoot);
   });
   await play('오래 쏘는 두 부포', {}, t => {
     t.resized(); const one = t.unit('트럭', 'ground', 300, 0, 40), two = t.unit('버스', 'ground', -300, 0, 40);
-    t.turret('agl', one); t.turret('hmg', two); const each = i => { if (i % 5 === 0) t.field.gunShot('hmg', two); if (i % 25 === 0) t.field.gunShot('agl', one); };
+    const agl = t.turret('agl', one), hmg = t.turret('hmg', two); const each = i => { if (i % 5 === 0) t.field.gunShot(hmg, two); if (i % 25 === 0) t.field.gunShot(agl, one); };
     t.frames('함께', 150, each);
+  });
+  await play('새 부포', {}, t => {
+    t.resized(); const far = t.unit('트럭', 'ground', 300, 0, 40), other = t.unit('버스', 'ground', -300, 0, 40), jet = t.unit('전투기', 'air', -5, 30, -70, 5);
+    for (const id of ['losat', 'mlrs', 'autocannon30', 'mortar120']) { modules.length = 0; t.skip(4); t.frames(`${id} 비움`, 2); const gun = t.turret(id, far); t.field.gunShot(gun, far); t.frames(id, 2); }
+    modules.length = 0; t.skip(4); t.frames('비움', 2); t.turret('flak20', jet); t.frames('대공포', 2);
+    modules.length = 0; t.skip(4); t.frames('비움 둘', 2); const a = t.turret('mlrs', far), b = t.turret('mlrs', other); t.field.gunShot(a, far); t.field.gunShot(b, other); t.frames('두 문이 같이 쏨', 2); t.skip(2.1); t.field.gunShot(b, other); t.frames('2초 뒤 둘째 문', 2);
   });
   await play('그리다 멈춤', {}, t => { t.resized(); t.late.mainTarget = t.unit('전차', 'ground', 3, 0, -30); t.field.mainAligned = true; t.renderer.fail = true; try { t.frames('멈춤'); } catch (error) { log.push(error.message + JSON.stringify(t.gun.counts())); t.line('멈춤'); } t.renderer.fail = false; t.frames('이어 그림', 2); });
   return out.join('\n') + '\n';

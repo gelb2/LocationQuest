@@ -34,7 +34,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
   // 호위전차의 부포는 0.78배로 얹혀 포구도 그만큼 가깝다. 건카메라는 우리 전차의 포만 비춘다. 소리는 호위전차의 포만 그 자리에서 낸다.
   if (field.shooter) { const k = mod.parent.scale.x; fwd.multiplyScalar(k); right.multiplyScalar(k); up.multiplyScalar(k); }
   const tgtObj = target?.alive && target.root.visible ? target : null;
-  if (field.ready && tgtObj && !field.shooter) field.gunShot(id, tgtObj);
+  if (field.ready && tgtObj && !field.shooter) field.gunShot(mod.userData, tgtObj);
   const resolvedAim = aimPointWorld ? _tmpResolvedAim.copy(aimPointWorld) : null;
   const toTarget = resolvedAim ? _tmpToTarget.subVectors(resolvedAim, origin) : _tmpToTarget2.copy(fwd).multiplyScalar(50);
   const dist = Math.max(6, toTarget.length());

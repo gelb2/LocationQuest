@@ -6,23 +6,26 @@ import { projectiles } from '../../../../game-mode/src/effects/spawn.js';
 import { FCS_SPECS } from '../../../../game-mode/src/enemies/assets.js';
 import { weaponModules } from '../../../../game-mode/src/tank/modules.js';
 import { screenHeight, screenWidth } from '../../../../game-mode/src/landscape.js';
-import { gunPriority, gunTags } from '../gun-director.js';
+import { airGuns, gunPriority, gunTags } from '../gun-director.js';
 import { projectSubject } from '../subject.js';
-
-const turretSources = ['agl', 'hmg', 'cram', 'kashtan'];
 
 export function gunWatch(director, mainCamera, trace) {
   const project = projectSubject();
-  const groundFire = { agl: { target: null, until: 0, fresh: false }, hmg: { target: null, until: 0, fresh: false } };
-  field.gunShot = (source, target) => {
-    const report = groundFire[source];
-    if (report) {
-      report.target = target;
-      report.until = field.clock + FCS_SPECS[source].cd + .05;
-      report.fresh = true;
-    }
+  // 부포의 발사와 지난 순위는 무장 한 문의 `userData.filmed`(enemies/assets.js)에 적는다. 카메라를 열면 앞 기록을 지운다.
+  for (let i = 0; i < weaponModules.length; i++) {
+    const { filmed } = weaponModules[i].userData;
+    if (!filmed) continue;
+    filmed.shotAt = filmed.target = null;
+    filmed.until = filmed.rank = 0;
+    filmed.fresh = false;
+  }
+  field.gunShot = ({ id, filmed }, target) => {
+    if (!Object.hasOwn(gunTags, id) || airGuns.has(id)) return;
+    filmed.shotAt = target;
+    filmed.until = field.clock + FCS_SPECS[id].cd + .05;
+    filmed.fresh = true;
   };
-  const tracking = Object.fromEntries(Object.keys(gunTags).map(source => [source, { target: null, rank: 0 }]));
+  const tracking = { main: { target: null, rank: 0 }, pod: { target: null, rank: 0 } };
 
   function rankFor(source, target, engaging) {
     if (!target?.alive || !target.root.visible || field.targetLock.suppressed(target)) return 0;
@@ -34,8 +37,7 @@ export function gunWatch(director, mainCamera, trace) {
     }
     return gunPriority(source, target, target.onScreen, target.screenShare, engaging);
   }
-  function offer(source, target, rank, fresh = false) {
-    const previous = tracking[source];
+  function offer(previous, source, target, rank, fresh = false) {
     director.offer(source, target, rank, fresh || previous.target !== target || previous.rank !== rank);
     previous.target = rank ? target : null;
     previous.rank = rank;
@@ -50,32 +52,25 @@ export function gunWatch(director, mainCamera, trace) {
       if (rank && (!podRank || rank < podRank)) { pod = shot.homingTarget; podRank = rank; }
       if (podRank === 1) break;
     }
-    offer('pod', pod, podRank);
+    offer(tracking.pod, 'pod', pod, podRank);
   }
   /** 겨눈 주포의 적을 준다. */
   function watchMain() {
     const main = late.mainTarget, aligned = field.mainAligned && field.mainInRange;
     const mainRank = rankFor('main', main, aligned);
-    offer('main', main, mainRank);
+    offer(tracking.main, 'main', main, mainRank);
     return aligned && mainRank ? main : null;
   }
-  // 같은 부포가 여러 문이면 가장 급한 한 문을 낸다. 급함이 같으면 방금 쏜 문, 다음은 보고 있던 표적이다.
+  // 부포는 문마다 따로 낸다. 같은 종류가 여러 문이어도 어느 적을 비출지는 중계 순위(gun-director.js)가 정한다.
   function watchTurrets(now) {
-    for (const source of turretSources) {
-      const shot = groundFire[source], watched = tracking[source].target;
-      let target = null, rank = 0, fresh = false;
-      for (const { userData: mod } of weaponModules) {
-        if (mod.id !== source) continue;
-        const engaging = !shot || shot.target === mod.target && now <= shot.until;
-        const each = rankFor(source, mod.target, engaging);
-        if (!each) continue;
-        const news = Boolean(shot) && engaging && shot.fresh;
-        if (rank && (each > rank || each === rank && (fresh || !news && mod.target !== watched))) continue;
-        target = mod.target; rank = each; fresh = news;
-      }
-      offer(source, target, rank, fresh);
+    for (let i = 0; i < weaponModules.length; i++) {
+      const { id, target, filmed } = weaponModules[i].userData;
+      if (!filmed || !Object.hasOwn(gunTags, id)) continue; // 화력관제를 달기 전의 문과 화염방사기
+      const engaging = airGuns.has(id) || filmed.shotAt === target && now <= filmed.until;
+      const rank = rankFor(id, target, engaging), fresh = filmed.fresh && engaging && rank > 0;
+      offer(filmed, id, target, rank, fresh);
       if (fresh) trace.asked(rank === 3);
-      if (shot) shot.fresh = false;
+      filmed.fresh = false;
     }
   }
   return {

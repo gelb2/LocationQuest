@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { BoxGeometry, Mesh, MeshBasicMaterial, PerspectiveCamera } from 'three';
 import { targetLock } from './battle/target-lock.js';
 import { lockMark, lockScale, lockStatus, switchKeyScale } from './battle/lock-mark.js';
-import { gunDirector, gunPriority } from './battle/gun-director.js';
+import { gunDirector, gunPriority, gunTags } from './battle/gun-director.js';
+import { SECONDARY_IDS } from '../../game-mode/src/weapons/catalog.js';
 import { projectSubject } from './battle/subject.js';
 import { stencilWidth } from './battle/stencil.js';
 
@@ -237,6 +238,31 @@ test('화면 높이의 12%부터 4순위로 내리고 화염방사기는 뺀다'
   assert.equal(gunPriority('agl', air, false, 0), 4);
   assert.equal(gunPriority('flamer', ground, false, 0), 0);
   assert.equal(gunPriority('flamer', ground, true, .3), 0);
+});
+
+test('화염방사기를 뺀 모든 부포가 건카메라 화면(128칸)에 들어가는 이름을 가진다', () => {
+  for (const id of SECONDARY_IDS.filter(each => each !== 'flamer')) {
+    assert.ok(gunTags[id], id);
+    assert.ok(4 + stencilWidth(gunTags[id]) <= 128, id);
+  }
+  const ground = enemy(1, 0, 0), air = enemy(2, 0, 0, 'air');
+  for (const id of ['losat', 'mlrs', 'autocannon30', 'mortar120']) {
+    assert.equal(gunPriority(id, ground, false, 0), 3, id);
+    assert.equal(gunPriority(id, air, false, 0), 4, id);
+    assert.equal(gunPriority(id, ground, false, 0, false), 4, id);
+  }
+  assert.equal(gunPriority('flak20', air, false, 0), 2);
+  assert.equal(gunPriority('flak20', ground, false, 0), 4);
+});
+
+test('같은 부포 두 문이 비추는 적을 겨누면 더 급한 순위를 남긴다', () => {
+  for (const ranks of [[3, 4], [4, 3]]) {
+    const gun = gunDirector(), target = enemy(1, 0, 0);
+    gun.begin(0); gun.offer('mlrs', target, 3); gun.finish();
+    gun.begin(.1);
+    for (const rank of ranks) gun.offer('mlrs', target, rank, false);
+    assert.equal(gun.finish().rank, 3);
+  }
 });
 
 test('적 모형의 투영 높이를 화면에서 재고 카메라 뒤의 적을 구분한다', () => {

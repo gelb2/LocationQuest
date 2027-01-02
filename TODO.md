@@ -35,9 +35,10 @@
 - [ ] **[P0] 고속 투사체·폭탄 단일 점 판정 터널링 수정**
   - 현상: `game-mode/src/effects/shot-hit.js`와 `game-mode/src/enemies/jets.js`가 이전 위치→새 위치 선분 대신 단일 점만 검사해, 120~200 m/s 신규 부포(`losat`, `cram`, `kashtan`, `flak20`, `autocannon30`)와 폭탄이 프레임 드랍 시 최대 10m를 건너뛰며 벽·유닛을 관통한다.
   - 할 일: `shot-hit.js`와 `jets.js`에 이전 위치→새 위치 선분(swept segment) 충돌 판정을 넣는다.
-- [ ] **[P0] 무장고 신규 유료 부포 5종 건카메라 PIP 누락 수정 및 복수 장착 덮어쓰기 분리**
+- [x] **[P0] 무장고 신규 유료 부포 5종 건카메라 PIP 누락 수정 및 복수 장착 덮어쓰기 분리**
   - 현상: 같은 부포의 복수 슬롯 장착(예: 카쉬탄 2문) 사격 자체는 정상이나, `game-map/src/battle/gun-director.js`와 `game-map/src/battle/gun-camera/watch.js` 목록에 신규 부포 5종(`losat`, `mlrs`, `autocannon30`, `mortar120`, `flak20`)이 빠져 건카메라 중계가 0회다. 또한 `groundFire`가 무기 이름당 1칸만 써 같은 부포 2문이 동시에 쏠 때 중계 기록을 덮어쓴다.
   - 할 일: 신규 부포 5종을 `gun-director.js`·`gun-camera/watch.js`에 추가하고, 중계 키를 무기 종류가 아닌 슬롯·포탑 인스턴스 단위로 분리한다.
+  - 처리(2027-01-02): `gun-director.js`에 5종 라벨·`airGuns`(`flak20`)를 추가하고, `watch.js`의 무기 ID별 `groundFire`/`tracking`을 포탑 인스턴스별 `mod.userData.filmed` 추적으로 분리했다(`secondary.js`·`assets.js`·`BATTLE-CANON.md`·`gun-camera/golden.txt`·`battle-gun-watch.test.js` 반영). PRD에는 건카메라 항목이 없어 고치지 않았다.
 - [ ] **[P0] 광주 전투 체크포인트·복구 단절 수정 및 서울 ARGOS 상태 오염 격리**
   - 현상: `game-map/src/battle/navigation-hud.js`가 서울(`argos`)에서만 `checkpoint`를 만들어 광주 전투는 15초 저장·백그라운드 복구가 전면 무작동한다. 반면 `game-map/src/battle/index.js`가 광주에서도 서울 ARGOS 뉴스·기억을 재생하고 서울 `localStorage`(`lq:argos`)를 덮어쓴다.
   - 할 일: 광주 전투에도 체크포인트 저장·복구를 연결하고, 광주 전투에서 서울 ARGOS 뉴스·기억 재생과 `lq:argos` 기록을 분리한다.

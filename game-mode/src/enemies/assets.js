@@ -213,4 +213,6 @@ function armModule(mod) {
   mod.userData.missileCd = 1.6 + Math.random() * 1.0;
   mod.userData.shotParity = 0;
   mod.userData.fcsLine = makeFcsLine(spec.color);
+  // 건카메라가 이 문의 발사와 지난 순위를 적는다(game-map/src/battle/gun-camera/watch.js).
+  mod.userData.filmed = { shotAt: null, until: 0, fresh: false, target: null, rank: 0 };
 }
