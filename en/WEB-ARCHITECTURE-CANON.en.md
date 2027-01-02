@@ -116,6 +116,8 @@ These boundaries come from the HeavyMach 1 code. Its game rules know nothing abo
 
 There is one map, and exploration mode and game mode each add their own parts on top of it. The two modes do different work, so they do not call each other. The map does not call either mode. The reasoning is in [Separating the shared map and the two modes](research/MAP-MODES-DESIGN-20261224.en.md).
 
+On the web, the worker closes the other mode and the admin and sign-in paths on `atlas.sass.studio` and `breach.sass.studio`. [Closed paths on the one-mode domains](INFRASTRUCTURE-MIGRATION-CANON.en.md#closed-paths-on-the-one-mode-domains)
+
 | Group | Work | Location | May call |
 | --- | --- | --- | --- |
 | Shared map | Tile loading, drawing, camera, light, time of day, storage, languages, icons | `mapped/`, `world-real/`, `pixel-real/`, `shared/` | Shared map |

@@ -7,7 +7,8 @@ import site from '../.open-next/site.json'
 import { district } from './districts.mjs'
 import { freshPage } from './fresh-page.mjs'
 import { mapFileKeeping } from './keep.mjs'
-import { battlePage, explorePage, mapEntry, mapPage, webStandaloneMode, webStandaloneTitle } from '../src/shared/server/map-entry.mjs'
+import { standaloneBlock } from './standalone.mjs'
+import { mapEntry, mapPage, webStandaloneMode, webStandaloneTitle } from '../src/shared/server/map-entry.mjs'
 import { mapStoreHeaders, mapStorePath } from '../src/shared/server/map-store/request.ts'
 import { readVisit } from '../src/shared/server/visits/intake.mjs'
 import { Visits } from '../src/shared/server/visits/store.mjs'
@@ -49,7 +50,7 @@ async function visit(request, env, url) {
 const storedMap = new RegExp(`^/game-map/cities/(?:${site.storedCities.join('|') || '(?!)'})/[\\w./-]+$`, 'u')
 /** Folders of files only. A name that is not there is answered here, without waking the app. */
 const files = /^\/(?:game-map|game-mode|_next\/static|maps|places|share)\/.+\.[a-z0-9]+$/u
-/** Asked for by name, the map's own pages come here too (wrangler.jsonc `run_worker_first`). */
+/** Asked for by name, the map's own pages and the game mode's come here too (wrangler.jsonc `run_worker_first`). */
 const mapScreens = new Set(['/game-map', '/game-map/index.html', '/game-map/home.html', '/game-map/explore.html', '/game-map/battle.html'])
 const noStore = { 'Cache-Control': 'private, no-store' }
 
@@ -111,14 +112,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url), { pathname } = url
     const hostMode = webStandaloneMode(url.hostname)
-    if (hostMode) {
-      if ((hostMode === 'explore' && pathname === battlePage) || (hostMode === 'battle' && pathname === explorePage)) {
-        return Response.redirect(new URL('/', url).href, 302)
-      }
-    }
+    const block = hostMode && standaloneBlock(hostMode, url)
+    if (block === 'closed') return new Response(null, { status: 404, headers: { ...site.everyPage, ...noStore } })
+    if (block === 'home') return Response.redirect(new URL('/', url).href, 302)
     if (pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) {
-      let entry = mapEntry(url.searchParams, env.LOCATIONQUEST_FULL_GAME === 'on')
-      if (hostMode && entry === mapPage) entry = hostMode === 'explore' ? explorePage : battlePage
+      // A one-mode host never opens the participant app. The map page keeps its own script at `/` on every host.
+      const entry = mapEntry(url.searchParams, !hostMode && env.LOCATIONQUEST_FULL_GAME === 'on')
       if (entry) {
         url.pathname = entry
         const answer = freshPage(request, await env.ASSETS.fetch(new Request(url, request)))
@@ -127,13 +126,11 @@ export default {
     }
     if (storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, env, pathname)
     if (mapScreens.has(pathname)) {
-      const target = pathname === '/game-map'
-        ? (hostMode === 'explore' ? explorePage : hostMode === 'battle' ? battlePage : mapPage)
-        : pathname
+      const target = pathname === '/game-map' ? mapPage : pathname
       const answer = freshPage(request, await env.ASSETS.fetch(new Request(new URL(target, url), request)))
       return brandPage(request, answer, hostMode)
     }
-    if (pathname === '/game-mode') return env.ASSETS.fetch(new Request(new URL(pathname + '/index.html', url), request))
+    if (pathname === '/game-mode' || pathname === '/game-mode/index.html') return env.ASSETS.fetch(new Request(new URL('/game-mode/index.html', url), request))
     const listed = await district(request, env, url, site.everyPage)
     if (listed) return listed
     if (pathname === '/api/visits') return visit(request, env, url)

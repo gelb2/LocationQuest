@@ -252,6 +252,21 @@ User decision (2026-12-20): the web moves to Cloudflare's free plan too, as one 
 
 For a `GET` or `HEAD` request to `/`, the worker reads the home screen above Seoul through the static file binding (`ASSETS`) and sends it. With a map query it sends the map page. The browser's address and query stay the same. The worker receives the map page's HTML first even when it is requested by name (`run_worker_first`) and adds a `Cross-Origin-Opener-Policy` different from the home screen's. Opening the map page once uses one worker request. [Opening in a new process](design/RENDERING-STRATEGY-CANON.en.md#memory-and-stutter) In an environment with all courses turned on, `/` goes to the participant app when there is no map query or only `region`. [Worker entrance](../cloudflare/worker.mjs) `npm run build:cloudflare` ([build](../cloudflare/build.mjs)) makes `.open-next`, and the [worker settings](../wrangler.jsonc) upload it. `LQ_HOST=cloudflare` in the build selects the code ([host](../src/shared/server/host.mjs)); the other host's code stays out of the program.
 
+#### Closed paths on the one-mode domains
+
+`atlas.sass.studio` opens exploring only and `breach.sass.studio` opens battle only. The worker checks these paths before anything else. It compares a path after undoing percent encoding, repeated `/` and letter case. [Rules](../cloudflare/standalone.mjs) · [Route isolation test](../cloudflare/standalone.test.mjs)
+
+| Request | `atlas` | `breach` |
+| --- | --- | --- |
+| `/admin`, `/login`, `/signup`, `/account`, `/access`, `/connect`, `/mcp` and below | 404 | 404 |
+| `/api/admin`, `/api/session`, `/api/local-session`, `/api/oauth` and below, `/.well-known/oauth-*` | 404 | 404 |
+| `/game-mode`, `/game-mode/`, `/game-mode/index.html` | 404 | 404 |
+| `/game-map/battle.html` | 302 to `/` | battle screen |
+| `/game-map/explore.html` | explore screen | 302 to `/` |
+| Map screens with a `battle` or `operation` query | 302 to `/` | opens |
+
+Visit signals, failure records, the map API, legal pages and static files stay open on both domains. The static file `/game-mode/index.html` would answer before the worker, so it is listed in `run_worker_first`. With all courses turned on, `/` on these two domains still does not go to the participant app. `/` and `/game-map` send `index.html` on every domain. Paths on other domains do not change.
+
 | Work | Vercel | Worker |
 | --- | --- | --- |
 | Pages and API | Node functions | One Durable Object, `AppServer`, runs Next.js. [Entrance](../cloudflare/worker.mjs) |

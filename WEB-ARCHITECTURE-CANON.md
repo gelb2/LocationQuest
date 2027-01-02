@@ -116,6 +116,8 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 
 iOS의 Seoul Atlas와 Seoul Breach는 공용 웹 빌드에서 첫 화면과 자기 모드의 의존성 목록, 그 목록이 가리키는 파일과 필요한 공개 자료를 가져간다. 준비 단계에서 두 목록과 파일의 SHA-256을 기록한다. 앱 이름은 제품별 폴더에 넣을 때 붙인다. 네이티브 호스트는 문서 시작 시 모드를 전달하고, 첫 화면과 해당 모드의 주소를 허용한다. 모드 문서는 한 번만 쓰는 통행증을 확인한다. Atlas의 서울 자치구 목록은 탐색 안에서 열고, 탐색과 전투를 끝내면 서울 비행 화면으로 돌아간다. 웹과 기존 통합 앱은 첫 화면에서 모드를 고른다. [모드별 파일 선택](tauri/scripts/files.mjs) · [진입 규칙](game-map/src/shared/entry-pass.js)
 
+웹의 `atlas.sass.studio`와 `breach.sass.studio`는 워커가 다른 모드와 관리·로그인 경로를 닫는다. [단독 도메인의 경로 차단](INFRASTRUCTURE-MIGRATION-CANON.md#단독-도메인의-경로-차단)
+
 공용 웹 빌드는 Vite가 만든 모드별 파일 목록과 의존 파일의 SHA-256을 저장한다. 앱을 만들 때 목록과 파일의 해시를 대조한다. 내보낼 폴더를 비우거나 파일을 복사하기 전에 상위 경로의 심볼릭 링크를 확인하고, 공용 웹 빌드와 실제 경로가 겹치면 중단한다. [웹 빌드](tauri/scripts/site.mjs) · [앱에 넣을 파일](tauri/scripts/stage.mjs)
 
 | 묶음 | 하는 일 | 있는 곳 | 부르는 묶음 |

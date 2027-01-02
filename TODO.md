@@ -151,9 +151,10 @@
   - 현상: 운영 인프라를 Cloudflare Workers·R2·Neon으로 옮겼는데도 `src/app/privacy/page.tsx`가 여전히 `Vercel Inc.`·`privacy@vercel.com`으로 표기한다(Cloudflare 언급 0건).
   - 할 일: `src/app/privacy/page.tsx`의 수탁자·국외 이전·보관 문구를 `Cloudflare, Inc.` 기준으로 바로잡는다.
   - 처리(2027-01-02): 화면·초안·정본 로그 행과 영문본의 업체를 Cloudflare, Inc.로, 접속 기록 보관을 최대 7일로 바꾸고 `verification/check-legal-pages.mjs`에 본문 확인을 더했다. PRD LQ-09에는 업체 이름이 없어 고치지 않았다.
-- [ ] **[P0] `atlas.sass.studio` · `breach.sass.studio` 백오피스 차단 및 단독 모드 우회 봉쇄**
+- [x] **[P0] `atlas.sass.studio` · `breach.sass.studio` 백오피스 차단 및 단독 모드 우회 봉쇄**
   - 현상: 두 공개 도메인에서 `/admin` 요청 시 `307` 로그인 리다이렉트가 응답하며, `cloudflare/worker.mjs`가 `/game-map/battle.html`·`explore.html`만 막아 `/game-map/index.html?city=seoul&view=3d&battle=1`이나 `/game-mode`로 반대 모드가 열린다.
   - 할 일: `cloudflare/worker.mjs`에서 두 단독 호스트의 `/admin`, `/api/admin/*`, `/login`, `/account`를 `404`로 막고, `index.html?battle=1`·`/game-mode` 우회 경로도 차단한 뒤 실제 라우트 격리 테스트를 넣는다.
+  - 처리(2027-01-02): 두 단독 도메인에서 관리·로그인·게임 모드 경로를 404로 닫고 반대 모드 화면과 atlas의 전투 질의는 `/`로 돌린다. `/game-mode/index.html`은 정적 파일이 워커보다 먼저 답해 `run_worker_first`에 넣었다. `cloudflare/standalone.test.mjs`를 더했고 정본 두 곳과 영문본에 적었다. PRD 검토 결과 고칠 내용은 없다. 운영 주소에는 다음 배포부터 적용된다.
 - [ ] **[P1] MCP 위치 키 필터(`src/features/quest-mcp/server/ai-usage.ts`) 우회 차단 및 자동 검사 추가**
   - 현상: `ai-usage.ts` 정규식이 완전 일치(`^...$`)만 걸러 `openai/userLocation`, `userLocation`, `geo`, `gps`가 DB에 그대로 저장되며 `/admin/ai-usage` 자동 검사가 0건이다.
   - 할 일: `openai/userLocation` 등 위치 관련 키를 전부 걸러내고 `/admin/ai-usage` 자동 검사를 추가한다.
