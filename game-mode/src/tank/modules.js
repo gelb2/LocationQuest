@@ -8,6 +8,8 @@ import { chassisPivot, turretYaw } from './hull.js';
 import { SLOT_LABELS } from '../weapons/catalog.js';
 import { makeMountBase, missileMat, radomeMat } from './modules-shared.js';
 import { buildLOSATModule, makeLOSATRound } from './losat.js';
+import { buildHAROPModule, buildLOCAASModule, buildTomahawkModule } from './modules-cruise.js';
+import { makeHAROPRound, makeLOCAASCarrier, makeLOCAASDart, makeTomahawkRound } from './modules-cruise-rounds.js';
 import { buildAutocannon30Module, buildFlak20Module, buildMLRSModule, buildMortar120Module, makeMLRSRocket } from './modules-added.js';
 
 
@@ -286,10 +288,16 @@ const moduleBuilders = {
   mlrs: buildMLRSModule,
   autocannon30: buildAutocannon30Module,
   mortar120: buildMortar120Module,
-  flak20: buildFlak20Module
+  flak20: buildFlak20Module,
+  tomahawk: buildTomahawkModule,
+  locaas: buildLOCAASModule,
+  harop: buildHAROPModule,
 };
 // 날아가는 탄의 모형. 탄 모듈(weapons/added-shots.js)이 재질을 읽지 않고 받아 합친다.
-publish('roundModels', { losat: makeLOSATRound, mlrs: makeMLRSRocket });
+publish('roundModels', {
+  losat: makeLOSATRound, mlrs: makeMLRSRocket,
+  tomahawk: makeTomahawkRound, locaas: makeLOCAASCarrier, locaasDart: makeLOCAASDart, harop: makeHAROPRound,
+});
 const moduleShapes = new Map(); // 무기 id → 처음 만든 부포의 지오메트리
 /** 부포 하나를 새로 만든다. 부를 때마다 따로 도는 포탑과 따로 세는 상태를 주고, 지오메트리와 재질은 같은 부포끼리 나눠 쓴다. */
 export function createWeaponModule(id) {

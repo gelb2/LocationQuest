@@ -2,6 +2,7 @@
 // 로딩 때 조준 화면의 셰이더와 버퍼를 모두 올린다. 탄과 폭탄은 실제 모형과 지오메트리·재질을 나눠 쓴다.
 import * as T from 'three';
 import { bombParts } from '../../../../game-mode/src/enemies/jet-art.js';
+import { ADDED_SHAPES } from '../../../../game-mode/src/weapons/added-shots.js';
 import { projectileShape } from '../../../../game-mode/src/weapons/guns.js';
 import { borrowBounds, lookAtMesh } from '../../shared/warm-view.js';
 
@@ -9,7 +10,7 @@ export async function warmGunCamera({ renderer, state: { save, restore }, set: {
   const borrow = new T.Group();
   let compiling;
   const objects = [flame, sprite, ...bombParts];
-  for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer']) objects.push(projectileShape(kind));
+  for (const kind of ['main', 'enemyShell', 'grenade', 'podMissile', 'missile', 'enemyRocket', 'enemyTracer', 'tracer', ...Object.keys(ADDED_SHAPES)]) objects.push(projectileShape(kind));
   scene.add(borrow);
   save();
   try {

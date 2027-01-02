@@ -7,19 +7,21 @@ export const EFFECT_GAP_MS = 50;
 const families = {
   // 0.933초마다 세 발씩 나가고 한 발이 길게는 3.36초 울린다. 열두 자리면 앞 발의 꼬리를 자르지 않는다.
   main: [12, 'CannonBlast'],
-  blast: [12, 'EnemyCannon MissileLaunch ImpactExplosion_weak ImpactExplosion_strong RodDescent RodImpact LosatShot Mortar120Shot'],
+  blast: [12, 'EnemyCannon MissileLaunch ImpactExplosion_weak ImpactExplosion_strong RodDescent RodImpact LosatShot Mortar120Shot CruiseLaunch HaropLaunch CruiseImpact'],
   // 호위전차의 포성과 착탄음은 우리 전차 주포의 자리를 쓰지 않는다. 함께 쓰면 주포의 울림이 잘리고 0.05초 안에 겹친 발은 빠진다.
   ally: [6, 'EscortCannon EscortImpact'],
   // 호위전차의 총이 먼저 난 작은 소리로 우리 총의 간격과 자리를 쓰면 우리 총소리가 빠진다. 전체 상한에도 이 7자리를 더해 두었다.
   allyGun: [7, 'EscortHmgShot EscortAGLShot EscortKashtanFire_loop EscortCramFire_loop'],
   // 공중폭발은 연사음과 자리를 다투지 않는다.
-  burst: [6, 'AirburstMlrs FlakBurst SalvoRush SalvoBurst'],
+  burst: [6, 'AirburstMlrs FlakBurst SalvoRush SalvoBurst LocaasSplit'],
   // 처음 끼운 다섯 문이 함께 쏘면 중기관총 4, 유탄발사기 3, 화염방사기 7, 연사 반복음 2로 열여섯 자리를 쓴다.
   gun: [16, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG JetStrafe KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end MlrsShot Autocannon30Shot Flak20Shot'],
   hit: [8, 'ShellWhoosh BulletWhiz BulletHit_concrete BulletHit_ground BulletHit_metal CasingDrop_small CasingDrop_large CasingPile EndcapDrop'],
   debris: [8, 'VehicleCrush_small VehicleCrush_large BuildingChip BuildingCollapse_low BuildingCollapse_tall'],
   jet: [4, 'JetApproach_loop JetFlyby JetAway AS03Exit BombWhistle'],
   signal: [6, 'BreachLaunch RadioSquelch_open RadioSquelch_close HatchSound_open HatchSound_close WaterEnter WaterExit WaterWade'],
+  // 순항탄의 급강하음과 비행 반복음. 다른 무기의 자리를 쓰지 않는다.
+  cruise: [6, 'CruiseDive CruiseFly_loop HaropLoiter_loop'],
   drive: [5, 'Drive_slow Drive_fast Drive_pivot Drive_synth'],
 };
 

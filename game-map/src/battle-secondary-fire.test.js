@@ -1,5 +1,5 @@
 // 정본: [무장고](../../design/BATTLE-CANON.md#무장고)
-// 부포 열 가지가 자동·직접 조종과 도하 중에 모두 쏜다. 장착·표적 고르기·발사는 게임의 실제 함수를 부른다.
+// 부포 열세 가지가 자동·직접 조종과 도하 중에 모두 쏜다. 장착·표적 고르기·발사는 게임의 실제 함수를 부른다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';
@@ -17,7 +17,7 @@ prepareProjectiles();
 const empty = () => { field.queue.clear(); late.enemies.length = projectiles.length = 0; while (flameStreams.length) releaseFlameAt(flameStreams.length - 1); };
 const { stepSideGuns } = await load('weapons/side-guns.js');
 
-for (const [name, driven, sunk] of [['자동 조종', false, 0], ['직접 조종', true, 0], ['도하 중', false, 3.5]]) test(name + '에서 부포 열 가지가 모두 쏜다', t => {
+for (const [name, driven, sunk] of [['자동 조종', false, 0], ['직접 조종', true, 0], ['도하 중', false, 3.5]]) test(name + '에서 부포 열세 가지가 모두 쏜다', t => {
   const kept = { ...field };
   Object.assign(field, { ready: true, clock: 10, tick: 1, sees: () => true, driven: () => driven, travelYaw: () => 0, navigation: { stops: driven ? [] : [{}], paths: [] }, ford: { wet: sunk > 0, phase: sunk ? 1 : 0 },
     gunShot() {}, onShot() {}, spit() {}, velocity: (e, out) => out.set(0, 0, 0), land: () => 0 });
@@ -28,9 +28,13 @@ for (const [name, driven, sunk] of [['자동 조종', false, 0], ['직접 조종
     applyLoadout(Object.fromEntries(SLOT_IDS.map(slot => [slot, id])));
     tankRoot.updateMatrixWorld(true);
     empty();
-    SLOT_IDS.forEach((slot, i) => { const root = new T.Object3D(); root.position.set(30 * Math.sin(i), 0, 30 * Math.cos(i)); late.enemies.push({ id: i + 1, kind: 'heavy', alive: true, aimY: 1.75, root }); });
+    // 순항미사일은 최소 사거리가 30m 를 넘으므로 그 밖에 세운다.
+    const away = Math.max(30, WEAPON_CATALOG[id].minRangeM + 8);
+    SLOT_IDS.forEach((slot, i) => { const root = new T.Object3D(); root.position.set(away * Math.sin(i), 0, away * Math.cos(i)); late.enemies.push({ id: i + 1, kind: 'heavy', alive: true, aimY: 1.75, root }); });
     const worn = weaponModules.filter(mod => mod.userData.slot), shots = new Set();
     assert.equal(worn.length, SLOT_IDS.length, id);
+    // 재장전이 8초를 넘는 부포가 앞 경우의 남은 시간을 이어받지 않게 한다.
+    for (const mod of worn) mod.userData.fireCd = 0;
     for (let i = 0; i < 240; i++) {
       const cold = worn.map(mod => mod.userData.fireCd);
       field.queue.drain(field.clock += 1 / 30);

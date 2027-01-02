@@ -11,6 +11,7 @@ export const chipping = {
   autocannon30: { chips: 6, sparks: 4, size: .15, speed: 8 }, grenade: { chips: 8, sparks: 5, size: .16, speed: 8 }, mlrs: { chips: 8, sparks: 5, size: .16, speed: 8 },
   missile: { chips: 10, sparks: 6, size: .18, speed: 9 }, podMissile: { chips: 16, sparks: 9, size: .22, speed: 11 }, mortar120: { chips: 20, sparks: 11, size: .26, speed: 12 },
   main: { chips: 24, sparks: 13, size: .28, speed: 13 }, losat: { chips: 24, sparks: 13, size: .28, speed: 13 },
+  locaasDart: { chips: 16, sparks: 9, size: .22, speed: 11 }, harop: { chips: 20, sparks: 11, size: .26, speed: 12 }, tomahawk: { chips: 24, sparks: 13, size: .28, speed: 13 },
 };
 export const concrete = [.23, .215, .195];
 const steel = [.07, .075, .08], soot = [.05, .048, .045], bare = [.42, .43, .45], glowing = [2.4, .85, .2], tone = [0, 0, 0], pale = [.62, .59, .54], soil = [.55, .48, .38];

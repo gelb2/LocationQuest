@@ -25,6 +25,8 @@ export const ui = {
   '30mm 쌍열 기관포': '30-mm-Zwillingskanone', '120mm 박격포': '120-mm-Mörser', '20mm 4연장 대공포': '20-mm-Flakvierling',
   '중전차 관통 직사 미사일': 'Direktschuss-Rakete gegen Kampfpanzer',
   '곡사 6연발 공중폭발': 'Sechs Steilfeuerschüsse mit Luftsprengung', '고폭 쌍열 기관포': 'Zwillingskanone mit Sprengmunition',
+  '토마호크 순항미사일': 'Tomahawk-Marschflugkörper', 'LOCAAS 분열 미사일': 'LOCAAS-Streurakete', 'HAROP 자폭 드론': 'HAROP-Kamikazedrohne',
+  '수직 급강하 · 초대형 폭발': 'Senkrechter Sturzflug · gewaltige Explosion', '공중 분열 · 자탄 5발 개별 유도': 'Teilt sich in der Luft · 5 Lenk-Submunitionen', '3기 상공 선회 · 위협 급강하': '3 Drohnen kreisen · Sturz auf Bedrohungen',
   '건물 너머 곡사 · 넓은 살상반경': 'Steilfeuer über Gebäude · großer Wirkradius', '4연장 공중 탄막': 'Vierlings-Sperrfeuer',
   '잔해': 'Schrott', '구매': 'Kaufen', '한강공원': 'Han-Flusspark', '을지로3가': 'Euljiro 3-ga', '홍대입구': 'Hongdae',
   '대흥동': 'Daeheung-dong', '신촌': 'Sinchon', '안암': 'Anam', '회기': 'Hoegi', '마곡': 'Magok',

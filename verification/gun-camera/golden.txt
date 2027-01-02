@@ -1,5 +1,5 @@
-데우기 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1618 0cbe31b88e01 글 stroke  | 5ee2d11e5910
-데우기 · 차례 1 | hidden  0 - 안 보임 지난 0 부름 0,0 | 3 4f15237b99de 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
+데우기 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 2052 b8e7fbcf5fa3 글 stroke  | 5ee2d11e5910
+데우기 · 차례 1 | hidden  0 - 안 보임 지난 0 부름 0,0 | 3 2b5b8ff5b64e 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
 데우기 · 차례 2 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 2653376cf760 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
 데우기 · 차례 3 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 f50f8a061008 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
 데우기 · 차례 4 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 43914e6387ef 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
@@ -11,13 +11,22 @@
 데우기 · 차례 10 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 098d626380fd 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
 데우기 · 차례 11 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 3119bd64bc31 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
 데우기 · 차례 12 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 e2b61551ca95 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
-데우기 · 끝, 카메라가 못 본 것 0 | hidden  0 - 안 보임 지난 0 부름 0,0 | 6 8410520b538b 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=11 | 7e71886e21b3
-데우기 · 치움 |  4 0ac2adacd337 남은 것 false false | 7e71886e21b3
-데우다 멈춤 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1618 0cbe31b88e01 글 stroke  | 5ee2d11e5910
-데우다 멈춤 · 멈춤 | hidden  0 - 안 보임 지난 0 부름 0,0 | 4 bdb6662aadd9 그리다 멈춤 | 5ee2d11e5910
-데우다 멈춤 · 치움 |  4 0822661b2530 남은 것 false false | 5ee2d11e5910
-칸 · 붙임 |  1620 e5ac776e7130 글 stroke  | 5ee2d11e5910
-칸 · 데움 |  20 492368be47ae 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=11 | 5ee2d11e5910
+데우기 · 차례 13 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 1d73f19c790b 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
+데우기 · 차례 14 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 52cd8daa8646 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
+데우기 · 차례 15 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 b71e006b1e79 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
+데우기 · 차례 16 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 0832db1c2b1a 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
+데우기 · 차례 17 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 5faec4a174ca 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
+데우기 · 차례 18 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 dcc798dc5add 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
+데우기 · 차례 19 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 0646985e2f2a 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
+데우기 · 차례 20 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 2ff4af946113 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
+데우기 · 차례 21 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 cd1fccca46a4 그림 그림 0/0 창 0,0,1280,720 자름 없음 지움 true 차례 false 그림자 false/false 셈 10,106,5,7 | PlaneGeometry·MeshBasicMaterial@0,0,0[0,Infinity] ; DirectionalLight fff4df 2.35  | 7e71886e21b3
+데우기 · 끝, 카메라가 못 본 것 0 | hidden  0 - 안 보임 지난 0 부름 0,0 | 6 30917dc6dd88 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=14 | 7e71886e21b3
+데우기 · 치움 |  4 a05983904cd1 남은 것 false false | 7e71886e21b3
+데우다 멈춤 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 2052 b8e7fbcf5fa3 글 stroke  | 5ee2d11e5910
+데우다 멈춤 · 멈춤 | hidden  0 - 안 보임 지난 0 부름 0,0 | 4 634e4c6d86bf 그리다 멈춤 | 5ee2d11e5910
+데우다 멈춤 · 치움 |  4 619362e70616 남은 것 false false | 5ee2d11e5910
+칸 · 붙임 |  2054 492eb71cfc3c 글 stroke  | 5ee2d11e5910
+칸 · 데움 |  29 579a93534e76 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=14 | 5ee2d11e5910
 칸 · 제 칸 |  2 ba6081921528 {"cssText":"position:fixed;right:24px;top:204px;width:168px;height:168px;pointer-events:none","height":"168px","width":"168px"} | 5ee2d11e5910
 칸 · 휴대폰 |  2 7c1437e72a2c {"cssText":"position:fixed;right:24px;top:204px;width:168px;height:168px;pointer-events:none","height":"84px","width":"84px"} | 5ee2d11e5910
 칸 · 주포 |  3 7f104b4a5696 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=0 | 5ee2d11e5910
@@ -26,9 +35,9 @@
 칸 · 접힌 칸 |  1 ceb54a9c4672 칸 재기 | 5ee2d11e5910
 칸 · 편 칸 1 |  4 07277adb6dfb 그림 화면 0/0 창 40,1220,140,140 자름 40,1220,140,140 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=0 | 5ee2d11e5910
 칸 · 편 칸 2 |  1 2977230d07c2 그림 화면 0/0 창 40,1220,140,140 자름 40,1220,140,140 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=0 | 5ee2d11e5910
-칸 · 치움 |  5 8ec70e0b3c91 남은 것 false false | 5ee2d11e5910
-주포 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1618 0cbe31b88e01 글 stroke  | 5ee2d11e5910
-주포 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 20 492368be47ae 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=11 | 5ee2d11e5910
+칸 · 치움 |  5 9d26c1585ace 남은 것 false false | 5ee2d11e5910
+주포 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 2052 b8e7fbcf5fa3 글 stroke  | 5ee2d11e5910
+주포 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 29 579a93534e76 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=14 | 5ee2d11e5910
 주포 · 표적 없음 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 ceb54a9c4672 칸 재기 | 5ee2d11e5910
 주포 · 겨누기 전 1 | live main 4 전차 보임 지난 1 부름 0,0 | 3 80a30949929f 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=0 | 5ee2d11e5910
 주포 · 겨누기 전 2 | live main 4 전차 보임 지난 1 부름 0,0 | 1 0c15b02a30b5 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=0 | 5ee2d11e5910
@@ -66,11 +75,11 @@
 주포 · 맞음 3 | blast main 4 장갑차 보임 지난 3 부름 0,0 | 3 3ff787c69eeb 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=0 | 5ee2d11e5910
 주포 · 날아간 포탑 1 | blast main 4 장갑차 보임 지난 3 부름 0,0 | 1 0c15b02a30b5 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=0 | 5ee2d11e5910
 주포 · 날아간 포탑 2 | blast main 4 장갑차 보임 지난 3 부름 0,0 | 3 1416d39ebbe9 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=0 | 5ee2d11e5910
-주포 · 끊김 1 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 2 e46bab2e49bf 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=11 | 5ee2d11e5910
-주포 · 끊김 2 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 1 c002bf8da22e 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=11 | 5ee2d11e5910
-주포 · 끊김 3 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 2 3f0d2c370bd3 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=11 | 5ee2d11e5910
-주포 · 끊김 4 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 1 c002bf8da22e 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=11 | 5ee2d11e5910
-주포 · 끊김 5 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 2 1b297bb93665 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=11 | 5ee2d11e5910
+주포 · 끊김 1 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 2 3ead8eaa2ead 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=14 | 5ee2d11e5910
+주포 · 끊김 2 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 1 1a4c89e44dc4 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=14 | 5ee2d11e5910
+주포 · 끊김 3 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 2 118b0a2c83c5 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=14 | 5ee2d11e5910
+주포 · 끊김 4 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 1 1a4c89e44dc4 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=14 | 5ee2d11e5910
+주포 · 끊김 5 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 2 18a050f9e2f6 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=14 | 5ee2d11e5910
 주포 · 끊김 6 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 1 0c15b02a30b5 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=0 | 5ee2d11e5910
 주포 · 끊김 7 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 2 48d68abd830e 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=0 | 5ee2d11e5910
 주포 · 끊김 8 | offline main 4 장갑차 보임 지난 3 부름 0,0 | 1 0c15b02a30b5 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=0 | 5ee2d11e5910
@@ -91,9 +100,9 @@
 주포 · 놓침 2 | hidden  0 - 안 보임 지난 4 부름 0,0 | 0 e3b0c44298fc  | 5ee2d11e5910
 주포 · 숨은 적 | hidden  0 - 안 보임 지난 4 부름 0,0 | 0 e3b0c44298fc  | 5ee2d11e5910
 주포 · 나온 적 | live main 1 전차 보임 지난 5 부름 0,0 | 3 6c257936db02 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=0 | 5ee2d11e5910
-주포 · 치움 |  4 603f81d166b4 남은 것 false false | 5ee2d11e5910
-하늘 · 붙임 |  1618 0cbe31b88e01 글 stroke  | 5ee2d11e5910
-하늘 · 데움 |  20 492368be47ae 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=11 | 5ee2d11e5910
+주포 · 치움 |  4 c5a31a2136ef 남은 것 false false | 5ee2d11e5910
+하늘 · 붙임 |  2052 b8e7fbcf5fa3 글 stroke  | 5ee2d11e5910
+하늘 · 데움 |  29 579a93534e76 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=14 | 5ee2d11e5910
 하늘 · 요격 1 |  4 420ce84c5ea2 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=3 | 5ee2d11e5910
 하늘 · 요격 2 |  1 1260141f9b65 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=3 | 5ee2d11e5910
 하늘 · 요격 3 |  3 adc810bf1785 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=3 | 5ee2d11e5910
@@ -114,9 +123,9 @@
 하늘 · 돌린 화면 6 |  1 1260141f9b65 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=3 | 5ee2d11e5910
 하늘 · 돌린 화면 7 |  3 762d8c0b792f 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=3 | 5ee2d11e5910
 하늘 · 돌린 화면 8 |  1 1260141f9b65 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=3 | 5ee2d11e5910
-하늘 · 치움 |  4 91d43c480620 남은 것 false false | 5ee2d11e5910
-부포 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1618 0cbe31b88e01 글 stroke  | 5ee2d11e5910
-부포 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 20 492368be47ae 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=11 | 5ee2d11e5910
+하늘 · 치움 |  4 14c6490eac05 남은 것 false false | 5ee2d11e5910
+부포 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 2052 b8e7fbcf5fa3 글 stroke  | 5ee2d11e5910
+부포 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 29 579a93534e76 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=14 | 5ee2d11e5910
 부포 · 쏘기 전 1 | live hmg 4 보병 보임 지난 1 부름 0,0 | 4 da0bb66c0303 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=4 | 5ee2d11e5910
 부포 · 쏘기 전 2 | live hmg 4 보병 보임 지난 1 부름 0,0 | 1 625f5bae0d78 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=4 | 5ee2d11e5910
 부포 · 한 문 쏨 1 | live hmg 4 보병 보임 지난 1 부름 1,0 | 3 335a24c96a25 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=4 | 5ee2d11e5910
@@ -143,9 +152,9 @@
 부포 · 방금 쏜 문 2 | live hmg 3 둘째 보임 지난 6 부름 3,4 | 1 625f5bae0d78 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=4 | 5ee2d11e5910
 부포 · 보던 적 1 | live hmg 4 둘째 보임 지난 7 부름 3,4 | 2 f60c899e51f6 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=4 | 5ee2d11e5910
 부포 · 보던 적 2 | live hmg 4 둘째 보임 지난 7 부름 3,4 | 1 625f5bae0d78 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=4 | 5ee2d11e5910
-부포 · 치움 |  4 fcd4654aacd6 남은 것 false false | 5ee2d11e5910
-급한 차례 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1618 0cbe31b88e01 글 stroke  | 5ee2d11e5910
-급한 차례 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 20 492368be47ae 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=11 | 5ee2d11e5910
+부포 · 치움 |  4 c71a67e67d6c 남은 것 false false | 5ee2d11e5910
+급한 차례 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 2052 b8e7fbcf5fa3 글 stroke  | 5ee2d11e5910
+급한 차례 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 29 579a93534e76 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=14 | 5ee2d11e5910
 급한 차례 · 급한 미사일이 먼저 1 | live pod 1 하나 보임 지난 1 부름 0,0 | 4 92fa0c6b8a1f 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=1 | 5ee2d11e5910
 급한 차례 · 급한 미사일이 먼저 2 | live pod 1 하나 보임 지난 1 부름 0,0 | 1 6e28770f97c9 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=1 | 5ee2d11e5910
 급한 차례 · 비움 1 | lost pod 1 하나 보임 지난 1 부름 0,0 | 1 6e28770f97c9 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=1 | 5ee2d11e5910
@@ -215,9 +224,9 @@
 급한 차례 · 섞어 쏨 27 | live agl 3 둘 보임 지난 11 부름 0,47 | 1 ba39312fd76c 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=5 | 5ee2d11e5910
 급한 차례 · 섞어 쏨 28 | live agl 3 둘 보임 지난 11 부름 0,48 | 3 aee7437f8c2e 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=5 | 5ee2d11e5910
 급한 차례 · 섞어 쏨 29 | live agl 3 둘 보임 지난 11 부름 0,49 | 1 ba39312fd76c 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=5 | 5ee2d11e5910
-급한 차례 · 치움 |  4 e7cb1c53b8ac 남은 것 false false | 5ee2d11e5910
-보는 때 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1618 0cbe31b88e01 글 stroke  | 5ee2d11e5910
-보는 때 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 20 492368be47ae 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=11 | 5ee2d11e5910
+급한 차례 · 치움 |  4 e40fa0b9affc 남은 것 false false | 5ee2d11e5910
+보는 때 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 2052 b8e7fbcf5fa3 글 stroke  | 5ee2d11e5910
+보는 때 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 29 579a93534e76 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=14 | 5ee2d11e5910
 보는 때 · 밖 1 | live hmg 3 움직이는 적 보임 지난 1 부름 0,1 | 4 4603536281b7 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=4 | 5ee2d11e5910
 보는 때 · 밖 2 | live hmg 3 움직이는 적 보임 지난 1 부름 0,2 | 1 625f5bae0d78 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=4 | 5ee2d11e5910
 보는 때 · 밖 3 | live hmg 3 움직이는 적 보임 지난 1 부름 0,3 | 3 bcbf050a05bb 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=4 | 5ee2d11e5910
@@ -240,9 +249,9 @@
 보는 때 · 시각이 되돌아감 1 | live hmg 3 움직이는 적 보임 지난 3 부름 6,14 | 1 625f5bae0d78 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=4 | 5ee2d11e5910
 보는 때 · 시각이 되돌아감 2 | live hmg 3 움직이는 적 보임 지난 3 부름 6,15 | 3 338e2105731d 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=4 | 5ee2d11e5910
 보는 때 · 시각이 되돌아감 3 | live hmg 3 움직이는 적 보임 지난 3 부름 6,16 | 1 625f5bae0d78 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=4 | 5ee2d11e5910
-보는 때 · 치움 |  4 e592faa64b0d 남은 것 false false | 5ee2d11e5910
-오래 쏘는 두 부포 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1618 0cbe31b88e01 글 stroke  | 5ee2d11e5910
-오래 쏘는 두 부포 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 20 492368be47ae 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=11 | 5ee2d11e5910
+보는 때 · 치움 |  4 ef4c2fc733a9 남은 것 false false | 5ee2d11e5910
+오래 쏘는 두 부포 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 2052 b8e7fbcf5fa3 글 stroke  | 5ee2d11e5910
+오래 쏘는 두 부포 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 29 579a93534e76 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=14 | 5ee2d11e5910
 오래 쏘는 두 부포 · 함께 1 | live agl 3 트럭 보임 지난 1 부름 0,2 | 4 2ce43c40b715 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=5 | 5ee2d11e5910
 오래 쏘는 두 부포 · 함께 2 | live agl 3 트럭 보임 지난 1 부름 0,2 | 1 ba39312fd76c 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=5 | 5ee2d11e5910
 오래 쏘는 두 부포 · 함께 3 | live agl 3 트럭 보임 지난 1 부름 0,2 | 3 55ebd9f2fd16 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=5 | 5ee2d11e5910
@@ -393,9 +402,9 @@
 오래 쏘는 두 부포 · 함께 148 | live hmg 3 버스 보임 지난 2 부름 0,36 | 1 625f5bae0d78 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=4 | 5ee2d11e5910
 오래 쏘는 두 부포 · 함께 149 | live hmg 3 버스 보임 지난 2 부름 0,36 | 3 9a81eaae43b3 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=4 | 5ee2d11e5910
 오래 쏘는 두 부포 · 함께 150 | live hmg 3 버스 보임 지난 2 부름 0,36 | 1 625f5bae0d78 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=4 | 5ee2d11e5910
-오래 쏘는 두 부포 · 치움 |  4 06f522548d43 남은 것 false false | 5ee2d11e5910
-새 부포 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1618 0cbe31b88e01 글 stroke  | 5ee2d11e5910
-새 부포 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 20 492368be47ae 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=11 | 5ee2d11e5910
+오래 쏘는 두 부포 · 치움 |  4 3f358ccab6c1 남은 것 false false | 5ee2d11e5910
+새 부포 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 2052 b8e7fbcf5fa3 글 stroke  | 5ee2d11e5910
+새 부포 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 29 579a93534e76 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=14 | 5ee2d11e5910
 새 부포 · losat 비움 1 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1 ceb54a9c4672 칸 재기 | 5ee2d11e5910
 새 부포 · losat 비움 2 | hidden  0 - 안 보임 지난 0 부름 0,0 | 0 e3b0c44298fc  | 5ee2d11e5910
 새 부포 · losat 1 | live losat 3 트럭 보임 지난 1 부름 0,1 | 3 2556444f40c1 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=6 | 5ee2d11e5910
@@ -412,20 +421,32 @@
 새 부포 · mortar120 비움 2 | lost autocannon30 3 트럭 보임 지난 3 부름 0,3 | 1 05757dde359d 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=8 | 5ee2d11e5910
 새 부포 · mortar120 1 | live mortar120 3 트럭 보임 지난 4 부름 0,4 | 3 f8166d97992d 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=9 | 5ee2d11e5910
 새 부포 · mortar120 2 | live mortar120 3 트럭 보임 지난 4 부름 0,4 | 1 70d6eabe28c7 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=9 | 5ee2d11e5910
-새 부포 · 비움 1 | lost mortar120 3 트럭 보임 지난 4 부름 0,4 | 1 70d6eabe28c7 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=9 | 5ee2d11e5910
-새 부포 · 비움 2 | lost mortar120 3 트럭 보임 지난 4 부름 0,4 | 1 70d6eabe28c7 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=9 | 5ee2d11e5910
-새 부포 · 대공포 1 | live flak20 2 전투기 보임 지난 5 부름 0,4 | 2 8afa4378c60f 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=10 | 5ee2d11e5910
-새 부포 · 대공포 2 | live flak20 2 전투기 보임 지난 5 부름 0,4 | 1 9d1b6618d824 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=10 | 5ee2d11e5910
-새 부포 · 비움 둘 1 | lost flak20 2 전투기 보임 지난 5 부름 0,4 | 1 9d1b6618d824 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=10 | 5ee2d11e5910
-새 부포 · 비움 둘 2 | lost flak20 2 전투기 보임 지난 5 부름 0,4 | 1 9d1b6618d824 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=10 | 5ee2d11e5910
-새 부포 · 두 문이 같이 쏨 1 | live mlrs 3 트럭 보임 지난 6 부름 0,6 | 2 15a9fc97bbd5 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=7 | 5ee2d11e5910
-새 부포 · 두 문이 같이 쏨 2 | live mlrs 3 트럭 보임 지난 6 부름 0,6 | 1 f67b5084a67b 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=7 | 5ee2d11e5910
-새 부포 · 2초 뒤 둘째 문 1 | live mlrs 3 버스 보임 지난 7 부름 0,7 | 2 1c344f4903da 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=7 | 5ee2d11e5910
-새 부포 · 2초 뒤 둘째 문 2 | live mlrs 3 버스 보임 지난 7 부름 0,7 | 1 f67b5084a67b 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=7 | 5ee2d11e5910
-새 부포 · 치움 |  4 b4a782a4aeef 남은 것 false false | 5ee2d11e5910
-그리다 멈춤 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 1618 0cbe31b88e01 글 stroke  | 5ee2d11e5910
-그리다 멈춤 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 20 492368be47ae 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=11 | 5ee2d11e5910
-그리다 멈춤 · 멈춤 | live main 1 전차 안 보임 지난 1 부름 0,0 | 3 9b1b3df7b2ae 그리다 멈춤{"single":{"size":1024,"active":0,"peak":11,"acquire":15,"release":15,"overflow":0},"group":{"size":128,"active":0,"peak":2,"acquire":3,"release":3,"overf | 5ee2d11e5910
+새 부포 · tomahawk 비움 1 | lost mortar120 3 트럭 보임 지난 4 부름 0,4 | 1 70d6eabe28c7 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=9 | 5ee2d11e5910
+새 부포 · tomahawk 비움 2 | lost mortar120 3 트럭 보임 지난 4 부름 0,4 | 1 70d6eabe28c7 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=9 | 5ee2d11e5910
+새 부포 · tomahawk 1 | live tomahawk 3 트럭 보임 지난 5 부름 0,5 | 3 c3126236f686 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=11 | 5ee2d11e5910
+새 부포 · tomahawk 2 | live tomahawk 3 트럭 보임 지난 5 부름 0,5 | 1 c002bf8da22e 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=11 | 5ee2d11e5910
+새 부포 · locaas 비움 1 | lost tomahawk 3 트럭 보임 지난 5 부름 0,5 | 1 c002bf8da22e 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=11 | 5ee2d11e5910
+새 부포 · locaas 비움 2 | lost tomahawk 3 트럭 보임 지난 5 부름 0,5 | 1 c002bf8da22e 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=11 | 5ee2d11e5910
+새 부포 · locaas 1 | live locaas 3 트럭 보임 지난 6 부름 0,6 | 3 c413891817a3 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=12 | 5ee2d11e5910
+새 부포 · locaas 2 | live locaas 3 트럭 보임 지난 6 부름 0,6 | 1 5ff2153aeb89 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=12 | 5ee2d11e5910
+새 부포 · harop 비움 1 | lost locaas 3 트럭 보임 지난 6 부름 0,6 | 1 5ff2153aeb89 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=12 | 5ee2d11e5910
+새 부포 · harop 비움 2 | lost locaas 3 트럭 보임 지난 6 부름 0,6 | 1 5ff2153aeb89 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=12 | 5ee2d11e5910
+새 부포 · harop 1 | live harop 3 트럭 보임 지난 7 부름 0,7 | 3 ceffffe9915e 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=13 | 5ee2d11e5910
+새 부포 · harop 2 | live harop 3 트럭 보임 지난 7 부름 0,7 | 1 acf03ce4344c 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=13 | 5ee2d11e5910
+새 부포 · 비움 1 | lost harop 3 트럭 보임 지난 7 부름 0,7 | 1 acf03ce4344c 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=13 | 5ee2d11e5910
+새 부포 · 비움 2 | lost harop 3 트럭 보임 지난 7 부름 0,7 | 1 acf03ce4344c 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=13 | 5ee2d11e5910
+새 부포 · 대공포 1 | live flak20 2 전투기 보임 지난 8 부름 0,7 | 2 0fb21fc2d1c0 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=10 | 5ee2d11e5910
+새 부포 · 대공포 2 | live flak20 2 전투기 보임 지난 8 부름 0,7 | 1 9d1b6618d824 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=10 | 5ee2d11e5910
+새 부포 · 비움 둘 1 | lost flak20 2 전투기 보임 지난 8 부름 0,7 | 1 9d1b6618d824 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=10 | 5ee2d11e5910
+새 부포 · 비움 둘 2 | lost flak20 2 전투기 보임 지난 8 부름 0,7 | 1 9d1b6618d824 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=10 | 5ee2d11e5910
+새 부포 · 두 문이 같이 쏨 1 | live mlrs 3 트럭 보임 지난 9 부름 0,9 | 2 ac39bac959f5 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=7 | 5ee2d11e5910
+새 부포 · 두 문이 같이 쏨 2 | live mlrs 3 트럭 보임 지난 9 부름 0,9 | 1 f67b5084a67b 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=7 | 5ee2d11e5910
+새 부포 · 2초 뒤 둘째 문 1 | live mlrs 3 버스 보임 지난 10 부름 0,10 | 2 9d33c81d97ee 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 11,113,7,10 | row=7 | 5ee2d11e5910
+새 부포 · 2초 뒤 둘째 문 2 | live mlrs 3 버스 보임 지난 10 부름 0,10 | 1 f67b5084a67b 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=7 | 5ee2d11e5910
+새 부포 · 치움 |  4 a6b270f0b097 남은 것 false false | 5ee2d11e5910
+그리다 멈춤 · 붙임 | hidden  0 - 안 보임 지난 0 부름 0,0 | 2052 b8e7fbcf5fa3 글 stroke  | 5ee2d11e5910
+그리다 멈춤 · 데움 | hidden  0 - 안 보임 지난 0 부름 0,0 | 29 579a93534e76 그림 화면 0/0 창 0,0,1,1 자름 0,0,1,1 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=14 | 5ee2d11e5910
+그리다 멈춤 · 멈춤 | live main 1 전차 안 보임 지난 1 부름 0,0 | 3 1dac877b71fd 그리다 멈춤{"single":{"size":1024,"active":0,"peak":20,"acquire":24,"release":24,"overflow":0},"group":{"size":128,"active":0,"peak":2,"acquire":3,"release":3,"overf | 5ee2d11e5910
 그리다 멈춤 · 이어 그림 1 | live main 1 전차 보임 지난 1 부름 0,0 | 1 0c15b02a30b5 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 10,106,5,7 | row=0 | 5ee2d11e5910
 그리다 멈춤 · 이어 그림 2 | live main 1 전차 보임 지난 1 부름 0,0 | 3 044c491d5839 그림 화면 0/0 창 2000,920,320,320 자름 2000,920,320,320 지움 false 차례 true 그림자 false/false 셈 12,120,9,13 | row=0 | 5ee2d11e5910
-그리다 멈춤 · 치움 |  4 1594b2aa11bd 남은 것 false false | 5ee2d11e5910
+그리다 멈춤 · 치움 |  4 3ac48380630b 남은 것 false false | 5ee2d11e5910

@@ -2,6 +2,7 @@
 // 한 걸음의 효과. 앞의 단계가 만든 입자와 잔해를 뒤의 단계가 이어 움직이므로 차례를 지킨다.
 import { fireSecondaryWeapons } from '../weapons/secondary-port.js';
 import { field } from '../field/hook.js';
+import { CRUISE_PHASE } from '../weapons/catalog.js';
 import { fireSalvo } from '../weapons/guns.js';
 import { releaseProjectileAt } from '../weapons/projectile-pool.js';
 import { dropDebris, dropTiers, rollChunks, shakeBuildings } from './collapse.js';
@@ -30,6 +31,8 @@ function stepShots(dt) {
     const pr = projectiles[i];
     pr.age += dt;
     flyShot(pr, dt);
+    // 갈라진 모체는 폭발 없이 거둔다. 자탄이 뒤에 붙었으므로 자리를 다시 찾는다.
+    if (pr.family && pr.phase === CRUISE_PHASE.split) { releaseProjectileAt(projectiles, projectiles.indexOf(pr)); continue; }
     if (!shotEnds(pr, dt)) continue;
     try { strikeWith(pr); } finally { field.blame = undefined; releaseProjectileAt(projectiles, i); }
   }

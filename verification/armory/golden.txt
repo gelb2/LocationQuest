@@ -130,7 +130,22 @@
   127| <button class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
   128| <span class="armory-count"></span>
   129| <button class="armory-action" type="button"></button>
-  130| <button class="armory-buy" type="button"></button></li></ul></section></dialog>
+  130| <button class="armory-buy" type="button"></button></li>
+  131| <li data-weapon="tomahawk">
+  132| <button class="armory-name" data-say="토마호크 순항미사일" type="button">토마호크 순항미사일</button>
+  133| <span class="armory-count"></span>
+  134| <button class="armory-action" type="button"></button>
+  135| <button class="armory-buy" type="button"></button></li>
+  136| <li data-weapon="locaas">
+  137| <button class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS 분열 미사일</button>
+  138| <span class="armory-count"></span>
+  139| <button class="armory-action" type="button"></button>
+  140| <button class="armory-buy" type="button"></button></li>
+  141| <li data-weapon="harop">
+  142| <button class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP 자폭 드론</button>
+  143| <span class="armory-count"></span>
+  144| <button class="armory-action" type="button"></button>
+  145| <button class="armory-buy" type="button"></button></li></ul></section></dialog>
 · 다시 그림
   답 0
 · 장 열기 전
@@ -227,7 +242,19 @@
   127| <button aria-pressed="false" class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
   128| <span class="armory-count">×0</span>
   129| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
-  130| <button class="armory-buy" type="button">구매 25000</button></li></ul></section></dialog>
+  130| <button class="armory-buy" type="button">구매 25000</button></li>
+  132| <button aria-pressed="false" class="armory-name" data-say="토마호크 순항미사일" type="button">토마호크 순항미사일</button>
+  133| <span class="armory-count">×0</span>
+  134| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  135| <button class="armory-buy" type="button">구매 60000</button></li>
+  137| <button aria-pressed="false" class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS 분열 미사일</button>
+  138| <span class="armory-count">×0</span>
+  139| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  140| <button class="armory-buy" type="button">구매 55000</button></li>
+  142| <button aria-pressed="false" class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP 자폭 드론</button>
+  143| <span class="armory-count">×0</span>
+  144| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  145| <button class="armory-buy" type="button">구매 50000</button></li></ul></section></dialog>
 · 장 처음
   pulse 1000
   placeCamera 0 0 눈 -0.1 0.42 34 12 4 -30
@@ -582,7 +609,7 @@
   47| <span>발당 14</span>
   51| <span>98.8</span>
   55| <span>11 m</span>
-  59| <span>25–260 m</span>
+  59| <span>25–286 m</span>
   63| <span>46 m/s</span>
   67| <span>424 RPM</span>
   71| <span>75 °/s</span>
@@ -667,20 +694,88 @@
   0| 관절 -0.546 -0.1235 -0.0718 0.5048
   1| 시점 -5.2491 0.5 17 13.4755 3.8 -30.4826
   2| 눈 0.6543 11.9502 -38.1109 0.1223 0.8423 0.2151 -0.4789
+· tomahawk name
+  apply {"turret_front":"hmg","turret_left":"agl","turret_rear":"cram","hull_left":"flamer","hull_right":"kashtan"}
+  42| <h3>토마호크 순항미사일</h3>
+  43| <p class="armory-note">수직 급강하 · 초대형 폭발</p>
+  47| <span>발당 250</span>
+  51| <span>17.9</span>
+  55| <span>15 m</span>
+  59| <span>45–280 m</span>
+  63| <span>100 m/s</span>
+  67| <span>4 RPM</span>
+  71| <span>40 °/s</span>
+  127| <button aria-pressed="false" class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
+  132| <button aria-pressed="true" class="armory-name" data-say="토마호크 순항미사일" type="button">토마호크 순항미사일</button>
+· 장 무기
+  pulse 1600
+  placeCamera 0 0 눈 -5.2491 0.5 17 13.4762 3.8 -30.4803
+  draw 카메라 0.655 11.9502 -38.1086 0.1223 0.8423 0.2151 -0.4789 세계 -0.7542 0.4794 -0.4487 0 0.655 11.9502 -38.1086 포 0.0535 0.1232 0.9909 0 12.1079 3.5 -28.0029
+  pulse 1650
+  placeCamera 0 0 눈 -5.2491 0.5 17 13.4764 3.8 -30.4798
+  draw 카메라 0.6552 11.9502 -38.1081 0.1223 0.8423 0.2151 -0.4789 세계 -0.7542 0.4794 -0.4487 0 0.6552 11.9502 -38.1081 포 0.0518 0.124 0.9909 0 12.1045 3.5 -28.0027
+  0| 관절 -0.5477 -0.1243 -0.0721 0.5065
+  1| 시점 -5.2491 0.5 17 13.4764 3.8 -30.4798
+  2| 눈 0.6552 11.9502 -38.1081 0.1223 0.8423 0.2151 -0.4789
+· locaas name
+  apply {"turret_front":"hmg","turret_left":"agl","turret_rear":"cram","hull_left":"flamer","hull_right":"kashtan"}
+  42| <h3>LOCAAS 분열 미사일</h3>
+  43| <p class="armory-note">공중 분열 · 자탄 5발 개별 유도</p>
+  47| <span>발당 83</span>
+  51| <span>31.9</span>
+  55| <span>6 m</span>
+  59| <span>40–240 m</span>
+  67| <span>23 RPM</span>
+  71| <span>45 °/s</span>
+  132| <button aria-pressed="false" class="armory-name" data-say="토마호크 순항미사일" type="button">토마호크 순항미사일</button>
+  137| <button aria-pressed="true" class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS 분열 미사일</button>
+· 장 무기
+  pulse 1600
+  placeCamera 0 0 눈 -5.2491 0.5 17 13.477 3.8 -30.4778
+  draw 카메라 0.6559 11.9502 -38.1061 0.1223 0.8423 0.2151 -0.4789 세계 -0.7542 0.4794 -0.4487 0 0.6559 11.9502 -38.1061 포 0.0518 0.124 0.9909 0 12.1045 3.5 -28.0027
+  pulse 1650
+  placeCamera 0 0 눈 -5.2491 0.5 17 13.4772 3.8 -30.4774
+  draw 카메라 0.656 11.9502 -38.1056 0.1223 0.8423 0.2151 -0.4789 세계 -0.7542 0.4794 -0.4487 0 0.656 11.9502 -38.1056 포 0.0504 0.1247 0.9909 0 12.1016 3.5 -28.0026
+  0| 관절 -0.5492 -0.1251 -0.0723 0.5079
+  1| 시점 -5.2491 0.5 17 13.4772 3.8 -30.4774
+  2| 눈 0.656 11.9502 -38.1056 0.1223 0.8423 0.2151 -0.4789
+· harop name
+  apply {"turret_front":"hmg","turret_left":"agl","turret_rear":"cram","hull_left":"flamer","hull_right":"kashtan"}
+  42| <h3>HAROP 자폭 드론</h3>
+  43| <p class="armory-note">3기 상공 선회 · 위협 급강하</p>
+  47| <span>발당 125</span>
+  51| <span>23.4</span>
+  55| <span>8 m</span>
+  59| <span>30–200 m</span>
+  63| <span>60 m/s</span>
+  67| <span>11 RPM</span>
+  71| <span>60 °/s</span>
+  137| <button aria-pressed="false" class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS 분열 미사일</button>
+  142| <button aria-pressed="true" class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP 자폭 드론</button>
+· 장 무기
+  pulse 1600
+  placeCamera 0 0 눈 -5.2491 0.5 17 13.4777 3.8 -30.4757
+  draw 카메라 0.6565 11.9502 -38.104 0.1223 0.8423 0.2151 -0.4789 세계 -0.7542 0.4794 -0.4487 0 0.6565 11.9502 -38.104 포 0.0504 0.1247 0.9909 0 12.1016 3.5 -28.0026
+  pulse 1650
+  placeCamera 0 0 눈 -5.2491 0.5 17 13.4779 3.8 -30.4753
+  draw 카메라 0.6567 11.9502 -38.1036 0.1223 0.8423 0.2151 -0.4789 세계 -0.7542 0.4794 -0.4487 0 0.6567 11.9502 -38.1036 포 0.0492 0.1254 0.9909 0 12.0992 3.5 -28.0025
+  0| 관절 -0.5504 -0.1257 -0.0725 0.5091
+  1| 시점 -5.2491 0.5 17 13.4779 3.8 -30.4753
+  2| 눈 0.6567 11.9502 -38.1036 0.1223 0.8423 0.2151 -0.4789
 · 130장 관절
   pulse 8150
   placeCamera 0 0 눈 -5.2491 0.5 17 13.5297 3.8 -30.2646
   draw 카메라 0.7085 11.9502 -37.8929 0.1223 0.8423 0.2151 -0.4789 세계 -0.7542 0.4794 -0.4487 0 0.7085 11.9502 -37.8929 포 -0.0891 0.0527 0.9946 0 11.8216 3.5 -28.008
-  0| 관절 -0.6893 -0.0527 -0.0393 1.2741
+  0| 관절 -0.6893 -0.0527 -0.0393 1.28
   1| 시점 -5.2491 0.5 17 13.5297 3.8 -30.2646
   2| 눈 0.7085 11.9502 -37.8929 0.1223 0.8423 0.2151 -0.4789
 · 90장 더
   pulse 13450
-  placeCamera 0 0 눈 -5.2491 0.5 17 13.0104 3.8 -31.1762
-  draw 카메라 0.1893 11.9502 -38.8045 0.1223 0.8423 0.2151 -0.4789 세계 -0.7542 0.4794 -0.4487 0 0.1893 11.9502 -38.8045 포 0.598 0.0673 0.7987 0 13.1987 3.5 -28.399
-  0| 관절 0.0427 -0.0674 0.0167 0.7894
-  1| 시점 -5.2491 0.5 17 13.0104 3.8 -31.1762
-  2| 눈 0.1893 11.9502 -38.8045 0.1223 0.8423 0.2151 -0.4789
+  placeCamera 0 0 눈 -5.2491 0.5 17 12.9675 3.8 -31.2118
+  draw 카메라 0.1463 11.9502 -38.8401 0.1223 0.8423 0.2151 -0.4789 세계 -0.7542 0.4794 -0.4487 0 0.1463 11.9502 -38.8401 포 0.6263 0.0673 0.7766 0 13.2555 3.5 -28.4432
+  0| 관절 0.0787 -0.0674 0.0173 0.7144
+  1| 시점 -5.2491 0.5 17 12.9675 3.8 -31.2118
+  2| 눈 0.1463 11.9502 -38.8401 0.1223 0.8423 0.2151 -0.4789
 · 다시 그림
   답 5
 · 겹쳐 엶
@@ -689,7 +784,7 @@
 · 누름 [data-close]
   apply {"turret_front":"hmg","turret_left":"agl","turret_rear":"cram","hull_left":"flamer","hull_right":"kashtan"}
   clearViewOffset
-  draw 카메라 5 20 40 -0.1181 -0.0495 -0.0059 0.9917 세계 -0.0967 0.2349 0.9672 0 5 20 40 포 0.598 0.0673 0.7987 0 13.1987 3.5 -28.399
+  draw 카메라 5 20 40 -0.1181 -0.0495 -0.0059 0.9917 세계 -0.0967 0.2349 0.9672 0 5 20 40 포 0.6263 0.0673 0.7766 0 13.2555 3.5 -28.4432
   flush
   닫힘을 들음
   0| 관절 -0.35 -0.05 0 0.2
@@ -741,7 +836,7 @@
   94| <button class="armory-action" data-say="장착" type="button">장착</button>
   99| <button class="armory-action" data-say="장착" type="button">장착</button>
   104| <button class="armory-action" data-say="장착" type="button">장착</button>
-  127| <button aria-pressed="false" class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
+  142| <button aria-pressed="false" class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP 자폭 드론</button>
 · 장 자리를 고른 뒤 다시
   pulse 20000
   placeCamera 0 0 눈 -0.1 0.42 34 12 4 -30
@@ -931,7 +1026,22 @@
   127| <button class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
   128| <span class="armory-count"></span>
   129| <button class="armory-action" type="button"></button>
-  130| <button class="armory-buy" type="button"></button></li></ul></section></dialog>
+  130| <button class="armory-buy" type="button"></button></li>
+  131| <li data-weapon="tomahawk">
+  132| <button class="armory-name" data-say="토마호크 순항미사일" type="button">토마호크 순항미사일</button>
+  133| <span class="armory-count"></span>
+  134| <button class="armory-action" type="button"></button>
+  135| <button class="armory-buy" type="button"></button></li>
+  136| <li data-weapon="locaas">
+  137| <button class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS 분열 미사일</button>
+  138| <span class="armory-count"></span>
+  139| <button class="armory-action" type="button"></button>
+  140| <button class="armory-buy" type="button"></button></li>
+  141| <li data-weapon="harop">
+  142| <button class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP 자폭 드론</button>
+  143| <span class="armory-count"></span>
+  144| <button class="armory-action" type="button"></button>
+  145| <button class="armory-buy" type="button"></button></li></ul></section></dialog>
 · 엶 {}
   refresh → 
   cover
@@ -1025,7 +1135,19 @@
   127| <button aria-pressed="false" class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
   128| <span class="armory-count">×0</span>
   129| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
-  130| <button class="armory-buy" type="button">구매 25000</button></li></ul></section></dialog>
+  130| <button class="armory-buy" type="button">구매 25000</button></li>
+  132| <button aria-pressed="false" class="armory-name" data-say="토마호크 순항미사일" type="button">토마호크 순항미사일</button>
+  133| <span class="armory-count">×0</span>
+  134| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  135| <button class="armory-buy" type="button">구매 60000</button></li>
+  137| <button aria-pressed="false" class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS 분열 미사일</button>
+  138| <span class="armory-count">×0</span>
+  139| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  140| <button class="armory-buy" type="button">구매 55000</button></li>
+  142| <button aria-pressed="false" class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP 자폭 드론</button>
+  143| <span class="armory-count">×0</span>
+  144| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  145| <button class="armory-buy" type="button">구매 50000</button></li></ul></section></dialog>
 · hmg name
   apply {"turret_front":"hmg","turret_left":"agl","turret_rear":"cram","hull_left":"flamer","hull_right":"kashtan"}
   82| <button aria-pressed="true" class="armory-name" data-say="중기관총" type="button">중기관총</button>
@@ -1034,6 +1156,8 @@
   apply {"turret_front":"hmg","turret_left":"agl","turret_rear":"cram","hull_left":"flamer","hull_right":"kashtan"}
   16| <b>50000</b></p>
   83| <span class="armory-count">×2</span>
+  135| <button class="armory-buy" disabled="" type="button">구매 60000</button></li>
+  140| <button class="armory-buy" disabled="" type="button">구매 55000</button></li>
 · hmg action
   unequip turret_front → true
   apply {"turret_front":null,"turret_left":"agl","turret_rear":"cram","hull_left":"flamer","hull_right":"kashtan"}
@@ -1093,6 +1217,7 @@
   apply {"turret_front":"hmg","turret_left":"agl","turret_rear":"cram","hull_left":"flamer","hull_right":"kashtan"}
   16| <b>40000</b></p>
   88| <span class="armory-count">×2</span>
+  145| <button class="armory-buy" disabled="" type="button">구매 50000</button></li></ul></section></dialog>
 · agl action
   equip turret_front agl → true
   apply {"turret_front":"agl","turret_left":"agl","turret_rear":"cram","hull_left":"flamer","hull_right":"kashtan"}
@@ -1194,7 +1319,7 @@
   100| <button class="armory-buy" disabled="" type="button">구매 20000</button></li>
   105| <button class="armory-buy" disabled="" type="button">구매 12000</button></li>
   120| <button class="armory-buy" disabled="" type="button">구매 25000</button></li>
-  130| <button class="armory-buy" disabled="" type="button">구매 25000</button></li></ul></section></dialog>
+  130| <button class="armory-buy" disabled="" type="button">구매 25000</button></li>
 · kashtan action
   equip turret_front kashtan → true
   apply {"turret_front":"kashtan","turret_left":"agl","turret_rear":"cram","hull_left":"flamer","hull_right":"kashtan"}
@@ -1284,7 +1409,7 @@
   47| <span>발당 14</span>
   51| <span>98.8</span>
   55| <span>11 m</span>
-  59| <span>25–260 m</span>
+  59| <span>25–286 m</span>
   63| <span>46 m/s</span>
   67| <span>424 RPM</span>
   71| <span>75 °/s</span>
@@ -1350,6 +1475,56 @@
 · flak20 buy
 · flak20 action
 · flak20 action
+· tomahawk name
+  apply {"turret_front":"tomahawk","turret_left":"agl","turret_rear":"cram","hull_left":null,"hull_right":"kashtan"}
+  42| <h3>토마호크 순항미사일</h3>
+  43| <p class="armory-note">수직 급강하 · 초대형 폭발</p>
+  47| <span>발당 250</span>
+  51| <span>17.9</span>
+  55| <span>15 m</span>
+  59| <span>45–280 m</span>
+  63| <span>100 m/s</span>
+  67| <span>4 RPM</span>
+  71| <span>40 °/s</span>
+  74| <dd>지상</dd></dl>
+  76| <button aria-pressed="true" data-roe="ground" data-say="지상" type="button">지상</button>
+  78| <button aria-pressed="false" data-roe="both" data-say="양용" type="button">양용</button></div></div>
+  127| <button aria-pressed="false" class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
+  132| <button aria-pressed="true" class="armory-name" data-say="토마호크 순항미사일" type="button">토마호크 순항미사일</button>
+· tomahawk buy
+· tomahawk action
+· tomahawk action
+· locaas name
+  apply {"turret_front":"locaas","turret_left":"agl","turret_rear":"cram","hull_left":null,"hull_right":"kashtan"}
+  42| <h3>LOCAAS 분열 미사일</h3>
+  43| <p class="armory-note">공중 분열 · 자탄 5발 개별 유도</p>
+  47| <span>발당 83</span>
+  51| <span>31.9</span>
+  55| <span>6 m</span>
+  59| <span>40–240 m</span>
+  67| <span>23 RPM</span>
+  71| <span>45 °/s</span>
+  132| <button aria-pressed="false" class="armory-name" data-say="토마호크 순항미사일" type="button">토마호크 순항미사일</button>
+  137| <button aria-pressed="true" class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS 분열 미사일</button>
+· locaas buy
+· locaas action
+· locaas action
+· harop name
+  apply {"turret_front":"harop","turret_left":"agl","turret_rear":"cram","hull_left":null,"hull_right":"kashtan"}
+  42| <h3>HAROP 자폭 드론</h3>
+  43| <p class="armory-note">3기 상공 선회 · 위협 급강하</p>
+  47| <span>발당 125</span>
+  51| <span>23.4</span>
+  55| <span>8 m</span>
+  59| <span>30–200 m</span>
+  63| <span>60 m/s</span>
+  67| <span>11 RPM</span>
+  71| <span>60 °/s</span>
+  137| <button aria-pressed="false" class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS 분열 미사일</button>
+  142| <button aria-pressed="true" class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP 자폭 드론</button>
+· harop buy
+· harop action
+· harop action
 · hmg buy
 · hmg buy
 · hmg buy
@@ -1368,9 +1543,6 @@
   63| <span>34 m/s</span>
   67| <span>109 RPM</span>
   71| <span>115 °/s</span>
-  74| <dd>지상</dd></dl>
-  76| <button aria-pressed="true" data-roe="ground" data-say="지상" type="button">지상</button>
-  78| <button aria-pressed="false" data-roe="both" data-say="양용" type="button">양용</button></div></div>
   85| <button class="armory-buy" type="button">구매 10000</button></li>
   87| <button aria-pressed="true" class="armory-name" data-say="유탄발사기" type="button">유탄발사기</button>
   90| <button class="armory-buy" type="button">구매 10000</button></li>
@@ -1381,8 +1553,11 @@
   115| <button class="armory-buy" type="button">구매 30000</button></li>
   120| <button class="armory-buy" type="button">구매 25000</button></li>
   125| <button class="armory-buy" type="button">구매 35000</button></li>
-  127| <button aria-pressed="false" class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
-  130| <button class="armory-buy" type="button">구매 25000</button></li></ul></section></dialog>
+  130| <button class="armory-buy" type="button">구매 25000</button></li>
+  135| <button class="armory-buy" type="button">구매 60000</button></li>
+  140| <button class="armory-buy" type="button">구매 55000</button></li>
+  142| <button aria-pressed="false" class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP 자폭 드론</button>
+  145| <button class="armory-buy" type="button">구매 50000</button></li></ul></section></dialog>
 · agl buy
   buy agl → true
   apply {"turret_front":null,"turret_left":"agl","turret_rear":"cram","hull_left":null,"hull_right":"kashtan"}
@@ -1643,6 +1818,9 @@
 · autocannon30 action
 · mortar120 action
 · flak20 action
+· tomahawk action
+· locaas action
+· harop action
 · 밖에서 새 문을 얹음
   0| 관절 -0.35 -0.05 0 0.2 0 -0.4
 · hmg action
@@ -1827,7 +2005,22 @@
   127| <button class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
   128| <span class="armory-count"></span>
   129| <button class="armory-action" type="button"></button>
-  130| <button class="armory-buy" type="button"></button></li></ul></section></dialog>
+  130| <button class="armory-buy" type="button"></button></li>
+  131| <li data-weapon="tomahawk">
+  132| <button class="armory-name" data-say="토마호크 순항미사일" type="button">토마호크 순항미사일</button>
+  133| <span class="armory-count"></span>
+  134| <button class="armory-action" type="button"></button>
+  135| <button class="armory-buy" type="button"></button></li>
+  136| <li data-weapon="locaas">
+  137| <button class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS 분열 미사일</button>
+  138| <span class="armory-count"></span>
+  139| <button class="armory-action" type="button"></button>
+  140| <button class="armory-buy" type="button"></button></li>
+  141| <li data-weapon="harop">
+  142| <button class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP 자폭 드론</button>
+  143| <span class="armory-count"></span>
+  144| <button class="armory-action" type="button"></button>
+  145| <button class="armory-buy" type="button"></button></li></ul></section></dialog>
 · 닫힌 동안 끎
   capture 9
 · 엶 {}
@@ -1923,7 +2116,19 @@
   127| <button aria-pressed="false" class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
   128| <span class="armory-count">×0</span>
   129| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
-  130| <button class="armory-buy" disabled="" type="button">구매 25000</button></li></ul></section></dialog>
+  130| <button class="armory-buy" disabled="" type="button">구매 25000</button></li>
+  132| <button aria-pressed="false" class="armory-name" data-say="토마호크 순항미사일" type="button">토마호크 순항미사일</button>
+  133| <span class="armory-count">×0</span>
+  134| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  135| <button class="armory-buy" disabled="" type="button">구매 60000</button></li>
+  137| <button aria-pressed="false" class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS 분열 미사일</button>
+  138| <span class="armory-count">×0</span>
+  139| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  140| <button class="armory-buy" disabled="" type="button">구매 55000</button></li>
+  142| <button aria-pressed="false" class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP 자폭 드론</button>
+  143| <span class="armory-count">×0</span>
+  144| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  145| <button class="armory-buy" disabled="" type="button">구매 50000</button></li></ul></section></dialog>
 · 장 처음
   pulse 0
   placeCamera 0 0 눈 -0.1 0.42 34 12 4 -30
@@ -2085,8 +2290,8 @@
   52| <em class="up">+89.4</em></dd>
   55| <span>11 m</span>
   56| <em class="up">+11</em></dd>
-  59| <span>25–260 m</span>
-  60| <em class="up">+176</em></dd>
+  59| <span>25–286 m</span>
+  60| <em class="up">+202</em></dd>
   63| <span>46 m/s</span>
   64| <em class="down">−50</em></dd>
   67| <span>424 RPM</span>
@@ -2304,7 +2509,22 @@
   127| <button class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm quad AA gun</button>
   128| <span class="armory-count"></span>
   129| <button class="armory-action" type="button"></button>
-  130| <button class="armory-buy" type="button"></button></li></ul></section></dialog>
+  130| <button class="armory-buy" type="button"></button></li>
+  131| <li data-weapon="tomahawk">
+  132| <button class="armory-name" data-say="토마호크 순항미사일" type="button">Tomahawk cruise missile</button>
+  133| <span class="armory-count"></span>
+  134| <button class="armory-action" type="button"></button>
+  135| <button class="armory-buy" type="button"></button></li>
+  136| <li data-weapon="locaas">
+  137| <button class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS cluster missile</button>
+  138| <span class="armory-count"></span>
+  139| <button class="armory-action" type="button"></button>
+  140| <button class="armory-buy" type="button"></button></li>
+  141| <li data-weapon="harop">
+  142| <button class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP loitering drone</button>
+  143| <span class="armory-count"></span>
+  144| <button class="armory-action" type="button"></button>
+  145| <button class="armory-buy" type="button"></button></li></ul></section></dialog>
 · 엶 {"tabs":true}
   refresh → 
   cover
@@ -2400,7 +2620,19 @@
   127| <button aria-pressed="false" class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm quad AA gun</button>
   128| <span class="armory-count">×0</span>
   129| <button class="armory-action" data-say="장착" disabled="" type="button">Mount</button>
-  130| <button class="armory-buy" type="button">Buy 25000</button></li></ul></section></dialog>
+  130| <button class="armory-buy" type="button">Buy 25000</button></li>
+  132| <button aria-pressed="false" class="armory-name" data-say="토마호크 순항미사일" type="button">Tomahawk cruise missile</button>
+  133| <span class="armory-count">×0</span>
+  134| <button class="armory-action" data-say="장착" disabled="" type="button">Mount</button>
+  135| <button class="armory-buy" type="button">Buy 60000</button></li>
+  137| <button aria-pressed="false" class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS cluster missile</button>
+  138| <span class="armory-count">×0</span>
+  139| <button class="armory-action" data-say="장착" disabled="" type="button">Mount</button>
+  140| <button class="armory-buy" type="button">Buy 55000</button></li>
+  142| <button aria-pressed="false" class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP loitering drone</button>
+  143| <span class="armory-count">×0</span>
+  144| <button class="armory-action" data-say="장착" disabled="" type="button">Mount</button>
+  145| <button class="armory-buy" type="button">Buy 50000</button></li></ul></section></dialog>
 · 일본어로
   10| <h2 data-say="무장고" hidden="" id="armory-title">兵装庫</h2>
   12| <button aria-pressed="false" data-route="" data-say="작전 경로" type="button">作戦経路</button>
@@ -2467,7 +2699,16 @@
   125| <button class="armory-buy" type="button">購入 35000</button></li>
   127| <button aria-pressed="false" class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm4連装対空砲</button>
   129| <button class="armory-action" data-say="장착" disabled="" type="button">装着</button>
-  130| <button class="armory-buy" type="button">購入 25000</button></li></ul></section></dialog>
+  130| <button class="armory-buy" type="button">購入 25000</button></li>
+  132| <button aria-pressed="false" class="armory-name" data-say="토마호크 순항미사일" type="button">トマホーク巡航ミサイル</button>
+  134| <button class="armory-action" data-say="장착" disabled="" type="button">装着</button>
+  135| <button class="armory-buy" type="button">購入 60000</button></li>
+  137| <button aria-pressed="false" class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS分裂ミサイル</button>
+  139| <button class="armory-action" data-say="장착" disabled="" type="button">装着</button>
+  140| <button class="armory-buy" type="button">購入 55000</button></li>
+  142| <button aria-pressed="false" class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP自爆ドローン</button>
+  144| <button class="armory-action" data-say="장착" disabled="" type="button">装着</button>
+  145| <button class="armory-buy" type="button">購入 50000</button></li></ul></section></dialog>
 · 독일어로
   10| <h2 data-say="무장고" hidden="" id="armory-title">Waffenkammer</h2>
   12| <button aria-pressed="false" data-route="" data-say="작전 경로" type="button">Einsatzroute</button>
@@ -2534,7 +2775,16 @@
   125| <button class="armory-buy" type="button">Kaufen 35000</button></li>
   127| <button aria-pressed="false" class="armory-name" data-say="20mm 4연장 대공포" type="button">20-mm-Flakvierling</button>
   129| <button class="armory-action" data-say="장착" disabled="" type="button">Montieren</button>
-  130| <button class="armory-buy" type="button">Kaufen 25000</button></li></ul></section></dialog>
+  130| <button class="armory-buy" type="button">Kaufen 25000</button></li>
+  132| <button aria-pressed="false" class="armory-name" data-say="토마호크 순항미사일" type="button">Tomahawk-Marschflugkörper</button>
+  134| <button class="armory-action" data-say="장착" disabled="" type="button">Montieren</button>
+  135| <button class="armory-buy" type="button">Kaufen 60000</button></li>
+  137| <button aria-pressed="false" class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS-Streurakete</button>
+  139| <button class="armory-action" data-say="장착" disabled="" type="button">Montieren</button>
+  140| <button class="armory-buy" type="button">Kaufen 55000</button></li>
+  142| <button aria-pressed="false" class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP-Kamikazedrohne</button>
+  144| <button class="armory-action" data-say="장착" disabled="" type="button">Montieren</button>
+  145| <button class="armory-buy" type="button">Kaufen 50000</button></li></ul></section></dialog>
 · 화면을 돌림
   setViewOffset 1200 700 429 120 1200 700
   3| 투영 1.251 0 0 0 0 2.1445 0 0 0.715 -0.3429 -1.0002 -1 0 0 -0.2 0
@@ -2607,6 +2857,12 @@
   124| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
   127| <button aria-pressed="false" class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
   129| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  132| <button aria-pressed="false" class="armory-name" data-say="토마호크 순항미사일" type="button">토마호크 순항미사일</button>
+  134| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  137| <button aria-pressed="false" class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS 분열 미사일</button>
+  139| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  142| <button aria-pressed="false" class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP 자폭 드론</button>
+  144| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
 · 엶 {}
   refresh → 
   cover
@@ -2648,7 +2904,10 @@
   115| <button class="armory-buy" type="button">구매 30000</button></li>
   120| <button class="armory-buy" type="button">구매 25000</button></li>
   125| <button class="armory-buy" type="button">구매 35000</button></li>
-  130| <button class="armory-buy" type="button">구매 25000</button></li></ul></section></dialog>
+  130| <button class="armory-buy" type="button">구매 25000</button></li>
+  135| <button class="armory-buy" type="button">구매 60000</button></li>
+  140| <button class="armory-buy" type="button">구매 55000</button></li>
+  145| <button class="armory-buy" type="button">구매 50000</button></li></ul></section></dialog>
 · 누름 [data-close]
   apply {"turret_front":"hmg","turret_left":"agl","turret_rear":"cram","hull_left":"flamer","hull_right":"kashtan"}
   clearViewOffset
@@ -2804,7 +3063,22 @@
   127| <button aria-pressed="false" class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
   128| <span class="armory-count">×0</span>
   129| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
-  130| <button class="armory-buy" type="button">구매 25000</button></li></ul></section></dialog>
+  130| <button class="armory-buy" type="button">구매 25000</button></li>
+  131| <li data-weapon="tomahawk">
+  132| <button aria-pressed="false" class="armory-name" data-say="토마호크 순항미사일" type="button">토마호크 순항미사일</button>
+  133| <span class="armory-count">×0</span>
+  134| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  135| <button class="armory-buy" type="button">구매 60000</button></li>
+  136| <li data-weapon="locaas">
+  137| <button aria-pressed="false" class="armory-name" data-say="LOCAAS 분열 미사일" type="button">LOCAAS 분열 미사일</button>
+  138| <span class="armory-count">×0</span>
+  139| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  140| <button class="armory-buy" type="button">구매 55000</button></li>
+  141| <li data-weapon="harop">
+  142| <button aria-pressed="false" class="armory-name" data-say="HAROP 자폭 드론" type="button">HAROP 자폭 드론</button>
+  143| <span class="armory-count">×0</span>
+  144| <button class="armory-action" data-say="장착" disabled="" type="button">장착</button>
+  145| <button class="armory-buy" type="button">구매 50000</button></li></ul></section></dialog>
 · 누름 [data-close]
   apply {"turret_front":"hmg","turret_left":"agl","turret_rear":"cram","hull_left":"flamer","hull_right":"kashtan"}
   clearViewOffset

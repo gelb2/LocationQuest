@@ -13,6 +13,26 @@ export const HITS = {
   autocannon30: { damage: 6, jetDamage: 9, splash: 2, splashRadiusM: 2.6, buildingDamage: 9 },
   mortar120: { damage: 60, jetDamage: 60, splash: 45, splashRadiusM: 13, buildingDamage: 90, splashBuildingDamage: 55 },
   flak20: { damage: 1.8, jetDamage: 5, splash: 1.2, splashRadiusM: 6, buildingDamage: 1 },
+  // 순항미사일(design/BATTLE-CANON.md 「순항미사일」). `falloffM` 이 있으면 둘레 피해가 거리에 따라 줄고, 건물은 `buildingFalloffM` 이다.
+  tomahawk: { damage: 250, jetDamage: 250, splash: 85, splashRadiusM: 15, falloffM: 16, buildingDamage: 320, splashBuildingDamage: 220, buildingFalloffM: 18 },
+  locaasDart: { damage: 83, jetDamage: 83, splash: 28, splashRadiusM: 6, buildingDamage: 105 },
+  harop: { damage: 125, jetDamage: 125, splash: 42, splashRadiusM: 8, falloffM: 9, buildingDamage: 160 },
+};
+
+/** 순항탄의 비행 단계. */
+export const CRUISE_PHASE = { climb: 0, cruise: 1, loiter: 2, dive: 3, split: 4 };
+/**
+ * 순항미사일의 비행. 모든 종류가 같은 엔진(effects/cruise-flight.js)을 쓰고 이 표만 다르다.
+ * `maxAloftS` 를 넘기면 떨어뜨리고, `wingS` 뒤에 날개를 편다. `lifeS` 는 풀 크기를 정하는 가장 긴 수명이다.
+ * `apexM` 은 지표면 위 정점 높이, `turnM` 은 선회 반지름, `dive` 는 급강하의 처음과 끝 속도다.
+ */
+export const CRUISE = {
+  maxAloftS: 20, wingS: .35, lifeS: 26,
+  tomahawk: { apexM: 145, climb: 100, cruise: 95, dive: [95, 130], turnM: 40, shots: 1, gapS: 0 },
+  locaas: { apexM: 125, climb: 100, cruise: 90, dive: [90, 90], turnM: 40, shots: 1, gapS: 0, darts: 5 },
+  // 자탄은 모체가 갈라진 높이가 정점이다.
+  locaasDart: { apexM: 0, climb: 80, cruise: 80, dive: [95, 130], turnM: 30, shots: 0, gapS: 0 },
+  harop: { apexM: 70, climb: 60, cruise: 38, dive: [60, 110], turnM: 26, shots: 3, gapS: .45 },
 };
 
 /** 날아온 탄 하나가 건물과 광고판에 주는 피해. 주포는 쏜 전차의 값이 따로 있으면(호위전차) 그 값이다. */
@@ -60,8 +80,9 @@ const rocketCycle = +((LOB.mlrs.shots - 1) * LOB.mlrs.rippleS + LOB.mlrs.restS).
 const kashtanReach = 205;
 // 대공포의 최대 사거리는 카쉬탄보다 15% 길다(2026-12-26 사용자 지시).
 const flakReach = Math.round(kashtanReach * 1.15);
-// 6연장 로켓은 부포 가운데 가장 멀리 쏜다(2026-12-27 사용자 지시). 두 번째로 긴 대공포의 1.1배이고, 이 배율은 세션 판단이다.
-const rocketReach = Math.round(flakReach * 1.1);
+const tomahawkReach = 280;
+// 6연장 로켓은 부포 가운데 가장 멀리 쏜다(2026-12-27 사용자 지시). 토마호크(280m)보다 6m 길게 잡은 값은 세션 판단이다.
+const rocketReach = tomahawkReach + 6;
 export const WEAPON_CATALOG = {
   main: entry({
     id: 'main', name: '3연장 주포', mountType: 'main', damage: HITS.main.damage, fireIntervalS: mainCycle, ...rates(HITS.main.damage, mainCycle, MAIN_SALVO.shots),
@@ -126,13 +147,29 @@ export const WEAPON_CATALOG = {
     blastRadiusM: HITS.flak20.splashRadiusM, minRangeM: 10, maxRangeM: flakReach, muzzleSpeed: 130, slewDeg: 190, tags: ['gun', 'airburst', 'airdefense'],
     prefer: { air: 3.6, light: 1.0, heavy: 0.2 }, color: 0x9aa5b1,
   }),
+  tomahawk: locked({
+    id: 'tomahawk', note: '수직 급강하 · 초대형 폭발', name: '토마호크 순항미사일', defaultRoe: 'ground', indirect: true, damage: HITS.tomahawk.damage, fireIntervalS: 14, ...rates(HITS.tomahawk.damage, 14),
+    blastRadiusM: HITS.tomahawk.splashRadiusM, minRangeM: 45, maxRangeM: tomahawkReach, muzzleSpeed: CRUISE.tomahawk.climb, slewDeg: 40, tags: ['missile', 'cruise'],
+    prefer: { heavy: 3.6, light: 1.6, air: 0.05 }, color: 0xffe3c2,
+  }),
+  // 한 발이 상공에서 자탄 다섯으로 갈라진다. DPS 는 자탄 다섯까지다.
+  locaas: locked({
+    id: 'locaas', note: '공중 분열 · 자탄 5발 개별 유도', name: 'LOCAAS 분열 미사일', defaultRoe: 'ground', indirect: true, damage: HITS.locaasDart.damage, fireIntervalS: 13, ...rates(HITS.locaasDart.damage, 13, CRUISE.locaas.darts),
+    blastRadiusM: HITS.locaasDart.splashRadiusM, minRangeM: 40, maxRangeM: 240, muzzleSpeed: CRUISE.locaas.climb, slewDeg: 45, tags: ['missile', 'cruise'],
+    prefer: { light: 3.0, heavy: 2.4, air: 0.05 }, color: 0x9be7ff,
+  }),
+  harop: locked({
+    id: 'harop', note: '3기 상공 선회 · 위협 급강하', name: 'HAROP 자폭 드론', defaultRoe: 'ground', indirect: true, damage: HITS.harop.damage, fireIntervalS: 16, ...rates(HITS.harop.damage, 16, CRUISE.harop.shots),
+    blastRadiusM: HITS.harop.splashRadiusM, minRangeM: 30, maxRangeM: 200, muzzleSpeed: CRUISE.harop.climb, slewDeg: 60, tags: ['drone', 'cruise'],
+    prefer: { heavy: 3.2, light: 1.8, air: 0.05 }, color: 0xd4f77a,
+  }),
 };
 
 // 화염의 탄속은 사거리에서 계산한다. 사거리 값은 위의 maxRangeM 한 곳이다.
 WEAPON_CATALOG.flamer.muzzleSpeed = flameSpeed(WEAPON_CATALOG.flamer.maxRangeM);
 
 /** 잔해 구매 가격. 근거는 짧은 길 한 바퀴의 적립량(design/BATTLE-CANON.md 「무장고」). */
-export const COSTS = { hmg: 10000, agl: 10000, cram: 15000, kashtan: 20000, flamer: 12000, losat: 30000, mlrs: 30000, autocannon30: 25000, mortar120: 35000, flak20: 25000 };
+export const COSTS = { hmg: 10000, agl: 10000, cram: 15000, kashtan: 20000, flamer: 12000, losat: 30000, mlrs: 30000, autocannon30: 25000, mortar120: 35000, flak20: 25000, tomahawk: 60000, locaas: 55000, harop: 50000 };
 for (const [id, cost] of Object.entries(COSTS)) WEAPON_CATALOG[id].cost = cost;
 /** 같은 부포를 가질 수 있는 최대 수. 자리 수와 같다. */
 export const OWN_LIMIT = 5;

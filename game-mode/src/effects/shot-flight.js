@@ -5,7 +5,9 @@ import { audio } from '../audio/index.js';
 import { enemies } from '../enemies/assets.js';
 import { getEnemyAimPos } from '../enemies/combat.js';
 import { field } from '../field/hook.js';
+import { late } from '../late.js';
 import { tankRoot } from '../tank/hull.js';
+import { CRUISE_PHASE } from '../weapons/catalog.js';
 import { matchesTargetMode } from '../weapons/guns.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { spawnSprite } from './spawn.js';
@@ -16,6 +18,13 @@ const targetAt = new THREE.Vector3(), ahead = new THREE.Vector3(), puffAt = new 
 
 /** 탄을 한 걸음 옮긴다. */
 export function flyShot(pr, dt) {
+  if (pr.family) {
+    late.flyCruise(pr, dt);
+    if (pr.phase === CRUISE_PHASE.split) return;
+    pr.grp.position.addScaledVector(pr.vel, dt);
+    pr.grp.lookAt(ahead.copy(pr.grp.position).add(pr.vel));
+    return;
+  }
   if (pr.kind === 'podMissile' || (pr.kind === 'missile' && pr.homingTarget)) {
     const armTime = pr.kind === 'missile' ? 0.06 : 0.065;
     if (pr.age > armTime) {

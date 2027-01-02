@@ -24,13 +24,14 @@ const sounds = {
   'C-RAM 연사': audio => audio.lib.loop('CramFire_loop', { fadeIn: .008 }), '카쉬탄 연사': audio => audio.lib.loop('KashtanFire_loop', { fadeIn: .008 }),
   '2연장 기관포 연사': audio => audio.playHmgShot(), '개틀링 연사': audio => audio.playGatlingShot(), '자동포 연사': audio => audio.playAutocannonShot(),
   '미사일 발사': audio => audio.playMissileLaunch(), '전투기 통과': audio => audio.playJetFlyby(), '전투기 기총소사': audio => audio.playJetStrafe(), '타격 발동': audio => audio.playBreachLaunch(), '신의 지팡이 낙하': audio => audio.playRodDescent(),
+  '순항미사일 사출': audio => audio.playNamed('CruiseLaunch'), '자폭 드론 사출': audio => audio.playNamed('HaropLaunch'), '순항미사일 착탄': audio => audio.playNamed('CruiseImpact'), '자탄 분열': audio => audio.playNamed('LocaasSplit'),
   'LOSAT 발사': audio => audio.playNamed('LosatShot'), '박격포 발사': audio => audio.playNamed('Mortar120Shot'), '로켓 연사': audio => audio.playMlrsShot(), '로켓 공중폭발': audio => audio.playNamed('AirburstMlrs'),
   '30mm 연사': audio => audio.playNamed('Autocannon30Shot'), '20mm 연사': audio => audio.playNamed('Flak20Shot'), '20mm 공중폭발 연사': audio => audio.playNamed('FlakBurst'),
 };
 // 이어 쏘는 간격(초). 적지 않은 연사는 0.08초다.
 const gaps = { '로켓 연사': .12, '30mm 연사': .24 };
 // 잔해로 여는 부포마다 견줄 원래 부포. 이보다 1dB 넘게 작으면 묻힌다.
-const peers = { 'LOSAT 발사': '미사일 발사', '박격포 발사': '미사일 발사', '로켓 연사': '2연장 기관포 연사', '로켓 공중폭발': '2연장 기관포 연사', '30mm 연사': '2연장 기관포 연사', '20mm 연사': '2연장 기관포 연사', '20mm 공중폭발 연사': '2연장 기관포 연사' };
+const peers = { '순항미사일 사출': '미사일 발사', '자폭 드론 사출': '미사일 발사', '순항미사일 착탄': '미사일 발사', '자탄 분열': '2연장 기관포 연사', 'LOSAT 발사': '미사일 발사', '박격포 발사': '미사일 발사', '로켓 연사': '2연장 기관포 연사', '로켓 공중폭발': '2연장 기관포 연사', '30mm 연사': '2연장 기관포 연사', '20mm 연사': '2연장 기관포 연사', '20mm 공중폭발 연사': '2연장 기관포 연사' };
 const files = { '주포 발사': 'CannonBlast', '주포 착탄': 'ImpactExplosion_strong', '신의 지팡이 착탄': 'RodImpact', '호위전차 포성': 'CannonBlast', '호위전차 착탄': 'ImpactExplosion_strong' };
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 const devices = [

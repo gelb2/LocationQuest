@@ -104,11 +104,11 @@ test('6연장 로켓은 한 발마다 주포탑 미사일 소리만 한 번 낸�
   assert.deepEqual(extra, []);
 });
 
-test('부포 가운데 사거리가 가장 길고, 두 번째로 긴 부포의 1.1배인 260m다', () => {
+test('부포 가운데 사거리가 가장 길고, 토마호크(280m)보다 6m 긴 286m다', () => {
   const reach = SECONDARY_IDS.filter(id => id !== 'mlrs').map(id => WEAPON_CATALOG[id].maxRangeM);
   assert.ok(reach.every(metres => rocket.maxRangeM > metres), `로켓 ${rocket.maxRangeM}m, 다른 부포 ${reach}`);
-  assert.equal(rocket.maxRangeM, 260);
-  assert.equal(rocket.maxRangeM, Math.round(Math.max(...reach) * 1.1));
+  assert.equal(rocket.maxRangeM, 286);
+  assert.equal(rocket.maxRangeM, Math.max(...reach) + 6);
   assert.equal(rocket.minRangeM, 25);
 });
 
