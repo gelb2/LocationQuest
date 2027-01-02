@@ -160,9 +160,10 @@
   - 현상: 두 공개 도메인에서 `/admin` 요청 시 `307` 로그인 리다이렉트가 응답하며, `cloudflare/worker.mjs`가 `/game-map/battle.html`·`explore.html`만 막아 `/game-map/index.html?city=seoul&view=3d&battle=1`이나 `/game-mode`로 반대 모드가 열린다.
   - 할 일: `cloudflare/worker.mjs`에서 두 단독 호스트의 `/admin`, `/api/admin/*`, `/login`, `/account`를 `404`로 막고, `index.html?battle=1`·`/game-mode` 우회 경로도 차단한 뒤 실제 라우트 격리 테스트를 넣는다.
   - 처리(2027-01-02): 두 단독 도메인에서 관리·로그인·게임 모드 경로를 404로 닫고 반대 모드 화면과 atlas의 전투 질의는 `/`로 돌린다. `/game-mode/index.html`은 정적 파일이 워커보다 먼저 답해 `run_worker_first`에 넣었다. `cloudflare/standalone.test.mjs`를 더했고 정본 두 곳과 영문본에 적었다. PRD 검토 결과 고칠 내용은 없다. 운영 주소에는 다음 배포부터 적용된다.
-- [ ] **[P1] MCP 위치 키 필터(`src/features/quest-mcp/server/ai-usage.ts`) 우회 차단 및 자동 검사 추가**
+- [x] **[P1] MCP 위치 키 필터(`src/features/quest-mcp/server/ai-usage.ts`) 우회 차단 및 자동 검사 추가**
   - 현상: `ai-usage.ts` 정규식이 완전 일치(`^...$`)만 걸러 `openai/userLocation`, `userLocation`, `geo`, `gps`가 DB에 그대로 저장되며 `/admin/ai-usage` 자동 검사가 0건이다.
   - 할 일: `openai/userLocation` 등 위치 관련 키를 전부 걸러내고 `/admin/ai-usage` 자동 검사를 추가한다.
+  - 처리(2027-01-02): `ai-usage.ts`의 위치 키 필터를 NFKC 정규화·카멜/구분자 낱말 분리 기반으로 강화해 `openai/userLocation`·`userLocation`·`geo`·`gps`·`userLong`·`longlat` 등 우회 표기를 차단하고, `verification/web-instruments/admin-routes.test.mjs`에 위치 필터·`/admin/ai-usage` 권한/표시 자동 검사 5건을 추가했다(`USER-LLM-CANON.md` 영문 포함 반영).
 - [ ] **[P1] 폐기 TOTP 잔재 정리 및 `/api/failures`·레이트리밋 구멍 보강**
   - 현상: 폐기된 운영자 TOTP 라우트와 `db/runtime-grants.sql` 실행 권한이 살아 있고, `src/app/api/failures/route.ts`에 레이트리밋이 없으며 `src/shared/server/request-limit.ts`는 `x-forwarded-for` 부재 시 제한을 건너뛴다.
   - 할 일: 폐기 TOTP 라우트·권한을 정리하고 `/api/failures` 레이트리밋 및 XFF 누락 폴백 키를 넣는다.
