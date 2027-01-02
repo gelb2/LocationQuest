@@ -21,9 +21,10 @@
 
 ## 전투·게임모드 버그 및 미완성 수정
 
-- [ ] **[P0] 운영 빌드 `L` 키 개발자 시험실 차단 및 `E`/`K` 파밍·rAF 누수 제거**
+- [x] **[P0] 운영 빌드 `L` 키 개발자 시험실 차단 및 `E`/`K` 파밍·rAF 누수 제거**
   - 현상: `game-map/src/battle/index.js`가 `game-mode/src/ui/lab.js`를 운영 빌드에 무조건 불러와, 전투 중 `L` → `E`/`K`(`game-mode/src/enemies/combat.js` `clearAllEnemies()`가 `damageEnemy(e, 9999)` 호출)로 영구 무장고 잔해와 전략 타격 게이지를 무한 획득할 수 있다. `lab.js`의 `requestAnimationFrame` 루프도 전투 종료 뒤 영구 잔존한다.
   - 할 일: `lab.js` 로딩을 치트 빌드 전용(`__LQ_CHEAT__`)으로 격리하고, `clearAllEnemies()`에서 잔해·게이지 적립을 빼며 종료 시 rAF를 취소한다.
+  - 처리(2027-01-02): 지도 전투의 시험실은 치트 빌드에만 넣었고, 지운 적은 적립에서 뺐으며, 창을 닫거나 전투를 나가면 프레임 반복이 멈춘다. `/game-mode/` 페이지의 시험실은 남겼다(세션 판단: 그 페이지에는 잔해와 게이지가 없다). PRD에는 시험실 항목이 없어 고치지 않았다.
 - [ ] **[P0] 운영 빌드 `?debug` → `window.__battle` 노출 차단 및 검사 보강**
   - 현상: `game-map/src/battle/index.js`가 `__LQ_CHEAT__` 가드 없이 `?debug`로 `window.__battle`(내부 객체 30+개·시간배속·카메라 조작)을 운영판에 열며, `verification/cheat/cheat-free.mjs` 정규식에 `__battle`이 빠져 검사가 0건 통과한다.
   - 할 일: `debug`/`window.__battle` 분기를 `__LQ_CHEAT__` 전용으로 옮기고 `cheat-free.mjs` 탐지 정규식에 `__battle`을 추가한다.

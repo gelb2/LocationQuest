@@ -12,13 +12,14 @@ import { prepareProjectiles } from './weapons/guns.js';
 import { projectiles, prepareBattleEffects } from './effects/spawn.js';
 import { escortStage } from './escort/exhibit.js';
 import { mountMusicPlayer } from './ui/music-player.js';
+import { openLab } from './ui/lab.js';
 import { collapseBuilding, destructibleBuildings } from './world/buildings.js';
 
 const shots = prepareProjectiles(), ordnance = prepareOrdnance(), opponents = rawStock();
 const closePointer = bindPointer(canvas);
 const closeEffects = prepareBattleEffects(null, true);
 window.addEventListener('pagehide', event => {
-  if (!event.persisted) { closePointer(); shots.dispose(); ordnance.dispose(); opponents.dispose(); closeEffects(); }
+  if (!event.persisted) { closePointer(); shots.dispose(); ordnance.dispose(); opponents.dispose(); closeEffects(); closeLab(); }
 });
 
 let last = 0;
@@ -34,6 +35,7 @@ requestAnimationFrame(animate);
 
 audio.attach(camera);
 mountMusicPlayer();
+const closeLab = openLab();
 
 // 검수용: ?debug 로 열면 장면을 창에 내보낸다(원본과 새 판을 같은 방법으로 들여다보는 데 쓴다).
 if (new URLSearchParams(location.search).has('debug')) window.__lq = { scene, camera, renderer, THREE, late, tankRoot, projectiles, barrels, audio, collapseBuilding, destructibleBuildings, escort: escortStage };

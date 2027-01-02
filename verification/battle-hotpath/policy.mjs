@@ -133,6 +133,7 @@ const pageRemove = {
   'mapped/timeline': { 'mountTimeline/close': ['watch'] },
   'shared/loading-cover': { 'coverLoading/close': ['screen'] },
   'ui/music-player': { 'mountMusicPlayer/dispose': ['key', 'space', 'dock'] },
+  'ui/lab': { openLab: ['lab', 'entry'] },
 };
 // Set과 Map, 통계·좌표·화면 요소 등 Three 장면과 이름이 겹치는 연산.
 const collections = {

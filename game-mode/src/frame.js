@@ -28,7 +28,6 @@ import './ui/panel.js';
 import './input/keyboard.js';
 import './input/mode.js';
 import './input/touch.js';
-import './ui/lab.js';
 import './field/player-load.js';
 import './ui/player-controls.js';
 import { createFrameStep } from './field/frame-step.js';
