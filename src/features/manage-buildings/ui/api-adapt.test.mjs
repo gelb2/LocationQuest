@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import landmarkZones from '../../../../game-map/geodata/cities/seoul/landmark-zones.json' with { type: 'json' }
+import regions from '../../../../game-map/geodata/cities/seoul/regions.json' with { type: 'json' }
 import { adaptItem, adaptList, adaptSummary } from './api-adapt.mjs'
 import { item, landmarks, summary } from './api-samples.mjs'
 
@@ -50,4 +52,28 @@ test('item facts: each item with the sources it was read from, a rejected value 
   assert.equal(view.facts.find(line => line.item === '지붕').used, 'flat · concrete')
   assert.ok(!view.facts.some(line => line.item === 'id'))
   assert.equal(adaptItem({ ...item, facts: null }).facts, null)
+})
+
+const nameOf = zone => adaptSummary({ landmarks: [{ zone }] }).zones[0].name
+
+test('zone names: all 40 landmark zones and every map region read a Korean name from the data files', () => {
+  assert.equal(Object.keys(landmarkZones).length, 40)
+  for (const id of new Set([...Object.keys(landmarkZones), ...regions.map(region => region.id)])) {
+    assert.match(nameOf(id), /[가-힣]/, id)
+    assert.notEqual(nameOf(id), id)
+  }
+})
+
+test('zone names: a map region title comes before the landmark list title, an unknown zone keeps its ID', () => {
+  assert.equal(nameOf('jongno'), '종로·광화문')
+  assert.equal(nameOf('seongsu'), '성수')
+  assert.equal(nameOf('nowon'), '노원구')
+  assert.equal(nameOf('nowhere'), 'nowhere')
+})
+
+test('zone names: failing checks, list rows and the item view carry the name, an item without a landmark has none', () => {
+  assert.equal(adaptSummary(summary).failing[0].zoneName, '종로·광화문')
+  assert.equal(adaptList({ items: landmarks, next: null }).rows[0].zoneName, '종로·광화문')
+  assert.equal(adaptItem(item).zoneName, '종로·광화문')
+  assert.equal(adaptItem({ ...item, landmark: null }).zoneName, '')
 })

@@ -87,7 +87,7 @@ export function BuildingEditor({ itemKey, tileHint }: { itemKey: string; tileHin
   return <div className="bld-editor">
     <header className="bld-head">
       <div>
-        <p className="admin-page-eyebrow">{item.zone ? item.zone + ' · ' : ''}{item.key}</p>
+        <p className="admin-page-eyebrow">{item.zone ? item.zoneName + ' · ' : ''}{item.key}</p>
         <h2>{item.name ?? '이름 없는 건물'} <span className={'bld-mode ' + item.mode}>{modeLabel[item.mode]}</span></h2>
       </div>
       <div className="bld-pick">
