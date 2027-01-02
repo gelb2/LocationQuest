@@ -1878,3 +1878,23 @@ Chrome 390×844, 배율 3, CPU 4배 감속으로 측정했다. 타워는 2,591ms
 | Postprocessing | 해상도와 안개·반사·번짐·최종 합성의 패스 구성을 유지했다. |
 | Animation | 시간 간격, 입자 수명, 갱신·반납·난수 순서를 유지했다. |
 | Performance | 평소에는 마지막 업로드와 Float32 바이트를 비교해 달라진 구간만 보낸다. 복원 때 예약한 전체 범위는 GPU가 읽을 때까지 유지한다. |
+
+### 2027-01-02 지면 도로의 블러·겹침과 차선·경계석 코너
+
+- PRD는 검토만 했다. 지도에 나오는 길과 표시 조건은 그대로이고 경계의 모양만 고쳤다. [이어진 지도](../design/RENDERING-STRATEGY-CANON.md#이어진-지도)와 [길과 건물 1층](../design/GRAPHICS-RENDERING-CANON.md#길과-건물-1층)에 기준을 더했다.
+- 평면도의 사본을 옮기는 폭을 0.75텍셀에서 0.5텍셀로 바꿨다. 새 시험을 0.75로 돌리면 폭 1.6텍셀 길의 값이 0.47로 끊기고 90° 모서리가 1.01텍셀 깎여 실패한다. [평면도 시험](../game-map/src/street-plan-mask.test.js)
+- 차선과 경계석의 꺾인 자리를 마이터와 베벨로 이었다. 서울 762조각 가운데 20개마다 하나씩 39조각을 평평한 땅에서 지으면 경계석 삼각형이 1,065,528개에서 1,083,700개(+1.7%), 가장 많이 는 조각은 +3.22%(484개)다. 차선은 317,292개에서 318,113개다. 넓이 0, 뒤집힌 차선, NaN은 0개다. [코너 시험](../game-map/src/road-corners.test.js)
+- 조각 -11_3·-9_-8·-19_5의 조립 힙 할당은 495.33MB에서 480.39MB, 배열 버퍼는 27.07MB에서 27.08MB다. [측정](../verification/tile-alloc/measure.mjs)
+- `map-pair --staged`는 실패한다. `road-edges.js` 변경에 맞는 2D 파일이 없다는 판정이다. 2D 지도는 평면도와 `kerbRing`을 읽지 않고 리본을 측량한 길보다 먼저 칠하므로 2D 그림은 바꾸지 않았다.
+- 화면 대조 촬영, `drawPlan` 시간, 프레임은 재지 않았다.
+
+| Three.js 스킬 | 적용한 규칙 |
+| --- | --- |
+| Geometry | 합친 `BufferGeometry`와 `GeometryBatch.mesh`의 경계 상자 계산을 유지했다. |
+| Materials | 재질을 공유하고 경계석·차선의 `DoubleSide`를 유지했다. 베벨은 이웃 획과 같은 방향으로 감았다. |
+| Textures | 평면도는 `NoColorSpace` 값 그대로이고 밉맵 방식과 크기를 유지했다. |
+| Lighting | 삼각형마다의 면 법선을 유지했고 그림자를 드리우는 물체를 더하지 않았다. |
+| Shaders | `onBeforeCompile` 글의 계수만 바꿔 읽기 수, uniform, 캐시 열쇠를 유지했다. |
+| Postprocessing | 후처리 패스를 더하지 않았다. |
+| Animation | 움직이는 값을 더하지 않았다. |
+| Performance | 드로우콜과 `frustumCulled`를 유지했고 프레임마다 도는 코드를 더하지 않았다. |
