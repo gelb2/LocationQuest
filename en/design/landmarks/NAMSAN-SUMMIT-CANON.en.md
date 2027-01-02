@@ -4,7 +4,7 @@
 
 [Canonical spec](../../CANONICAL.en.md#document-tiers) · [PRD LQ-05](../../PRD.en.md#first-trial-scope) · [Asset production](../ASSET-BUILD-CANON.en.md#real-building-exterior-to-do-list) · [Source and rendering values](../TERRAIN-DATA-CANON.en.md#source-values-and-rendering-values) · [Three.js production and review](../../THREEJS-ART-PRODUCTION-CANON.en.md)
 
-2026-12-13. This spec defines the dimensions, colors, and materials for N Seoul Tower, the tower base building (Seoul Tower Plaza), the Octagonal Pavilion, the Namsan Beacon Station, the upper cable car station building, the padlock railings, the Seoul City Wall trail, and the summit paving. The modeling code uses only the values in this table. Update the table first when changing a value. [Tower](../../../game-map/src/world-real/street-buildings/namsan-tower.js) · [Base building](../../../game-map/src/world-real/street-buildings/namsan-tower-plaza.js) · [Summit facilities](../../../game-map/src/world-real/namsan-summit.js)
+2026-12-13. The following dimensions, colors, and materials are used to draw N Seoul Tower, the tower base building (Seoul Tower Plaza), the Octagonal Pavilion, the Namsan Beacon Station, the upper cable car station building, the padlock railings, the Seoul City Wall trail, and the summit paving. To change a value, edit this table first. [Tower](../../../game-map/src/world-real/street-buildings/namsan-tower.js) · [Base building](../../../game-map/src/world-real/street-buildings/namsan-tower-plaza.js) · [Summit facilities](../../../game-map/src/world-real/namsan-summit.js)
 
 ## References
 

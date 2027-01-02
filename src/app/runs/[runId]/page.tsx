@@ -32,6 +32,7 @@ import { durationLabel } from '@/shared/ui/quest-time'
 import { ownPersonalCourse } from '@/entities/quest/server/personal-places'
 import { fullGame } from '@/shared/service'
 import { LineIcon } from '@/shared/ui/LineIcon'
+import { Say, SayTitle, When } from '@/shared/ui/Say'
 
 /** A course anyone can join is found by search under its plain address. A race link shows the sender's name, so it is not. */
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ runId: string }>; searchParams: Promise<{ with?: string }> }): Promise<Metadata> {
@@ -138,8 +139,6 @@ async function intro(runId: string, accountId: string | null, code: string | nul
   </section>
 }
 
-const madeOn = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' })
-
 /** While the game is paused only one's own personal course opens: its places in walking order and the map at the first of them. */
 async function servicePersonalCourse(accountId: string | undefined, runId: string) {
   // Any other course, an old shared address among them, goes to the first screen with the city maps.
@@ -147,10 +146,11 @@ async function servicePersonalCourse(accountId: string | undefined, runId: strin
   if (!course) redirect('/')
   const [start] = course.places
   return <div className="s-page s-course">
-    <p className="s-back"><Link href="/account"><LineIcon name="back" />내 코스</Link></p>
+    <SayTitle text="내 코스" />
+    <p className="s-back"><Link href="/account"><LineIcon name="back" /><Say text="내 코스" /></Link></p>
     <h1>{course.name}</h1>
-    <p className="s-lede">{course.client}에서 {madeOn.format(new Date(course.createdAt))} 만든 개인 코스 · 장소 {course.places.length}곳</p>
-    <ol className="s-stops">{course.places.map((place, index) => <li key={index}><span className="s-num">{index + 1}</span><span>{place.name}<small>{place.kind}</small></span></li>)}</ol>
-    {start && <a className="s-button" href={gameMapAt(start, { run: runId })}>3D 지도에서 보기<LineIcon name="arrow" /></a>}
+    <p className="s-lede"><Say text="{CLIENT}에서 {DATE} 만든 개인 코스 · 장소 {N}곳" values={{ CLIENT: course.client, DATE: <When iso={new Date(course.createdAt).toISOString()} />, N: course.places.length }} /></p>
+    <ol className="s-stops">{course.places.map((place, index) => <li key={index}><span className="s-num">{index + 1}</span><span>{place.name}<small><Say text={place.kind} /></small></span></li>)}</ol>
+    {start && <a className="s-button" href={gameMapAt(start, { run: runId })}><Say text="3D 지도에서 보기" /><LineIcon name="arrow" /></a>}
   </div>
 }

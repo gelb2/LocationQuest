@@ -274,7 +274,7 @@ The home page has 12 cards, one per domain and language (`/share/cards/{main,atl
 
 ## District pages
 
-The app bundles four public indexes, 100 district pages and `/seoul-events/map.json` together. Mac, Windows, iPhone and iPad use this set for the directory and map pins. The app window accepts only local map and district pages. Source records and editorial tools stay outside the bundle.
+The app bundles four public indexes, 100 district pages and `/seoul-events/map.json` together. Mac, Windows, iPhone and iPad use this set for the directory and map pins. The app window accepts only local map and district pages. Source records and editorial tools stay outside the bundle. The bundled data is the public files that [`npm run districts:pull`](../scripts/pull-seoul-directory.mjs) fetches from the production address into `~/Library/Application Support/LocationQuest/districts-public`. Pulling and bundling replace leftover Korean from the [hand-written tables](SOURCE-PIPELINE-CANON.en.md#translating-district-news). Both stop if any Hangul remains in the English, Japanese or German event names, event venues, place names, opening hours or closing days. Street addresses stay as the source gives them.
 
 Events and places to visit in Seoul's 25 districts are shown in Korean, English, Japanese and German. The first readers are visitors from abroad and people viewing the portfolio (user instruction, 2026-12-26). The data comes from [Collecting district news](SOURCE-PIPELINE-CANON.en.md#collecting-district-news).
 

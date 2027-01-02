@@ -4,7 +4,7 @@
 
 [Canonical spec](../../CANONICAL.en.md#document-tiers) · [PRD LQ-05](../../PRD.en.md#first-trial-scope) · [Asset production](../ASSET-BUILD-CANON.en.md#real-building-exterior-to-do-list) · [Source data values and visual values](../TERRAIN-DATA-CANON.en.md#source-values-and-rendering-values) · [Three.js production and review](../../THREEJS-ART-PRODUCTION-CANON.en.md)
 
-2026-12-13. This spec defines the dimensions, colors, and materials for the three Samsung Seocho complex buildings at the Gangnam Station intersection (Samsung Electronics Seocho Headquarters, Samsung Life Seocho Tower, and Samsung Fire & Marine Insurance Seocho Tower) and Kyobo Tower at Sinnonhyeon Station. The model code uses only the values in these tables. Update the tables first when changing a value. [Model](../../../game-map/src/world-real/gangnam/towers.js) · [Tests](../../../game-map/src/gangnam-towers.test.js)
+2026-12-13. The models of the three Samsung Seocho complex buildings at the Gangnam Station intersection (Samsung Electronics Seocho Headquarters, Samsung Life Seocho Tower, and Samsung Fire & Marine Insurance Seocho Tower) and Kyobo Tower at Sinnonhyeon Station use the following dimensions, colors, and materials. To change a value, edit these tables first. [Model](../../../game-map/src/world-real/gangnam/towers.js) · [Tests](../../../game-map/src/gangnam-towers.test.js)
 
 The Integrated GIS Building Information dataset (AL_D010_11), the OpenStreetMap Seoul extract (2026-12-11), and the places list (`db/places/seoul/gangnam.json`) contain no building named Gangnam Square. Do not model it.
 

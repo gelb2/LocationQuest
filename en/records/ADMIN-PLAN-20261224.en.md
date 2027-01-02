@@ -51,7 +51,7 @@ This branch was merged with the sixth batch to match the files split by `refacto
 
 ## Where the documents disagreed
 
-- **Size of the two groups.** The [battle rules](../../design/BATTLE-CANON.md#웨이브) said both groups are the same size. The admin sets each group, so equal size is now described as the default.
+- **Size of the two groups.** The [battle rules](../design/BATTLE-CANON.en.md#waves) said both groups are the same size. The admin sets each group, so equal size is now described as the default.
 - **Order of the tours.** The [course rules](../../QUEST-COURSE-CANON.md#서울-관광코스) take the order of places from the district's record. The admin screen can now change it, so the district's order is described as the default.
 - **Admin screens and outside collectors.** [Operator security](../OPERATOR-SECURITY-CANON.en.md#browser-bff-and-responses) forbids outside analytics on operator responses. Signals are sent only by the public map, never by admin screens.
 

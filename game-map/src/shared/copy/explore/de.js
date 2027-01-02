@@ -48,6 +48,7 @@ export const ui = {
   '프레임 표본 수집 중': 'Frame-Messwerte werden gesammelt',
   '{SCOPE} · {FRAMES}프레임 · p95 {P95}ms · 드로콜 {CALLS} · 삼각형 {TRIANGLES} · 텍스처 {TEXTURES}': '{SCOPE} · {FRAMES} Frames · p95 {P95} ms · Draw Calls {CALLS} · Dreiecke {TRIANGLES} · Texturen {TEXTURES}',
   '이동 인물 따라가기': 'Der Figur folgen',
+  '남산 지도 조각 목록을 열지 못했습니다.': 'Die Liste der Namsan-Kartenkacheln konnte nicht geöffnet werden.',
 };
 export const names = {
   '남산': 'Namsan',
@@ -73,6 +74,7 @@ export const names = {
   '서울시': 'Seoul',
   '서울': 'Seoul',
   '서울시 밖': 'Außerhalb von Seoul',
+  '서울 밖': 'Außerhalb von Seoul',
   '경기 광주시 밖': 'Außerhalb von Gwangju',
   '청량리역': 'Bahnhof Cheongnyangni',
   '경동시장': 'Gyeongdong-Markt',

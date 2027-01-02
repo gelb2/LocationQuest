@@ -3,6 +3,7 @@ import { connection } from 'next/server'
 import { AiApps, AiGuide as ServiceGuide, CopyAddress, scopeNames } from '@/features/quest-mcp'
 import { mcpConfig } from '@/features/quest-mcp/web.server'
 import { fullGame } from '@/shared/service'
+import { Say, SayTitle } from '@/shared/ui/Say'
 
 export const metadata = { title: 'AI 앱에 연결하기', robots: { index: false } }
 
@@ -15,22 +16,24 @@ export default async function AiGuide() {
   await connection()
   const config = mcpConfig()
   if (!config) return <section className="sheet ai-guide">
-    <h1>AI 앱에 연결하기</h1>
-    <p role="status">AI 연결은 준비 중입니다.</p>
-    <p className="back"><Link href="/account">내 기록</Link></p>
+    <SayTitle text="AI 앱에 연결하기" />
+    <h1><Say text="AI 앱에 연결하기" /></h1>
+    <p role="status"><Say text="AI 연결은 준비 중입니다." /></p>
+    <p className="back"><Link href="/account"><Say text="내 기록" /></Link></p>
   </section>
   // While the game is paused an AI app makes personal courses only (src/shared/service.ts).
   if (!fullGame()) return <div className="s-page">
-    <h1>AI 앱에 연결하기</h1>
+    <SayTitle text="AI 앱에 연결하기" />
+    <h1><Say text="AI 앱에 연결하기" /></h1>
     <ServiceGuide address={config.resource} />
-    <h2>알아 둘 것</h2>
+    <h2><Say text="알아 둘 것" /></h2>
     <ul>
-      <li>대화는 내 Claude·ChatGPT 요금제로 처리됩니다. LocationQuest 서버는 AI를 부르지 않고 장소·코스 자료만 돌려줍니다.</li>
-      <li>Claude 무료 요금제는 사용자 지정 커넥터를 1개까지 추가합니다. Team·Enterprise 요금제는 조직 소유자가 먼저 추가해야 합니다.</li>
-      <li>ChatGPT Business·Enterprise·Edu 워크스페이스는 관리자가 허용해야 추가할 수 있습니다.</li>
+      <li><Say text="대화는 내 Claude·ChatGPT 요금제로 처리됩니다. LocationQuest 서버는 AI를 부르지 않고 장소·코스 자료만 돌려줍니다." /></li>
+      <li><Say text="Claude 무료 요금제는 사용자 지정 커넥터를 1개까지 추가합니다. Team·Enterprise 요금제는 조직 소유자가 먼저 추가해야 합니다." /></li>
+      <li><Say text="ChatGPT Business·Enterprise·Edu 워크스페이스는 관리자가 허용해야 추가할 수 있습니다." /></li>
     </ul>
-    <h2>연결 끊기</h2>
-    <p><Link href="/account">내 코스</Link>의 AI 연결에서 <b>끊기</b>를 누르면 그 앱은 다음 요청부터 내 기록을 읽지 못합니다. 30일 동안 쓰지 않은 연결도 끝납니다.</p>
+    <h2><Say text="연결 끊기" /></h2>
+    <p><Say text="{COURSES}의 AI 연결에서 {END}를 누르면 그 앱은 다음 요청부터 내 기록을 읽지 못합니다. 30일 동안 쓰지 않은 연결도 끝납니다." values={{ COURSES: <Link href="/account"><Say text="내 코스" /></Link>, END: <b><Say text="끊기" /></b> }} /></p>
   </div>
   return <section className="sheet ai-guide">
     <h1>AI 앱에 연결하기</h1>

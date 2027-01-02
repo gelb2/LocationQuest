@@ -403,6 +403,8 @@ flowchart LR
 - 하루 한도에 닿거나 `GEMINI_API_KEY`가 없거나 일시 오류가 나면 원문을 보이고 다음 날 다시 옮긴다. `401`·`403` 응답은 남은 묶음을 즉시 중단한다. [시험](src/features/manage-sources/districts/daily.test.mjs) · [번역 시험](src/features/manage-sources/districts/tongues.test.mjs)
 - 전통시장 이름은 뜻으로 옮기지 않는다. 소리대로 적고 `Market`·`市場`·`Markt`를 붙인다(`Mangwon Market`, `望遠市場`, `Mangwon-Markt`). 이 꼴이 아니거나 영어·독일어 이름이 [로마자 표기법으로 적은 소리](src/features/manage-sources/districts/roman.mjs)로 시작하지 않으면 버리고 다시 묻는다.
 - 주최 쪽이 정한 영어·일본어 이름이 있으면 옮기지 않고 그대로 쓴다.
+- 가 볼 곳의 여는 시간·쉬는 날·가는 길에 영어 안내가 없거나 외국어 칸에 한글이 섞이면 한국어(400자 미만)에서 옮긴다. 그 칸은 없는 것으로 본다.
+- 세 번 버린 이름은 [손으로 적은 이름](src/features/manage-sources/districts/name-words.json)에, 옮기지 못한 여는 시간·쉬는 날은 [손으로 옮긴 안내](src/features/manage-sources/districts/guide-words.json)에 적는다. 화면을 만들 때 번역 기억보다 먼저 읽고, 이미 받은 자료에 남은 한국어도 [같은 표](src/features/manage-sources/districts/mend.mjs)로 바꾼다.
 - 화면은 외국어 이름 아래에 한국어 원문을 함께 적고, 공식 이름이 없는 것은 기계 번역임을 화면 아래에 적는다. 날짜·요금·좌표는 LLM에 보내지 않고 규칙으로 적는다.
 
 ## LLM

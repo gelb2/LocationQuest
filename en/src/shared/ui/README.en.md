@@ -4,7 +4,7 @@
 
 [Guide](../../../CANONICAL.en.md#document-tiers) · [LocationQuest PRD](../../../PRD.en.md) · Canonical spec: [UI typography, spacing, and buttons](../../../design/UI-CANON.en.md#typography-spacing-and-buttons)
 
-These buttons, links, notices, and sounds are shared across screens and are independent of any specific workflow.
+Common code for the buttons, links, notices, and sounds used on two or more screens.
 
 | File | Governing canonical spec |
 | --- | --- |

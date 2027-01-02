@@ -10,6 +10,7 @@ import { serviceProvider } from '@/shared/server/provider'
 import { formatQuestTime } from '@/shared/ui/quest-time'
 import { fullGame } from '@/shared/service'
 import { LineIcon } from '@/shared/ui/LineIcon'
+import { Say, SayNav, SayTitle, When } from '@/shared/ui/Say'
 
 export const metadata = { title: '저장된 내 정보', robots: { index: false } }
 
@@ -33,36 +34,44 @@ export default async function OwnData({ searchParams }: { searchParams: Promise<
     const [history, photos] = await Promise.all([aiHistory(actor.accountId), data.photos > 0 ? ownPhotos(actor.accountId, page) : []])
     const photoPageLink = (to: number) => '/account/data' + (to ? '?photoPage=' + to : '') + '#saved-photos'
     return <div className="s-page s-data">
-      <p className="s-back"><Link href="/account"><LineIcon name="back" />내 코스</Link></p>
-      <h1>저장된 내 정보</h1>
-      <dl className="s-pairs">{rows.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+      <SayTitle text="저장된 내 정보" />
+      <p className="s-back"><Link href="/account"><LineIcon name="back" /><Say text="내 코스" /></Link></p>
+      <h1><Say text="저장된 내 정보" /></h1>
+      <dl className="s-pairs">{[
+        ['참가한 날', <When iso={data.createdAt.toISOString()} time />],
+        ['닉네임', data.nickname ?? <Say text="없음" />],
+        ['연동한 SNS', <Say text="{N}개" values={{ N: data.sns }} />],
+        ['받은 미션', <Say text="{N}개" values={{ N: data.missions }} />],
+        ['보관 중인 사진', <Say text="{N}장" values={{ N: data.photos }} />],
+        ['장소 제보', <Say text="{N}건" values={{ N: data.reports }} />],
+      ].map(([name, value]) => <div key={name as string}><dt><Say text={name as string} /></dt><dd>{value}</dd></div>)}</dl>
       {data.photos > 0 && <>
-        <h2 id="saved-photos">보관 중인 사진</h2>
+        <h2 id="saved-photos"><Say text="보관 중인 사진" /></h2>
         <RemovePhotos />
         <ul className="s-stops">{photos.map(photo => {
           const acceptedAt = photo.acceptedAt.toISOString()
           return <li key={photo.id}><div>
             <strong>{photo.place}</strong>
-            <small>사진 접수 <time dateTime={acceptedAt}>{formatQuestTime(acceptedAt)}</time></small>
-            {photo.canPreview && <a className="s-button quiet" href={'/api/evidence/' + photo.id + '/preview'}>사진 보기</a>}
+            <small><Say text="사진 접수" /> <When iso={acceptedAt} time /></small>
+            {photo.canPreview && <a className="s-button quiet" href={'/api/evidence/' + photo.id + '/preview'}><Say text="사진 보기" /></a>}
             <RemovePhotos photoId={photo.id} />
           </div></li>
         })}</ul>
-        {lastPage > 0 && <nav className="s-links" aria-label="사진 목록">
-          {page > 0 && <Link href={photoPageLink(page - 1)}>이전 사진</Link>}
-          {page < lastPage && <Link href={photoPageLink(page + 1)}>다음 사진</Link>}
-        </nav>}
+        {lastPage > 0 && <SayNav label="사진 목록">
+          {page > 0 && <Link href={photoPageLink(page - 1)}><Say text="이전 사진" /></Link>}
+          {page < lastPage && <Link href={photoPageLink(page + 1)}><Say text="다음 사진" /></Link>}
+        </SayNav>}
       </>}
-      <h2>위치를 확인한 기록 {data.checks.length}건</h2>
+      <h2><Say text="위치를 확인한 기록 {N}건" values={{ N: data.checks.length }} /></h2>
       {data.checks.length > 0 && <ul className="s-rows s-plain">{data.checks.map(check => <li key={check.at}><span>{check.place}</span>
-        <span className="s-area">{formatQuestTime(check.at)}{check.meters === null ? '' : ` · ${check.meters}m`}</span></li>)}</ul>}
+        <span className="s-area"><When iso={check.at} time />{check.meters === null ? '' : ` · ${check.meters}m`}</span></li>)}</ul>}
       {serviceProvider() && <>
-        {data.agreed && data.answeredAt && <p>{formatQuestTime(data.answeredAt.toISOString())}에 동의했습니다.</p>}
+        {data.agreed && data.answeredAt && <p><Say text="{DATE}에 동의했습니다." values={{ DATE: <When iso={data.answeredAt.toISOString()} time /> }} /></p>}
         <LocationSetting agreed={!!data.agreed} />
       </>}
-      <AiHistory turns={history.turns} calls={history.calls} last={history.last && formatQuestTime(history.last.toISOString())}
-        recent={history.recent.map(item => ({ at: formatQuestTime(new Date(item.at).toISOString()), question: item.question }))} />
-      <h2>계정 지우기</h2>
+      <AiHistory time turns={history.turns} calls={history.calls} last={history.last && history.last.toISOString()}
+        recent={history.recent.map(item => ({ at: new Date(item.at).toISOString(), question: item.question }))} />
+      <h2><Say text="계정 지우기" /></h2>
       <CloseAccount nickname={!!data.nickname} />
     </div>
   }

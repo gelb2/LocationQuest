@@ -32,7 +32,7 @@ The current local `boat.glb` in `harbor-scene` is 93,964 bytes and contains 25 n
 
 The decision considers all three criteria together. **Appearance** checks whether the background and representative assets look consistent in quality and whether models, surfaces, water, lighting, and motion look natural at close range and at the default viewing distance. **In-game use** checks, after the building exteriors pass review, whether players can find the quest pin and the actual entrance, then take a photo. **Mobile cost** requires recording limits for data transfer, initial map opening, and frame timing before measuring them on target devices. First, compare the actual Three.js scene with the original and review geometry, materials, space, water, lighting, and motion individually. Evaluate mobile cost and in-game use only for scenes that meet the original’s quality standard. Defer Three.js adoption if quality falls short or has yet to be verified, or if the mobile requirements are unmet. [Screen comparison criteria](research/WEB-GAME-SCREEN-REVIEW.en.md)
 
-The dimensions, triangle counts and drawing reference points of battle units follow [Enemy types and three-view drawings](../design/BATTLE-CANON.md#적-기종과-3면도).
+The dimensions, triangle counts and drawing reference points of battle units follow [Enemy types and three-view drawings](design/BATTLE-CANON.en.md#enemy-types-and-three-view-drawings).
 
 ## Differences Seen Side by Side and the Order for Addressing Them
 

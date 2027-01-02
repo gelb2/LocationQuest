@@ -20,6 +20,7 @@ import { webSignInConfig } from '@/shared/server/web-session/config'
 import { returnPath } from '@/shared/server/web-session/return-path'
 import { fullGame } from '@/shared/service'
 import { LineIcon } from '@/shared/ui/LineIcon'
+import { Say, SayNav, SayTitle, When } from '@/shared/ui/Say'
 
 const snsNames: Record<string, string> = { google: 'Google', kakao: '카카오' }
 const day = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeZone: 'Asia/Seoul' })
@@ -87,9 +88,9 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       {sns === 'taken' && <p role="status">이미 다른 계정에 연동된 SNS입니다.</p>}
       <form method="post" action="/api/session/start?mode=link"><button className="secondary wide" type="submit">{provider} 연동</button></form>
     </>}
-    {profile && ai && <AiConnections connections={ai.map(item => ({ id: item.id, client: item.client, scope: item.scope, since: day.format(new Date(item.createdAt)) }))} />}
-    {profile && used && <AiHistory turns={used.turns} calls={used.calls} last={used.last && day.format(new Date(used.last))}
-      recent={used.recent.map(item => ({ at: day.format(new Date(item.at)), question: item.question }))} />}
+    {profile && ai && <AiConnections connections={ai.map(item => ({ id: item.id, client: item.client, scope: item.scope, since: new Date(item.createdAt).toISOString() }))} />}
+    {profile && used && <AiHistory turns={used.turns} calls={used.calls} last={used.last && new Date(used.last).toISOString()}
+      recent={used.recent.map(item => ({ at: new Date(item.at).toISOString(), question: item.question }))} />}
     {!profile && <>
       <p>로그인하지 않았습니다. 가입하지 않고도 코스에 참가할 수 있고, 찾은 장소와 점수가 여기에 모입니다.</p>
       <ButtonLink href="/">코스 고르기</ButtonLink>
@@ -110,18 +111,19 @@ async function serviceAccount(accountId: string | undefined) {
   const [personal, ai, roles] = accountId ? await Promise.all([personalCourses(accountId), mcpConfig() ? aiConnections(accountId) : undefined,
     readOperatorRoles(accountId)]) : [[], undefined, []]
   return <div className="s-page s-account">
-    <h1>내 코스</h1>
-    {!accountId && <p className="s-lede">Claude나 ChatGPT에서 LocationQuest에 연결하면 이 브라우저에 기록이 생기고, 그 앱으로 만든 개인 코스가 여기 나옵니다. <Link href="/account/ai">연결하는 방법</Link></p>}
+    <SayTitle text="내 코스" />
+    <h1><Say text="내 코스" /></h1>
+    {!accountId && <p className="s-lede"><Say text="Claude나 ChatGPT에서 LocationQuest에 연결하면 이 브라우저에 기록이 생기고, 그 앱으로 만든 개인 코스가 여기 나옵니다." /> <Link href="/account/ai"><Say text="연결하는 방법" /></Link></p>}
     {accountId && (personal.length ? <ul className="s-rows">{personal.map(item => <li key={item.runId}>
-      <Link href={'/runs/' + item.runId}><span>{item.name}<small>{item.client}에서 {day.format(new Date(item.createdAt))} 만듦</small></span>
-        <span className="s-area">장소 {item.places}곳</span><LineIcon name="arrow" /></Link>
-    </li>)}</ul> : <p className="s-lede">아직 만든 코스가 없습니다. 연결한 AI 앱에 개인 코스를 만들어 달라고 하세요.</p>)}
-    {ai && <AiConnections connections={ai.map(item => ({ id: item.id, client: item.client, scope: item.scope, since: day.format(new Date(item.createdAt)) }))} />}
-    {accountId && <nav className="s-links" aria-label="내 정보">
-      <Link href="/places/report">장소 제보</Link>
-      <Link href="/account/data">저장된 내 정보</Link>
-      {roles.length > 0 && <Link href="/admin">운영 관리</Link>}
-    </nav>}
+      <Link href={'/runs/' + item.runId}><span>{item.name}<small><Say text="{CLIENT}에서 {DATE} 만듦" values={{ CLIENT: item.client, DATE: <When iso={new Date(item.createdAt).toISOString()} /> }} /></small></span>
+        <span className="s-area"><Say text="장소 {N}곳" values={{ N: item.places }} /></span><LineIcon name="arrow" /></Link>
+    </li>)}</ul> : <p className="s-lede"><Say text="아직 만든 코스가 없습니다. 연결한 AI 앱에 개인 코스를 만들어 달라고 하세요." /></p>)}
+    {ai && <AiConnections connections={ai.map(item => ({ id: item.id, client: item.client, scope: item.scope, since: new Date(item.createdAt).toISOString() }))} />}
+    {accountId && <SayNav label="내 정보">
+      <Link href="/places/report"><Say text="장소 제보" /></Link>
+      <Link href="/account/data"><Say text="저장된 내 정보" /></Link>
+      {roles.length > 0 && <Link href="/admin"><Say text="운영 관리" /></Link>}
+    </SayNav>}
     {accountId && <div className="s-out"><SignOutForm action="/api/session/end" label="이 브라우저에서 로그아웃" className="s-button quiet" /></div>}
   </div>
 }

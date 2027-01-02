@@ -4,7 +4,7 @@
 
 [Guide](../../CANONICAL.en.md#document-tiers) · [LocationQuest PRD](../../PRD.en.md) · Canonical spec: [Course authoring](../../QUEST-COURSE-CANON.en.md#course-policy) · [Place data](../../PLACE-DATA-CANON.en.md#sources-for-places-created-from-public-data)
 
-This folder contains place files for 17 courses and the commands that use public data to generate those files, the stories shown on the success screen, and the course map images. The 65 source data files are stored in `game-map/.terrain-cache/public-data/world2/` under the base directory. Their names, sources, and hashes are listed in [sources.csv](../../../db/places/sources.csv). The [course policy](../../QUEST-COURSE-CANON.en.md#course-policy) defines the rules for the 15m check, which facilities to exclude, distances, and time limits. The [course building skill](../../agents/skills/build-locationquest-course/SKILL.en.md) and [course registration skill](../../agents/skills/register-locationquest-course/SKILL.en.md) describe the workflow.
+Public data is used to create the place files, success screen stories and map images for 17 courses. The 65 source data files are stored in `game-map/.terrain-cache/public-data/world2/` under the base directory. Their names, sources, and hashes are listed in [sources.csv](../../../db/places/sources.csv). The [course policy](../../QUEST-COURSE-CANON.en.md#course-policy) defines the rules for the 15m check, which facilities to exclude, distances, and time limits. The [course building skill](../../agents/skills/build-locationquest-course/SKILL.en.md) and [course registration skill](../../agents/skills/register-locationquest-course/SKILL.en.md) describe the workflow.
 
 | File | Contents |
 | --- | --- |
@@ -132,7 +132,7 @@ These are the results from `check_places.py` on 2026-12-05. The hashes of all 65
 | OSM `way`·`node`·`relation` | 24 | 0~1.1m | OSM geometry with the same ID. For Pabalgyo and Songjeonggyo on the Gyeongancheon Stream Loop, the locations fall inside the same-named Gwangju bridge geometry rather than on the OSM roads |
 | Cultural heritage `heritage/…` | 1 | 2.1m | Gonjiam Rock. Center of the OSM parcel geometry. There is no saved copy of the Korea Heritage Service coordinates |
 
-The following entries lack evidence or could not be verified from a saved copy. No evidence was made up to fill the gaps.
+Check evidence in the place table, course files and source data. Where the saved copies have no evidence, the story is left empty.
 
 - Every row in `landmarks.csv` has a value in the evidence column.
 - The 8 places on Gyeongancheon Stream Loop and the 7 places on Namhansanseong Fortress Gate Walk have no rows in `landmarks.csv`. The only evidence is the one-line reason for publishing each place in the course file (`공개 지도 좌표로 등록` (Registered using public map coordinates), `건물 외곽이 중심에서 11m 안` (The building outline is within 11m of the center)). Distances to OSM geometry can be measured as shown in the table above.

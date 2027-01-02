@@ -1830,3 +1830,73 @@ Kept Seoul's cultural venue record 681 and the in-game photo coordinates. Within
 - In namsan-quilt-1215.webp, the left side shows the view before the change and the right side shows it after the change. We kept the dawn framing at the existing mission location. We aligned the curved window with the bend and revised the small window between the entrance and garage, the handle, and the garage ceiling. We replaced the location image for Seoul’s cultural venue listing 286.
 - We added National Theater shape 18159 from the Namsan mission to the checks. We restored the 12 points that simplification had removed from the 368-point VWorld annex outline. We use the start of the annex’s exterior wall to locate the corner. The difference is barely visible in the matching front views at dawn in namsan-haeoreum-outline-1215.webp. We kept the existing location image. VWorld provides no height, and the 4 building register entries for the parcel did not identify the annex. The model’s highest point of 35m remains unverified by field measurement.
 - We measured once before and once after the change in Chrome at 390×844, scale 3, with a 4× CPU slowdown. Load time changed from 1,647ms to 1,594ms. The 120-frame p95 stayed at 16.7ms, and draw calls stayed at 123. Testing on a physical device remains pending.
+
+### 2026-12-20 Time-lapse
+
+- I opened all of Namsan, the whole Gyeongancheon waterfront and an auto battle in Gwangju (seed 2) at 15:50 in Chrome on an Apple M4 Pro and measured 12 seconds, three times each. The screens were 1440×900, and 390×844 at scale 2 with 4x CPU throttling. While time ran at 10 minutes per second, the 95th percentile frame interval was 16.7–16.8ms in every run. The Mac's load average was 9.5–16.2.
+- While time was stopped, only the phone-sized auto battle had one of three runs at 33.4ms (load 15.8); the rest were 16.7–16.8ms (load 8.9–45.3). The same battle on the build before the bar was added gave 33.3, 16.8 and 33.3ms (load 18.1–23.5).
+- I captured 06, 08, 13, 17, 19 and 22 o'clock, and 20 seconds running at 10 minutes per second from 15:00 at 2-second intervals. The first build dimmed the light between −6° and 0°, where the sun hands over to the moon, which made dawn darker than night, so I added sky light. The scene in frames that draw a shadow tile showed one frame late, so I fixed it to put the render target back. From the first frame after moving from 22:00 to 15:00, the ground, fog and street lamps change together.
+- Space starts and stops time on the normal map, and in battle it fired 3 main gun rounds. One second at 4 hours per second from 23:00 gave 02:55. I did not measure on a physical device.
+
+### 2026-12-23 Han River water surface
+
+- The evening color is applied only to the water color and reflection, and sunlight, flashes and foam are added on top. Ripples read normal maps of four sizes (43, 13, 4.1 and 1.3m), flowed once. The sparkle band along the shore sits at the Han River water level. Beyond 34m there are sandbars and patches for deep channels, and the distant Han River is drawn as a rippled surface even from ground level. Han River tiles without a flow line flow west. I reread PRD LQ-05 and no condition needed changing.
+- Water surface vertices in the 99 Han River tiles of Seoul went from 9,739,956 to 2,849,832, and vertex data from 222.9MiB to 65.2MiB. The largest tile, -19_2, went from 6.19MiB to 1.51MiB. Tile 13_16 of Gwangju, Gyeonggi-do, went from 0.42MiB to 0.36MiB, and 13_17 and 14_16 are unchanged. These are values calculated in Node.
+- 875 map tests, 47 cheat and web instrumentation tests and the document checks passed. I did not check shader compilation, the screen or frame rate in this task.
+
+### 2026-12-24 The cost of painting battle dust
+
+- In headless Chrome and Playwright WebKit (M4 Pro, midday, seed 7) I opened battles on Gangnam-daero and Jeonnong-ro. I brought down ten buildings at 0.45-second intervals, and fired the main gun every 0.3 seconds and explosions every 0.35 seconds. I stopped the battle at 0.8, 1.6, 3, 4.5, 6 and 8 seconds and measured. Area is the number of pixels the effect quads painted without being hidden by buildings, divided by the number of screen pixels. Time is the effect drawn 60 times over the stopped picture, divided down to one draw, as the median of five alternating measurements. I ran each location and browser once.
+
+| Screen | Location | Dust area | Flame area | Smoke area | Dust time | Flame time | Smoke time |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WebKit 1440×665 | Gangnam-daero | 0.23–2.00x | 0.17–0.32x | 0.02–0.07x | 0.02–0.12ms | 0.03–0.07ms | 0.02–0.03ms |
+| Chrome 1920×1080, MSAA 4 samples | Gangnam-daero | 0.22–1.26x | 0.13–0.44x | 0.02–0.07x | 0.25–0.42ms | 0.02–0.18ms | 0.02–0.14ms |
+| Chrome 1440×665 | Gangnam-daero | 0.26–3.48x | 0.10–0.25x | 0.02–0.07x | Not measured | Not measured | Not measured |
+| Chrome 1440×665 | Jeonnong-ro | 0.09–0.83x | 0.02–0.13x | 0.03–0.11x | Not measured | Not measured | Not measured |
+
+- The WebKit clock has 1ms resolution, so a value divided over 60 draws moves in steps of 0.017ms. The Chrome 1440×665 times were measured without waiting for the graphics work to finish, so I discarded them.
+- In Chrome 1920×1080, the graphics time for one whole frame averaged 6.37ms over twelve runs with the three effects off and 6.77ms over twelve runs with them on. Reopening the picture once, measured with an empty scene, took 0.62–0.72ms. The cost of resolving the 4 samples is in this.
+- I did not change the game code. Because it overlapped with the deployment checks, I did not measure desktop WebKit, the areas of the other five regions or the 1/3 buffer trial build. I did not measure on a physical device either.
+
+### 2026-12-31 Battle effects and final compositing
+
+- The baseline is `7acf2a2e8`. In Astra's contribution table for the iPhone Air, battle effects took 5.11ms and postprocessing 4.50ms. Changes to both items were handled in the same working copy. The round of remeasuring after each item's fix is not done. [Measurement order in the rendering strategy](../design/RENDERING-STRATEGY-CANON.en.md#order-of-frame-rate-work)
+- The map features, display conditions, brightness and the size and lifetime of effects follow the existing requirements, so the PRD and lighting values are kept. The battle canon restores the common rule that turning a switch off brings back the screen and values, and keeps the comparison conditions of `idle.lists`. [Web and map requirements in the PRD](../PRD.en.md#web-and-map-in-detail) · [Lighting and effects canon](../design/LIGHTING-EFFECTS-CANON.en.md) · [Battle canon](../design/BATTLE-CANON.en.md#contribution-breakdown)
+- The `6.shells` restore defect arose in the buffer upload that implements the switch restore behavior of the battle canon. The PRD's display conditions and the battle canon's restore rule are kept. [Battle canon](../design/BATTLE-CANON.en.md#contribution-breakdown)
+- In Node I intercepted Three.js's WebGL buffer upload calls. A batch whose rows are not rearranged sent 0 bytes in an identical frame, and changing one row of the matrix and color sent 64 bytes and 12 bytes. In a test where the main camera culls A of three rows A, B and C, drawing the main camera first meant that even after reselecting the order B, C, A, the three frames after the first upload each sent 0 bytes. The Float32 bytes of the matrix and color in the main, gun and mirror cameras, and of the matrix in shadows, all matched the expected values. When the mirror and shadow read A, B, C before the main camera, the bytes whose order differed were sent. [Row upload test](../../game-map/src/battle-row-uploads.test.js)
+- Before the fix, culling C right after restoring `6.shells` reserved only rows 1 and 2 of the matrix. After reserving the whole range, the upload starts at row 0 and Node's mock GPU buffer matched B, D, C. A moving batch updated the comparison copies of the matrix and color after the upload finished and sent 0 bytes in the next identical frame. A transparent batch also sent the opacity of the first row changed while hidden. [Restore test](../../game-map/src/battle-row-uploads.test.js)
+- The shadow comparison buffer is allocated when `shadow.dirty` is first turned on and the batch is updated. `edges.flat` returns unchanged the previous `smoothEdges` and inputs missing one of the five required statements. The shadow removal order of cut cells and the update, return, reuse and random number order of particles also matched. [Shadow comparison buffer test](../../game-map/src/battle-row-uploads.test.js) · [Edge switch test](../../game-map/src/cheat-edges-flat.test.js) · [Cut cell test](../../game-map/src/cheat-idle-lists.test.js) · [Particle test](../../game-map/src/battle-particle-order.test.js)
+- In the Node shader test, edge sample 221 went from 10 reads to 9, and color and alpha matched. Over 384 combinations of fog inputs, the results at depth 1 and at depths below it each matched the reference formula. At depth 1 the distance and ridge power functions were called 0 times. The 30 items in 7 Node test files run after the review fixes passed. [Shader test](../../verification/glsl/film.test.mjs)
+- The iPhone Air 1440×663 pixel comparison and performance remeasurement did not start because `devicectl` returned CoreDeviceService connection error 2. The Node results contain no GPU pixels or frame times from this device.
+
+| Three.js skill | Rule applied |
+| --- | --- |
+| Geometry | Reused instance rows and upload ranges, and kept the existing bounding sphere and distance box updates. |
+| Materials | Kept the blending and depth settings of transparent materials and the draw order. |
+| Textures | Reused the center sample and kept the neighbor coordinates, filter and mipmaps. |
+| Lighting | Kept the rows the shadow camera selects and the shadow removal of returned cut cells. |
+| Shaders | Reduced the center color reads and the fog calculations that get overwritten, and kept shader precision. |
+| Postprocessing | Kept the resolution and the pass setup of fog, reflection, bloom and final compositing. |
+| Animation | Kept the time step, particle lifetime, and the update, return and random number order. |
+| Performance | Normally compares with the Float32 bytes of the last upload and sends only the changed span. The whole range reserved on restore is kept until the GPU reads it. |
+
+### 2027-01-02 Blur and overlap of ground roads, and lane and curb corners
+
+- I only reviewed the PRD. The roads shown on the map and the conditions for showing them are unchanged; only the shape of their edges was fixed. I added the criteria to [Seamless map](../design/RENDERING-STRATEGY-CANON.en.md#seamless-map) and [Roads and Building Ground Floors](../design/GRAPHICS-RENDERING-CANON.en.md#roads-and-building-ground-floors).
+- I changed the width by which the copy of the plan drawing is shifted from 0.75 texel to 0.5 texel. Run with 0.75, the new test fails: the value of a road 1.6 texels wide breaks off at 0.47, and a 90° corner is cut by 1.01 texels. [Plan drawing test](../../game-map/src/street-plan-mask.test.js)
+- Bends in lanes and curbs are now joined with miters and bevels. Building 39 tiles, one in every 20 of the 762 Seoul tiles, on flat ground, curb triangles go from 1,065,528 to 1,083,700 (+1.7%), and the tile with the largest increase gains +3.22% (484). Lanes go from 317,292 to 318,113. There are 0 zero-area triangles, flipped lanes or NaN values. [Corner test](../../game-map/src/road-corners.test.js)
+- The assembly heap allocation of tiles -11_3, -9_-8 and -19_5 goes from 495.33MB to 480.39MB, and array buffers from 27.07MB to 27.08MB. [Measurement](../../verification/tile-alloc/measure.mjs)
+- `map-pair --staged` fails. It judges that no 2D file matches the change to `road-edges.js`. The 2D map reads neither the plan drawing nor `kerbRing` and paints ribbons before the surveyed roads, so I did not change the 2D picture.
+- I did not capture screens for comparison or measure `drawPlan` time or frame rate.
+
+| Three.js skill | Rule applied |
+| --- | --- |
+| Geometry | Kept the bounding box calculation of the merged `BufferGeometry` and `GeometryBatch.mesh`. |
+| Materials | Shared materials and kept `DoubleSide` for curbs and lanes. Bevels are wound in the same direction as the neighboring strokes. |
+| Textures | The plan drawing keeps its `NoColorSpace` values, mipmap method and size. |
+| Lighting | Kept the per-triangle face normals and added no shadow-casting objects. |
+| Shaders | Changed only the coefficients in the `onBeforeCompile` text, keeping the read count, uniforms and cache key. |
+| Postprocessing | Added no postprocessing pass. |
+| Animation | Added no moving values. |
+| Performance | Kept draw calls and `frustumCulled`, and added no code that runs every frame. |

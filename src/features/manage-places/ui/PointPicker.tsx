@@ -5,6 +5,7 @@ import { cityMap, courseRegions } from '@/entities/quest/course-notes'
 import type { Spot } from '@/entities/quest/distance'
 import { positionNow } from '@/entities/quest/position'
 import { StreetMap } from '@/entities/quest/street-map'
+import { Say, useSay } from '@/shared/ui/Say'
 
 /** Percent of the city map to a point, the reverse of `place` in db/places/build_city.py. */
 function cityPoint(left: number, top: number): Spot {
@@ -13,6 +14,7 @@ function cityPoint(left: number, top: number): Spot {
 
 /** The current position first, then the streets under a pin. The reporter never sees coordinates. */
 export function PointPicker({ value, onChange }: { value?: Spot; onChange: (spot: Spot) => void }) {
+  const say = useSay()
   const [city, setCity] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -33,9 +35,9 @@ export function PointPicker({ value, onChange }: { value?: Spot; onChange: (spot
 
   return <div className="picker">
     {city ? <>
-      <p>입구가 있는 동네를 누르세요.</p>
+      <p><Say text="입구가 있는 동네를 누르세요." /></p>
       <div className="city">
-        <img src="/maps/city.webp" width={cityMap.width} height={cityMap.height} alt="경기도 광주시 지도" onClick={event => {
+        <img src="/maps/city.webp" width={cityMap.width} height={cityMap.height} alt={say('경기도 광주시 지도')} onClick={event => {
           const box = event.currentTarget.getBoundingClientRect()
           pick((event.clientX - box.left) / box.width * 100, (event.clientY - box.top) / box.height * 100)
         }} />
@@ -43,13 +45,13 @@ export function PointPicker({ value, onChange }: { value?: Spot; onChange: (spot
           style={{ left: at.left + '%', top: at.top + '%' }} onClick={() => pick(at.left, at.top)}>{name}</button>)}
       </div>
     </> : value && <>
-      <p>지도를 끌어 입구를 노란 표시에 맞추세요.</p>
-      <StreetMap at={value} onMove={onChange} label="입구 위치. 화살표 키로도 옮깁니다."><i className="pin" /></StreetMap>
+      <p><Say text="지도를 끌어 입구를 노란 표시에 맞추세요." /></p>
+      <StreetMap at={value} onMove={onChange} label={say('입구 위치. 화살표 키로도 옮깁니다.')}><i className="pin" /></StreetMap>
     </>}
-    {message && <p role="status">{message}</p>}
+    {message && <p role="status">{say(message)}</p>}
     <div className="pair">
-      <button type="button" className={value || city ? 'secondary' : undefined} onClick={here}>현재 위치</button>
-      <button type="button" className="secondary" aria-pressed={city} onClick={() => setCity(!city)}>{value ? '다른 동네' : '지도에서 고르기'}</button>
+      <button type="button" className={value || city ? 'secondary' : undefined} onClick={here}><Say text="현재 위치" /></button>
+      <button type="button" className="secondary" aria-pressed={city} onClick={() => setCity(!city)}><Say text={value ? '다른 동네' : '지도에서 고르기'} /></button>
     </div>
   </div>
 }

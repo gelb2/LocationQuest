@@ -4,9 +4,7 @@
 
 [Canonical spec](../CANONICAL.en.md#document-tiers) · [LocationQuest PRD](../PRD.en.md)
 
-2026-12-20 · The user set this order based on feedback from a game company employee. Follow it when planning a new game, game mode, or way to play in LocationQuest.
-
-**Work in the order illustration → planning → development.** Look at pictures first and imagine the play from them. Do not start from a written plan or code.
+**Make a new game, game mode, or way to play in the order illustration → planning → development.** Look at the illustrations and imagine the play, then write the plan and code. This reflects feedback from a game company employee, by user instruction on 2026-12-20.
 
 ## Order
 
@@ -25,7 +23,7 @@ Do not start main development before the earlier steps are done. Step 5 prototyp
 ## Scope
 
 - **New plans.** Use this order for new game modes, battle rules, mission play, and sets of units and backgrounds.
-- **Existing work.** Keep the Gwangju and Seoul maps, the courses, the battle on the Gwangju map, and the original draft as they are. Do not delete or rebuild them because of this document.
+- **Existing work.** Keep the Gwangju and Seoul maps, the courses, the map battle, and the original draft as they are. Do not delete or rebuild them because of this document.
 - **Changes.** For bug fixes, performance, and improvements to a settled plan, follow the [order of changes](../../PRD.md#문서-권한과-변경-순서) instead of returning to step 1.
 
 Maps and buildings are made from real data. Concept art sets the style and play, and the look of real places follows the data in [Terrain Data and Renderer Handoff](TERRAIN-DATA-CANON.en.md). The minimum visual quality is in the [Visual Design Canonical Spec](../VISUAL-DESIGN-CANON.en.md).

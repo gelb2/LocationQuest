@@ -4,7 +4,7 @@
 
 [Canonical Spec](../../CANONICAL.en.md#document-tiers) · [LocationQuest PRD](../../PRD.en.md) · [Graphics Rendering](../GRAPHICS-RENDERING-CANON.en.md#how-photo-spots-look) · [Terrain Data](../TERRAIN-DATA-CANON.en.md#cities) · [Three.js Production and Review](../../THREEJS-ART-PRODUCTION-CANON.en.md)
 
-2026-12-13 · This table lists the parts needed to model buildings at game locations and other named buildings in the Hongdae region (`hongdae`) to match their real-world exteriors. The models are in [Hongdae Buildings](../../../game-map/src/world-real/hongdae/buildings.js) and [Exterior Components](../../../game-map/src/world-real/hongdae/exterior.js).
+2026-12-13 · Buildings at game locations and other named buildings in the Hongdae region (`hongdae`) are built part by part, compared against their real exteriors. The models are in [Hongdae Buildings](../../../game-map/src/world-real/hongdae/buildings.js) and [Exterior Components](../../../game-map/src/world-real/hongdae/exterior.js).
 
 ## How to Build
 

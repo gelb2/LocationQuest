@@ -202,9 +202,10 @@
   - 현상: `game-map/src/explore/walk/guide.js`의 `if (data.lite && !home) return;` 때문에 다른 구역으로 바꾸면 길안내가 침묵 중단된다. 또 `cloudflare/districts.mjs` 공개 허용 목록에 `/seoul-events/reader-directory.json`이 빠져 웹 Explore에서 404가 난다.
   - 할 일: 타일 전환 후에도 도보 길안내를 그리게 고치고(`63 m/min` 기준 통일), `cloudflare/districts.mjs`에 `reader-directory.json`·`reader-index.json`을 허용한다.
   - 처리(2027-01-02): 구역 전환 시 원점 오프셋(`shift`)을 보정해 lite 모드에서도 도보 길안내가 이어지도록 고치고 `63 m/min` 기준으로 통일했다(`guide.js`·`walking-route.js`·`explore/index.js`). `cloudflare/districts.mjs` 공개 허용 및 일일 발행(`reader-files.mjs`)에 `reader-directory.json`·`reader-index.json`을 추가하고 `walk-guide.test.js`·`districts.test.mjs`·정본 문서를 갱신했다(운영 반영은 다음 워커 배포 및 일일 발행 이후).
-- [ ] **[P1] Seoul Atlas 미번역 공공 행사·명소 및 Explore `"Seoul Bak"` 오역·UI 다국어 보완**
+- [x] **[P1] Seoul Atlas 미번역 공공 행사·명소 및 Explore `"Seoul Bak"` 오역·UI 다국어 보완**
   - 현상: 번들 내 `events` 60/208건과 `places` 약 275/1,129건이 `en`/`ja`/`de`에서 한국어로 남고, `game-map/src/explore/index.js`의 `'서울 밖'`이 `"Seoul Bak"`/`"ソウル パク"`로 오역된다. `explore.html`·`course-editor.js` 등 `game-map` 일부 화면과 Next.js 비관리자 페이지, `en/` 문서 32편 누락·30편 구버전도 남아 있다.
   - 할 일: `"Seoul Bak"` 오역과 누락된 행사·명소·UI 번역을 채우고 영·일·독 전환 화면과 `en/` 핵심 문서를 맞춘다.
+  - 처리(2027-01-03): `"Seoul Bak"`/`"ソウル パク"` 오역을 제거하고 회귀 테스트를 추가했다. `pull-seoul-directory.mjs`·`seoul-directory.mjs`·`guide-words.json`·`name-words.json`을 통해 208개 행사·1,129개 명소 및 목록 전용 항목의 `en`/`ja`/`de` 5개 필드(행사명·장소·명소명·영업시간·휴무일) 한국어 누출 **0건** 달성 및 번들 게이트(30종 차단 검증)를 강화했다. Next.js 서비스 화면 다국어와 영문 핵심 문서 8편 신규·22편 동기화·링크 44건 정비를 완료했다(`tsc --noEmit`·208+415 테스트·Opus 5.6 2차 승인·`check:fsd`·`check:hotpaths`·`check:docs` 통과; `/privacy`·`/location-terms`·관리자 `course-editor.js`·비핵심 `en/` 문서와 최신 `BATTLE-CANON.en.md` 증분 반영은 별도 후속).
 - [ ] **[P1] 동적 서울 월드 보강 (신호등 · 차량 겹침 · 환경음/태양 고도 · 계절/날씨 UI)**
   - 현상: ① `game-map/src/world-real/street-objects.js`가 신호등 적·녹색을 동시에 구워놓고 `game-map/src/world-real/traffic.js`가 신호를 무시하며 겹치면 `scale(0)`으로 증발한다. ② `game-map/src/sound/ambience-synth.js`·`game-map/src/mapped/day-time.js`가 경기 광주 좌표·구역에 고정돼 서울 한강변 물소리가 0이다. ③ 계절·날씨 UI 조작과 비·구름 효과가 없다.
   - 할 일: 신호등 상태 순환·차량 정지, 서울 위경도·한강 수변 환경음 분리, 계절·날씨 전환 UI를 단계적으로 붙인다.

@@ -26,6 +26,7 @@
     "build": "npm run build:map && npm run build:game-mode && next build",
     "start": "next start --hostname 127.0.0.1",
     "workflow:test": "node --test verification/check-native-postgres.test.mjs scripts/clean-builds/*.test.mjs && python3 verification/test-git-workflow.py",
+    "districts:pull": "node scripts/pull-seoul-directory.mjs",
     "check:draw-rules": "node verification/check-draw-rules.mjs",
     "check:draw-scene": "node verification/check-draw-scene.mjs",
     "check:fast-commit": "node verification/check-fast-commit.mjs",

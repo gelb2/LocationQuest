@@ -83,7 +83,7 @@ User directive (2026-12-29) “넌 그냥 못했으면 설명을 하지마 듣�
 
 User directive (2026-12-27): "HeavyMach 1 splits everything under the repo into folders such as Android, iOS, and web, and splits files by module too. If iOS and web files are scattered in one folder, you are all dead."
 
-A session chose the layout below after reading HeavyMach, HeavyMach2, and MachDefense. The game itself is one web game (`game-map/`, `game-mode/`, `src/`, `public/`). [ios/](../ios/README.md), `android/`, and `desktop/` hold only that platform's project, its host code, and the scripts that call its tools. One Tauri codebase builds the Mac, Windows, iPhone, and iPad apps. The Rust code, web host code, and settings that the four apps share stay in one place, `tauri/`. Behavior that only one side has goes in that platform's folder. Only `desktop/` and `ios/` may use `tauri/`. `tauri/` selects a platform folder only through the conditional `mod` lines in `lib.rs`. A platform folder uses finished web builds. The game and `verification/` never import from a platform folder. Do not commit copies of web builds or edit generated HTML and JS. The only exception is the packaging scripts, which replace the visible [app name](#app-name). The [platform folder check](../verification/check-platform-folders.mjs) in `npm run check:fsd` blocks misplaced files and imports in the wrong direction.
+A session chose the layout below after reading HeavyMach, HeavyMach2, and MachDefense. The game itself is one web game (`game-map/`, `game-mode/`, `src/`, `public/`). [ios/](ios/README.en.md), `android/`, and `desktop/` hold only that platform's project, its host code, and the scripts that call its tools. One Tauri codebase builds the Mac, Windows, iPhone, and iPad apps. The Rust code, web host code, and settings that the four apps share stay in one place, `tauri/`. Behavior that only one side has goes in that platform's folder. Only `desktop/` and `ios/` may use `tauri/`. `tauri/` selects a platform folder only through the conditional `mod` lines in `lib.rs`. A platform folder uses finished web builds. The game and `verification/` never import from a platform folder. Do not commit copies of web builds or edit generated HTML and JS. The only exception is the packaging scripts, which replace the visible [app name](#app-name). The [platform folder check](../verification/check-platform-folders.mjs) in `npm run check:fsd` blocks misplaced files and imports in the wrong direction.
 
 ## App name
 
@@ -95,11 +95,14 @@ The repository, its folders, and internal code names stay LocationQuest. The ser
 | --- | --- |
 | Stores, window title, name shown inside the app, Android app name | ARGOS: Seoul Breach |
 | Desktop app file and executable | ARGOS Seoul Breach |
-| iPhone and iPad home screen | Seoul Breach |
-| Bundle ID and Android package | `studio.sass.argos.seoulbreach` |
+| iPhone and iPad release home screen | Seoul Atlas, Seoul Breach |
+| iPhone and iPad development home screen | Seoul Atlas Dev, Seoul Breach Dev |
+| Bundle ID of desktop and the Seoul Breach release, and Android package | `studio.sass.argos.seoulbreach` |
 | iPhone and iPad test app | SB 치트, `studio.sass.argos.seoulbreach.validation` |
 
 The desktop cheat and measurement builds add `.validation` to the end of the bundle ID, and the sandbox build adds `.sandbox` before it. The values are set only in [app-name.mjs](../scripts/app-name.mjs). The web and the apps share the game text, so write `LocationQuest` there. The packaging scripts replace it with the app name in the finished build. The [app name check](../verification/check-app-name.mjs) in `npm run check:fsd` fails if a value in a settings file differs or LocationQuest reappears in an app folder.
+
+On iOS the Atlas release uses `studio.sass.argos.seoulatlas` and the Breach release uses `studio.sass.argos.seoulbreach`. Development builds add `.dev` to the end of each ID. The two apps are in one Xcode workspace, which bundles the Rust library and web files for the release and development configurations. The shared iOS host lives in the local Swift package [LQSharedHost](../ios/packages/LQSharedHost/Package.swift), which SB 치트 also uses. [Build and install](ios/README.en.md#seoul-atlas-and-seoul-breach)
 
 ## Frame rate work starts with a table (2026-12-27 user directive, absolute rule)
 
