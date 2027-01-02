@@ -25,8 +25,8 @@ export const kinds = {
   ruin: { names: ['Ruin ', 'Battle trims'], with: 'wall', from: [battle + 'cut.js', battle + 'ruin-rubble.js', battle + 'rehearsal.js', game + 'world/buildings.js'] },
   trim: { names: ['Building trims', 'Shop trims', 'Shop glass'], with: 'wall', hides: spans },
   landmark: {
-    names: ['Building parts', 'Building part walls', 'Fortress wall', 'part fortress', 'Named buildings', 'Jongno named buildings', 'Seoul civic buildings', 'N Seoul Tower', 'Parts ', 'stadium', 'Bongeunsa', '동대문디자인플라자', '롯데월드타워', '캐주얼동', '원통동', '에비뉴엘동', '엔터테인먼트동', '관훈동', '삼원빌라', 'Lotte World Tower', '63 Building'],
-    stands: ['Far Lotte World Tower'],
+    names: ['Building parts', 'Building part walls', 'Fortress wall', 'part fortress', 'Named buildings', 'Jongno named buildings', 'Seoul civic buildings', 'N Seoul Tower', 'Parts ', 'stadium', 'Bongeunsa', '동대문디자인플라자', '롯데월드타워', '캐주얼동', '원통동', '에비뉴엘동', '엔터테인먼트동', '관훈동', '삼원빌라', 'Lotte World Tower'],
+    stands: ['Far Lotte World Tower', 'Far landmark towers'],
     from: ['ddp.js', 'lotte-tower.js', 'namsangol.js', 'gangnam-landmarks.js', 'far-landmarks.js', 'jongno/', 'street-buildings/', 'namsan-board.js', 'tile-buildings.js', 'block-rehearsal.js'].map(name => map + name),
   },
   gate: { names: ['Hanok gate', 'Gate '], from: [map + 'hanok.js'], hides: [map + 'detail-range/crowds.js'] },

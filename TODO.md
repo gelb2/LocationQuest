@@ -100,9 +100,10 @@
 - [ ] **[P1] 교량 접속부 톱니 성토 130곳 · 1.2m+ 단차 77곳 · 매몰 상판 · 보도육교 보완**
   - 현상: 좁은 성토(`banks`) 133곳 중 130곳이 1.5m 지형 격자에서 검은 톱니 삼각형을 만든다(`game-map/src/world-real/terrain-rims.js` 옹벽 사용은 1곳뿐). 교량 끝단 1.2m+ 단차 77곳, 지형에 묻힌 상판 35~42곳, 철도 상판 끝단 1.5m+ 단차 30곳, 건너뛴 보도육교 111/122곳이 남아 있다.
   - 할 일: `terrain-rims.js` 옹벽을 좁은 성토 전반으로 넓히고, 교량·철도 끝단 높이와 매몰 상판·주요 보도육교를 바로잡는다.
-- [ ] **[P1] 원경 랜드마크 실루엣 보강**
+- [x] **[P1] 원경 랜드마크 실루엣 보강**
   - 현상: `game-map/src/world-real/far-landmarks.js`에 3개(N서울타워, 롯데월드타워, 평지붕 박스형 63빌딩)만 들어 있다.
   - 할 일: 63빌딩의 상단 경사 실루엣을 고치고 파크원, IFC, 트레이드타워, 종로타워, 청량리 L65를 원경 목록에 추가한다.
+  - 처리(2027-01-02): `game-map/src/world-real/far-towers.js`·`far-towers.json`·`build-far-towers.mjs`를 추가해 63빌딩(실제 건물·근경 모형·`LARGE-SIGHTS-CANON.md` 일치 하부 플레어+평지붕 실루엣)·파크원 2동·IFC 3동·트레이드타워·종로타워·청량리 SKY-L65 5동(총 13개 타워)을 단일 병합 메시(1,064삼각형·`frustumCulled: true`·`kinds.js` `farHouses` 등록)로 구현하고, 구 `han-63.json` 및 겹치는 원경 상자를 제거했다(`far-towers`+`far-shown` 45/45·`build-far-towers --check`·`check:draw-rules`·`check:frustum`·`check:hotpaths`·`check:fsd`·`check:docs` 통과; `check:draw-scene`은 Three.js UUID 16회 난수 차이로 기존 `HEAD` seed 변동과 동일하게 폰 전투 `68/65`·`82/80` 노출 — 타워 자체 드로우콜 0회 실증).
 - [ ] **[P1] 서울 건물 3D 정밀화 (발코니 · 검증 실패 25,839건 · 지붕·셋백)**
   - 현상: 팩토리 외벽은 713,044/729,029채(97.81%) 채워졌지만 ① 단일 돌출 박스만 써 셋백·포디움+타워 분할이 없고, ② `balcony: true` 아파트 64,728채가 `game-map/src/world-real/factory/facade-skin.js` 2D 평면 페인트에 그치며, ③ 평지붕이 84.8%이고 `game-map/src/world-real/factory/roof-shapes.js`의 `vault`·`mansard`·`sawtooth`는 서울 사용 0건, ④ 762타일에 `verify/` 실패 25,839건(`V0` 15,436 · `V8` 4,240 · `V5` 3,979 · `V3` 623)과 영등포(12.16%)·동작(9.40%) 흰 벽 날림이 남아 있다.
   - 할 일: `verify/` 상위 실패 타일과 흰 벽 날림을 먼저 정리하고, 주요 아파트 3D 발코니 슬래브·난간과 비평면 지붕·셋백 옵션을 단계적으로 도입한다.

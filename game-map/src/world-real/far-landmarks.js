@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import { indoors } from '../lighting.js';
 import { detailLayer } from './detail-range.js';
-import { GeometryBatch, addBatch } from './geometry.js';
 import { drawnNearer } from './far-shaders.js';
 import { Parts, partsMaterial } from './parts.js';
 import { turnedProfile } from './mesh-utils.js';
 import { assembleLotte } from './lotte-tower.js';
 import { namsanTowerMeshes, towerSite } from './street-buildings/namsan-tower.js';
-import own63 from './han-63.json' with { type:'json' };
+import { farTowers } from './far-towers.js';
 
 /** 땅에서 볼 때 그리는 끝 너머에 서는 남산서울타워. [반지름, 높이] 띠마다 색 하나를 쓴다. 높이는 타워 바닥에서 잰다. */
 function towerOutline(x, z, base) {
@@ -64,7 +63,7 @@ function towerOutline(x, z, base) {
 }
 
 export function farLandmarks(frame, [east, north], detail) {
-  const group = new THREE.Group(), namsan = new THREE.Group(), lotte = new THREE.Group(), yeouido = new THREE.Group();
+  const group = new THREE.Group(), namsan = new THREE.Group(), lotte = new THREE.Group();
   const tx = towerSite[0] - east, tz = north - towerSite[1], base = 254;
   const tower = namsanTowerMeshes(namsan, { x: tx, z: tz, base }, () => base, detail);
   const point = frame.point(127.102679, 37.512554);
@@ -75,23 +74,16 @@ export function farLandmarks(frame, [east, north], detail) {
   nearGlass?.dispose();
   nearGlass?.removeFromParent();
 
-  // VWorld gis_buildings/11560000073990, as Seoul tile -17_4 records its outline and height.
-  const [x, z] = frame.middle('-17_4'), { baseY, heightM } = own63;
-  const shape = { ring: own63.ring.map(([dx, dz]) => [x + dx, z + dz]), holes: [] };
-  const roof = new GeometryBatch(), walls = new GeometryBatch();
-  roof.floor(shape, () => baseY + heightM);
-  walls.walls(shape, baseY, baseY + heightM);
-  addBatch(yeouido, roof, new THREE.MeshStandardMaterial({ color: '#b69b71', roughness: .72 }));
-  addBatch(yeouido, walls, new THREE.MeshStandardMaterial({ color: '#c5a267', roughness: .32, metalness: .34, emissive: '#80572e', emissiveIntensity: .24 }));
-  yeouido.name = '63 Building';
   const outline = towerOutline(tx, tz, base);
-  group.add(namsan, lotte, yeouido, outline.mesh);
+  const towers = farTowers(frame);
+  group.add(namsan, lotte, towers.mesh, outline.mesh);
   group.traverse(object => {
     object.layers.set(detailLayer);
     object.castShadow = object.receiveShadow = false;
     if (object.isMesh && !object.isInstancedMesh) object.geometry.boundingSphere ?? object.geometry.computeBoundingSphere();
   });
-  const models = [[namsan, tx, tz, 25], [lotte, ...point, 45], [yeouido, x + own63.point[0], z + own63.point[1], 20]];
+  // `models` 의 네 번째 값은 그 점에서 먼 상자를 빼는 반지름이다. 상자가 둘 이상인 타워의 둘째 점부터는 빈 자리가 받는다.
+  const models = [[namsan, tx, tz, 25], [lotte, ...point, 45], ...towers.list.flatMap(tower => tower.skip.map((skip, i) => [i ? { visible: false } : tower, ...skip]))];
   return {
     group, models,
     /** `ridges` 는 땅에서 볼 때 산줄기가 시작하는 거리다. 그 너머의 남산에는 모형 대신 윤곽이 선다. */
@@ -101,13 +93,16 @@ export function farLandmarks(frame, [east, north], detail) {
         const col = Math.floor((x - corner[0]) / size), row = Math.floor((z - corner[1]) / size);
         model.visible = shown && away < outer && !(away < inner && col >= 0 && col < 5 && row >= 0 && row < 5 && (cells >> (row * 5 + col) & 1));
       }
+      let mask = 0;
+      for (let i = 0; i < towers.list.length; i++) if (towers.list[i].visible) mask |= towers.list[i].bit;
+      towers.show(mask);
       outline.mesh.visible = ridges > 0 && Math.hypot(tx - target.x, tz - target.z) >= Math.max(ridges, outer);
       group.visible = shown || outline.mesh.visible;
     },
     light(profile) {
       tower.material.userData.dusk.value = indoors(profile, .45);
       glass.userData.dusk.value = indoors(profile);
-      outline.glow.value = indoors(profile, .45) * .5;
+      outline.glow.value = towers.glow.value = indoors(profile, .45) * .5;
     },
     dispose() {
       const materials = new Set();
