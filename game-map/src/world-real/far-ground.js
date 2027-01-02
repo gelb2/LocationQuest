@@ -39,7 +39,7 @@ export async function farFiles(base, { signal, fetcher = fetchAgain } = {}) {
 
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. `cards` 는 벽의 임포스터가 읽는 창 그림이고, 창 그림이 없는 지도는 상자의 것을 작게 따로 굽는다. */
-export async function loadFarGround(base, origin, { signal, anisotropy = 4, detail, cards, han, models, compress, fetcher = fetchAgain } = {}) {
+export async function loadFarGround(base, origin, { signal, anisotropy = 4, renderer, layers, detail, cards, han, models, compress, fetcher = fetchAgain } = {}) {
   const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000));
   const { size, pitch } = meta.heights;
   if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(meta.boxes?.count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');
@@ -52,7 +52,7 @@ export async function loadFarGround(base, origin, { signal, anisotropy = 4, deta
   const heights = Float32Array.from(heightFile.packed ? restoreHeights(bytes) : new Uint16Array(bytes.slice().buffer), value => value / 10);
   // 터치 기기의 먼 땅 그림은 작업 스레드가 ASTC 4×4 로 담는다.
   const picture = compress ? await packedPicture(image, signal) : await createImageBitmap(new Blob([image], { type: 'image/webp' }));
-  return makeFarGround(meta, heights, picture, meta.boxes.walls ? unpackBoxes(boxBytes, meta.boxes) : readBoxes(boxBytes, meta.boxes.count), origin, { anisotropy, detail, cards, han: river, models: landmarks?.models });
+  return makeFarGround(meta, heights, picture, meta.boxes.walls ? unpackBoxes(boxBytes, meta.boxes) : readBoxes(boxBytes, meta.boxes.count), origin, { anisotropy, renderer, layers, detail, cards, han: river, models: landmarks?.models });
 }
 
 export function restoreHeights(bytes) {
@@ -98,7 +98,7 @@ const landAt = (heights, size, pitch, first) => {
   };
 };
 
-export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, cards, han, models } = {}) {
+export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, renderer, layers, detail, cards, han, models } = {}) {
   const { pitch, size } = meta.heights, lots = heightLots(heights, size);
   // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
   const cells = 2 * Math.round(drawRules().reach.farAbove / pitch);
@@ -120,7 +120,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   // 그림의 물이 가까운 물과 함께 바뀌도록 같은 빛을 받는다.
   const water = { color: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() },
     skyLow: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() }, waterDusk: { value: 0 }, softDusk: { value: false } };
-  const roads = farGroundRoads(), material = groundPaint(map, uniforms, han, water, roads.uniforms);
+  const roads = farGroundRoads({ renderer, layers, anisotropy }), material = groundPaint(map, uniforms, han, water, roads.uniforms);
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
   const squares = geometry.index.array.slice(), drawnFor = {}, spans = geometry.userData.spans = Object.assign(squareSpans(cells), { room: hold / 2 });
   // 격자는 보는 지점을 따라다니고 높이는 셰이더가 정한다. 공이 격자와 가장 높은 산까지 담는다.

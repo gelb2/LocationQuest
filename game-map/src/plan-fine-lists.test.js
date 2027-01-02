@@ -56,6 +56,14 @@ test('조각을 고운 그림으로 바꿀 때만 숲 전송과 도로 글자 �
   assert.deepEqual([region.woods, region.roadWords, new Uint8Array(region.plan)], [['tree'], undefined, Uint8Array.of(7)]);
   assert.deepEqual(calls.splice(0), ['trees']);
 
+  // 길 그림의 크기를 받으면 따로 보낸다. GPU 에 올린 뒤 놓는 목록(buffers)에는 넣지 않는다.
+  globalThis.OffscreenCanvas = class { getContext() { return { canvas: this, fillRect() {}, setTransform() {}, getImageData: () => ({ data: new Uint8ClampedArray(4) }) }; } constructor(width, height) { Object.assign(this, { width, height }); } };
+  const marked = ask({ tile, bounds: [-480, -480, 480, 480], roads: 1 });
+  globalThis.OffscreenCanvas = undefined;
+  assert.equal(marked.roads.length, 1);
+  assert.equal(marked.buffers.includes(marked.roads.buffer), false);
+  assert.deepEqual([first.roads, region.roads], [undefined, undefined]);
+
   // 작업자를 쓸 수 없는 경우도 같은 그림을 올린다. 준비가 취소된 칸은 건드리지 않는다.
   const slot = () => ({ width: 1, streets: 1, texture: {}, paved: {}, plan: {} });
   const coarse = slot(), near = slot(), cancelled = slot();

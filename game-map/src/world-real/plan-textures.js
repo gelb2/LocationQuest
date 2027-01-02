@@ -3,7 +3,7 @@ import { stopWorker, trackWorker } from '../worker-count.js';
 import * as THREE from 'three';
 import { drawPlan, planLayout } from './terrain-mask.js';
 import { levelsOf, planLevels } from './plan-levels.js';
-import { forgetRoads, keepRoads, roadCopy } from './plan-roads.js';
+import { drawRoadMarks, forgetRoads, keepRoads, packRoads, roadCopy } from './plan-roads.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { mapBuffers, workerName } from '../mapped/buffer-pool.js';
 import { roadWords } from '../mapped/road-words.js';
@@ -61,8 +61,9 @@ function stopPlanWorker(thread) {
   stopWorker(thread);
 }
 
-function discard({ plan, buffers, bytes }) {
+function discard({ plan, buffers, bytes, roads }) {
   plan?.close?.();
+  if (roads) mapBuffers.give(roads.buffer);
   if (bytes) mapBuffers.give(bytes.buffer);
   buffers?.forEach(buffer => mapBuffers.give(buffer));
 }
@@ -302,7 +303,7 @@ export function planTextures(data, width, streets, anisotropy, bounds = data.man
 }
 
 /** The plan textures of one tile slot. They are made once; every tile the slot takes is drawn into the same ones.
- * `roads` 는 원 밖의 먼 땅이 읽을 256² 단계의 사본이다(plan-roads.js). */
+ * `roads` 는 원 밖의 먼 땅이 읽을 길 그림의 사본이다(plan-roads.js). */
 export function slotTextures(width, streets, anisotropy) {
   const mask = () => {
     const texture = new THREE.DataTexture(null, width, width);
@@ -352,7 +353,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   const done = result => {
     // A recycled slot may already show a different tile. Discard only the incoming reply.
     if (!current()) { discard(result); return; }
-    const { pixels, built, levels, woods, roadWords, shapes, buffers } = result;
+    const { pixels, built, levels, woods, roadWords, shapes, buffers, roads } = result;
     if (buffers) {
       releasePlanBuffers(slot);
       buffers.forEach(buffer => mapBuffers.adopt(buffer));
@@ -362,7 +363,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
     slot.paved.image = { data: built, width, height: width };
     slot.plan.image = { data: levels.data, width: levels.width, height: levels.width };
     slot.plan.mipmaps = levelsOf(levels);
-    keepRoads(slot.roads, slot.plan.mipmaps);
+    keepRoads(slot.roads, roads);
     for (const each of [slot.texture, slot.paved, slot.plan]) {
       dropOnUpload(each);
       each.needsUpdate = true;
@@ -374,7 +375,9 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
     const { pixels, built, plan } = drawPlan(painted, width, streets, bounds);
     // 이미 조립한 조각의 고운 평면도에는 그림만 필요하다. 작업자가 없을 때도 같은 목록을 다시 만들지 않는다.
     const fine = replaced === undefined;
-    return { pixels, built, levels: planLevels(plan, touch), woods: fine ? undefined : woodland(painted),
+    const levels = planLevels(plan, touch);
+    const roads = slot.roads && packRoads(levelsOf(levels), drawRoadMarks(painted, bounds, slot.roads.size), slot.roads.size);
+    return { pixels, built, levels, roads, woods: fine ? undefined : woodland(painted),
       roadWords: fine ? undefined : roadWords(data), shapes: replaced && tileShapes(data, replaced, owned, undefined, packed, skipShells) };
   };
   // 앞당긴 요청이 실패해도 작전창의 입력 스레드에서 큰 그림을 그리지 않는다. 원래 준비 차례에 다시 시도한다.
@@ -386,7 +389,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
       manifest: data.manifest, layers: bytes, settings, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving,
       roads: data.roadPaving, packed, lanes: data.lanePaving, tunnels: data.tunnelRecords, bridges: data.settledBridges, town, skipShells,
     };
-    thread.postMessage({ id, spare, tile, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned, small: touch },
+    thread.postMessage({ id, spare, tile, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned, small: touch, roads: slot.roads?.size },
       [...Object.values(bytes).map(part => part.buffer), ...spare]);
   }, { namsan, tile: true }).then(done, fallback);
 }

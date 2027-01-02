@@ -9,6 +9,14 @@ import { reliefLamps, reliefShader, reliefSun, useRelief } from './relief.js';
 export const roadEdge = `float soft = clamp(perPixel / mix(farTexel, planTexel, fine) * .45, .03, .5);
         vec3 way = smoothstep(vec3(.5 - soft), vec3(.5 + soft), plan);`;
 
+/** 먼 칸(`plain`)의 길 경계. `run` 은 화소 하나에 평면도의 값이 바뀌는 폭(`fwidth`)이다. 값이 뚜렷이 바뀌는 자리만 폭을 좁히고, 넓히지 않는다.
+ * 값이 거의 그대로인 자리(화소보다 가는 길의 옅은 평지)는 `roadEdge` 의 폭이라 사라지지 않는다. */
+export const firmEdge = `if (plain > 0.) {
+          vec3 firm = min(vec3(soft), mix(vec3(.5), clamp(run * .9, .03, .5), smoothstep(vec3(.02), vec3(.10), run)));
+          firm = mix(vec3(soft), firm, plain);
+          way = smoothstep(vec3(.5) - firm, vec3(.5) + firm, plan);
+        }`;
+
 /** `near` holds uniforms for the fine plan and `far` for the coarse plan of the whole extent, so either can change after the first picture.
  * `bounds` 는 평면도 밖의 화소를, `waterCut` 은 물 자리의 땅을 버리는 명령(discard)을 넣는다. 둘 다 끄면 명령이 없는 셰이더다.
  * `plain` 은 모든 화소가 `plainFrom`(ground-surface.js) 보다 먼 칸의 재질이다. 가까운 땅도 화소마다 서서히 옮겨 가(plain-land.js) 칸마다 재질이 바뀌어도 금이 서지 않는다. 읽을 까닭이 없는 그림을 읽는 줄이 셰이더에서 빠진다. */
@@ -101,6 +109,8 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         vec3 near = plan;
         if (plain < 1.) near = mix(planned(farPlan, streetPlan, farUv, controlUv, farStep, nearStep, fine, 4.5948).rgb, near, plain);
         ${roadEdge}
+        vec3 run = fwidth(plan);
+        ${firmEdge}
         float closeDetail = 1. - smoothstep(85.,350.,landDistance);
         float green = smoothstep(.17,.83,layer.b + .30*(1.-layer.b) * smoothstep(.34,.62,coverage.b*.55+terrainPatch.r*.45) + (coverage.b-.5)*.42 + (terrainPatch.b-.5)*.38);
         paved = smoothstep(.36,.60,paved + (terrainPatch.r-.5)*.34 + (fineGrain.r-.5)*.10);
@@ -181,9 +191,11 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         }
         float sharp = 1. - smoothstep(.10, .34, perPixel);
         vec3 carriage = asphalt * (1. - .16 * (1. - smoothstep(.55,.98,near.r)));
+        // 먼 칸은 거리에 지워지지 않는 큰 잡음으로 차도의 얼룩을 남긴다. 평균은 그대로라 원에 금이 서지 않는다.
+        carriage *= 1. + plain * ((terrainPatch.r - .486) * .24 + (coverage.b - .499) * .18);
         // At a distance a path narrower than one pixel still covers part of it.
         way.g = mix(way.g, max(way.g, plan.g), max(yard.a, mountain) * (1. - sharp));
-        float kerb = smoothstep(.30,.35,plan.r) * (1. - smoothstep(.47,.5,plan.r)) * smoothstep(.2,.4,plan.g) * sharp;
+        float kerb = smoothstep(.30,.35,plan.r) * (1. - smoothstep(.47,.5,plan.r)) * smoothstep(.2,.4,plan.g) * max(sharp, plain * smoothstep(.02,.08,run.r) * (1. - smoothstep(.25,.7,run.r)));
         albedo = mix(albedo, carriage * vec3(2.7,1.12,.92) * mix(1., .50, yard.b), way.b * (1.-way.r));
         if (open && way.g > 0.) {
           vec3 walk = paverColor(terrainDetail, meters, across, down, close);

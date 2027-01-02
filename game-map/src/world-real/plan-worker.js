@@ -14,7 +14,8 @@ import { withHalls } from '../mapped/halls.js';
 import { settleWideWater } from '../mapped/water-level.js';
 import { drawPlan } from './terrain-mask.js';
 import { dropPlots } from './street-plan.js';
-import { planLevels } from './plan-levels.js';
+import { levelsOf, planLevels } from './plan-levels.js';
+import { drawRoadMarks, packRoads } from './plan-roads.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { roadWords } from '../mapped/road-words.js';
 import { woodland } from '../mapped/woodland.js';
@@ -50,7 +51,7 @@ async function unzip(id, gzip, models) {
 
 const early = earlySettings();
 let region;
-onmessage = ({ data: { id, settings, gzip, models, layer, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned, small, spare, empty } }) => {
+onmessage = ({ data: { id, settings, gzip, models, layer, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned, small, spare, empty, roads: roadSize } }) => {
   if (empty) {
     if (empty === true) dropPlots(); // 쉬는 작업자만 작업용 그림도 놓는다.
     mapBuffers.clear();
@@ -100,12 +101,14 @@ onmessage = ({ data: { id, settings, gzip, models, layer, scene, ring, tile, lan
     const levels = tile && planLevels(plan, small), picture = tile ? undefined : plan.transferToImageBitmap();
     // 넘긴 자리에 같은 크기의 빈 그림이 다시 생긴다. 그 자리도 비운다.
     plan.width = plan.height = 0;
+    // 원 밖의 먼 땅이 읽을 길 그림. GPU 에 올리는 배열(buffers)과 달리 칸이 쥐고 있으므로 따로 보낸다.
+    const roads = levels && roadSize ? packRoads(levelsOf(levels), drawRoadMarks(data, bounds, roadSize), roadSize) : undefined;
     // 조각을 처음 조립할 때는 대체할 건물이 없어도 빈 목록이 온다. 고운 평면도는 그림만 바꾼다.
     // 숲은 지면을 그릴 때도 쓰므로 그대로 두고, 페이지로의 복사와 도로 글자 재배치만 생략한다.
     const fine = tile && replaced === undefined;
     const buffers = [...new Set([pixels.buffer, built.buffer, ...(levels ? [levels.data.buffer] : []), ...(shapes ? shapeBuffers(shapes) : [])])];
     postMessage({ id, pixels, built, plan: picture, levels, woods: fine ? undefined : woodland(data),
-      roadWords: tile && !fine ? roadWords(data) : undefined, shapes, buffers, pool: mapBuffers.counts() }, picture ? [...buffers, picture] : buffers);
+      roadWords: tile && !fine ? roadWords(data) : undefined, shapes, buffers, roads, pool: mapBuffers.counts() }, picture ? [...buffers, picture] : [...buffers, ...roads ? [roads.buffer] : []]);
   } catch (error) {
     postMessage({ id, error: String(error?.message ?? error) });
   }

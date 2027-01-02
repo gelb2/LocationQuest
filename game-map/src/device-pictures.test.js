@@ -25,7 +25,9 @@ test('기기 등급은 손가락 입력과 화면의 짧은 변으로 정하고,
 
 test('전차와 건물의 그림은 휴대폰, 태블릿, 데스크톱 순으로 픽셀이 커진다', () => {
   const { phone, tablet, desktop } = pictureSizes;
-  for (const name of Object.keys(desktop)) {
+  // 원 밖 길 그림은 태블릿과 데스크톱이 같은 512 이고 층의 수(칸의 수)만 다르다.
+  assert.ok(phone.road < tablet.road && tablet.road === desktop.road);
+  for (const name of Object.keys(desktop).filter(name => name !== 'road')) {
     const [small, middle, large] = [phone, tablet, desktop].map(size => [size[name]].flat());
     small.forEach((value, i) => assert.ok(value < middle[i] && middle[i] < large[i], `${name}: ${value} ${middle[i]} ${large[i]}`));
   }
