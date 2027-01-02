@@ -29,7 +29,7 @@ const battleNames = [
 ];
 /** 지도의 이름. 앞의 줄이 먼저다. */
 const mapNames = [
-  ['farHouses', /^(?:Far buildings|Far N Seoul Tower|Far Lotte World Tower|Lotte World Tower|63 Building)/],
+  ['farHouses', /^(?:Far buildings|Far N Seoul Tower|Far Lotte World Tower|Lotte World Tower|Far landmark towers)/],
   ['roofs', /^(?:Far tiled roofs|Tiled roofs|Roof (?:skyline|props)|Impostor roofRoom)/],
   // 고리는 꼭짓점마다 마루를 찾으므로 그 너머의 임포스터와 나눠 끈다.
   ['sky', /^Impostor sky/], ['ridges', /^Far ridges/], ['far', /^(?:Far |Impostor ridge)/],

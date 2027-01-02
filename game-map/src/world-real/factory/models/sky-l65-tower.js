@@ -4,7 +4,7 @@
 // 좌표는 윤곽의 가운데가 원점이고 x는 동쪽, z는 남쪽이다.
 import { Mason, face } from './mason.js';
 
-const plans = {
+export const plans = {
   A: [[-2, -25.5], [-1.3, -22], [-6.4, -17.5], [-.8, -10.8], [-6.4, -7.8], [-8.7, -16.7], [-15, -14.3], [-17.8, -16.9], [-21.4, -13.3], [-19.9, -12.1], [-22, -8.6], [-16.1, -4.3], [-14.6, -6.1], [-12, -3.5], [-15.5, 2.8], [-18.8, 1.4], [-20.6, 4.4], [-16.4, 7], [-13.9, 11.2], [-5.2, 10.1], [-4.2, 15], [-6, 15.9], [-5, 19.5], [-8.6, 21.2], [-6.5, 26.7], [-3.8, 25.6], [-2.9, 29], [8.8, 24.3], [6.7, 20.1], [15.1, 15.5], [16.4, 18.3], [22.5, 15], [19.6, 10.8], [21.8, 9.4], [19.1, 4.3], [16.4, 6.2], [14.1, 2.1], [10.9, 2.9], [9.9, 1.1], [21.6, -6.3], [19, -8.8], [19.7, -12.9], [13.6, -14.1], [13.3, -12.6], [6.8, -12.9], [7.6, -23.7], [4.6, -23.6], [4.6, -25.9]],
   B: [[-9.7, -18.4], [-14.3, -16.8], [-13.9, -15.4], [-19.3, -13.6], [-17.6, -9.8], [-19.3, -9.5], [-17.1, -1.8], [-13.5, -2.6], [-13, -.4], [-15.3, 4], [-17.5, 4.4], [-18.6, 8.2], [-15.3, 9.8], [-14.1, 13.9], [-4.6, 10.6], [-3.6, 13.1], [-5.3, 13.6], [-3.4, 16.6], [-4.9, 17.3], [-2.9, 21.4], [-.4, 20.7], [1.8, 24.7], [9.4, 21.6], [8.2, 19.1], [14.3, 16.3], [15.4, 18.6], [21.5, 15.4], [18.7, 10.4], [20.1, 10.4], [17.9, 5], [15.3, 5.6], [14.5, 2.9], [21.2, -2.9], [18.7, -6.9], [20.5, -12.5], [13.6, -13.6], [12.2, -10.4], [7.6, -13.2], [8.5, -15.1], [3.8, -20.8], [2.4, -19.6], [-1.1, -23.5], [-4.5, -20.3], [-5.1, -21.1], [-7.2, -19.7], [.5, -8.9], [-4.5, -6.7]],
 };
@@ -12,17 +12,28 @@ const floors = 65, storey = 2.85, base = 11, roof = floors * storey, tops = { A:
 const tones = { white: '#e4e6e6', strip: '#5a6064', green: ['#24504a', '#285650', '#204a44', '#2c5b54'], slate: '#4a5358', navy: '#2c3846', stone: '#918d89', stoneDark: '#767370', glass: ['#5f7685', '#506675', '#748a98', '#465b69'] };
 const matt = { rough: .75 }, sheen = { rough: .22, metal: .3 }, pane = { rough: .1, metal: .4, glow: -.5 };
 
+const windingOf = plan => Math.sign(plan.reduce((s, [x, z], i) => { const [a, b] = plan[(i + 1) % plan.length]; return s + x * b - a * z; }, 0));
+
+/** 윤곽의 `i` 번째 벽의 종류. 먼 실루엣(tools/build-far-towers.mjs)도 이 값으로 유리막이 서는 벽을 가린다. */
+export function wallKind(plan, i) {
+  const n = plan.length, at = k => plan[(k + n) % n], sign = windingOf(plan);
+  const turnAt = k => { const [a, b, c] = [at(k - 1), at(k), at(k + 1)]; return ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) * sign; };
+  const a = at(i), b = at(i + 1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), nz = -(b[0] - a[0]) / L * sign, out = turnAt(i) > 0, next = turnAt(i + 1) > 0;
+  return out && next && L > 3 ? (nz > .75 && L > 6 ? 'punched' : 'tip') : !out && !next ? 'recess' : L >= 4 ? (nz > .75 && L > 7.5 ? 'punched' : 'green') : 'side';
+}
+/** 꼭대기에 유리막이 서는 벽. */
+export const veiled = kind => kind === 'green' || kind === 'tip';
+
 export function skyL65Tower(lib, place = {}) {
   const m = new Mason(lib, place), key = place.args?.plan ?? 'A', plan = plans[key], H = roof + (place.args?.drop ?? tops[key]), top = Math.round(H / storey);
-  const area = plan.reduce((s, [x, z], i) => { const [a, b] = plan[(i + 1) % plan.length]; return s + x * b - a * z; }, 0), n = plan.length, at = i => plan[(i + n) % n], sign = Math.sign(area);
-  const turnAt = i => { const [a, b, c] = [at(i - 1), at(i), at(i + 1)]; return ((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])) * sign; };
+  const n = plan.length, at = i => plan[(i + n) % n], sign = windingOf(plan);
   const rect = (u0, u1, y0, y1, w) => [[u0, y0, w], [u1, y0, w], [u1, y1, w], [u0, y1, w]];
   const core = m.finish('concrete', '#6d6a66', .2, .3);
   for (let i = 0; i < n; i++) {
     const a = at(i), b = at(i + 1), L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / L * sign, nz = -(b[0] - a[0]) / L * sign;
     // 벽면 좌표의 u는 밖에서 볼 때 오른쪽이다: 두 끝 가운데 왼쪽에 있는 점에서 시작한다.
-    const f0 = face(0, 0, nx, nz), [p, q] = a[0] * f0.tx + a[1] * f0.tz < b[0] * f0.tx + b[1] * f0.tz ? [a, b] : [b, a], f = face(p[0], p[1], nx, nz), out = turnAt(i) > 0, next = turnAt(i + 1) > 0;
-    const kind = out && next && L > 3 ? (nz > .75 && L > 6 ? 'punched' : 'tip') : !out && !next ? 'recess' : L >= 4 ? (nz > .75 && L > 7.5 ? 'punched' : 'green') : 'side';
+    const f0 = face(0, 0, nx, nz), [p, q] = a[0] * f0.tx + a[1] * f0.tz < b[0] * f0.tx + b[1] * f0.tz ? [a, b] : [b, a], f = face(p[0], p[1], nx, nz);
+    const kind = wallKind(plan, i);
     const low = base * storey, color = { punched: tones.white, tip: tones.white, recess: tones.navy, green: tones.green[i % 4], side: i % 2 ? tones.white : tones.slate }[kind];
     // 아래 열한 층은 회갈색 돌, 위는 종류마다 다르다.
     m.leaf(f, rect(0, L, -3, low, 0), kind === 'recess' ? tones.stoneDark : tones.stone, matt); m.leaf(f, rect(0, L, low, H, 0), color, kind === 'green' ? sheen : matt);
@@ -38,7 +49,7 @@ export function skyL65Tower(lib, place = {}) {
       m.leaf(f, rect(c - w / 2 - .09, c + w / 2 + .09, y - .09, y + h + .09, .07), kind === 'green' ? '#9fabaf' : '#42484c', matt); m.leaf(f, rect(c - w / 2, c + w / 2, y, y + h, .1), tones.glass[seed % 4], seed === 3 ? { ...pane, glow: -1.2 } : pane);
     }
     // 꼭대기의 기울어 올라간 초록 유리막. 바깥 끝이 높다.
-    if (kind === 'green' || kind === 'tip') {
+    if (veiled(kind)) {
       const rise = ([x, z]) => 3 + Math.max(0, Math.hypot(x, z) - 9) * .55, s0 = p === a ? rise(a) : rise(b), s1 = p === a ? rise(b) : rise(a);
       m.leaf(f, [[0, H, 0], [L, H, 0], [L, H + s1, 0], [0, H + s0, 0]], '#2f655b', { rough: .2, metal: .35 }); for (let u = 0; u <= L; u += L / Math.max(1, Math.round(L / 1.6))) m.leaf(f, rect(u - .05, u + .05, H, H + s0 + (s1 - s0) * u / L, .06), '#87a39b', matt);
       for (const t of [.33, .66, 1]) m.leaf(f, [[0, H + s0 * t - .12, .07], [L, H + s1 * t - .12, .07], [L, H + s1 * t, .07], [0, H + s0 * t, .07]], '#87a39b', matt);
