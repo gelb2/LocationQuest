@@ -4,6 +4,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import app from '../.open-next/worker.js'
 import site from '../.open-next/site.json'
+import { assetLinks } from './asset-links.mjs'
 import { district } from './districts.mjs'
 import { freshPage } from './fresh-page.mjs'
 import { mapFileKeeping } from './keep.mjs'
@@ -120,6 +121,11 @@ export default {
     const block = hostMode && standaloneBlock(hostMode, url)
     if (block === 'closed') return new Response(null, { status: 404, headers: { ...site.everyPage, ...noStore } })
     if (block === 'home') return Response.redirect(new URL('/', url).href, 302)
+    if (hostMode && pathname === '/.well-known/assetlinks.json') {
+      const links = assetLinks(hostMode)
+      return links ? Response.json(links, { headers: site.everyPage })
+        : new Response(null, { status: 404, headers: { ...site.everyPage, ...noStore } })
+    }
     if (rootIcons.has(pathname)) return env.ASSETS.fetch(new Request(new URL(hostMode === 'explore' ? '/icons/atlas' + pathname : pathname, url), request))
     if (pathname === '/' && (request.method === 'GET' || request.method === 'HEAD')) {
       // A one-mode host never opens the participant app. The map page keeps its own script at `/` on every host.

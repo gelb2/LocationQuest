@@ -1,35 +1,87 @@
 import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 
 plugins {
     id 'com.android.application' version '8.13.2'
 }
 
-def gameOrigin = providers.gradleProperty('locationQuestOrigin')
-    .orElse('https://locationquest-preview.example').get()
-def parsedOrigin = new URI(gameOrigin)
-if (parsedOrigin.scheme != 'https' || !parsedOrigin.host ||
-    !parsedOrigin.host.contains('.') || gameOrigin != "https://${parsedOrigin.host}") {
-    throw new GradleException('locationQuestOrigin must be an HTTPS origin without a port or path.')
+// 판 번호는 웹의 운영 판과 같다(scripts/app-version.mjs). 1.0.74 는 versionCode 1000074 다.
+def source = new JsonSlurper().parseText(providers.exec {
+    workingDir rootDir.parentFile
+    commandLine 'node', 'scripts/app-version.mjs'
+}.standardOutput.asText.get())
+def (major, minor, patch) = source.version.tokenize('.').collect { it as int }
+if (minor > 999 || patch > 999) {
+    throw new GradleException("Version ${source.version} does not fit versionCode.")
 }
 
-def gamePackage = providers.gradleProperty('locationQuestApplicationId')
-    .orElse('studio.sass.argos.seoulbreach').get()
-def statements = JsonOutput.toJson([[
-    relation: ['delegate_permission/common.handle_all_urls'],
-    target: [namespace: 'web', site: gameOrigin]
-]])
+// 시험할 때만 두 앱의 주소를 바꾼다. 배포할 판에는 넘기지 않는다.
+def testOrigin = providers.gradleProperty('locationQuestOrigin').orNull
+
+def open = { flavor, String site ->
+    def gameOrigin = testOrigin ?: site
+    def parsedOrigin = new URI(gameOrigin)
+    if (parsedOrigin.scheme != 'https' || !parsedOrigin.host ||
+        !parsedOrigin.host.contains('.') || gameOrigin != "https://${parsedOrigin.host}") {
+        throw new GradleException('locationQuestOrigin must be an HTTPS origin without a port or path.')
+    }
+    def statements = JsonOutput.toJson([[
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: [namespace: 'web', site: gameOrigin]
+    ]])
+    flavor.manifestPlaceholders = [gameHost: parsedOrigin.host, gameUrl: gameOrigin + '/']
+    flavor.resValue 'string', 'game_asset_statements', statements.replace('"', '\\"')
+}
+
+// 릴리스 서명 값. 하나도 없으면 서명하지 않고, 일부만 있으면 멈춘다. 디버그 키로는 서명하지 않는다.
+def signing = ['LQ_ANDROID_KEYSTORE', 'LQ_ANDROID_KEYSTORE_PASSWORD', 'LQ_ANDROID_KEY_ALIAS', 'LQ_ANDROID_KEY_PASSWORD']
+    .collectEntries { [(it): providers.environmentVariable(it).orNull] }
+def missing = signing.findAll { !it.value }.keySet()
+if (missing && missing.size() != signing.size()) {
+    throw new GradleException('Release signing is incomplete. Missing: ' + missing.join(', '))
+}
 
 android {
     namespace 'app.locationquest.android'
     compileSdk 36
     defaultConfig {
-        applicationId gamePackage
         minSdk 26
         targetSdk 36
-        versionCode 1
-        versionName '0.1.0'
-        manifestPlaceholders = [gameHost: parsedOrigin.host, gameUrl: gameOrigin + '/']
-        resValue 'string', 'game_asset_statements', statements.replace('"', '\\"')
+        versionCode major * 1000000 + minor * 1000 + patch
+        versionName source.version
+    }
+    flavorDimensions 'product'
+    productFlavors {
+        atlas {
+            dimension 'product'
+            applicationId 'studio.sass.argos.seoulatlas'
+            open(it, 'https://atlas.sass.studio')
+        }
+        breach {
+            dimension 'product'
+            applicationId 'studio.sass.argos.seoulbreach'
+            open(it, 'https://breach.sass.studio')
+        }
+    }
+    signingConfigs {
+        if (!missing) {
+            release {
+                storeFile file(signing.LQ_ANDROID_KEYSTORE)
+                storePassword signing.LQ_ANDROID_KEYSTORE_PASSWORD
+                keyAlias signing.LQ_ANDROID_KEY_ALIAS
+                keyPassword signing.LQ_ANDROID_KEY_PASSWORD
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.dev'
+        }
+        release {
+            if (!missing) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
 }
 

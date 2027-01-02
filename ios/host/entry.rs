@@ -1,37 +1,10 @@
+// 아이폰·아이패드의 복구 주소. 진입 모드 자체는 tauri/src-tauri/src/entry.rs 에 있다.
+use crate::entry::{self, EntryMode};
 use std::ffi::{c_char, CStr};
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum EntryMode {
-    Legacy,
-    Explore,
-    Battle,
-}
-
 impl EntryMode {
-    pub const fn built() -> Self {
-        if cfg!(feature = "validation") {
-            return Self::Legacy;
-        }
-        match option_env!("LQ_ENTRY_MODE") {
-            None => Self::Legacy,
-            Some(mode) => match mode.as_bytes() {
-                b"explore" => Self::Explore,
-                b"battle" => Self::Battle,
-                _ => panic!("LQ_ENTRY_MODE must be explore or battle"),
-            },
-        }
-    }
-
     const fn recovery_address(self) -> &'static CStr {
         c"tauri://localhost/game-map/home.html"
-    }
-
-    pub fn standalone_mode(self) -> Option<&'static str> {
-        match self {
-            Self::Legacy => None,
-            Self::Explore => Some("explore"),
-            Self::Battle => Some("battle"),
-        }
     }
 
     pub fn standalone_url(self) -> Option<&'static str> {
@@ -41,38 +14,12 @@ impl EntryMode {
     pub fn recovery_url(self) -> &'static str {
         self.recovery_address().to_str().expect("entry URL is UTF-8")
     }
-
-    pub fn initialization(self) -> Option<String> {
-        let mode = self.standalone_mode()?;
-        Some(format!(
-            "if (window.top === window && location.protocol === 'tauri:' && location.host === 'localhost') \
-             Object.defineProperty(window, '__LQ_ENTRY_MODE__', {{ value: '{mode}' }});"
-        ))
-    }
 }
-
-const VARIANT: &str = match (EntryMode::built(), option_env!("LQ_VARIANT_MARKER")) {
-    (EntryMode::Explore | EntryMode::Battle, Some(marker)) => marker,
-    _ => "",
-};
-
-#[used]
-static VARIANT_MARKER: [u8; VARIANT.len() + 2] = {
-    let mut bytes = [0; VARIANT.len() + 2];
-    let mut i = 0;
-    while i < VARIANT.len() {
-        bytes[i + 1] = VARIANT.as_bytes()[i];
-        i += 1;
-    }
-    bytes
-};
 
 #[no_mangle]
 extern "C" fn lq_recovery_url() -> *const c_char {
     // Keep the marker in the linked Mach-O even when Xcode strips unused data.
-    if !VARIANT.is_empty() {
-        std::hint::black_box(&VARIANT_MARKER);
-    }
+    entry::keep_marker();
     EntryMode::built().recovery_address().as_ptr()
 }
 

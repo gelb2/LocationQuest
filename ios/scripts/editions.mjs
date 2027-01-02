@@ -1,8 +1,9 @@
 import { join } from 'node:path';
 import { iosVariant } from '../../scripts/app-name.mjs';
+import { variantMarker, variantMode } from '../../tauri/scripts/variant.mjs';
 import { own, web } from './local.mjs';
 
-export const variantMarker = ({ product, channel, mode }) => `LQ_VARIANT:${product}:${channel}:${mode}`;
+export { variantMarker };
 
 export function edition(product, channel) {
   const identity = iosVariant(product, channel);
@@ -11,7 +12,7 @@ export function edition(product, channel) {
   const work = join(own, 'variants', product, channel);
   return {
     product, channel, ...identity, target,
-    mode: atlas ? 'explore' : 'battle',
+    mode: variantMode(product),
     scheme: dev ? target + 'Dev' : target,
     configuration: dev ? 'Development' : 'Release',
     work, derived: join(work, 'derived'), staged: web({ work }),

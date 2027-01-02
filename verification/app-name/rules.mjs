@@ -1,6 +1,6 @@
 // 정본: [앱 이름](../../AGENTS.md#앱-이름)
 // 값을 적어 두는 설정 파일이 scripts/app-name.mjs 와 같은지, 앱 폴더에 웹 서비스의 이름이 다시 들어오지 않았는지 본다.
-import { file, former, id, ios, iosVariant, title } from '../../scripts/app-name.mjs';
+import { appVariant, file, former, id, ios, iosVariant, title } from '../../scripts/app-name.mjs';
 
 const tauri = 'tauri/src-tauri/tauri.conf.json', trial = 'tauri/src-tauri/tauri.validation.conf.json', phone = 'tauri/src-tauri/tauri.ios.conf.json', desk = 'desktop/tauri/src/mod.rs';
 const gradle = 'android/app/build.gradle', xcode = 'ios/native/project.yml';
@@ -25,7 +25,12 @@ export const places = [
   [phone, '창 제목', json(conf => conf.app.windows[0].title), title],
   [phone, '번들 ID', json(conf => conf.identifier), undefined],
   ['android/app/src/main/AndroidManifest.xml', '앱 이름', found(/android:label="([^"]*)"/), title],
-  [gradle, '패키지 이름', found(/'locationQuestApplicationId'\)\s*\.orElse\('([^']*)'\)/), id],
+  [gradle, 'Atlas 패키지 이름', found(/\n        atlas \{[^}]*?applicationId '([^']*)'/), iosVariant('atlas', 'prod').id],
+  [gradle, 'Breach 패키지 이름', found(/\n        breach \{[^}]*?applicationId '([^']*)'/), id],
+  [gradle, '개발판 패키지 꼬리', found(/applicationIdSuffix '([^']*)'/), '.dev'],
+  ['android/app/src/atlas/AndroidManifest.xml', '앱 이름', found(/android:label="([^"]*)"/), appVariant('atlas', 'prod').title],
+  ['android/app/src/atlasDebug/AndroidManifest.xml', '앱 이름', found(/android:label="([^"]*)"/), appVariant('atlas', 'dev').title],
+  ['android/app/src/breachDebug/AndroidManifest.xml', '앱 이름', found(/android:label="([^"]*)"/), appVariant('breach', 'dev').title],
   ['game-map/src/battle/opening/markup.js', '오프닝의 마지막 제목', found(/class="end-title">([^<]*)</), title.toUpperCase()],
 ];
 
@@ -35,8 +40,6 @@ export const inside = [
   ['tauri/shell/index.html', 'locationquest-prd', '문서 검사가 읽는 PRD 링크'],
   [desk, former, '진행 기록을 옮겨 올 앞 이름의 폴더'],
   [gradle, 'locationQuestOrigin', '빌드할 때 넘기는 값의 이름'],
-  [gradle, 'locationQuestApplicationId', '빌드할 때 넘기는 값의 이름'],
-  [gradle, 'locationquest-preview.example', '공개되지 않은 기본 주소'],
   [gradle, 'app.locationquest.android', '코드의 이름공간. 설치되는 이름은 applicationId 다'],
   ['android/settings.gradle', 'LocationQuestAndroid', 'Gradle 프로젝트 이름'],
 ];

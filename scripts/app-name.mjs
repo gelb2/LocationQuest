@@ -33,6 +33,14 @@ export function iosVariant(product, channel) {
   return channel === 'dev' ? { id: identity.id + '.dev', name: identity.name + ' Dev' } : { ...identity };
 }
 
+/** 데스크톱과 안드로이드의 두 앱. name 은 파일과 실행 파일 이름, title 은 창 제목과 앱 화면의 이름이다(세션 판단: Atlas 에는 ARGOS 를 붙이지 않는다). */
+export function appVariant(product, channel) {
+  const { id: variantId } = iosVariant(product, channel);
+  const shown = product === 'atlas' ? { name: atlas.name, title: atlas.name } : { name: file, title };
+  const suffix = channel === 'dev' ? ' Dev' : '';
+  return { id: variantId, name: shown.name + suffix, title: shown.title + suffix };
+}
+
 export const nameable = path => /\.(?:html|m?js|webmanifest)$/.test(path);
 
 /** 완성된 웹 빌드의 파일을 앱에 넣을 때 화면에 보이는 이름만 바꾼다. 바꿀 것이 없으면 받은 바이트를 그대로 돌려준다. */

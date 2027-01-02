@@ -146,6 +146,15 @@ test('단독 도메인은 백오피스와 반대 모드를 닫고 다른 도메�
     assert.equal((await full(mains[0] + '/')).headers.get('x-app'), '1')
   })
 
+  await t.test('지문을 등록하기 전의 assetlinks.json 은 단독 도메인에서 404이고 앱을 부르지 않는다', async () => {
+    for (const host of alone) {
+      const answer = await get(host + '/.well-known/assetlinks.json')
+      assert.deepEqual([answer.status, answer.body, answer.headers.get('x-app')], [404, '', null], host)
+      assert.match(answer.headers.get('cache-control'), /no-store/, host)
+    }
+    for (const host of mains) assert.equal((await get(host + '/.well-known/assetlinks.json')).body, 'app /.well-known/assetlinks.json', host)
+  })
+
   await t.test('지도 API·법적 고지·방문 신호·이름이 비슷한 경로는 열려 있다', async () => {
     for (const host of [atlas, breach]) {
       for (const path of ['/api/map/sights', '/api/map/buildings/1', '/api/me/next', '/api/me/places', '/api/failures', '/licenses', '/privacy', '/administrator', '/accounts']) {

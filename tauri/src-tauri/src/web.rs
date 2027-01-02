@@ -257,6 +257,9 @@ fn read(file: &Path, wanted: Option<&str>) -> std::io::Result<(Vec<u8>, Part)> {
 /// 앱 안 주소의 앞부분. 앞은 맥, 뒤는 윈도다.
 const HOMES: [&str; 2] = ["tauri://localhost/", "http://tauri.localhost/"];
 
+/// 단독 앱이 여는 주소의 앞부분. 윈도의 wry 는 화면 이동을 http://tauri.localhost 로 알리고 요청 처리기에는 tauri://localhost 를 주므로 둘 다 받는다.
+const STANDALONE_HOMES: &[&str] = if cfg!(windows) { &HOMES } else { &["tauri://localhost/"] };
+
 /// 첫 화면, 두 도시의 지도와 서울 자치구 공개 화면만 앱 안에서 연다.
 pub fn allowed(url: &Url) -> bool {
     let path = url.path();
@@ -276,7 +279,7 @@ pub fn regular(url: &Url) -> bool {
 }
 
 fn standalone_allowed(url: &Url, mode: &str) -> bool {
-    if !matches!(mode, "explore" | "battle") || !url.as_str().starts_with(HOMES[0]) || !regular(url) {
+    if !matches!(mode, "explore" | "battle") || !STANDALONE_HOMES.iter().any(|home| url.as_str().starts_with(home)) || !regular(url) {
         return false;
     }
     let tool = |key: &str| matches!(key, "operation" | "tiles" | "argos" | "editor" | "still" | "scene" | "seed" | "tool");
@@ -767,7 +770,8 @@ mod tests {
             assert!(opens(&format!("{entry}&region=jongno&at=37.5,127")));
             assert!(!opens(other));
             assert!(!opens(&entry.replace("tauri://localhost", "https://example.test")));
-            assert!(!opens(&entry.replace("tauri://localhost", "http://tauri.localhost")));
+            assert_eq!(opens(&entry.replace("tauri://localhost", "http://tauri.localhost")), cfg!(windows));
+            assert!(!opens(&entry.replace("tauri://localhost", "http://tauri.localhost.example.test")));
             for path in ["game-map/index.html", "game-map/home.html", "ko/seoul/jongno"] {
                 assert!(!opens(&format!("tauri://localhost/{path}?city=seoul&view=3d")));
             }

@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { file as main } from '../../../scripts/app-name.mjs';
 import { differences, sha, walk } from '../../../tauri/scripts/files.mjs';
 import { outputs, tainted } from '../../../verification/cheat/cheat-free.mjs';
+import { standaloneBundle } from '../../../verification/standalone-bundle.mjs';
 
 const program = main + '.exe';
 const machines = new Map([[0x8664, 'x64'], [0x014c, 'x86'], [0xaa64, 'arm64']]);
@@ -54,17 +55,18 @@ export function nsisExtractor(env = process.env) {
   throw new Error('NSIS를 풀 7-Zip이 없습니다. LQ_NSIS_EXTRACTOR에 실행 파일 경로를 적거나 PATH에 7zz 또는 7z를 두세요.');
 }
 
-function windowsProgram(path) {
+function windowsProgram(path, marker) {
   if (!lstatSync(path).isFile()) throw new Error('윈도 실행 파일을 읽을 수 없습니다. ' + path);
   const bytes = readFileSync(path);
   const pe = bytes.length >= 64 ? bytes.readUInt32LE(0x3c) : 0;
   const arch = pe >= 64 && pe + 6 <= bytes.length && bytes.readUInt16LE(0) === 0x5a4d && bytes.readUInt32LE(pe) === 0x4550
     ? machines.get(bytes.readUInt16LE(pe + 4)) : undefined;
   if (!arch) throw new Error('윈도 실행 파일의 PE 아키텍처를 확인하지 못했습니다. ' + path);
-  return { arch, digest: sha(bytes), validation: bytes.includes('/__probe') };
+  return { arch, digest: sha(bytes), validation: bytes.includes('/__probe'), marked: !marker || bytes.includes(`\0${marker}\0`) };
 }
 
 function checkProgram(value, { arch, digest, validation }) {
+  if (!value.marked) throw new Error('윈도 실행 파일에 제품 표식이 없습니다.');
   if (value.arch !== arch) throw new Error(`윈도 실행 파일은 ${value.arch}입니다. ${arch}여야 합니다.`);
   if (value.validation !== validation) {
     throw new Error(validation ? '윈도 시험판 실행 파일에 검사 기능이 없습니다.' : '윈도 정식 실행 파일에 검사 기능이 있습니다.');
@@ -79,11 +81,13 @@ export function stagedWindowsWebDigest({ files, texts }, web) {
   return digest;
 }
 
-function checkWeb(folder, { files, texts, cheat = false }) {
+function checkWeb(folder, { files, texts, cheat = false, mode }) {
   const web = join(folder, 'web');
-  if (!existsSync(join(web, 'source.json')) || !existsSync(join(web, 'game-map', 'index.html'))) {
+  // 독립 앱에는 index.html 을 넣지 않는다.
+  if (!existsSync(join(web, 'source.json')) || !existsSync(join(web, 'game-map', mode ? 'home.html' : 'index.html'))) {
     throw new Error('윈도 묶음에 웹 파일이나 빌드 정보가 없습니다.');
   }
+  if (mode) standaloneBundle(mode, walk(web).map(([name]) => name));
   const result = differences(files, texts, web);
   if (result.wrong.length) throw new Error('윈도 묶음의 웹 파일이 빌드와 다릅니다.\n' + result.wrong.slice(0, 20).join('\n'));
   const marked = tainted(outputs(web));
@@ -103,9 +107,11 @@ function checkNames(folder, allowed) {
 const installerFiles = ['$PLUGINSDIR', '$TEMP', '[NSIS].nsi', 'uninstall.exe'];
 const unpackNsis = (extractor, file, folder) => execFileSync(extractor, ['x', '-tNsis', '-y', '-bso0', '-bsp0', '-o' + folder, file]);
 
-export function inspectWindowsSetup({ setup, release, extractor, staged, webDigest, cheat = false, measure = false }, unpack = unpackNsis) {
+/** `name`, `mode`, `marker` 는 독립 앱의 실행 파일 이름, 진입 모드, 실행 파일의 표식이다. 적지 않으면 통합 앱이다. */
+export function inspectWindowsSetup({ setup, release, extractor, staged, webDigest, cheat = false, measure = false, name, mode, marker }, unpack = unpackNsis) {
   if (typeof webDigest !== 'string' || !/^[0-9a-f]{64}$/.test(webDigest)) throw new Error('설치 파일을 만들기 전 웹 해시가 필요합니다.');
-  const reference = windowsProgram(join(release, program)), validation = cheat || measure;
+  const exe = name ? name + '.exe' : program;
+  const reference = windowsProgram(join(release, exe), marker), validation = cheat || measure;
   // 풀기 전에 Rust 후보의 아키텍처와 판을 먼저 확인한다.
   const expected = { arch: setup.arch, digest: reference.digest, validation };
   checkProgram(reference, expected);
@@ -115,9 +121,9 @@ export function inspectWindowsSetup({ setup, release, extractor, staged, webDige
     const wrapped = join(temp, '$INSTDIR'), nested = existsSync(wrapped);
     const folder = nested ? wrapped : temp;
     if (nested) checkNames(temp, ['$INSTDIR', ...installerFiles]);
-    checkNames(folder, [program, 'web', ...installerFiles]);
-    checkProgram(windowsProgram(join(folder, program)), expected);
-    const result = checkWeb(folder, { ...staged, cheat });
+    checkNames(folder, [exe, 'web', ...installerFiles]);
+    checkProgram(windowsProgram(join(folder, exe), marker), expected);
+    const result = checkWeb(folder, { ...staged, cheat, mode });
     if (result.digest !== webDigest) throw new Error('윈도 설치 파일을 만드는 동안 웹 빌드가 바뀌었습니다.');
     return { ...result, programDigest: reference.digest };
   } finally {

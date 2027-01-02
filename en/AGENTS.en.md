@@ -100,6 +100,16 @@ The repository, its folders, and internal code names stay LocationQuest. The ser
 | Bundle ID of desktop and the Seoul Breach release, and Android package | `studio.sass.argos.seoulbreach` |
 | iPhone and iPad test app | SB 치트, `studio.sass.argos.seoulbreach.validation` |
 
+Session decision (2027-01-03). Mac, Windows, and Android are also built as two apps, Atlas and Breach. Breach keeps the names and ID in the table above.
+
+| Place (session decision) | Value |
+| --- | --- |
+| Atlas app file, executable, and window title on Mac and Windows; Android Atlas app name | Seoul Atlas |
+| Atlas release ID on Mac, Windows, and Android | `studio.sass.argos.seoulatlas` |
+| Development builds on Mac, Windows, and Android | ` Dev` at the end of the name, `.dev` at the end of the ID |
+
+A desktop build with no product named is the combined app. It has the same ID as the Breach release, so each replaces the other.
+
 The desktop cheat and measurement builds add `.validation` to the end of the bundle ID, and the sandbox build adds `.sandbox` before it. The values are set only in [app-name.mjs](../scripts/app-name.mjs). The web and the apps share the game text, so write `LocationQuest` there. The packaging scripts replace it with the app name in the finished build. The [app name check](../verification/check-app-name.mjs) in `npm run check:fsd` fails if a value in a settings file differs or LocationQuest reappears in an app folder.
 
 On iOS the Atlas release uses `studio.sass.argos.seoulatlas` and the Breach release uses `studio.sass.argos.seoulbreach`. Development builds add `.dev` to the end of each ID. The two apps are in one Xcode workspace, which bundles the Rust library and web files for the release and development configurations. The shared iOS host lives in the local Swift package [LQSharedHost](../ios/packages/LQSharedHost/Package.swift), which SB 치트 also uses. [Build and install](ios/README.en.md#seoul-atlas-and-seoul-breach)

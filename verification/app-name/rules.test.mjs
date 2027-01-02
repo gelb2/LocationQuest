@@ -14,7 +14,10 @@ const good = {
   'ios/native/application.yml': '        CFBundleDisplayName: $(LQ_DISPLAY_NAME)\n        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)\n',
   'tauri/src-tauri/tauri.ios.conf.json': JSON.stringify({ app: { windows: [{ title }] } }),
   'android/app/src/main/AndroidManifest.xml': `<application android:label="${title}">`,
-  'android/app/build.gradle': `gradleProperty('locationQuestOrigin')\n .orElse('https://locationquest-preview.example')\ngradleProperty('locationQuestApplicationId')\n    .orElse('${id}').get()\nnamespace 'app.locationquest.android'`,
+  'android/app/build.gradle': `gradleProperty('locationQuestOrigin')\n    productFlavors {\n        atlas {\n            applicationId 'studio.sass.argos.seoulatlas'\n        }\n        breach {\n            applicationId '${id}'\n        }\n    }\n    applicationIdSuffix '.dev'\nnamespace 'app.locationquest.android'`,
+  'android/app/src/atlas/AndroidManifest.xml': '<application android:label="Seoul Atlas" />',
+  'android/app/src/atlasDebug/AndroidManifest.xml': '<application android:label="Seoul Atlas Dev" />',
+  'android/app/src/breachDebug/AndroidManifest.xml': `<application android:label="${title} Dev" />`,
   'android/settings.gradle': "rootProject.name = 'LocationQuestAndroid'",
   'game-map/src/battle/opening/markup.js': '<div class="end-title">ARGOS: SEOUL BREACH</div>',
   'game-map/src/boot.inc': '<h1 id="boot-title">LocationQuest</h1>',
@@ -42,6 +45,11 @@ test('밖에 보이는 자리마다 앞 이름으로 돌아가면 그 자리를 
     ['ios/native/application.yml', '$(LQ_DISPLAY_NAME)', 'Seoul Breach'],
     ['android/app/src/main/AndroidManifest.xml', title, 'LocationQuest'],
     ['android/app/build.gradle', id, 'app.locationquest.preview'],
+    ['android/app/build.gradle', 'studio.sass.argos.seoulatlas', 'studio.sass.argos.atlas'],
+    ['android/app/build.gradle', "'.dev'", "'.debug'"],
+    ['android/app/src/atlas/AndroidManifest.xml', 'Seoul Atlas', 'LocationQuest'],
+    ['android/app/src/atlasDebug/AndroidManifest.xml', ' Dev', ''],
+    ['android/app/src/breachDebug/AndroidManifest.xml', ' Dev', ''],
     ['game-map/src/battle/opening/markup.js', 'ARGOS: SEOUL BREACH', 'LOCATIONQUEST'],
   ]) assert.ok(back(path, from, to).length, path + ' ' + to);
 });

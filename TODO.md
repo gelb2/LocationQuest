@@ -228,9 +228,10 @@
   - 현상: 최근 추가된 CMS 13개 경로가 `DELIVERY-CHECKLIST-CMS.md`에 빠졌고, `src/features/manage-buildings/ui/api-adapt.mjs`가 서울 40개 구역 중 5개만 한글로 매핑해 35개 구역이 영문 슬러그로 보인다.
   - 할 일: 점검표에 누락 13개 경로를 채우고 `api-adapt.mjs`가 `regions.json`에서 전체 구역 한글명을 읽게 바꾼다.
   - 처리(2027-01-02): 한·영 `DELIVERY-CHECKLIST-CMS.md`를 `src/app/admin`·`src/app/api/admin` 실경로 96개와 대조해 누락 45개(화면 14·API 28·축약 3)를 모두 채우고 폐기 TOTP 없음(누락 0·잔존 0)을 확인했다. `regions.json`만으로는 40개 명소 구역 중 10개만 일치하므로 `zones.py` 40개 한글명을 공용 `game-map/geodata/cities/seoul/landmark-zones.json`으로 분리해 `api-adapt.mjs`가 `regions.json`+`landmark-zones.json`에서 40개 구역 한글명을 동적 로드하도록 고쳤다(`api-adapt.test.mjs` 8/8·`tsc`·`check:fsd`·`check:docs` 통과).
-- [ ] **[P2] Android · Desktop(Tauri) 2앱 분할 및 배포 기본 골격 정비**
+- [x] **[P2] Android · Desktop(Tauri) 2앱 분할 및 배포 기본 골격 정비**
   - 현상: `android/app/build.gradle`이 `0.1.0`·예약 도메인·아이콘 부재·단일 패키지·`assetlinks.json` 미배치 상태이며, `desktop/tauri/src/mod.rs`는 `standalone_mode()`가 `None` 고정이라 2앱 분할이 되지 않았다.
   - 할 일: iOS 출시 안정화 이후 Android·Desktop도 `Seoul Atlas` / `Seoul Breach` 2앱 분할·서명·아이콘·버전 체계를 맞춘다.
+  - 처리(2027-01-03): Desktop(Tauri)에 iOS와 공용 `EntryMode` 기반 `standalone_mode()`(`--product=atlas|breach --channel=dev|prod`) 및 Windows `http://tauri.localhost` 허용·아이콘·패키징 스크립트를 연결하고, Android에 `atlas`/`breach` `productFlavors`(`studio.sass.argos.seoulatlas`·`seoulbreach`·`atlas.sass.studio`·`breach.sass.studio`·`1.0.74` code `1000074`·앱 아이콘·환경변수 기반 릴리스 서명)와 도메인별 Cloudflare `assetlinks.json` 라우트(실서명 SHA-256 등록 전 404 유지)·`clean-builds` 분리를 정비했다(`cargo check` 4종·`cargo test --lib` 22건·Android APK 4종·Mac 패키징·`desktop/tauri` 42/42·`tauri` 63/63·`android` 7/7·`ios` 99/99·`cloudflare` 31/31·`check:fsd`·`check:hotpaths`·`check:docs` 통과, Opus 5.6 지적 `INFRASTRUCTURE-MIGRATION-CANON` 한·영 744행 반영 완료).
 
 ## App Store 심사·출시 후속
 

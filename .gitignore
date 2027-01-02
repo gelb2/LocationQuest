@@ -10,6 +10,9 @@ __pycache__/
 /android/.gradle/
 /android/local.properties
 /android/**/build/
+# 안드로이드 릴리스 서명 키
+*.jks
+*.keystore
 /build/
 /.vercel/
 /.open-next/

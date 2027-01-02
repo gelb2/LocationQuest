@@ -10,8 +10,11 @@ let swappingPage, beforeOpenPage;
 export const isLocalApp = (place = globalThis.location) =>
   place?.protocol === 'tauri:' || place?.hostname === 'tauri.localhost';
 
+// 앱 안 주소. 맥·아이폰은 tauri://localhost, 윈도는 http://tauri.localhost 다.
+const appOrigins = [['tauri:', 'localhost'], ['http:', 'tauri.localhost']];
+
 function standaloneOrigin(place) {
-  return place?.protocol === 'tauri:' && place.host === 'localhost' && place.href?.startsWith('tauri://localhost/');
+  return appOrigins.some(([protocol, host]) => place?.protocol === protocol && place.host === host && place.href?.startsWith(protocol + '//' + host + '/'));
 }
 
 export function standaloneMode(page = globalThis) {

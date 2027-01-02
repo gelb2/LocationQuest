@@ -1306,3 +1306,15 @@ WebKit에서만 나온 두 가지는 화면이 아니라 엔진과 검사 방법
 전투·조각 지도 Node 시험 1,652건 중 1,651건이 통과했다. 실패 1건(`battle-escort-shape`, 난수 854582179 대신 2113092794)은 수정 전 코드에서도 같은 값으로 실패한다. 터치 기기 칸 값에서 12·6·20·32채를 한꺼번에 무너뜨려 서 있는 층에서 조각이 빠지지 않는 것([시험](game-map/src/battle-ruin-whole.test.js)), 12_16의 100채를 차례로 무너뜨려 벽 없는 뼈대와 사라졌다 돌아오는 잔해가 없는 것([시험](game-map/src/battle-ruin-stress.test.js))을 확인했다.
 
 남은 벽 칸을 터치 144→288, 데스크톱 384→448로 늘렸다. 144칸에서는 가까운 100채 가운데 150m 안 2채, 384칸에서는 -13_-2의 150m 안 255채(397칸)가 잔해를 다 받지 못한다. 늘어난 터치 144칸의 정점 속성은 약 0.7MB이고 드로우콜은 같다. 데스크톱 전용 모형 칸은 300칸 4개를 4,200칸으로 바꿔 총 924칸이 그대로다. 터치에서 평화의전당·국회의사당·KBS홀·한화처럼 혼자 4,200칸(8개)을 넘기는 대형 전용 모형은 층이 눌리지 않고 바로 잔해가 된다. 브라우저와 실기기의 화면·프레임은 확인하지 않았다.
+
+## 2027-01-03 맥·윈도와 Android의 Atlas·Breach 두 앱 틀
+
+`chore/p2-android-desktop-2app-skeleton-20270103`. 데스크톱에 `--product`·`--channel` 빌드를, Android에 flavor `atlas`·`breach`, 아이콘, 판 번호, 릴리스 서명 환경 변수, 도메인별 `assetlinks.json`을 넣었다. 이름과 ID는 [앱 이름](AGENTS.md#앱-이름)에 세션 판단으로 적었다.
+
+- PRD: [LQ-06](PRD.md#첫-시험-범위)의 설치 후보를 검토했고 새 제품 요구가 없어 고치지 않았다.
+- Node: `desktop/tauri`, `tauri`, `ios`, `android` 시험 211건이 한 파일씩 돌리면 모두 통과했다. 병렬 실행에서는 `ios/tests/device.test.mjs` 한 파일이 Node 22.19.0의 `Unable to deserialize cloned data`로 실패하고 단독 실행 3회는 통과했다. 워커·빌드 정리 44건, 진입·아이콘·이름·폴더 50건, `check:fsd`, `check:hotpaths`, `check:docs`가 통과했다.
+- Rust: 통합·explore·battle·validation의 `cargo check`와 `cargo test --lib` 22건이 통과했다. release 빌드 세 개에서 제품 표식은 독립 앱에만 남았다.
+- Android: 네 APK의 패키지, 이름, 판(1.0.74, 1000074), 아이콘을 확인했다. 서명 값이 일부면 빌드가 멈추고, 일회용 키 네 값을 넣으면 서명된 APK가 나왔다.
+- 맥: 자리표시 웹 파일로 포장한 `Seoul Atlas.app`과 `ARGOS Seoul Breach Dev.app`의 ID, 이름, 아이콘, 표식, 임시 서명을 확인했다.
+- 실패: `node desktop/tauri/scripts/app.mjs --product=atlas --channel=prod`는 웹 빌드 앞의 `check-draw-scene`이 조건표와 어긋난 줄 5개(휴대폰 전투 2, 데스크톱 전투 1, 휴대폰·데스크톱 일반모드 각 1)로 멈췄다. `entry-pass.js`를 수정 전으로 되돌려도 같은 5개다. 그리기 코드는 이 작업에서 고치지 않았다.
+- 남은 확인: 윈도 빌드와 실행(이 맥에 윈도 Rust 타깃이 없다), Android 배포 인증서 지문 등록과 App Links 검증.

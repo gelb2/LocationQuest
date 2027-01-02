@@ -68,6 +68,22 @@ test('standalone admission requires the document-start marker, exact origin and 
   }
 });
 
+test('standalone admission also accepts the Windows app origin and nothing that only resembles it', () => {
+  for (const [mode, address] of [['explore', seoul], ['battle', battle]]) {
+    const windows = 'http://tauri.localhost';
+    const menu = nativePage(mode, windows + home);
+    assert.equal(standaloneMode(menu), mode);
+    assert.equal(admitEntry(menu), 'home');
+    assert.equal((mode === 'explore' ? openCity : openBattle)(address, menu), true);
+    assert.equal(menu.calls[0].url, windows + address);
+    assert.equal(admitEntry(nativePage(mode, windows + address, { store: menu.store })), mode);
+    for (const other of ['https://tauri.localhost', 'http://tauri.localhost:8080', 'http://tauri.localhost.example.com', 'http://localhost']) {
+      assert.equal(standaloneMode(nativePage(mode, other + address)), undefined, other);
+    }
+    assert.equal(standaloneMode(nativePage(mode, windows + address, { framed: true })), undefined);
+  }
+});
+
 test('standalone documents reject cross-mode paths, tools and invalid query values', () => {
   for (const [mode, valid, invalid] of [['explore', seoul, battle], ['battle', battle, seoul]]) {
     const blocked = ['operation=1', 'editor=argos', 'still=1', 'scene=illustration', '%64ebug=0', 'measure=1', 'tiles=0', 'argos=1', 'seed=2', 'cheat=1', 'tool=1'];
