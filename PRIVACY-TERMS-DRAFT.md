@@ -24,7 +24,7 @@
 
 | 받는 자 | 맡기는 일 | 정보 | 나라 | 연락처 |
 | --- | --- | --- | --- | --- |
-| Vercel Inc. | 웹 서버, 사진 보관(Blob 비공개 저장소), 접속 기록 | 위 표의 모든 정보가 지나가고 사진을 보관한다. 접속 기록은 요금제에 따라 1시간–30일 | 싱가포르(`sin1`). 접속 기록은 미국 등 Vercel이 운영하는 나라에서도 처리 | privacy@vercel.com |
+| Cloudflare, Inc. | 웹 서버, 사진 보관(R2 비공개 저장소), 방문 통계 보관, 접속 기록 | 위 표의 모든 정보가 지나가고 사진과 방문 통계를 보관한다. 접속 기록은 최대 7일 | 사진과 방문 통계는 아시아태평양 지역. 웹 요청과 접속 기록은 미국 등 Cloudflare가 운영하는 나라에서도 처리 | privacyquestions@cloudflare.com |
 | Databricks, Inc.(Neon) | 데이터베이스 보관 | 사진 파일을 뺀 저장 항목. 복구용 변경 이력 최대 30일 | 싱가포르 | privacy@databricks.com |
 | Anthropic, PBC | AI 채팅의 답 만들기(답 엔진을 켠 경우) | 질문과 앞선 대화. Anthropic은 받거나 만든 내용을 30일 안에 지운다(사용 정책 위반 표시는 최대 2년, 법이 요구하는 경우 제외) | 미국 | privacy@anthropic.com |
 | SNS 로그인 사업자 | 로그인 확인 | SNS 계정 번호 | [사업자가 정함] | [사업자가 정함]. 운영에서는 아직 켜지 않았다. |
@@ -59,7 +59,7 @@ DB는 Vercel이 관리하는 Neon이다. 계약 상대가 Vercel인지 Databrick
 | 원래 값을 알 수 없게 바꾼 접속 주소 | 과도한 요청 차단 | 쓰는 기간(최대 1시간)이 끝난 뒤 다음 보관 정리까지 |
 | 브라우저와 방문을 구분하는 무작위 번호를 원래 값을 알 수 없게 바꾼 값, 날짜, 지도를 연 횟수와 들어간 모드, 활동 시간, 2D 환경·3D 환경·무장고 단추를 누른 횟수, 프레임 수와 측정 시간, 프레임 간격이 25밀리초를 넘은 횟수, 기기와 브라우저 종류, 유입 갈래, 국가 | 방문과 이용 현황 확인 | 90일. 계정과 연결하지 않는다. |
 | 오류 종류, 화면 이름, 브라우저 종류, 앱 판본, 시각 | 현장 오류 확인 | 30일. 누구의 것인지 저장하지 않는다. |
-| 접속 시각, 연 화면, 접속 주소, 브라우저 종류 | 오류 확인 | Vercel이 요금제에 따라 1시간–30일 |
+| 접속 시각, 연 화면, 접속 주소, 브라우저 종류 | 오류 확인 | Cloudflare가 최대 7일 |
 | 운영 화면을 연 계정, 화면, 접속 주소와 시각, 운영 로그인 실패 | 운영자 접속 기록 | 1년 |
 
 ### 2. 처리 근거
@@ -171,7 +171,7 @@ DB는 Vercel이 관리하는 Neon이다. 계약 상대가 Vercel인지 Databrick
 - 국가법령정보센터, 「위치정보의 보호 및 이용 등에 관한 법률」 [제9조의2](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제9조의2)·[제12조](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제12조)·[제15조](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제15조)·[제16조](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제16조)·[제19조](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제19조)·[제23조](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제23조)·[제24조](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제24조)·[제25조](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제25조), [시행령 제26조의2](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률시행령/제26조의2), [위치정보의 관리적·기술적 보호조치 기준](https://www.law.go.kr/행정규칙/위치정보의관리적·기술적보호조치기준).
 - 방송미디어통신위원회, [위치정보법 해설서](https://www.kmcc.go.kr/download.do?fileSeq=53868). 신고 대상(30·59쪽).
 - [위치정보지원센터](https://www.lbsc.kr/), [전자민원센터 위치기반서비스사업 신고](https://www.emsit.go.kr/cp/cv/Cp1440000_0182_03Reg.do).
-- [Vercel 로그 보관](https://vercel.com/docs/logs/runtime), [Neon 복구 기간](https://neon.com/docs/introduction/restore-window).
+- [Cloudflare 로그 보관](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), [R2 저장 지역](https://developers.cloudflare.com/r2/reference/data-location/), [Cloudflare 처리방침](https://www.cloudflare.com/privacypolicy/), [Neon 복구 기간](https://neon.com/docs/introduction/restore-window).
 - [Anthropic API 보관 기간](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [Anthropic 개인정보처리방침](https://www.anthropic.com/legal/privacy). 2026-12-07에 읽었다.
 
 조문과 해설서는 2026-12-05에 [정본](PRIVACY-CANON.md)을 쓸 때 읽은 것이다. 2026-12-06에는 국가법령정보센터 조문 화면을 자동으로 읽지 못해(스크립트로 그리는 화면) 조문 번호의 내용을 다시 대조하지 않았다.

@@ -1,6 +1,7 @@
 // When the privacy policy, the location terms and the location question open. 정본: [사용자가 할 일](../PRIVACY-CANON.md#사용자가-할-일)
 // node --conditions=react-server --experimental-strip-types --no-warnings verification/check-legal-pages.mjs
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 
 const { legalDraft, serviceProvider } = await import('../src/shared/server/provider.ts');
 const filled = { LOCATIONQUEST_PROVIDER_NAME: '시험 사업자', LOCATIONQUEST_PROVIDER_ADDRESS: '시험 주소', LOCATIONQUEST_PROVIDER_PHONE: '시험 전화',
@@ -25,4 +26,12 @@ assert.equal(under({ ...filled, LOCATIONQUEST_LEGAL_PAGES: 'draft' }, legalDraft
 assert.equal(under({ ...filled, LOCATIONQUEST_LEGAL_PAGES: 'draft' }, serviceProvider), undefined);
 assert.equal(under({ LOCATIONQUEST_LEGAL_PAGES: 'draft', VERCEL_ENV: 'production' }, legalDraft), undefined);
 assert.equal(under({ ...filled, LOCATIONQUEST_LEGAL_PAGES: 'on' }, legalDraft), undefined);
+// The page names the host that runs the service, and the draft beside it says the same.
+const text = path => readFile(new URL(path, import.meta.url), 'utf8');
+const page = await text('../src/app/privacy/page.tsx'), draft = await text('../PRIVACY-TERMS-DRAFT.md');
+for (const words of [page, draft]) {
+  assert.ok(words.includes('Cloudflare, Inc.') && words.includes('privacyquestions@cloudflare.com'));
+  assert.doesNotMatch(words, /Vercel Inc\.|privacy@vercel\.com/u);
+}
+assert.doesNotMatch(page, /vercel/iu);
 console.log('처리방침·위치 약관·위치 동의는 사업자 정보 여섯 개와 LOCATIONQUEST_LEGAL_PAGES=on이 모두 있을 때만 열리고, 초안(draft)은 운영 배포에서 열리지 않습니다.');

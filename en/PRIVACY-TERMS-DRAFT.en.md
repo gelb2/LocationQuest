@@ -26,7 +26,7 @@ See [User Tasks](PRIVACY-CANON.en.md#what-the-user-needs-to-do) for the setting 
 
 | Recipient | Task | Information | Country | Contact |
 | --- | --- | --- | --- | --- |
-| Vercel Inc. | Web hosting, photo storage (private Blob storage), and access logging | All information in the table above passes through Vercel, which also stores photos. Access logs are kept for 1 hour–30 days, depending on the plan | Singapore (`sin1`). Vercel also processes access logs in the United States and other countries where it operates | privacy@vercel.com |
+| Cloudflare, Inc. | Web hosting, photo storage (private R2 storage), visit statistics storage, and access logging | All information in the table above passes through Cloudflare, which also stores photos and visit statistics. Access logs are kept for up to 7 days | Photos and visit statistics are stored in the Asia-Pacific region. Cloudflare also processes web requests and access logs in the United States and other countries where it operates | privacyquestions@cloudflare.com |
 | Databricks, Inc. (Neon) | Database hosting | Stored data excluding photo files. Up to 30 days of change history for recovery | Singapore | privacy@databricks.com |
 | Anthropic, PBC | Generate AI chat replies (when the reply engine is enabled) | Questions and prior conversation. Anthropic deletes inputs and outputs within 30 days (content flagged for usage policy violations may be kept for up to 2 years, subject to legal requirements) | United States | privacy@anthropic.com |
 | Social login provider | Verify logins | Social account ID | [To be determined by the operator] | [To be determined by the operator]. Social login is still disabled in production. |
@@ -61,7 +61,7 @@ We do not collect names, phone numbers, email addresses, dates of birth, or loca
 | IP address transformed so its original value cannot be recovered | Block excessive requests | Until the next retention cleanup after the usage period ends (up to 1 hour) |
 | Hashes of random browser and visit IDs, date, map opens, modes entered, active time, 2D view, 3D view and armory button counts, frames, measured time, intervals over 25 ms, device type, browser family, source category and country | Measure visits and usage | 90 days. We do not link these records to an account. |
 | Error type, screen name, browser type, app version, and timestamp | Diagnose errors encountered during use | 30 days. We do not store who encountered the error. |
-| Access timestamp, screen opened, IP address, and browser type | Diagnose errors | Vercel keeps these records for 1 hour–30 days, depending on the plan |
+| Access timestamp, screen opened, IP address, and browser type | Diagnose errors | Cloudflare keeps these records for up to 7 days |
 | Account that opened an admin screen, screen, IP address and timestamp, and failed admin login attempts | Log admin access | 1 year |
 
 ### 2. Basis for Processing
@@ -173,7 +173,7 @@ In addition to the six [questions to resolve in the canonical spec](PRIVACY-CANO
 - National Law Information Center, Act on the Protection and Use of Location Information [Article 9-2](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제9조의2)·[Article 12](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제12조)·[Article 15](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제15조)·[Article 16](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제16조)·[Article 19](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제19조)·[Article 23](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제23조)·[Article 24](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제24조)·[Article 25](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제25조), [Enforcement Decree Article 26-2](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률시행령/제26조의2), [Standards for Administrative and Technical Safeguards for Location Information](https://www.law.go.kr/행정규칙/위치정보의관리적·기술적보호조치기준).
 - Broadcasting, Media and Communications Commission, [Guide to the Location Information Act](https://www.kmcc.go.kr/download.do?fileSeq=53868). Who must file (pages 30·59).
 - [Location Information Support Center](https://www.lbsc.kr/), [Online Civil Service Center filing for location-based service businesses](https://www.emsit.go.kr/cp/cv/Cp1440000_0182_03Reg.do).
-- [Vercel log retention](https://vercel.com/docs/logs/runtime), [Neon restore window](https://neon.com/docs/introduction/restore-window).
+- [Cloudflare log retention](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), [R2 data location](https://developers.cloudflare.com/r2/reference/data-location/), [Cloudflare privacy policy](https://www.cloudflare.com/privacypolicy/), [Neon restore window](https://neon.com/docs/introduction/restore-window).
 - [Anthropic API retention period](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [Anthropic Privacy Policy](https://www.anthropic.com/legal/privacy). We read these on 2026-12-07.
 
 We read the statutory provisions and the guide while writing the [canonical spec](PRIVACY-CANON.en.md) on 2026-12-05. On 2026-12-06, we could not read the National Law Information Center’s statute pages automatically (the pages render with scripts), so we did not recheck the text of the cited articles.
