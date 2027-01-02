@@ -3,33 +3,19 @@ roles off participant accounts and backfills `admin`, `admin` refused at sign-in
 the sign-in at /admin/login with username and password only (2026-12-06), signing out, the limits and refusals, accounts made in the CMS,
 and that an operator account never shows up as a participant. Passwords are random for each run and never printed."""
 import base64
-import hashlib
-import hmac
 import json
 import os
 from pathlib import Path
 import re
 import runpy
 import secrets
-import struct
 import subprocess
-import time
 from urllib.parse import quote
 
 from check_runtime_roles import WEB_ROLE
 from check_web_oidc import HOST, ORIGIN
 
 ROOT = Path(__file__).resolve().parent.parent
-
-
-def totp(secret, step):
-    digest = hmac.new(base64.b32decode(secret), struct.pack(">Q", step), hashlib.sha1).digest()
-    offset = digest[19] & 15
-    return str((int.from_bytes(digest[offset:offset + 4], "big") & 0x7fffffff) % 1_000_000).zfill(6)
-
-
-def step():
-    return int(time.time()) // 30
 
 
 def new_secret():

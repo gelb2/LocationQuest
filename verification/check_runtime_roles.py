@@ -70,6 +70,7 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "UPDATE site_access_settings SET version = version + 1",
             "DELETE FROM site_access_audit",
             "SELECT * FROM operator_sessions LIMIT 1",
+            "SELECT begin_operator_totp(NULL)",
             "UPDATE operator_accounts SET totp_sealed = NULL",
             "CREATE TEMP TABLE no_temporary_tables (id int)",
             "INSERT INTO argos_copy_versions SELECT * FROM argos_copy_versions LIMIT 0",

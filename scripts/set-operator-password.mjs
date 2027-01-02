@@ -103,7 +103,7 @@ try {
 try {
   const { rows: [row] } = await client.query('SELECT set_operator_password($1, $2, $3) AS closed', [username, await hash(first), 'DB 소유자의 비밀번호 명령']);
   console.log(`${username} 비밀번호를 저장했습니다. 열려 있던 운영 로그인 ${row.closed}개를 닫았습니다. 연결: ${ownerSource()}`);
-  console.log(`다음: 게임 주소의 /admin/login을 열고 아이디 ${username}, 비밀번호는 방금 정한 것으로 로그인합니다. 인증 앱이 없으면 그 자리에서 등록합니다.`);
+  console.log(`다음: 게임 주소의 /admin/login을 열고 아이디 ${username}, 비밀번호는 방금 정한 것으로 로그인합니다.`);
 } catch (error) {
   // 42501: the web role reaches the database too, but may not run this function. 42883: the function is not there yet.
   const message = String(error?.message ?? '');

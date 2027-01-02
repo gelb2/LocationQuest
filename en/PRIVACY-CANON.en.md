@@ -79,7 +79,7 @@ LocationQuest does not store participants' names, phone numbers, email addresses
 | Photo hash, size, format, and whether EXIF data is present | `evidence_files` | Detect reuse of the same file. | Indefinitely. The EXIF presence flag is deleted with the photo. | None |
 | Unsubmitted photos | Private storage, `capture_sessions` | Recover from interrupted uploads. | One day | Automatically during cleanup. |
 | Photos taken during phone checks | Private storage | Verify that photo storage and inspection work. | Until the check finishes | Automatically. |
-| Error type, screen name, browser type, app version, count, and most recent time | `screen_failures`, in the participant's browser before sending | Diagnose errors during play. | 30 days | Automatically during cleanup. Records have no account or IP address association. |
+| Error type, screen name, browser type, app version, count, and most recent time | `screen_failures`, in the participant's browser before sending | Diagnose errors during play. | 30 days | Automatically during cleanup. Records have no account or IP address association. To limit reports, the server holds the network address in memory for up to one hour and does not store it with the error. |
 | Request deduplication values | `quest_start_requests`, `capture_requests` | Prevent processing the same request twice. | Indefinitely | None |
 | Suggested place and description | `place_submissions` | Review place information. | Indefinitely | None |
 | IP address hash | `request_counts` | Block excessive requests. | Until the first cleanup after the usage window ends (maximum 1 hour) | Automatically during cleanup. |

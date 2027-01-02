@@ -2,20 +2,16 @@
 with username and password only (2026-12-06): roles given at creation, the session's 12-hour end, the owner's authenticator command kept
 for the turned-off step, role versions, audit in the same transaction, the last super administrator, and every operator page and API
 route for each role."""
-import base64
-import hashlib
-import hmac
 import json
 import re
 import secrets
-import struct
 import subprocess
 import time
 import uuid
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from check_cms_editing import check_cms_editing
-from check_operator_accounts import ROOT, make_operator, new_secret, operator_call, sign_in, step, totp
+from check_operator_accounts import ROOT, make_operator, new_secret, operator_call, sign_in
 from check_web_oidc import HOST, ORIGIN
 
 ROLES = ("quest_editor", "quest_publisher", "place_admin", "quest_reviewer", "super_admin")
@@ -43,7 +39,7 @@ CHILD_PAGES = {
 # Routes answer 403 to anyone without the role, before they read the body. Changes get an empty body or an unknown ID.
 APIS = {
     ("GET", "/api/admin/accounts/{target}/roles"): {SUPER}, ("PATCH", "/api/admin/accounts/{target}/roles"): {SUPER},
-    ("POST", "/api/admin/accounts/{target}/enrollment"): {SUPER}, ("GET", "/api/admin/audit"): {SUPER}, ("POST", "/api/admin/accounts"): {SUPER},
+    ("GET", "/api/admin/audit"): {SUPER}, ("POST", "/api/admin/accounts"): {SUPER},
     ("GET", "/api/admin/ai-connections"): {EDIT, PUBLISH}, ("DELETE", "/api/admin/ai-connections?id={unknown}"): {EDIT, PUBLISH},
     ("GET", "/api/admin/place-outcomes"): {PLACE}, ("GET", "/api/admin/place-submissions"): {PLACE},
     ("POST", "/api/admin/place-submissions/{unknown}/review"): {PLACE}, ("PATCH", "/api/admin/places/{unknown}/availability"): {PLACE},
@@ -92,6 +88,9 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     assert not web_may("has_function_privilege('{role}', 'set_operator_password(text,text,text)', 'EXECUTE')")
     assert not web_may("has_function_privilege('{role}', 'ensure_admin_operator()', 'EXECUTE')")
     assert not web_may("has_function_privilege('{role}', 'change_operator_role(uuid,uuid,text,boolean,integer,text)', 'EXECUTE')")
+    for signature in ("begin_operator_totp(uuid)", "enroll_operator_totp(uuid,text)", "finish_operator_totp(uuid,bytea,bigint)",
+                      "reset_operator_totp(uuid,uuid,integer,text)"):
+        assert not web_may(f"has_function_privilege('{{role}}', '{signature}', 'EXECUTE')"), signature
     for column in ("password_hash", "totp_sealed", "login_attempts", "totp_step"):
         assert not web_may(f"has_column_privilege('{{role}}', 'operator_accounts', '{column}', 'SELECT')"), column
     assert not web_may("has_any_column_privilege('{role}', 'operator_sessions', 'SELECT')")

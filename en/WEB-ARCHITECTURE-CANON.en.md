@@ -25,7 +25,7 @@ User instruction (2026-12-07): "Sign up - nickname / password / re-enter passwor
 | Recovery code | The server generates a 100-bit code and stores only its SHA-256 hash. Signup completes before the code appears. The code is shown once as an overlay on the screen opened after signup and stays visible in that tab until dismissed. Once dismissed, it cannot be viewed again. Using the code to change the password issues a new code and ends all existing sessions. |
 | Social account linking | Linking starts from a logged-in account. It adds an `snsType:snsId` value to `accounts.sns_ids`. The server rejects social accounts already linked to another account. |
 | Attempt limit | The server allows 10 checks per nickname in 5 minutes. It counts each attempt before comparing credentials. Operator account limits are in [Super Admin Accounts](OPERATOR-SECURITY-CANON.en.md#super-admin-account). |
-| Request limits | The [Request Limits](#request-limits) table below lists the limits. Requests that exceed a limit receive `429 TOO_MANY_REQUESTS`. The server stores only network addresses hashed with a server key. Retention cleanup deletes expired entries after a photo submission, mission acceptance, operator sign-in, or AI app connection, at most once per hour. IPv6 requests are counted by the first 64 bits. [Limits](../src/shared/server/request-limit.ts) · [Limits for the Same Network](INFRASTRUCTURE-MIGRATION-CANON.en.md#limits-for-a-shared-network) |
+| Request limits | The [Request Limits](#request-limits) table below lists the limits. Requests that exceed a limit receive `429 TOO_MANY_REQUESTS`. The server stores only network addresses hashed with a server key. Retention cleanup deletes expired entries after a photo submission, mission acceptance, operator sign-in, or AI app connection, at most once per hour. IPv6 requests are counted by the first 64 bits. The address is read from `x-forwarded-for` only; requests without one share the `unknown` count. [Limits](../src/shared/server/request-limit.ts) · [Limits for the Same Network](INFRASTRUCTURE-MIGRATION-CANON.en.md#limits-for-a-shared-network) |
 | Delete account | Deletes the nickname, login data, photos, and distance records, and removes the account from the rankings. The server rejects deletion if the account has operator privileges. [Stored Data](PRIVACY-CANON.en.md#stored-data) |
 | Super admins and operators | Super admins and operators use separate operator accounts with usernames such as `admin`. They sign in with a username and password at `/admin/login` on the admin site. An account without a password cannot sign in; its first password is set only by the DB owner's password command. Participant accounts cannot receive operator roles. [Super Admin Accounts](OPERATOR-SECURITY-CANON.en.md#super-admin-account) |
 
@@ -54,6 +54,7 @@ The names match the limit names in the code.
 | `mcp_documents` | 1,000 per hour | Global | The same requests as above |
 | `mcp_token` | 3,000 per hour | AI app (network if no app is identified) | Issuing AI connection tokens |
 | `mcp_unauthorized` | 3,000 per hour | Network | MCP requests without a token |
+| `failures` | 3,000 per hour | Network, counted in the server process's memory | Page error reports (`POST /api/failures`) |
 
 ### APIs While the Game Is Paused
 

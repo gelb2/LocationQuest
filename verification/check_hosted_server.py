@@ -21,7 +21,6 @@ import threading
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from check_cms_acceptance import totp
 from check_web_oidc import HOST, ORIGIN
 
 ROOT = Path(__file__).resolve().parent.parent

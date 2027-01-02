@@ -4,14 +4,12 @@ import 'server-only'
 import { createHmac } from 'node:crypto'
 import { HttpError } from '@/shared/http/response'
 import { isOperatorRole, operatorRoles } from '@/shared/operator-roles'
-import { readOperatorRoles } from '@/shared/server/auth'
 import { recordOperatorAuthFailure } from '@/shared/server/operator-auth-failures'
 import { decoyHash, hashPassword, passwordMatches } from '@/shared/server/password'
 import { db } from '@/shared/server/postgres'
 import { limitRequests } from '@/shared/server/request-limit'
 import { noteLimited } from '@/shared/server/visits'
 import { knownOperatorBrowser, rememberOperatorBrowser } from '@/shared/server/web-session/operator-browser'
-import { matchingStep, openOperatorSecret, sealOperatorSecret } from '@/shared/server/web-session/operator-code'
 import { openOperatorSession, operatorSessionDigest } from '@/shared/server/web-session/operator-store'
 import type { OperatorAccount, OperatorAccountRow } from './contract'
 
@@ -76,47 +74,12 @@ export async function operatorLogIn(input: Record<string, unknown>) {
   await rememberOperatorBrowser(name, known)
 }
 
-async function refuse(accountId: string, kind: 'code' | 'limited'): Promise<never> {
-  await recordOperatorAuthFailure(accountId, kind)
-  throw new HttpError(401, 'OPERATOR_CODE_FAILED')
-}
-
-/**
- * The authenticator step of the sign-in, not asked for since 2026-12-06 (the route stays for turning it back on). Without an authenticator yet, `secret` is the key the browser made for the QR code and the
- * code proves the app has it; it is sealed with the server key and stored. Five tries in five minutes are counted before any code is
- * compared, a time step is taken once, and each failure is recorded.
- */
-export async function verifyOperatorCode(accountId: string, input: Record<string, unknown>) {
-  const { code, secret } = input
-  if (typeof code !== 'string' || (secret !== undefined && typeof secret !== 'string')) throw new HttpError(400, 'INVALID_OPERATOR_CODE')
-  if (!(await readOperatorRoles(accountId)).length) throw new HttpError(403, 'OPERATOR_ROLE_REQUIRED')
-  const session = await operatorSessionDigest()
-  if (!session) throw new HttpError(401, 'AUTH_REQUIRED')
-  const { rows: [counted] } = await db().query<{ sealed: string | null }>('SELECT sealed FROM begin_operator_totp($1)', [accountId])
-  if (!counted) return refuse(accountId, 'limited')
-  let sealed = counted.sealed
-  if (typeof secret === 'string') {
-    if (sealed) throw new HttpError(409, 'OPERATOR_ALREADY_ENROLLED')
-    if (matchingStep(secret, code) === undefined) return refuse(accountId, 'code')
-    sealed = sealOperatorSecret(accountId, secret)
-    const { rows: [row] } = await db().query<{ outcome: string }>('SELECT enroll_operator_totp($1, $2) AS outcome', [accountId, sealed])
-    if (row.outcome === 'enrolled') throw new HttpError(409, 'OPERATOR_ALREADY_ENROLLED')
-    if (row.outcome !== 'saved') throw new HttpError(403, 'OPERATOR_ROLE_REQUIRED')
-  }
-  const step = sealed ? matchingStep(openOperatorSecret(accountId, sealed), code) : undefined
-  if (step === undefined) return refuse(accountId, 'code')
-  const { rows: [result] } = await db().query<{ verified: boolean }>('SELECT finish_operator_totp($1, $2, $3) AS verified', [accountId, session, step])
-  if (!result.verified) return refuse(accountId, 'code')
-}
-
 const errors: Record<string, [number, string]> = {
   forbidden: [403, 'SUPER_ADMIN_REQUIRED'],
   not_found: [404, 'NOT_FOUND'],
   conflict: [409, 'ROLE_VERSION_CHANGED'],
   last_super_admin: [409, 'LAST_SUPER_ADMIN'],
-  self: [409, 'OWN_AUTHENTICATOR'],
   not_operator: [409, 'NOT_OPERATOR_ACCOUNT'],
-  not_enrolled: [409, 'NOT_ENROLLED'],
   taken: [409, 'USERNAME_TAKEN'],
   invalid: [400, 'INVALID_ACCOUNT_CHANGE'],
 }
@@ -210,18 +173,6 @@ export async function changeOperatorRole(actorId: string, accountId: string, inp
   const error = errors[result.outcome]
   if (error) throw new HttpError(...error)
   throw new Error('Unexpected role change outcome')
-}
-
-/** Removes another operator's authenticator with a reason. Their sessions close and they register a new one at the next sign-in. */
-export async function resetOperatorAuthenticator(actorId: string, accountId: string, input: Record<string, unknown>) {
-  if (!versionAndReason(input)) throw new HttpError(400, 'INVALID_ENROLLMENT')
-  const { rows: [result] } = await db().query<{ outcome: string }>(
-    'SELECT reset_operator_totp($1, $2, $3, $4) AS outcome', [actorId, accountId, input.version, (input.reason as string).trim()],
-  )
-  if (result.outcome === 'reset') return { outcome: 'reset' }
-  const error = errors[result.outcome]
-  if (error) throw new HttpError(...error)
-  throw new Error('Unexpected enrollment outcome')
 }
 
 /** A name for this sign-in under which a tab keeps input that failed to save. A new sign-in gets a new name. */

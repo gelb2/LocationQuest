@@ -9,7 +9,7 @@ import { networkOf } from './request-limit'
  * Keeps a failed operator sign-in. The database keeps it only for an account that holds an operator role, so a participant's
  * wrong password leaves nothing. The network is stored as a keyed hash.
  */
-export async function recordOperatorAuthFailure(accountId: string, kind: 'password' | 'code' | 'enrollment' | 'limited') {
+export async function recordOperatorAuthFailure(accountId: string, kind: 'password' | 'limited') {
   const key = process.env.LOCATIONQUEST_OFFER_KEY
   const address = networkOf((await headers()).get('x-forwarded-for')?.split(',')[0].trim() ?? '')
   const network = key && address ? createHmac('sha256', key).update(`operator-auth:${address}`).digest() : null

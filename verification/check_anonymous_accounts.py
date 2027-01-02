@@ -1,20 +1,9 @@
 """Join without sign-up, return with a nickname, recover it, link SNS, and verify the first administrator."""
-import base64
-import hashlib
-import hmac
 import json
 import re
-import struct
-import time
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from check_web_oidc import HOST, ORIGIN
-
-
-def totp(secret, step):
-    digest = hmac.new(base64.b32decode(secret), struct.pack(">Q", step), hashlib.sha1).digest()
-    offset = digest[19] & 15
-    return str((int.from_bytes(digest[offset:offset + 4], "big") & 0x7fffffff) % 1_000_000).zfill(6)
 
 
 def check_anonymous_accounts(request, query, fixture_id, oidc, logs):
@@ -97,7 +86,6 @@ def check_anonymous_accounts(request, query, fixture_id, oidc, logs):
     assert status == 307 and dict((k.lower(), v) for k, v in headers)["location"].endswith("/admin/login"), status
     assert call("GET", "/admin/accounts", cookie=recovered)[0] == 307
     expect(401, "/api/admin/session", {"username": changed["nickname"], "password": changed["password"]})
-    expect(401, "/api/admin/session/code", {"code": "000000"}, recovered)
     assert query(f"SELECT count(*) FROM operator_auth_failures WHERE account_id = '{account}'") == "0"
 
     for path in logs:
