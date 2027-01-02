@@ -125,8 +125,8 @@ export async function openExplorePage(configuration, cover, ads) {
       if (wide) return module.makePixelScene(mount, data, press, { ...options, index, opened, neighbours: around.neighbours, at: at && map.frame().point(at[1], at[0]), visit: explore.visit });
       if (next === '2d') return module.makePixelScene(mount, withRing(data, ring ?? {}), press, options);
       lostTiles('');
-      const { billboards, mapMarks, tourEditor, exploreView } = module;
-      const tools = { rule, billboards, mapMarks, tourEditor, exploreView };
+      const { billboards, mapMarks, tourEditor, exploreView, exploreLife } = module;
+      const tools = { rule, billboards, mapMarks, tourEditor, exploreView, exploreLife };
       if (!tiled) return module.makeMappedWorld(mount, data, press, signal, time, files.ring(explore.titles.region.id, data), undefined, tools);
       return module.makeMappedWorld(mount, data, press, signal, time, undefined, {
         index, region: opened, base, city, board, shelf, lost: lostTiles,

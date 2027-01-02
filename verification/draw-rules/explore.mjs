@@ -14,13 +14,15 @@ export async function openBoards(world, { module, renderer }) {
 async function walker(world, view, kit) {
   const { module, open, aspect, beat, settle, shed } = kit, [{ makeRouteLine }, { makeBeacon }, names] = await Promise.all(['world-real/route-line.js', 'world-real/beacon.js', 'world-real/detail-range.js'].map(module));
   const eye = new PerspectiveCamera(53, aspect, .8, 9500), target = new Vector3(), route = makeRouteLine(world.scene, world.travelAt), beacon = makeBeacon(world.scene, world.roadAt), boards = await openBoards(world, kit);
+  // 움직이는 분수, 전동차, 유람선. 서울의 조각 지도에만 길이 있다.
+  const { exploreLife } = await module('world-real/explore-life.js'), life = exploreLife({ world, tiles: { index: { regions: { namsan: true } } }, lifetime: { defer() {} } });
   for (const layer of [names.detailLayer, names.skywardLayer]) eye.layers.enable(layer);
   let clock = 5000;
   async function run(frames, scene = world) {
     for (let i = 0; i < frames; i++) {
       clock += beat.ms;
       scene.update(clock / 1000, eye, false, target, true, undefined);
-      if (scene === world) { boards.update(clock, eye, false, false); route.follow(eye); beacon.draw(false, eye); beacon.tick(clock / 1000); }
+      if (scene === world) { boards.update(clock, eye, false, false); life.update(clock / 1000, eye, kit.renderer.domElement.height, false); route.follow(eye); beacon.draw(false, eye); beacon.tick(clock / 1000); }
       scene.grow(performance.now() + 8);
       await settle();
     }
@@ -34,6 +36,8 @@ async function walker(world, view, kit) {
   }
   return {
     eye, target, boards, run, stand,
+    /** 화면 시계를 `seconds` 초에 맞춘다. */
+    clockAt(seconds) { clock = seconds * 1000; },
     async arrive(id) {
       const [x, z] = await open.stay(id, eye);
       shed();
@@ -73,9 +77,26 @@ export async function walk(world, view, kit) {
   view.survey(world);
 }
 
+/** 분수, 전동차, 유람선이 있는 조각에 차례로 서서 40m에서 찍는다. */
+export async function movers(world, view, { module, eye, target, run, stand, clockAt, arrive }) {
+  const { placeRoutes, poseAt, train, boat } = await module('mapped/moving-routes.js'), routes = placeRoutes(world.frame), pose = {};
+  const line = routes.trains[0], stops = [
+    ['분수', 0, () => routes.fountain],
+    ['전동차', line.length / 2 / train.speed, () => poseAt(line, line.length / 2, pose)],
+    ['유람선', routes.boat.length / 4 / boat.speed, () => poseAt(routes.boat, routes.boat.length / 4, pose)],
+  ];
+  for (const [label, seconds, find] of stops) {
+    const { x, y, z } = find();
+    await arrive(world.frame.at(x, z));
+    target.set(x, y, z);
+    clockAt(seconds);
+    stand(40, .3, 0); await run(20); view.add(world, eye, `${label} 40m`, { spot: target });
+  }
+}
+
 /** 흥인지문과 청계천이 있는 조각, 겨울의 눈, 그리고 구역을 통째로 짓는 지도의 새. */
 export async function stream(world, view, kit) {
-  const { eye, target, run, stand, arrive, ground, above, visit } = await walker(world, view, kit), { module, open, settle, flown } = kit;
+  const { eye, target, run, stand, clockAt, arrive, ground, above, visit } = await walker(world, view, kit), { module, open, settle, flown } = kit;
   await arrive(kit.keep[0]);
   await ground([40]);
   await above([380]);
@@ -86,6 +107,7 @@ export async function stream(world, view, kit) {
   // 위에서 내려온 뒤다. 벽과 땅을 넘겨주는 원(stand-ring.js)이 0.6초 동안 좁아져 온 다음에 찍는다.
   setSeason('winter'); stand(40, .3, 0); await run(30); view.add(world, eye, '겨울 40m', { spot: target });
   setSeason('summer'); await run(1);
+  await movers(world, view, { module, eye, target, run, stand, clockAt, arrive });
 
   // 새는 조각 지도에 없고 한 구역을 통째로 짓는 지도에만 있다.
   const { world: region } = await open.openRegion('gyeongan'), herons = () => region.scene.getObjectByName('Herons');

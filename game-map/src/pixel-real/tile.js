@@ -13,7 +13,7 @@ const sunSlope = { day: .92, dusk: .52 };
 
 /**
  * Draws one rectangle of the picture. `left` and `top` are picture pixels counted from the middle of the region.
- * `cover` marks what stands in front of the street and `ripples` the bright water.
+ * `cover` marks what stands in front of the street (2 for a deck of a bridge or viaduct, 1 for anything else) and `ripples` the bright water.
  */
 export function drawTile(world, { metres, dusk, ...frame }) {
   // One more pixel on every side, so the edges of things meet those of the next tile.
@@ -45,6 +45,8 @@ export function drawTile(world, { metres, dusk, ...frame }) {
     return col >= 0 && row >= 0 && col < plan.width && row < plan.height && shade[row * plan.width + col] > y + .6;
   };
   const sheet = {
+    // 다리와 고가의 상판을 칠하는 동안 참이다. 그 위를 달리는 전동차는 제 상판에 가리지 않는다.
+    deck: false,
     metres, width, height, lift, dusk, ground, slope, shadedAt,
     project: (x, z, y) => [x / metres - left, z / metres - y * lift - top],
     plan: (sx, sy, y) => [left + sx, Math.floor(top + sy + y * lift + .5)],
@@ -60,7 +62,7 @@ export function drawTile(world, { metres, dusk, ...frame }) {
       heights[index] = at;
       inks[index] = ink;
       tones[index] = tone;
-      raised[index] = 1;
+      raised[index] = sheet.deck ? 2 : 1;
       warm[index] = lamplit;
     },
     darken(x, y, at, amount) {
@@ -102,8 +104,10 @@ export function drawTile(world, { metres, dusk, ...frame }) {
   }
 
   const near = [left * metres - 12, north * metres - 12, (left + width) * metres + 12, reach * metres + 12];
+  sheet.deck = true;
   for (const item of world.bridges(near)) drawBridge(sheet, item);
   for (const item of world.decks(near)) drawDeck(sheet, item);
+  sheet.deck = false;
   for (const item of world.structures?.(near) ?? []) drawStructure(sheet, item);
   for (const item of world.fences(near)) if (!item.solid) drawFence(sheet, item);
   for (const item of plan.buildings) if (!item.solid) drawBuilding(sheet, item);
@@ -122,7 +126,7 @@ export function drawTile(world, { metres, dusk, ...frame }) {
     const index = (row + 1) * width + col + 1, above = index - width;
     let tone = tones[index];
     if (raised[index]) { if (heights[index] - heights[index + 1] > 3) tone -= 1.2; } else if (raised[above] && heights[above] - heights[index] < 3) tone -= 1.5;
-    cover[row * frame.width + col] = Number(raised[index] && heights[index] > floors[index] + 1.3);
+    cover[row * frame.width + col] = heights[index] > floors[index] + 1.3 ? raised[index] : 0;
     if (ripples[index] && !raised[index]) glints.push(row * frame.width + col);
     pixels[row * frame.width + col] = tables[warm[index]][inks[index] * 16 + Math.max(0, Math.min(15, Math.round(tone)))];
   }

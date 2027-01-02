@@ -2,3 +2,4 @@
 export { mapMarks } from './marks.js';
 export { tourEditor } from './tour-editor.js';
 export { exploreView } from './view.js';
+export { exploreLife } from '../explore-life.js';

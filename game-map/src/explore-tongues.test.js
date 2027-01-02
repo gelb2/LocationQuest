@@ -14,6 +14,7 @@ import { fill, placeName, speak } from './shared/copy/index.js';
 import { dayTimes } from './mapped/day-time.js';
 import cities from '../geodata/cities.json' with { type: 'json' };
 import courses from './explore/courses/courses.json' with { type: 'json' };
+import gwangju from './explore/courses/courses-gwangju.json' with { type: 'json' };
 
 const more = { en: moreEn, ja: moreJa, de: moreDe }, base = { en, ja, de };
 globalThis.document ??= { querySelectorAll: () => [] };
@@ -51,7 +52,7 @@ test('탐색 화면 코드와 HTML 이 적는 문구는 세 언어에 모두 있
 });
 
 test('코스와 구역과 장소 이름은 세 언어에서 한글 없이 읽고, 뜻이 있는 낱말은 뜻으로 옮긴다', async () => {
-  const tours = courses;
+  const tours = [...courses, ...gwangju];
   assert.ok(tours.length >= 11);
   assert.deepEqual(missing(tours.flatMap(course => [course.title, course.intro ?? ''])), []);
   const read = path => JSON.parse(path.endsWith('.gz') ? gunzipSync(readFileSync(new URL('../public/' + path, import.meta.url))) : readFileSync(new URL('../public/' + path, import.meta.url)));

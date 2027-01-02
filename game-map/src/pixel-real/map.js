@@ -2,12 +2,15 @@
 import { say } from '../shared/copy/index.js';
 import { isDark } from '../mapped/day-time.js';
 import { runFrames } from '../mapped/frame-loop.js';
+import { placeRoutes } from '../mapped/moving-routes.js';
 import { loadPlaces, regionPins } from '../mapped/region-pins.js';
+import { seasonUniform } from '../world-real/season.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { dayTimeOf } from '../sun-path.js';
 import { openingPlaces, pixelCamera } from './camera.js';
 import { openCity } from './city-ground.js';
 import { drawLife } from './life.js';
+import { drawMoving } from './moving.js';
 import { pixelMarkers } from './markers.js';
 import { overview } from './overview.js';
 import { pixelPointer } from './pointer.js';
@@ -44,6 +47,15 @@ export async function makePixelScene(stage, data, select, { city, region, index,
   const signs = land && pixelSigns(stage, { ground, stands: (x, z) => land.known(x, z) !== undefined }, mark);
   const markers = pixelMarkers(canvas, names, data.places.landmarks, select, heightOf, { visit, touring: () => Boolean(stage.closest?.('[data-tour]')) }), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let route, active = null, from, dusk = false, dirty = true, last = -tick, scale = 1;
+  // 움직이는 분수, 전동차, 유람선의 길은 서울의 조각 지도에만 있다. 이웃 도시를 이으면 조각 틀이 바뀌어 다시 놓는다.
+  let moving, movingFrame;
+  const movingRoutes = () => {
+    if (movingFrame !== land.frame) {
+      movingFrame = land.frame;
+      moving = 'namsan' in (land.index.regions ?? {}) ? placeRoutes(land.frame) : undefined;
+    }
+    return moving;
+  };
   if (land) land.joined = () => { tiles.join(); preview.join(); viewport.widen(land.bounds); };
 
   function resize() {
@@ -75,11 +87,16 @@ export async function makePixelScene(stage, data, select, { city, region, index,
       const beat = Math.floor(time / 160);
       for (let index = 0; index < drawn.ripples.length; index += 5) if ((index * 7 + beat) % 30 < 4) ctx.fillRect(x + drawn.ripples[index] % tileSize, y + Math.floor(drawn.ripples[index] / tileSize), 2, 1);
     }
-    const grid = new Map(ready.map(tile => [tile.col + ',' + tile.row, tile.drawn]));
-    if (!reduced) for (const routes of tiles.routes()) drawLife(ctx, view, routes, time / 1000, dusk, (x, y) => {
+    const grid = new Map(ready.map(tile => [tile.col * 65536 + tile.row, tile.drawn]));
+    const coverAt = (x, y) => {
       const px = x + left, py = y + top, col = Math.floor(px / tileSize), row = Math.floor(py / tileSize);
-      return grid.get(col + ',' + row)?.cover[(py - row * tileSize) * tileSize + px - col * tileSize] !== 0;
-    });
+      return grid.get(col * 65536 + row)?.cover[(py - row * tileSize) * tileSize + px - col * tileSize];
+    };
+    if (!reduced) {
+      for (const routes of tiles.routes()) drawLife(ctx, view, routes, time / 1000, dusk, (x, y) => coverAt(x, y) !== 0);
+      // 전동차(`over`)는 제가 달리는 상판(2)에는 가리지 않는다.
+      if (land && movingRoutes()) drawMoving(ctx, view, moving, time / 1000, dusk, (x, y, over) => { const at = coverAt(x, y); return at !== 0 && !(over && at === 2); }, seasonUniform.value === 3);
+    }
     ads?.draw(ctx, view, time, reduced);
     drawRoute(ctx, view, route, ground, reduced ? 0 : time);
     if (land) {

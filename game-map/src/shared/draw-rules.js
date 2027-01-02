@@ -34,6 +34,21 @@ export function stageOf(rule, now, metres, scale, size) {
   return edges.length;
 }
 
+/** 길이 `size` m인 것의 경계를 수의 줄로 편다. 경계마다 [거리의 끝(m), 화소를 재는 길이, 화소] 이고 거리만 보는 경계는 화소가 0이다. `stageIn` 이 읽는다. 만들 때 한 번 부른다. */
+export const edgeRows = (rule, size) => Float64Array.from(rule.edges.flatMap(edge => edge.m !== undefined ? [edge.m, 0, 0] : [edge.most ?? Infinity, edge.size ?? size, edge.px]));
+/** 처음, 가까운 쪽에 있을 때, 먼 쪽에 있을 때 경계의 거리와 화소에 곱하는 값. 차례로 `nearer` 의 `1 + slack` 과 `1 - slack` 이다. */
+const further = Float64Array.of(1, 1 + hold, 1 - hold), closer = Float64Array.of(1, 1 - hold, 1 + hold);
+/** `stageOf` 와 같은 답. 경계는 `edgeRows` 의 줄에서, 거리는 `room[0]` 에서 읽고 그림 화소는 여기서 셈한다. 매 장 부르는 곳(world-real/moving-looks.js, water-jets.js)에 객체가 생기지 않는다.
+ * 소수를 인자로 넘기거나 모양이 여럿인 객체에서 읽으면 객체가 생긴다. */
+export function stageIn(rows, now, room, camera, height) {
+  const metres = room[0], scale = height / 2 * camera.projectionMatrix.elements[5];
+  for (let i = 0, at = 0; at < rows.length; i++, at += 3) {
+    const side = now === undefined ? 0 : now <= i ? 1 : 2;
+    if (metres < rows[at] * further[side] && scale * rows[at + 1] / Math.max(1, metres) >= rows[at + 2] * closer[side]) return i;
+  }
+  return rows.length / 3;
+}
+
 /** 임포스터 그림의 규격. `turns` 와 `rises` 는 찍는 방향과 높이의 수, `mirrored` 는 좌우가 같은 기체가 찍는 방향의 수, `cell` 은 칸의 화소, `most` 는 상한(MB)이다. 압축하지 못하면 데스크톱은 `looseCell`, 휴대폰과 태블릿은 `plainCell` 로 줄인다. */
 export const pictures = Object.freeze({
   unit: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 77, looseCell: 64, plainCell: 38, most: 20 }),

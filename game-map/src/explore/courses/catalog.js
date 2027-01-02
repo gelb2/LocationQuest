@@ -1,5 +1,6 @@
 // 정본: [서울 관광코스](../../../../QUEST-COURSE-CANON.md#서울-관광코스)
 import list from './courses.json' with { type: 'json' };
+import gwangju from './courses-gwangju.json' with { type: 'json' };
 import { language, number, placeName, say, stopCount } from '../../shared/copy/index.js';
 import { toursReady } from '../../../../src/shared/seoul-tours/published.mjs';
 
@@ -27,8 +28,11 @@ export function factsText(course) {
 
 /** 목록에 보이는 코스. 운영 화면에서 저장한 값을 받으면 순서와 이름이 바뀌고 숨긴 코스가 빠진다. */
 export const courses = [...list];
-export const coursesReady = () => toursReady(courses);
-export const courseOf = id => courses.find(course => course.id === id);
+/** 광주 코스. 운영 화면은 서울 코스만 고치므로 저장소 목록 그대로다. */
+const gwangjuCourses = [...gwangju];
+export const coursesFor = city => city === 'gwangju' ? gwangjuCourses : courses;
+export const coursesReady = city => city === 'gwangju' ? Promise.resolve() : toursReady(courses);
+export const courseOf = (id, from = courses) => from.find(course => course.id === id);
 
 /** 지도 표식이 받는 장소. 외국어 이름을 적은 장소는 표식도 그 이름을 쓴다. */
 export const placesOf = (course, point) => course.stops.map((stop, index) => ({ id: `course-${course.id}-${index + 1}`, title: stop.name, point: point(...stop.at), ...(stop.words && { named: () => stopName(stop) }) }));

@@ -21,7 +21,14 @@ body[data-course-open] .tour { --tour-top:calc(max(12px,var(--safe-top)) + 90px)
 .tour-panel h2 { flex:1; min-width:0; margin:0; font-size:1.05rem; word-break:keep-all; overflow-wrap:anywhere }
 .tour-panel header button { padding:0 10px; border:1px solid #e9f0eb52; border-radius:10px; background:none }
 .tour-rows { flex:1; min-height:0; margin:0; padding:6px; list-style:none; overflow-y:auto; overscroll-behavior:contain; touch-action:var(--pan-down,pan-y); scrollbar-width:thin; scrollbar-color:#e9f0eb52 transparent }
-.tour-rows button { display:block; width:100%; padding:7px 10px; border:0; border-radius:8px; background:none; text-align:left; word-break:keep-all }
+.tour-rows li { display:flex; align-items:stretch; gap:4px }
+.tour-rows button { flex:1; display:block; min-width:0; width:100%; padding:7px 10px; border:0; border-radius:8px; background:none; text-align:left; word-break:keep-all }
+.tour-rows .tour-star { flex:none; width:44px; padding:0 }
+.tour-rows .tour-star[aria-pressed='true'] { color:#fac84d }
+.tour-rows .tour-star[aria-pressed='true'] svg { fill:currentColor }
+.tour-rows .tour-none { padding:10px; opacity:.75 }
+.tour-find { flex:none; box-sizing:border-box; min-height:44px; margin:6px 6px 0; padding:0 12px; border:1px solid #e9f0eb52; border-radius:10px; background:#0b1311; color:#f1f5f2; font:inherit; user-select:text; -webkit-user-select:text }
+.tour-find:focus-visible { outline:2px solid #75e0d2; outline-offset:1px }
 .tour-rows :is(strong,small) { display:block }
 .tour-rows strong { font-weight:650 }
 .tour-rows small { margin-top:2px; font-size:.82rem; opacity:.75 }

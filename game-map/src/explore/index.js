@@ -1,5 +1,5 @@
 // 정본: [공용 지도와 두 모드](../../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드)
-// 일반모드. 구역과 장소를 고르고 걷는 길을 그리며, 서울에서는 관광코스를 얹는다. 지도는 `map` 의 함수로만 묻고 옮긴다.
+// 일반모드. 구역과 장소를 고르고 걷는 길을 그리며, 서울과 광주에서는 걷기 코스를 얹는다. 지도는 `map` 의 함수로만 묻고 옮긴다.
 import { regionAddress } from '../mapped/mode-address.js';
 import { regionMoves } from '../mapped/region-moves.js';
 import { mountCourses } from './courses/index.js';
@@ -105,7 +105,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
   });
   titles.show();
   /** 관광코스가 지도에 시키는 일. */
-  const courses = chrome && city.id === 'seoul' ? mountCourses({ stage, host, closePlaces: () => chrome.open(false), map: {
+  const courses = chrome && ['seoul', 'gwangju'].includes(city.id) ? mountCourses({ stage, host, city: city.id, closePlaces: () => chrome.open(false), map: {
     // 코스가 옮긴 자리의 조각을 기다리는 동안에도 다음 장소를 받는다.
     ready: () => (!map.busy() || map.moving()) && roams(),
     point: (latitude, longitude) => map.frame().point(longitude, latitude),

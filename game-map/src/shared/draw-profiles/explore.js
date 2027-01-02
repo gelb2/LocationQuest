@@ -52,6 +52,10 @@ export function exploreDraw({ touch = false, alone = false } = {}) {
     tree, felledTree: absent(tree),
     grass: { lod: { m: [28] }, impostor: { m: 40 }, end: { m: 40 } },
     bird: { lod: { px: [50] }, impostor: { px: 24 }, end: { m: 150 } },
+    jet: { lod: { px: [50] }, impostor: { px: 24 }, end: { m: 280 } },
+    // 전동차는 칸의 높이, 유람선은 폭으로 잰다.
+    train: { lod: { px: [66] }, impostor: { px: 24 }, end: { m: reach.draw } },
+    boat: { lod: { px: [66] }, impostor: { px: 24 }, end: { m: reach.far } },
 
     blast: burst, rod: absent(burst), salvo: absent(burst), splash: absent(burst),
     // 하늘은 월드를 열 때 구름을 한 장 굽고 어느 거리에서나 그 그림만 읽는다. 0m는 처음부터 임포스터라는 뜻이다.

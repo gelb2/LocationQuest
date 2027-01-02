@@ -46,7 +46,14 @@ export function tileFrame(index, region) {
     return [west + size * east + half - east0, north0 - (north - size * south - half)];
   };
   /** The tile that holds a scene point, whether it exists or not. */
-  const at = (x, z) => tileName(Math.floor((x + east0 - west) / size), Math.floor((north - north0 + z) / size));
+  // 매 장 부르는 곳(움직이는 전동차)이 있어 한 번 지은 이름은 되쓴다.
+  const names = new Map();
+  const at = (x, z) => {
+    const col = Math.floor((x + east0 - west) / size), row = Math.floor((north - north0 + z) / size), key = col * 65536 + row;
+    let name = names.get(key);
+    if (name === undefined) names.set(key, name = tileName(col, row));
+    return name;
+  };
   // 둘레에 강이 없는 조각의 수면은 제 못의 높이라 섞지 않는다(tools/geography/lake-levels.mjs 가 적는 `blend: false`).
   const known = new Map(Object.entries(tiles).filter(([, entry]) => entry.level !== null && entry.level !== undefined && entry.blend !== false).map(([id, entry]) => [id, entry.level]));
   /** The level of wide water at a scene point, blended between the tiles' middles as tools/geography/tiles.py does. */

@@ -120,6 +120,10 @@ node scripts/register-area-course.mjs db/places <운영 계정 ID> --publish
 
 서울 탐색 지도에서 보는 걷기 코스다. 장소의 순서는 자치구가 [전국길관광정보표준데이터](https://www.data.go.kr/data/15017321/standard.do)에 공개한 순서가 기본이다. 최고관리자는 운영 화면에서 순서를 바꾸고, 코스를 만들고 지우고, 장소를 더하고 뺀다(2026-12-27 사용자 지시: "cms에서 crud가 된 데이터들을 웹단이 내려받을 수 있게 된 구조인지 진단하고, 없으면 만들어"). 위의 등록 절차, 운영 DB, 미션과 사진 제출은 쓰지 않는다.
 
+강서·강남·송파의 세 코스는 자치구가 순서를 공개하지 않아 LocationQuest가 순서를 정했다. 원본 목록의 `record.dataset` 에 `locationquest` 를, `note` 에 `세션 판단` 으로 시작하는 까닭을 적는다(세션 판단, 2027-01-03).
+
+광주 탐색 지도에는 광주시 코스 8개가 있고 보기만 한다. `node game-map/tools/courses/gwangju.mjs` 가 [등록 파일](db/places/)의 장소와 걷는 길에서 [광주 목록](game-map/src/explore/courses/courses-gwangju.json)을 만든다. 버스정류장은 코스 장소의 3분의 1을 넘기지 않는다(세션 판단).
+
 | 항목 | 규칙 |
 | --- | --- |
 | 원본 목록 | [courses.json](game-map/geodata/cities/seoul/courses.json)을 손으로 고친다. 코스마다 자치구 기록(`record`), 뺀 장소(`left`), 장소(`stops`)를 적는다. |

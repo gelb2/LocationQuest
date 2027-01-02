@@ -191,7 +191,9 @@ test('owns source files and sidecars by exception before applying folder default
     ads: [map + 'ads/sites.js', map + 'ads/register.js', map + 'pixel-real/ad-flight.js', map + 'pixel-real/ads.js', map + 'world-real/map/billboards.js'],
     'explore-core': [
       map + 'pixel-real/globe.js', map + 'explore/events/data.js', map + 'mapped/course-tiles.js',
-      map + 'world-real/map/tour-walks.js', map + 'world-real/map/explore-tools.js', 'public/source-reader/history.mjs', 'public/source-reader/reader.mjs',
+      map + 'world-real/map/tour-walks.js', map + 'world-real/map/explore-tools.js',
+      map + 'mapped/moving-routes.js', map + 'mapped/moving-routes.json', map + 'pixel-real/moving.js', map + 'world-real/explore-life.js', map + 'world-real/moving-looks.js',
+      map + 'world-real/trains.js', map + 'world-real/ferries.js', map + 'world-real/water-jets.js', map + 'explore/courses/find.js', map + 'explore/courses/courses-gwangju.json', 'public/source-reader/history.mjs', 'public/source-reader/reader.mjs',
     ],
     'explore-ui': [map + 'explore/courses/courses.css', map + 'shared/copy/explore/ja.js', map + 'shared/copy/explore/register.js', map + 'explore/page.js', map + 'explore/walk/look.js'],
     'battle-core': [

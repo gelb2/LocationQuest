@@ -20,7 +20,8 @@ const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111000, (a[1] - b[1]) * 1110
 test('장소마다 서로 다른 자료의 근거가 둘 있고 좌표는 200m 안에서 맞는다', () => {
   for (const { id, record, left, stops } of sources) {
     assert.ok(stops.length >= 4 && Array.isArray(left), id);
-    assert.ok(record.dataset === '15017321' && record.name && record.by && record.route && /^\d{4}-\d\d-\d\d$/.test(record.date), id);
+    // 자치구가 순서를 공개하지 않은 코스는 LocationQuest가 정한 순서다(세션 판단). 근거 둘과 200m 조건은 같다.
+    assert.ok(['15017321', 'locationquest'].includes(record.dataset) && record.name && record.by && record.route && /^\d{4}-\d\d-\d\d$/.test(record.date), id);
     for (const { name, evidence } of stops) {
       assert.equal(evidence.length, 2, name);
       const [first, second] = evidence;

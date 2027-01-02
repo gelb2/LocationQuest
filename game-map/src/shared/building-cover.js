@@ -121,14 +121,22 @@ function changed(faces, size) {
   return other;
 }
 
+const asked = new Float64Array(7);
+
 /** 축에 나란한 네모(세계 좌표, m)가 `camera` 의 그림에서 건물 뒤에 완전히 가렸으면 참이다. 조금이라도 보일 수 있으면 거짓이다. 여유는 이 안에서 두므로 물체의 네모를 그대로 준다.
+ * 매 장 부르는 곳은 여섯 값 대신 `room`([minX, minY, minZ, maxX, maxY, maxZ, speed]) 하나를 `minX` 자리에 준다. 소수를 인자로 넘기며 생기는 객체가 없다. 멈춘 것은 speed 에 NaN 을 적거나 여섯 칸만 준다.
  * 본 카메라에만 답한다. 물의 거울, 그림자, 건카메라의 카메라를 주면 늘 거짓이다. 움직이는 것은 `speed`(m/초, 서 있어 0이어도)를 함께 주고, 멈춘 것은 주지 않는다. 새 객체를 만들지 않는다. */
 export function coveredByBuildings(camera, minX, minY, minZ, maxX, maxY, maxZ, speed) {
+  let room = minX;
+  if (typeof minX === 'number') {
+    asked[0] = minX; asked[1] = minY; asked[2] = minZ; asked[3] = maxX; asked[4] = maxY; asked[5] = maxZ; asked[6] = speed === undefined ? NaN : speed;
+    room = asked;
+  }
   if (!open || camera !== owner) return false;
   // 그림을 그린 뒤에 카메라가 움직였으면 앞 자리의 답이다.
   const v = camera.matrixWorldInverse.elements;
   if (v[12] !== sx || v[13] !== sy || v[14] !== sz) return false;
-  const moving = speed !== undefined, more = moving ? grow + speed * lead : grow, spread = moving ? texels : 0, x0 = minX - more, y0 = minY - more, z0 = minZ - more, dx = maxX + more - x0, dy = maxY + more - y0, dz = maxZ + more - z0;
+  const moving = room.length > 6 && !Number.isNaN(room[6]), more = moving ? grow + room[6] * lead : grow, spread = moving ? texels : 0, x0 = room[0] - more, y0 = room[1] - more, z0 = room[2] - more, dx = room[3] + more - x0, dy = room[4] + more - y0, dz = room[5] + more - z0;
   const cx = clip[0] * x0 + clip[4] * y0 + clip[8] * z0 + clip[12], cy = clip[1] * x0 + clip[5] * y0 + clip[9] * z0 + clip[13], cw = clip[3] * x0 + clip[7] * y0 + clip[11] * z0 + clip[15];
   const wx = clip[3] * dx, wy = clip[7] * dy, wz = clip[11] * dz, first = cw + Math.min(0, wx) + Math.min(0, wy) + Math.min(0, wz);
   // 카메라에 닿거나 뒤로 걸친 것은 가렸다고 하지 않는다.

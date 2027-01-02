@@ -120,6 +120,10 @@ There are 30 courses and 232 missions (13 courses and 100 missions across 13 nei
 
 ## Seoul sightseeing courses
 
+The districts publish no order for the three courses in Gangseo, Gangnam and Songpa, so LocationQuest sets it. Their `record.dataset` in the source list is `locationquest`, and `note` gives the reason, starting with `세션 판단` (session judgment) (session judgment, 2027-01-03).
+
+The Gwangju exploration map has 8 Gwangju city courses, for viewing only. `node game-map/tools/courses/gwangju.mjs` builds the [Gwangju list](../game-map/src/explore/courses/courses-gwangju.json) from the places and walks of the [registration files](../db/places/). Bus stops are at most a third of the places in a course (session judgment).
+
 These are the walking courses shown on the Seoul exploration map. The default order of places is the one each district published in the [national walking route standard dataset](https://www.data.go.kr/data/15017321/standard.do). On the operations screen a super admin changes the order, makes and deletes courses, and adds and removes places (user instruction, 2026-12-27: "cms에서 crud가 된 데이터들을 웹단이 내려받을 수 있게 된 구조인지 진단하고, 없으면 만들어" — check whether the web can download the data created, read, updated, and deleted in the CMS, and build it if not). They do not use the registration steps above, the production DB, missions, or photo submission.
 
 | Item | Rule |

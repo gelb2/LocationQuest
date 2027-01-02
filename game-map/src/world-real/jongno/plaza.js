@@ -208,11 +208,16 @@ export function woldae(parts, length = 48.7, width = 29.7, rise = .9) {
 export function fountainFloor(parts, ring) {
   const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
   parts.add(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), [0, .02, 0], '#555a5b', { rough: .25, metal: .15 });
-  const xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+  for (const [x, z] of nozzlesOf(ring)) parts.add(new THREE.CylinderGeometry(.07, .09, .04, 10), [x, .04, z], '#8d9294', { rough: .3, metal: .8 });
+}
+
+/** 12·23분수의 노즐 자리. 바닥의 노즐 뚜껑과 2D·3D의 물줄기가 함께 쓴다(mapped/moving-routes.json). 가운데 5m는 이순신 장군상 자리라 비운다. */
+export function nozzlesOf(ring) {
+  const xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2, found = [];
   for (let x = Math.min(...xs) + 1.2; x < Math.max(...xs) - .8; x += 1.6) for (let z = Math.min(...zs) + 1.2; z < Math.max(...zs) - .8; z += 1.6) {
-    if (Math.hypot(x - cx, z - cz) < 5) continue;
-    parts.add(new THREE.CylinderGeometry(.07, .09, .04, 10), [x, .04, z], '#8d9294', { rough: .3, metal: .8 });
+    if (Math.hypot(x - cx, z - cz) >= 5) found.push([x, z]);
   }
+  return found;
 }
 
 /** The armillary sphere (혼천의), rain gauge (측우기) and hemispherical sundial (앙부일구) before 세종대왕상, on granite plinths. */
