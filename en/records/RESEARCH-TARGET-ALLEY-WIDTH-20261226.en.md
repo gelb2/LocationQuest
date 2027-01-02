@@ -103,3 +103,11 @@ The `mobility` layer of 710 tiles is rebaked; 533 tiles have the defect today. T
 Tile files are in the repository with hashed names. Keep the rebake, road networks and bridge lists in one commit, `git revert` it and upload the map files again.
 
 Code and results: [measure.py](../../records/roads-20261226/measure.py) · [split.py](../../records/roads-20261226/split.py) · [trial.py](../../records/roads-20261226/trial.py) · [full results](../../records/roads-20261226/result.json) · [trial results](../../records/roads-20261226/trial.json)
+
+## Stage 4 results (2027-01-02)
+
+Running the same conditions again on the tiles of `b3dd6d205` gave the same 5,818, 640, and 135 buildings. [The candidate script](../../records/roads-20261226/ghosts.py) found that 38 of the 640 were already gone and 602 were standing.
+
+We checked the 602 one by one in aerial photos. The first pass found 302 on road or empty ground, and a second look at the kept ones with shadows brightened found 81 more. Review showed that some kept shapes still held carriageway and crosswalks, so we rechecked the 195 kept for catch-all reasons, with the original and brightened photos side by side at a large size, and found 102 more. We also removed 11 shapes that stood on road and were kept only by the `keep: 1` given to hanok. Another large-size look at the 106 kept after the next review found 7 that hold only carriageway, road paint, or path (#55, #118, #245, #246, #247, #432, #451). The last review found one more, #205, more than half of which lies on the road. In total we added 504 to the [list of removed shapes](../../game-map/tools/factory/run/on-road.json) and removed them from the tiles. The other 98 stay because of a roof, a structure, trees, deep shade, a name, or a model of their own, with the reason recorded for each. We removed two named shapes that hold only road or asphalt, #138 (트레비) and #470 (푸르지오정문). [Decision for each shape](../../records/roads-20261226/ghosts.json)
+
+We did not remove all 640 at once on the sample rule in step 4 above (27 of 30). A random 30 held 25 on road or empty ground, and the candidates included roofs of houses and market streets.
