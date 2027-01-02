@@ -92,20 +92,61 @@ test('살상반경 안의 적은 모두 즉사하고 밖의 적은 피해가 없
   jet.root.position.y = 120;
   m.enemies.push(edge, far, dead, jet, near);
   made.strike(0, 0); run(2);
-  assert.deepEqual(hits.enemies.map(([e, dmg]) => [e, dmg]), [[near, 9999], [jet, 9999], [edge, 9999]], '가까운 차례로 한 번씩');
+  assert.deepEqual(hits.enemies.map(([e, dmg]) => [e, dmg]), [[near, 9999], [edge, 9999]], '가까운 차례로 한 번씩');
   for (const [, , from, blame] of hits.enemies) assert.deepEqual([from, blame], [[0, 1, 0], 'rodsFromGod']);
   assert.deepEqual([m.rods.radius, m.enemyDamage(82), m.enemyDamage(82.1), m.buildingDamage(82), m.buildingDamage(0)], [82, 9999, 0, 0, 640]);
   assert.equal(field.blame, undefined, '타격의 이름을 되돌린다');
 });
 
+test('높이 뜬 공중 적과 화면에 없는 전투기는 맞지 않고 지상 적은 맞는다', () => {
+  for (const ground of [0, 50]) {
+    field.land = () => ground;
+    try {
+      open();
+      const at = (x, y, more) => { const e = enemy(x, 0, more); e.root.position.y = ground + y; return e; };
+      const air = { kind: 'air' }, jet = { kind: 'air', isJet: true };
+      const low = at(1, 23.4, air), top = at(2, 26, air), above = at(3, 26.1, air), pass = at(4, 29, jet), high = at(5, 120, jet);
+      const cooling = at(6, 10, jet), slope = at(7, 40);
+      cooling.root.visible = false;
+      m.enemies.push(low, top, above, pass, high, cooling, slope);
+      made.strike(0, 0); run(2);
+      assert.equal(hits.enemies.length, 3, `땅 높이 ${ground}m`);
+      assert.deepEqual(new Set(hits.enemies.map(([e]) => e)), new Set([low, top, slope]), `땅 높이 ${ground}m`);
+    } finally { field.land = () => 0; }
+  }
+});
+
+test('충격파가 지나간 뒤에 내려온 공중 적은 맞지 않는다', () => {
+  open();
+  const heli = enemy(5, 0, { kind: 'air' });
+  heli.root.position.y = 30;
+  m.enemies.push(heli);
+  made.strike(0, 0); run(1);
+  heli.root.position.y = 20;
+  run(1);
+  assert.deepEqual(hits.enemies, []);
+});
+
 test('건물은 가까운 차례로 한 걸음에 한 채씩 한 번만 맞고 부술 수 없는 것은 그대로다', () => {
-  const list = [house(20, 0), house(10, 0), house(-25, 0), house(90, 0), house(0, 8, 8, { lasting: true }), house(0, -8, 8, { isDeck: true })];
+  const list = [house(20, 0), house(10, 0), house(-25, 0), house(90, 0), house(0, 8, 8, { lasting: true }), house(0, -8, 8, { isDeck: true }), house(0, -12, 8, { isDeck: true, lasting: true })];
   open(list);
   made.strike(0, 0);
   let before = 0;
   for (let i = 0; i < 120; i++) { made.step(step); assert.ok(hits.buildings.length - before <= 1); before = hits.buildings.length; }
-  assert.deepEqual(hits.buildings.map(([b]) => list.indexOf(b)), [1, 0, 2]);
+  assert.deepEqual(hits.buildings.map(([b]) => list.indexOf(b)), [5, 1, 0, 2]);
   for (const [b, dmg, , way, blame] of hits.buildings) { assert.equal(dmg, m.buildingDamage(field.gap(b, 0, 0))); assert.ok(way[0] * b.x + way[2] * b.z > 0); assert.equal(blame, 'rodsFromGod'); }
+});
+
+test('육교 칸은 부서지는 피해를 받고 한강 다리 칸은 그대로다', async () => {
+  const { isLasting } = await import('./battle/strip-shape.js');
+  const span = (z, item) => house(0, z, 8, { isDeck: true, lasting: isLasting(item) });
+  const han = span(10, { sourceId: '1029057349' }), foot = span(-20, { id: 'street_objects/footbridge/1' });
+  assert.deepEqual([han.lasting, foot.lasting], [true, false]);
+  open([han, foot]);
+  made.strike(0, 0); run(2);
+  const gap = field.gap(foot, 0, 0);
+  assert.deepEqual(hits.buildings.map(([b, dmg]) => [b, dmg]), [[foot, m.buildingDamage(gap)]]);
+  assert.ok(m.buildingDamage(gap) > 280 + 6 * 3.5, '6m 높이 육교 칸의 체력을 넘는다');
 });
 
 test('잔해와 파편은 착탄점에서 바깥으로 한 번 밀린다', () => {
