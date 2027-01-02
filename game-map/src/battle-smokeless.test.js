@@ -8,7 +8,7 @@ globalThis.location = { search: '?battle&nosmoke=1' };
 globalThis.document = { body: { hasAttribute: () => false } };
 const hook = registerHooks({ resolve(id, context, next) {
   if (!context.parentURL?.endsWith('/battle/smoke.js') || /(?:field\/hook|effect-view)\.js$/.test(id)) return next(id, context);
-  const names = { 'index.js': 'audio', 'spawn.js': 'spawnImpactExplosion', 'assets.js': 'enemies, crushedWrecks', 'buildings.js': 'concreteDebris, damageBuilding, fracturedChunks', 'late.js': 'late', 'combat.js': 'damageEnemy', 'salvo.js': 'makeSalvo', 'salvo-body.js': 'openMissiles', 'salvo-paint.js': 'salvoPaint', 'dust.js': 'makeDust', 'flames.js': 'makeFlames, noiseMap', 'flak.js': 'makeFlak', 'ford-effects.js': 'fordEffects', 'lifetime.js': 'ownEffects', 'rods.js': 'makeRods, rods, rodStrike', 'precision-draw.js': 'openPrecisionDraw', 'precision-strike.js': 'makePrecision' };
+  const names = { 'index.js': 'audio', 'spawn.js': 'spawnImpactExplosion', 'assets.js': 'enemies, crushedWrecks', 'buildings.js': 'concreteDebris, damageBuilding, fracturedChunks', 'late.js': 'late', 'combat.js': 'damageEnemy', 'floors.js': 'apartFloors, roofAt, soffitAt', 'salvo.js': 'makeSalvo', 'salvo-body.js': 'openMissiles', 'salvo-paint.js': 'salvoPaint', 'dust.js': 'makeDust', 'flames.js': 'makeFlames, noiseMap', 'flak.js': 'makeFlak', 'ford-effects.js': 'fordEffects', 'lifetime.js': 'ownEffects', 'rods.js': 'makeRods, rods, rodStrike', 'precision-draw.js': 'openPrecisionDraw', 'precision-strike.js': 'makePrecision' };
   return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(`export const ${names[id.split('/').at(-1)].split(', ').map(name => name + ' = null').join(', ')}`) };
 } });
 const [{ clearSmoke }, { field }] = await Promise.all([

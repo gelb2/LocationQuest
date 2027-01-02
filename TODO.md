@@ -56,9 +56,10 @@
   - 현상: `rods.js`가 Y 고도·`visible` 없이 2D 수평 거리만 비교해 상공 항공기·이탈 대기(`visible=false`) 전투기까지 즉사시키며, 이미 한강 교량 보호용 `!b.lasting`이 있는데도 `!b.isDeck`을 함께 적어 육교·보행교까지 파괴되지 않게 막았다.
   - 할 일: 적 판정에 Y 고도·`visible` 조건을 넣고, 건물 목록에서 `!b.isDeck`만 제거해 한강 교량(`lasting: true`)은 그대로 보호하면서 육교·보행교만 정상 파괴되게 고친다.
   - 처리(2027-01-02): `rods.js`에 `!e.root.visible` 제외 및 공중 적 고도 상한(`rods.ceiling = 26m`, 세션 판단)을 넣고, 건물 필터에서 `!b.isDeck`만 제거해 한강 다리(`lasting: true`)는 보호하면서 육교·보행교 파괴를 복원했다(`battle-rods.test.js` 13/13·`BATTLE-CANON.md`·`check:hotpaths`·`check:fsd`·`check:docs` 통과).
-- [ ] **[P1] 정밀공습(AS-03) 기총 피해 0 · 로켓 강제 즉사 · 건물 파괴 누락 수정**
+- [x] **[P1] 정밀공습(AS-03) 기총 피해 0 · 로켓 강제 즉사 · 건물 파괴 누락 수정**
   - 현상: `game-map/src/battle/precision-strike.js`의 22발 기총은 파티클만 뿌리고 피해가 0이며, 8발 로켓은 고도·엄폐 검사 없이 `e.hp`로 지상 적을 강제 즉사시키고 건물 파괴 호출은 0건이다.
   - 할 일: 기총 탄착 피해와 로켓 고정 화력·고도/엄폐·건물 파괴 판정을 넣는다(위 AS-03 전용 비행 경로 수정과 연계).
+  - 처리(2027-01-03): `precision-hit.js`를 도입해 22발 기총은 총구→탄착 스윕 레이(건물·상판·지면 차단) 기준 같은 층 적 12·차단 건물 18 고정 피해를 주고, 8발 로켓은 `e.hp` 강제 즉사를 제거해 고정 화력(적 최대 125/반경 8m, 건물 최대 160/반경 6m)·3D 거리 감쇠·`apartFloors` 층 분리·폭발 엄폐 검사·`damageBuilding` 파괴(`lasting` 한강 다리는 탄 차단·무피해)를 적용했으며, 고가 위 적의 탄착선 고도도 보정했다(`BATTLE-CANON.md`·114/114 테스트·Opus 5.6 승인·`check:hotpaths`·`check:fsd`·`check:draw-rules`·`check:frustum`·`check:docs` 통과; PRD 변경 없음).
 - [x] **[P1] 순항미사일 살보(`game-map/src/battle/salvo.js`) `e.hp` 등분 조작 및 빌딩 관통 수정**
   - 현상: `salvo.js`가 고정 화력 대신 `e.hp / 남은 발수`로 피해를 조작하고, 표적 130m 앞 고도 `end.y + 18~28.5m` 빌딩 내부 허공에서 생성돼 건물을 관통한다.
   - 할 일: 고정 화력·사거리·건물 충돌 판정과 도심 밖 고고도 진입 경로로 바꾼다.

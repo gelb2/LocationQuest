@@ -2,8 +2,9 @@
 // 정밀공습의 진행. 직선을 고르고, 그 선 바로 위의 전용 저고도 길로 내려와 기총과 로켓으로 한 줄을 긁은 뒤 솟구쳐 사라진다. 그림은 precision-draw.js 다.
 import { Vector3 } from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
+import { precisionHits } from './precision-hit.js';
 import { flight, flightPose, gone, riseAt } from './precision-flight.js';
-import { along, band, groundUnit, inBand, linePicker } from './precision-line.js';
+import { band, groundUnit, inBand, linePicker } from './precision-line.js';
 
 /** 시각은 발동한 때부터 잰 초다. 기총이 앞서 긁고 로켓이 같은 줄을 뒤따른다. `lead` 는 로켓이 발사대를 떠나 닿기까지의 시간이다. */
 export const pass = {
@@ -22,21 +23,22 @@ const earth = [.42, .36, .28], stone = [.3, .27, .23];
 const tracer = { heat: 2 }, trail = { heat: 1.8 }, burst = { heat: 1.5 };
 
 /**
- * `craft(i)` 는 풀에 넣을 기체 { root, mounts, fire(쏘는 중인지) }를 만든다. `damage(적, 피해, 자리)`, `impact(자리, 크기, 소리 없음)` 는 전투의 것이다.
+ * `craft(i)` 는 풀에 넣을 기체 { root, mounts, fire(쏘는 중인지) }를 만든다. `damage(적, 피해, 자리)`, `crumble(건물, 피해, 자리, 방향)`, `impact(자리, 크기, 소리 없음)` 는 전투의 것이고 `floors` 는 층 판정이다.
  * `sound` 는 { near(통과음의 상태, 남은 초, 자리), guns(자리), rocket(자리), exit() }다. `exit` 는 한 번의 공습에서 마지막 로켓이 닿은 바로 그 걸음에 한 번만 부른다.
  */
-export function makePrecision({ field, enemies, tank, craft, damage, impact, sound }) {
+export function makePrecision({ field, enemies, tank, craft, damage, crumble, floors, impact, sound }) {
   const pick = linePicker(), pose = { y: 0, pitch: 0, bank: 0 }, chosen = { x: 0, z: 0, dx: 0, dz: 1 };
-  const muzzle = new Vector3(), spot = new Vector3(), way = new Vector3(), nearby = [];
+  const muzzle = new Vector3(), spot = new Vector3(), way = new Vector3(), push = new Vector3(), nearby = [];
+  const hits = precisionHits({ field, enemies, damage, crumble, floors, nearby });
   const pool = new ReusePool(pass.slots, i => ({
     ...craft(i), line: { x: 0, z: 0, dx: 0, dz: 1 }, age: 0, base: 0, side: 1, gun: 0, launched: 0, landed: 0,
-    ids: new Array(aimed).fill(-1), lastX: new Float64Array(aimed), lastZ: new Float64Array(aimed), count: 0, struck: new Set(), pass: { loop: null, over: false, away: false },
+    ids: new Array(aimed).fill(-1), lastX: new Float64Array(aimed), lastZ: new Float64Array(aimed), count: 0, level: 0, stops: new Float64Array(pass.rockets.count * 3), pass: { loop: null, over: false, away: false },
   }), stop);
   for (const { root } of pool.items) root.visible = false;
   let closed = false;
 
   function quiet(item) { item.pass.loop?.stop(); item.pass.loop = null; }
-  function stop(item) { quiet(item); item.fire(false); item.root.visible = false; item.struck.clear(); item.count = 0; }
+  function stop(item) { quiet(item); item.fire(false); item.root.visible = false; item.count = 0; }
   /** 같은 모형으로 다시 나온 적은 번호가 다르다. */
   function find(id) {
     for (let i = 0; i < enemies.length; i++) if (enemies[i]?.id === id) return groundUnit(enemies[i]) ? enemies[i] : undefined;
@@ -82,9 +84,14 @@ export function makePrecision({ field, enemies, tank, craft, damage, impact, sou
     item.base = base;
     // 솟구칠 때 땅이 낮은 쪽으로 기운다. 양수는 (-dz, dx) 쪽이다.
     item.side = ground(x + dx * 120 - dz * 60, z + dz * 120 + dx * 60) < ground(x + dx * 120 + dz * 60, z + dz * 120 - dx * 60) ? 1 : -1;
+    // 탄착선의 높이는 누른 자리에 가장 가까운 직선 안의 적이 선 층이다.
+    item.level = Number.isFinite(point.y) ? point.y : ground(x, z);
+    let least = Infinity;
     for (let i = 0; i < enemies.length && item.count < aimed; i++) {
       const e = enemies[i];
       if (!groundUnit(e) || !inBand(line, e.root.position.x, e.root.position.z)) continue;
+      const away = Math.hypot(e.root.position.x - point.x, e.root.position.z - point.z);
+      if (away < least) { least = away; item.level = e.root.position.y; }
       item.ids[item.count] = e.id; item.lastX[item.count] = e.root.position.x; item.lastZ[item.count++] = e.root.position.z;
     }
     place(item);
@@ -115,9 +122,9 @@ export function makePrecision({ field, enemies, tank, craft, damage, impact, sou
     root.rotation.set(pose.pitch, Math.atan2(line.dx, line.dz), pose.bank, 'YXZ');
   }
   /** 줄 위의 자리. `share` 는 0(들어오는 끝)에서 1(나가는 끝), `side` 는 줄에서 옆으로 비낀 거리(m)다. */
-  function onLine({ line }, share, side = 0) {
+  function onLine({ line, level }, share, side = 0) {
     const s = (share - .5) * band.long, x = line.x + line.dx * s - line.dz * side, z = line.z + line.dz * s + line.dx * side;
-    return spot.set(x, field.land(x, z), z);
+    return spot.set(x, field.height(x, z, level + 1), z);
   }
   /** 기체의 총구나 발사대를 `muzzle` 에, 거기에서 `spot` 으로 가는 방향을 `way` 에 적고 거리를 준다. */
   function from({ root, mounts }, mount) {
@@ -132,43 +139,40 @@ export function makePrecision({ field, enemies, tank, craft, damage, impact, sou
     // 횡분산을 먼저 정해야 예광탄과 탄착점이 같은 자리를 가리킨다.
     onLine(item, i / (pass.guns.count - 1), (r() - .5) * 2.4);
     if (!i) { item.fire(true); sound.guns(item.root.position); }
-    const { line: { dx, dz } } = item, far = from(item, 'gun');
+    const { line: { dx, dz } } = item;
+    let far = from(item, 'gun');
+    // 길이 막히면 탄착점이 그 앞으로 당겨진다.
+    const body = hits.aim(muzzle, way, far, spot);
+    if (body) far = muzzle.distanceTo(spot);
     field.spit(muzzle, way, 1.1);
     field.flame(muzzle.x, muzzle.y, muzzle.z, way, far * .8, .3, .07, tracer);
+    const dirt = body && body !== 'ground' ? stone : earth;
     // 탄이 닿은 자리의 흙먼지는 진행 방향으로 튄다.
     way.set(dx * .35, 1, dz * .35);
     field.flame(spot.x, spot.y + .1, spot.z, way, 1.8, .6, .1, burst);
-    for (let k = 0; k < 2; k++) field.puff(spot.x, spot.y + .4, spot.z, dx * 4 + (r() - .5) * 3, 3.5 + r() * 4, dz * 4 + (r() - .5) * 3, .5, 2.6 + r() * 1.6, .8 + r() * .7, .55, earth, false, k * .03, .3);
+    for (let k = 0; k < 2; k++) field.puff(spot.x, spot.y + .4, spot.z, dx * 4 + (r() - .5) * 3, 3.5 + r() * 4, dz * 4 + (r() - .5) * 3, .5, 2.6 + r() * 1.6, .8 + r() * .7, .55, dirt, false, k * .03, .3);
     for (let k = 0; k < 2; k++) field.grain(spot.x, spot.y + .2, spot.z, dx * 5 + (r() - .5) * 6, 5 + r() * 6, dz * 5 + (r() - .5) * 6, .16, .9, stone);
+    hits.round(spot, body, push.set(dx, 0, dz));
   }
   function launch(item) {
     const i = item.launched++;
     onLine(item, (i + 1) / pass.rockets.count);
-    const far = from(item, i % 2 ? 'rightPod' : 'leftPod');
+    let far = from(item, i % 2 ? 'rightPod' : 'leftPod');
+    if (hits.aim(muzzle, way, far, spot)) far = muzzle.distanceTo(spot);
+    spot.toArray(item.stops, i * 3);
     sound.rocket(muzzle, i);
     field.flame(muzzle.x, muzzle.y, muzzle.z, way, far * .7, .8, pass.rockets.lead, trail);
     // 지나간 자리에 연기 줄기가 남는다.
     for (let k = 0; k < 5; k++) { const s = far * (.08 + k * .19); field.puff(muzzle.x + way.x * s, muzzle.y + way.y * s, muzzle.z + way.z * s, way.x * 6, way.y * 6 + .6, way.z * 6, .4, 1.9, .7 + k * .08, .4, .55, false, pass.rockets.lead * (.1 + k * .18)); }
   }
-  /** 로켓이 닿은 데까지의 적을 부순다. 한 번의 공습은 적 하나를 한 번만 친다. */
+  /** 떠날 때 정한 자리에서 터진다. */
   function land(item) {
-    const i = item.landed++, last = i === pass.rockets.count - 1, front = ((i + 1) / pass.rockets.count - .5) * band.long + 1e-6;
-    onLine(item, (i + 1) / pass.rockets.count);
+    const i = item.landed++, last = i === pass.rockets.count - 1;
+    spot.fromArray(item.stops, i * 3);
     impact(spot, pass.rockets.blast, i % 2 === 0);
-    const prior = field.blame;
-    field.blame = 'precisionStrike';
     try {
-      // 격파된 적은 목록에서 빠질 수 있어 뒤에서부터 본다.
-      for (let k = enemies.length - 1; k >= 0; k--) {
-        const e = enemies[k];
-        if (!groundUnit(e) || item.struck.has(e.id)) continue;
-        const { x, y, z } = e.root.position;
-        if (!inBand(item.line, x, z) || !last && along(item.line, x, z) > front) continue;
-        item.struck.add(e.id);
-        damage(e, e.hp, spot.set(x, y + (e.aimY ?? 1), z));
-      }
+      hits.blast(spot, push.set(item.line.dx, 0, item.line.dz));
     } finally {
-      field.blame = prior;
       if (last) { quiet(item); item.fire(false); sound.exit(); }
     }
   }

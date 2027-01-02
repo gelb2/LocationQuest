@@ -9,6 +9,7 @@ import './battle-unit-stock.fixture.mjs';
 const { openPrecisionDraw } = await import('./battle/precision-draw.js');
 const { makePrecision, pass } = await import('./battle/precision-strike.js');
 const { flight, gone, riseAt, slopeAt, fastest } = await import('./battle/precision-flight.js');
+const { apartFloors, roofAt, soffitAt } = await import('../../game-mode/src/enemies/floors.js');
 const { across, along, band } = await import('./battle/precision-line.js');
 const { as03Scale } = await import('./battle/as03-model.js');
 const { view } = await import('./render/effect-view.js');
@@ -35,7 +36,12 @@ function play(t, { land = () => 0, houses = [], enemies = [], tank = { x: 0, z: 
       for (const b of houses) if (boxGap(b, x, z) <= reach) into.push(b);
       return into;
     },
-    gap: boxGap,
+    gap: boxGap, height: (x, z) => land(x, z),
+    // 길 찾기의 `floor` 호출 수만 세려고 여기서는 `land` 를 바로 읽는다.
+    blocker(x, y, z) {
+      if (y < land(x, z)) return 'ground';
+      return houses.find(b => b.state === 'intact' && y >= b.baseY && y <= b.baseY + b.h && boxGap(b, x, z) === 0) ?? null;
+    },
     puff: nothing, grain: nothing, spit: nothing,
     flame(x, y, z, way, long, width, time) {
       const row = { at: new T.Vector3(x, y, z), way: way.clone(), long };
@@ -44,7 +50,7 @@ function play(t, { land = () => 0, houses = [], enemies = [], tank = { x: 0, z: 
   };
   const draw = openPrecisionDraw({ clock: () => 0 });
   const strike = makePrecision({
-    field, enemies, tank, craft: draw.craft, damage: nothing, impact: at => impacts.push(at.clone()),
+    field, enemies, tank, craft: draw.craft, damage: nothing, crumble: nothing, floors: { apartFloors, roofAt, soffitAt }, impact: at => impacts.push(at.clone()),
     sound: { near: nothing, guns: nothing, rocket: nothing, exit: nothing },
   });
   t.after(() => { strike.dispose(); draw.dispose(); });
@@ -159,14 +165,15 @@ test('평지에서는 땅 위 14m까지 내려오고, 길 위의 지붕은 4m �
   close(lowest(play(t, { houses: [{ ...house(0, 0, 60), state: 'ruin' }] })).base, flight.low);
 });
 
-test('낮게 날 수 있는 쪽으로 들어오고, 지붕과 땅은 발동할 때만 같은 배열로 조회한다', t => {
+test('낮게 날 수 있는 쪽으로 들어오고, 비행 중의 둘레 건물 조회는 로켓마다 한 번이고 같은 배열을 쓴다', t => {
   const open = play(t), shut = play(t, { houses: [house(0, 40, 60)] });
   open.strike.run({ x: 0, z: 0 }); shut.strike.run({ x: 0, z: 0 });
   assert.deepEqual([open.item.line.dz, shut.item.line.dz], [1, -1]);
   assert.ok(shut.calls.near > 100 && shut.lists.size === 1);
   const before = { ...shut.calls };
   fly(shut, 1 / 60);
-  assert.deepEqual(shut.calls, before);
+  assert.deepEqual(shut.calls, { near: before.near + pass.rockets.count, floor: before.floor });
+  assert.equal(shut.lists.size, 1);
 });
 
 for (const [name, width, height] of [['맥', 1920, 1080], ['태블릿', 1366, 1024], ['휴대폰', 1440, 663]]) {
