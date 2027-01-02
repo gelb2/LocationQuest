@@ -82,9 +82,10 @@
 - [ ] **[P0] 고가·램프 자기교차 꼬임 53곳 · 2m+ 폭 점프 143건 · 차로 내 교각 242개 수정**
   - 현상: 발행된 고가 517개 전수 점검 결과 ① `game-map/tools/geography/viaducts.py`의 비가중 접선과 마이터 클램프로 29개 구간 53개 사각형이 나비넥타이처럼 자기교차 꼬임을 일으키고(`game-map/src/world-real/viaducts.js`는 상판만 뒤집어 난간·거더가 상판을 관통), ② `join_sides()` 스냅 오류로 한 구간에서 폭이 2m 이상 급변하는 곳이 143건(5m 초과 25건, 최대 9m), ③ 도로 안에 서 있는 교각이 242개다.
   - 할 일: `viaducts.py`의 법선·마이터 계산과 `join_sides()` 폭 보간을 고쳐 자기교차 0건·급격한 폭 점프를 없애고, 교각 배치가 도로 침범을 피하도록 조정한다.
-- [ ] **[P0] 지면 도로 2D 블러 뭉개짐 완화 및 차선·연석 코너 이음새 보강**
+- [x] **[P0] 지면 도로 2D 블러 뭉개짐 완화 및 차선·연석 코너 이음새 보강**
   - 현상: `game-map/src/world-real/street-plan.js`가 도로를 `1024px` 2D 캔버스(모바일 절반 해상도)에 그린 뒤 4방향 `±0.75px` 블러를 얹고 `game-map/src/world-real/terrain-shader.js`가 `smoothstep(0.5)`로 자르면서 모서리와 골목이 물결처럼 뭉개진다. 미등록 OSM 리본 98,437개가 측량 폴리곤 위에 `lighter`로 겹치고, `game-map/src/world-real/roads.js`(`paintLine`)와 `game-map/src/world-real/road-edges.js`(`kerbRing`)에는 마이터·베벨 코너 이음새가 없어 곡선마다 V자 틈과 뾰족한 돌기가 생긴다.
   - 할 일: 도로 마스크 블러·겹침 합성 기준을 정리하고 `roads.js`·`road-edges.js`에 코너 마이터·베벨 이음새를 넣는다.
+  - 처리(2027-01-02): `street-plan.js`에서 미등록 OSM 리본을 측량 공백에만 합성하고 블러 폭을 `±0.5px`로 줄였으며(`terrain-shader.js` 경계 계수 `.45`), `corner-join.js`·`roads.js`·`road-edges.js`에 마이터·베벨 코너 이음새를 넣었다. 테스트 321건(`road-corners`·`street-plan-mask`·`glsl`·도로/타일) 및 `check:fsd`·`check:draw-rules`·`check:hotpaths`·`check:docs` 통과.
 - [ ] **[P1] 한강 주요 대교 ~26개 상부구조(아치·트러스·사장교·복층) 추가**
   - 현상: 이름 붙은 한강 교량 44개 중 실제 상부구조가 있는 다리는 월드컵대교(`game-map/src/world-real/han-bridges.json` 유일 항목)와 올림픽대교(`game-map/src/world-real/jamsil-landmarks.js`)뿐이며, 반포/잠수교(복층)·성수대교·성산대교·한강대교·서강대교·방화대교·동호대교·청담대교·한강철교 등 ~26개 이상이 0.82m 두께 평판 슬래브다.
   - 할 일: `han-bridges.json`과 교량 생성기에 대표 한강 대교의 아치·트러스·주탑·케이블·복층 상부구조를 단계적으로 추가한다.

@@ -36,7 +36,9 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
   inMetres(ctx, bounds);
   // Neighbouring records share an edge. Adding their cover leaves no seam between them.
   ctx.globalCompositeOperation = 'lighter';
-  const open = mobility.roads.filter(road => !road.recorded && road.source === 'osm');
+  const open = mobility.roads.filter(road => !road.recorded && road.source === 'osm'), ribbons = open.filter(road => !road.block);
+  // 리본 층과 블러가 같은 캔버스를 차례로 쓴다.
+  const soft = makeCanvas(width, height), mix = soft.getContext('2d', { alpha: false, willReadFrequently: true });
   const additions = [], carriageway = [];
   for (const shape of street.roadSurfaces) {
     if (shape.role === 'sidewalk') continue;
@@ -58,9 +60,24 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
       ctx.globalCompositeOperation = 'lighter';
     }
   }
-  fill(ctx, [...carriageway, ...street.crosswalks, ...open.filter(road => !roadIsFootpath(road))], '#f00');
-  fill(ctx, [...street.roadSurfaces.filter(shape => shape.role === 'sidewalk'), ...open.filter(road => roadIsFootpath(road) && road.role !== 'cycleway')], '#0f0');
-  fill(ctx, [...mobility.bikePaths, ...open.filter(road => road.role === 'cycleway')], '#00f');
+  const footways = street.roadSurfaces.filter(shape => shape.role === 'sidewalk');
+  fill(ctx, [...carriageway, ...street.crosswalks], '#f00');
+  fill(ctx, footways, '#0f0');
+  fill(ctx, mobility.bikePaths, '#00f');
+  // 미등록 리본은 측량이 비운 곳에만 칠한다. 추가 포장은 리본을 뺀 나머지로 구운 도형이라 지우지 않는다.
+  if (ribbons.length) {
+    inMetres(mix, bounds);
+    mix.globalCompositeOperation = 'lighter';
+    fill(mix, ribbons.filter(road => !roadIsFootpath(road)), '#f00');
+    fill(mix, ribbons.filter(road => roadIsFootpath(road) && road.role !== 'cycleway'), '#0f0');
+    fill(mix, ribbons.filter(road => road.role === 'cycleway'), '#00f');
+    mix.globalCompositeOperation = 'source-over';
+    fill(mix, [...carriageway, ...street.crosswalks, ...footways, ...mobility.bikePaths], '#000');
+    mix.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(soft, 0, 0);
+    inMetres(ctx, bounds);
+  }
   // Block-paved lanes lie over whatever asphalt the survey records under them.
   const blocks = open.filter(road => road.block);
   if (blocks.length) {
@@ -68,9 +85,12 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
     fill(ctx, blocks, '#0f0');
     ctx.globalCompositeOperation = 'lighter';
   }
-  // The mean of four shifted copies. It widens each edge to two and a half texels, so edges stay straight when enlarged.
-  const soft = makeCanvas(width, height), mix = soft.getContext('2d', { alpha: false, willReadFrequently: true });
-  for (const [index, [x, z]] of [[-.75, -.75], [.75, -.75], [-.75, .75], [.75, .75]].entries()) {
+  // The mean of four copies shifted by half a texel: weights .25 .5 .25 along each axis, so a way 1.6 texels wide stays unbroken.
+  // The unshifted picture goes underneath first, so the outermost row of the tile is not mixed with black.
+  mix.globalAlpha = 1;
+  mix.globalCompositeOperation = 'source-over';
+  mix.drawImage(canvas, 0, 0);
+  for (const [index, [x, z]] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]].entries()) {
     mix.globalAlpha = 1 / (index + 1);
     mix.drawImage(canvas, x, z);
   }

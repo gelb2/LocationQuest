@@ -5,6 +5,10 @@ import { plainEnds } from './plain-land.js';
 import { pavingColors } from './street-surface.js';
 import { reliefLamps, reliefShader, reliefSun, useRelief } from './relief.js';
 
+/** 평면도의 값 .5 를 길의 경계로 자른다. 경계의 폭은 화면에서 약 2화소다. */
+export const roadEdge = `float soft = clamp(perPixel / mix(farTexel, planTexel, fine) * .45, .03, .5);
+        vec3 way = smoothstep(vec3(.5 - soft), vec3(.5 + soft), plan);`;
+
 /** `near` holds uniforms for the fine plan and `far` for the coarse plan of the whole extent, so either can change after the first picture.
  * `bounds` 는 평면도 밖의 화소를, `waterCut` 은 물 자리의 땅을 버리는 명령(discard)을 넣는다. 둘 다 끄면 명령이 없는 셰이더다.
  * `plain` 은 모든 화소가 `plainFrom`(ground-surface.js) 보다 먼 칸의 재질이다. 가까운 땅도 화소마다 서서히 옮겨 가(plain-land.js) 칸마다 재질이 바뀌어도 금이 서지 않는다. 읽을 까닭이 없는 그림을 읽는 줄이 셰이더에서 빠진다. */
@@ -96,8 +100,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         vec3 plan = planned(farPlan, streetPlan, farUv, controlUv, farStep, nearStep, fine, 1.).rgb;
         vec3 near = plan;
         if (plain < 1.) near = mix(planned(farPlan, streetPlan, farUv, controlUv, farStep, nearStep, fine, 4.5948).rgb, near, plain);
-        float soft = clamp(perPixel / mix(farTexel, planTexel, fine) * .3, .03, .5);
-        vec3 way = smoothstep(vec3(.5 - soft), vec3(.5 + soft), plan);
+        ${roadEdge}
         float closeDetail = 1. - smoothstep(85.,350.,landDistance);
         float green = smoothstep(.17,.83,layer.b + .30*(1.-layer.b) * smoothstep(.34,.62,coverage.b*.55+terrainPatch.r*.45) + (coverage.b-.5)*.42 + (terrainPatch.b-.5)*.38);
         paved = smoothstep(.36,.60,paved + (terrainPatch.r-.5)*.34 + (fineGrain.r-.5)*.10);

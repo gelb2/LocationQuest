@@ -255,7 +255,7 @@ iOS Safari와 Android Chrome에서 첫 열기, 확대·회전, 복귀, 자원 �
 
 ## 길과 건물 1층
 
-길은 따로 쌓은 메시가 아니라 지면 재질이 칠한다. 차도·보도·자전거길을 한 장의 평면도로 그리고 지면 셰이더가 그 그림에서 아스팔트, 보도블록, 경계를 고른다. 경계석, 차선, 정지선, 횡단보도만 메시로 얹는다. 길이 땅에서 뜨거나 파묻히지 않고 삼각형도 줄어든다. [평면도](../game-map/src/world-real/street-plan.js) · [길 재질](../game-map/src/world-real/street-surface.js) · [차선과 경계석](../game-map/src/world-real/roads.js)
+길은 따로 쌓은 메시가 아니라 지면 재질이 칠한다. 차도·보도·자전거길을 한 장의 평면도로 그리고 지면 셰이더가 그 그림에서 아스팔트, 보도블록, 경계를 고른다. 경계석, 차선, 정지선, 횡단보도만 메시로 얹는다. 차선과 경계석은 96° 까지 꺾인 자리를 두 변이 꼭짓점을 함께 쓰는 마이터로 잇고, 그보다 급하거나 변이 짧으면 바깥쪽을 베벨 면으로 막는다. 길이 땅에서 뜨거나 파묻히지 않고 삼각형도 줄어든다. [평면도](../game-map/src/world-real/street-plan.js) · [길 재질](../game-map/src/world-real/street-surface.js) · [차선과 경계석](../game-map/src/world-real/roads.js)
 
 다리로 이어지는 길은 상판에서 24m 안에서 상판 높이까지 올라간다. 등고선만 쓰면 길이 강 쪽으로 꺼진다. 길에서 벗어난 땅은 2.4m 안에서 원래 높이로 돌아간다. 상판 밑으로 이어지는 산책로는 원래 높이에 둔다. [길 높이](../game-map/src/mapped/bridge-grade.js) · [Unreal Landscape Splines](https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-splines-in-unreal-engine)
 
