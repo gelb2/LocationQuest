@@ -1,6 +1,8 @@
 // 정본: [전투 효과음과 불길](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
 // 시작을 예약한 때부터 종료 알림까지 한 자리를 쓴다. 반복음도 포함한다. 다른 소리에 밀려난 소리는 자리를 바로 내놓고 0.12초 동안 여분 자리에서 잦아든다.
 export const MAX_EFFECT_SOURCES = 54;
+/** 무전과 호위전차 연사의 시작·끝음이 전체 상한과 따로 쓰는 자리. */
+export const KEPT_SOURCES = 6;
 /** 밀려난 소리가 0.12초 동안 잦아드는 여분 자리. 전체 상한에 넣지 않는다. */
 const FADING_SOURCES = 8;
 export const EFFECT_GAP_MS = 50;
@@ -19,7 +21,10 @@ const families = {
   hit: [8, 'ShellWhoosh BulletWhiz BulletHit_concrete BulletHit_ground BulletHit_metal CasingDrop_small CasingDrop_large CasingPile EndcapDrop'],
   debris: [8, 'VehicleCrush_small VehicleCrush_large BuildingChip BuildingCollapse_low BuildingCollapse_tall'],
   jet: [4, 'JetApproach_loop JetFlyby JetAway AS03Exit BombWhistle'],
-  signal: [6, 'BreachLaunch RadioSquelch_open RadioSquelch_close HatchSound_open HatchSound_close WaterEnter WaterExit WaterWade'],
+  signal: [6, 'BreachLaunch HatchSound_open HatchSound_close WaterEnter WaterExit WaterWade'],
+  // 예약 갈래(셋째 값). 전투가 붐벼 전체 자리가 차도 무전과 아군의 연사 시작·끝은 들린다.
+  radio: [2, 'RadioSquelch_open RadioSquelch_close', true],
+  allyCue: [4, 'EscortKashtanFire_start EscortKashtanFire_end EscortCramFire_start EscortCramFire_end', true],
   // 순항탄의 급강하음과 비행 반복음. 다른 무기의 자리를 쓰지 않는다.
   cruise: [6, 'CruiseDive CruiseFly_loop HaropLoiter_loop'],
   drive: [5, 'Drive_slow Drive_fast Drive_pivot Drive_synth'],
@@ -29,15 +34,15 @@ export class Polyphony {
   constructor() {
     this.groups = {};
     this.sounds = new Map();
-    for (const [key, [limit, names]] of Object.entries(families)) {
-      const group = this.groups[key] = { active: 0, peak: 0, limit };
+    for (const [key, [limit, names, kept = false]] of Object.entries(families)) {
+      const group = this.groups[key] = { active: 0, peak: 0, limit, kept };
       for (const name of names.split(' ')) {
         this.sounds.set(name, { group, active: 0, peak: 0, played: 0, last: -Infinity, request: 0 });
       }
     }
     this.active = this.peak = this.played = this.skippedCooldown = this.skippedLimit = 0;
     this.next = this.used = 0;
-    this.slots = Array.from({ length: MAX_EFFECT_SOURCES + FADING_SOURCES }, (_, index) => ({
+    this.slots = Array.from({ length: MAX_EFFECT_SOURCES + KEPT_SOURCES + FADING_SOURCES }, (_, index) => ({
       index,
       source: null, sound: null, gain: null, pan: null, synth: false, leaving: false,
       nodes: [], voice: { src: null, gain: null, name: '', priority: 0 },
@@ -47,7 +52,7 @@ export class Polyphony {
 
   prepare(ctx) {
     if (this.ctx === ctx) return;
-    if (this.active) throw new Error('재생 중인 오디오 장치를 바꿀 수 없습니다.');
+    if (this.used) throw new Error('재생 중인 오디오 장치를 바꿀 수 없습니다.');
     for (const slot of this.slots) {
       slot.gain = ctx.createGain();
       slot.pan = ctx.createStereoPanner?.();
@@ -82,6 +87,7 @@ export class Polyphony {
     const reserved = sound !== main && !main.active ? 1 : 0;
     if (sound.active + layers > limit) return 'sound';
     if (group.active + layers > group.limit) return 'group';
+    if (group.kept) return '';
     return this.active + layers > MAX_EFFECT_SOURCES - reserved ? 'all' : '';
   }
 
@@ -89,7 +95,7 @@ export class Polyphony {
   leave(source) {
     for (const slot of this.slots) if (slot.source === source && !slot.leaving) {
       slot.leaving = true;
-      this.active--;
+      if (!slot.sound.group.kept) this.active--;
       slot.sound.active--;
       slot.sound.group.active--;
       return;
@@ -117,9 +123,9 @@ export class Polyphony {
     sound.last = sound.request;
     sound.peak = Math.max(sound.peak, ++sound.active);
     sound.played++;
-    this.peak = Math.max(this.peak, ++this.active);
-    this.played++;
     const group = sound.group;
+    if (!group.kept) this.peak = Math.max(this.peak, ++this.active);
+    this.played++;
     group.peak = Math.max(group.peak, ++group.active);
   }
 
@@ -127,7 +133,7 @@ export class Polyphony {
     if (slot.source !== source) return;
     this.used--;
     if (!slot.leaving) {
-      this.active--;
+      if (!slot.sound.group.kept) this.active--;
       slot.sound.active--;
       slot.sound.group.active--;
     }

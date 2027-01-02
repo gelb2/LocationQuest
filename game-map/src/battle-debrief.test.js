@@ -129,6 +129,16 @@ test('스크랩과 전략 타격은 field.stats 에 값이 생기면 그 회차�
   assert.deepEqual(report.breachKills, { escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 9, precisionStrike: 4 });
 });
 
+test('첫 교전의 나라는 쏜 적의 것을 알리고, 우리 사격은 알리지 않는다', t => {
+  const heard = [];
+  field.argos = { engagement: country => heard.push(country) };
+  t.after(() => { delete field.argos; });
+  field.onShot('main', false);
+  assert.deepEqual(heard, []);
+  field.onShot('enemyShell', true, { country: 'KOR' });
+  assert.deepEqual(heard, ['KOR']);
+});
+
 test('저장한 회차 값에서 이어 세고, 빠지거나 모르는 값이 있어도 기본값으로 센다', () => {
   const game = battle(), tally = loopTally(field);
   game.drive(40, 4); game.kill(2, 'heavy');

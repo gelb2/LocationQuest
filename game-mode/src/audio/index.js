@@ -15,7 +15,7 @@ const ESCORT_GUN = .29, ESCORT_BLAST = .43;
 // 호위전차 네 대의 포성은 우리 주포의 열두 자리를 따르지 않고 동시에 세 개까지 난다.
 const ESCORT_GUN_VOICES = 3;
 // 잔해로 여는 부포의 발사음과 공중폭발음. 압축기를 거치면 파일의 크기를 올려도 커지지 않아, 호위전차의 포성처럼 이 값만 곱해 주포와 같은 길로 낸다(2026-12-25 사용자 신고: 새 무기의 소리가 안 나거나 매우 작다). 250Hz 위에서 원래 부포만 하고 주포보다 3dB 이상 작은 값이다(npm run check:blast).
-const ADDED = { LosatShot: .74, Mortar120Shot: .7, MlrsShot: .57, AirburstMlrs: .8, Autocannon30Shot: .53, Flak20Shot: .56, FlakBurst: .52, CruiseLaunch: .42, HaropLaunch: .9, CruiseImpact: .33, LocaasSplit: .62 };
+const ADDED = { LosatShot: .74, Mortar120Shot: .7, AirburstMlrs: .8, Autocannon30Shot: .53, Flak20Shot: .56, FlakBurst: .52, CruiseLaunch: .42, HaropLaunch: .9, CruiseImpact: .33, LocaasSplit: .62 };
 // 자리를 넘기는 총소리는 호위전차의 것이다. 우리 총과 따로 세고, 자리가 모자라면 우리 총보다 먼저 줄인다.
 const escortGun = (name, at) => at && { at, as: 'Escort' + name, priority: 5 };
 
@@ -259,7 +259,7 @@ class GameAudio extends HeavyTankAudio {
     let burst = this._bursts[key];
     if (!burst) {
       burst = this._bursts[key] = { at: at && { x: 0, y: 0, z: 0 } };
-      this._file(name + '_start', { at });
+      this._file(name + '_start', at ? { at, as: key + '_start', priority: 5 } : { at });
       burst.wait = setTimeout(() => {
         burst.due = true;
         if (this._bursts[key] === burst) this._burstLoop(name, key, burst);
@@ -268,7 +268,7 @@ class GameAudio extends HeavyTankAudio {
         clearTimeout(burst.wait);
         burst.loop?.stop();
         delete this._bursts[key];
-        this._file(name + '_end', { at: burst.at });
+        this._file(name + '_end', burst.at ? { at: burst.at, as: key + '_end', priority: 5 } : { at: undefined });
       });
     }
     if (at) { burst.at.x = at.x; burst.at.y = at.y; burst.at.z = at.z; burst.loop?.place(burst.at); }

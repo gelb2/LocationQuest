@@ -304,3 +304,48 @@ test('헬기 잔해도 전투기처럼 건물을 무너뜨리고, 전투기가 �
   crushedWrecks.length = 0;
   field.ready = true;
 });
+
+test('건물 상층에 닿은 잔해는 지면으로 건너뛰지 않고 그 높이에서부터 이어 떨어진다', t => {
+  const impacts = [];
+  const bind = collapse => bindWreckEffects({
+    spawnSprite, spawnWreckDebris,
+    spawnImpactExplosion: at => impacts.push(at.y),
+    buildingsVisible: () => true,
+    buildingsNear: buildings.buildingsNear,
+    overBuilding: buildings.overBuilding,
+    collapseBuilding: collapse,
+    heightAt: sampleTerrainHeight,
+    crashed: () => {},
+  });
+  field.ready = false;
+  // 무너지는 건물, 그리고 다리처럼 닿아도 그대로 남는 건물.
+  for (const lasting of [false, true]) {
+    let calls = 0;
+    const release = bind((b, ...rest) => { calls++; if (!lasting) buildings.collapseBuilding(b, ...rest); });
+    t.after(release);
+    const home = { name: 'tower' + lasting, state: 'intact', x: 0, z: 0, w: 10, d: 10, baseY: 0, h: 20 };
+    buildings.homes.splice(0, buildings.homes.length, home);
+    const root = new T.Object3D();
+    root.position.set(0, 30, 0);
+    const wreck = { root, isFallingAir: true, isJet: false, crashed: false, struck: false, radius: 3.5, vel: new T.Vector3(), angVel: new T.Vector3(), smokeCd: 1, holdDur: 9, fadeDur: 1, age: 0 };
+    crushedWrecks.splice(0, crushedWrecks.length, wreck);
+    impacts.length = 0;
+    for (let i = 0; i < 240 && !calls; i++) updateVFX(1 / 60);
+    assert.ok(root.position.y > 15, String(root.position.y));
+    assert.equal(wreck.crashed, false);
+    assert.equal(impacts.length, 1);
+    let last = root.position.y;
+    for (let i = 0; i < 240 && !wreck.crashed; i++) {
+      updateVFX(1 / 60);
+      if (!wreck.crashed) assert.ok(last - root.position.y < 1, `${last} -> ${root.position.y}`);
+      last = root.position.y;
+    }
+    assert.equal(wreck.crashed, true);
+    assert.equal(root.position.y, .72);
+    assert.equal(calls, 1);
+    assert.equal(impacts.length, 2, '닿은 자리와 땅에서 한 번씩 터진다');
+    release();
+  }
+  crushedWrecks.length = 0;
+  field.ready = true;
+});

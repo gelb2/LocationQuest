@@ -98,12 +98,12 @@ test('효과음 전체를 재생하고 반복음을 포함해 같은 소리의 �
   const expected = Object.keys(sounds).filter(name => name !== 'LoFiBGM');
   assert.ok(expected.includes('SalvoRush') && expected.includes('SalvoBurst'));
   assert.ok(expected.includes('AS03Exit'));
-  assert.equal(expected.length, 66);
+  assert.equal(expected.length, 65);
   assert.equal(read().skippedCooldown, expected.length);
   assert.equal(read().played, 2 * expected.length);
   assert.equal(read().active, 0);
-  assert.equal(ctx.gains, 62);
-  assert.equal(ctx.pans, 62);
+  assert.equal(ctx.gains, 68);
+  assert.equal(ctx.pans, 68);
 });
 
 test('감쇠·예약·합성·반복을 모두 포함한다. 54개가 차면 순위가 낮은 소리는 재생원도 추가하지 않는다', t => {
@@ -124,7 +124,7 @@ test('감쇠·예약·합성·반복을 모두 포함한다. 54개가 차면 순
   const report = read();
   assert.equal(report.active, 54);
   assert.equal(report.peak, 54);
-  assert.ok(ctx.peak <= 62);
+  assert.ok(ctx.peak <= 68);
   const { length } = ctx.sources;
   ctx.currentTime += .06;
   for (const [name, def] of Object.entries(sounds)) if (!def.loop && def.priority > 2) lib.play(name);
@@ -161,8 +161,8 @@ test('합성 효과의 층을 중간에 자르지 않으며 층별로 끝나고 
   }
   assert.equal(read().skippedCooldown, 40);
   assert.equal(read().active, 0);
-  assert.equal(ctx.gains, 62);
-  assert.equal(ctx.pans, 62);
+  assert.equal(ctx.gains, 68);
+  assert.equal(ctx.pans, 68);
 });
 
 test('이름별 상한 및 시작 실패와 늦은 종료 뒤에도 같은 채널의 새 소리를 유지한다', t => {
@@ -201,7 +201,7 @@ test('주포를 연사해도 앞 소리가 끝나기를 기다리지 않고 발�
       assert.ok(read().sounds[name].active <= sounds[name].maxVoices);
     }
     assert.ok(read().active <= 54);
-    assert.ok(ctx.playing.size <= 62);
+    assert.ok(ctx.playing.size <= 68);
     for (const g of Object.values(read().groups)) assert.ok(g.active >= 0 && g.active <= g.limit);
   }
   lib.stopEffects();
@@ -213,13 +213,17 @@ test('주포를 연사해도 앞 소리가 끝나기를 기다리지 않고 발�
 test('작은 폭발음·미사일·붕괴음도 앞 소리가 남아 있어도 새로 낸다', t => {
   for (const name of [...EVERY_SHOT].filter(name => !EVERY.includes(name))) {
     const { lib, ctx, read } = fixture(t);
+    // 다연장 로켓은 파일이 따로 없고 미사일 파일을 자기 이름과 여섯 자리로 낸다.
+    const rocket = name === 'MlrsShot';
+    const voices = rocket ? 6 : sounds[name].maxVoices;
     for (let shot = 1; shot <= 12; shot++) {
       ctx.currentTime += .4;
       for (const src of [...ctx.playing]) if (src.stops[0] <= ctx.currentTime) src.finish();
       if (shot % 3 === 1) for (const main of EVERY) lib.play(main);
-      lib.play(name);
+      if (rocket) lib.play('MissileLaunch', { as: name, voices, priority: 1 });
+      else lib.play(name);
       assert.equal(read().sounds[name].played, shot, `${name} ${shot}번째`);
-      assert.ok(read().sounds[name].active <= sounds[name].maxVoices);
+      assert.ok(read().sounds[name].active <= voices);
     }
   }
 });
@@ -259,8 +263,8 @@ test('모든 전투 합성음은 실제 층 수를 예약하고 같은 시각에
     ctx.finish();
     assert.equal(read().active, 0);
   }
-  assert.equal(ctx.gains, 62);
-  assert.equal(ctx.pans, 62);
+  assert.equal(ctx.gains, 68);
+  assert.equal(ctx.pans, 68);
 });
 
 test('난전에서도 주포 첫 발을 위한 자리를 남기며 중단 시에는 예약을 정리한다', t => {
@@ -435,4 +439,58 @@ test('정밀공습 퇴장음은 한 자리만 예약하고 닫은 장치에 소�
   assert.equal(audio.polyphony.active, 1);
   ctx.finish();
   assert.equal(audio.polyphony.active, 0);
+});
+
+test('6연장 로켓은 0.12초 간격의 여섯 발이 앞 발을 자르지 않고 함께 울린다', t => {
+  const { lib, ctx, read } = fixture(t);
+  for (let shot = 0; shot < 6; shot++) { ctx.currentTime += .12; lib.play('MissileLaunch', { as: 'MlrsShot', voices: 6, priority: 1 }); }
+  assert.equal(read().sounds.MlrsShot.peak, 6);
+  assert.ok(ctx.sources.every(source => !source.stops.length));
+});
+
+const CUES = ['RadioSquelch_open', 'RadioSquelch_close', 'EscortCramFire_start', 'EscortCramFire_end', 'EscortKashtanFire_start', 'EscortKashtanFire_end'];
+const cue = (lib, name) => name.startsWith('Escort') ? lib.play(name.slice(6), { as: name, priority: 5 }) : lib.play(name);
+
+test('전체 54자리가 차도 무전과 호위전차의 연사 시작·끝음은 예약 자리에서 난다', t => {
+  const { lib, ctx, read } = fixture(t);
+  for (let i = 0; i < 4; i++) {
+    ctx.currentTime += .06;
+    for (const [name, def] of Object.entries(sounds)) if (!def.loop && !name.startsWith('RadioSquelch')) lib.play(name);
+  }
+  assert.equal(read().active, 54);
+  const cut = () => ctx.sources.filter(source => source.stops.length).length, before = cut();
+  for (const name of CUES) { ctx.currentTime += .06; cue(lib, name); assert.equal(read().sounds[name]?.played, 1, name); }
+  // 예약 자리는 전체 54자리에 넣지 않는다.
+  assert.equal(read().active, 54);
+  assert.deepEqual([read().groups.radio.active, read().groups.allyCue.active], [2, 4]);
+  assert.equal(cut(), before, '예약 자리의 소리는 다른 소리를 자르지 않는다');
+  lib.stopEffects();
+  assert.equal(read().active, 0);
+  for (const group of Object.values(read().groups)) assert.equal(group.active, 0);
+});
+
+test('호위전차의 연사 시작음은 우리 연사 시작음 10ms 뒤에도 난다', t => {
+  const { lib, ctx, read } = fixture(t);
+  for (const name of ['CramFire_start', 'KashtanFire_start']) {
+    ctx.currentTime += .1;
+    lib.play(name);
+    ctx.currentTime += .01;
+    lib.play(name, { as: 'Escort' + name, priority: 5 });
+    assert.deepEqual([read().sounds[name].played, read().sounds['Escort' + name].played], [1, 1], name);
+  }
+});
+
+test('전체 자리가 찬 뒤 내 무기가 자리를 만들 때 예약 자리의 소리는 밀어내지 않는다', t => {
+  const { lib, ctx, read } = fixture(t);
+  for (const name of CUES) cue(lib, name);
+  const cues = [...ctx.sources];
+  assert.equal(cues.length, CUES.length);
+  for (let i = 0; i < 4; i++) {
+    ctx.currentTime += .06;
+    for (const [name, def] of Object.entries(sounds)) if (!def.loop && def.priority > 1 && !name.startsWith('RadioSquelch')) lib.play(name);
+  }
+  for (let i = 0; i < 12; i++) { ctx.currentTime += .06; lib.play('CannonBlast'); lib.play('ImpactExplosion_strong'); }
+  assert.ok(ctx.sources.some(source => source.stops.length), '다른 소리는 밀려난다');
+  assert.ok(cues.every(source => !source.stops.length));
+  assert.ok(read().active <= 54);
 });

@@ -43,7 +43,7 @@ function fall(w, dt) {
     });
   }
   let crashBld = null;
-  if (effects.buildingsVisible()) {
+  if (!w.struck && effects.buildingsVisible()) {
     const wp = w.root.position;
     // 헬기 잔해는 격추 전의 피격 반지름으로, 전투기 잔해는 2.5m로 건물에 닿았는지 본다.
     const pad = w.isJet ? 2.5 : w.radius;
@@ -56,9 +56,19 @@ function fall(w, dt) {
       }
     }
   }
-  const gy = effects.heightAt(w.root.position.x, w.root.position.z);
-  if (crashBld || w.root.position.y <= gy + 0.72) {
-    if (crashBld) effects.collapseBuilding(crashBld, push.copy(w.vel).setY(0), crashAt.copy(w.root.position), 'shatter');
+  const p = w.root.position, gy = effects.heightAt(p.x, p.z), grounded = p.y <= gy + 0.72;
+  if (crashBld) {
+    // 다리나 아직 읽지 못한 모형은 무너지지 않고 남는다. 잔해 하나는 건물 하나에만 한 번 부딪힌다.
+    w.struck = true;
+    effects.collapseBuilding(crashBld, push.copy(w.vel).setY(0), crashAt.copy(p), 'shatter');
+    // 높은 곳에서 부딪히면 그 자리에서 터지고 속도를 잃은 채 이어서 떨어진다.
+    if (!grounded) {
+      effects.spawnImpactExplosion(crashAt.copy(p), 0.92);
+      effects.spawnWreckDebris(p, false);
+      w.vel.x *= 0.35; w.vel.z *= 0.35; w.vel.y *= 0.5;
+    }
+  }
+  if (grounded) {
     w.root.position.y = gy + 0.72;
     w.baseY = gy + 0.72;
     w.crashed = true;
