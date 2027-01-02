@@ -18,7 +18,7 @@ export const webStandaloneHosts = {
 }
 
 export function webStandaloneMode(hostname) {
-  return hostname ? webStandaloneHosts[String(hostname).toLowerCase()] : undefined
+  return hostname ? webStandaloneHosts[String(hostname).toLowerCase().replace(/\.$/u, '')] : undefined
 }
 
 export function webStandaloneTitle(mode) {

@@ -252,6 +252,21 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 워커는 `GET`·`HEAD`로 `/`를 요청하면 서울 상공 첫 화면을, 지도 질의가 있으면 지도 화면을 정적 파일 바인딩(`ASSETS`)으로 읽어 보낸다. 브라우저 주소와 질의는 그대로 유지한다. 지도 화면의 HTML은 이름으로 요청해도 워커가 먼저 받아(`run_worker_first`) 앞 화면과 다른 `Cross-Origin-Opener-Policy`를 붙인다. 지도 화면을 한 번 여는 데 워커 요청 하나를 쓴다. [새 프로세스에서 열기](design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) 전체 코스를 켠 환경에서는 지도 질의가 없거나 `region`만 있으면 `/`를 참가자 앱에 넘긴다. [워커 진입점](cloudflare/worker.mjs)
 
+#### 단독 도메인의 경로 차단
+
+`atlas.sass.studio`는 둘러보기만, `breach.sass.studio`는 전투만 연다. 워커는 다른 처리보다 먼저 아래 경로를 거른다. 경로는 퍼센트 인코딩, 겹친 `/`, 대소문자를 풀어서 비교한다. [차단 규칙](cloudflare/standalone.mjs) · [경로 격리 시험](cloudflare/standalone.test.mjs)
+
+| 요청 | `atlas` | `breach` |
+| --- | --- | --- |
+| `/admin`, `/login`, `/signup`, `/account`, `/access`, `/connect`, `/mcp`와 그 아래 | 404 | 404 |
+| `/api/admin`, `/api/session`, `/api/local-session`, `/api/oauth`와 그 아래, `/.well-known/oauth-*` | 404 | 404 |
+| `/game-mode`, `/game-mode/`, `/game-mode/index.html` | 404 | 404 |
+| `/game-map/battle.html` | `/`로 302 | 전투 화면 |
+| `/game-map/explore.html` | 둘러보기 화면 | `/`로 302 |
+| `battle`이나 `operation` 질의가 붙은 지도 화면 | `/`로 302 | 연다 |
+
+방문 신호, 오류 기록, 지도 API, 법적 고지, 정적 파일은 두 도메인에서도 연다. `/game-mode/index.html`은 정적 파일이 워커보다 먼저 답하므로 `run_worker_first`에 넣는다. 전체 코스를 켜도 두 도메인의 `/`는 참가자 앱으로 넘기지 않는다. `/`와 `/game-map`은 모든 도메인에서 `index.html`을 보낸다. 다른 도메인의 경로는 그대로다.
+
 | 할 일 | Vercel | 워커 |
 | --- | --- | --- |
 | 화면과 API | Node 함수 | Durable Object(한 개만 뜨는 서버 객체) `AppServer` 하나에서 Next.js를 돌린다. [워커 진입점](cloudflare/worker.mjs) |
