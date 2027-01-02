@@ -110,8 +110,9 @@ export function groundPaint(map, uniforms, han, water, roads) {
       bool farRinged = standRing.y > 0., farNear = farRinged ? distance(farWorld, standRing.xz) < standRing.y - ${groundLap.toFixed(1)} : farAway < farInner;
       // A skirt is exactly on the shared line. Its geometry already follows the tile mask.
       if (farRegion < -.5 ? !farNear : farNear && farBuilt(farWorld)) discard;
-      // 원 밖에서도 조각이 선 자리의 물은 가까운 물이 덮는다. 두 물의 가장자리가 어긋난 틈은 이 땅이 메운다.
-      ${han ? `if (hanDepth(hanUv(farWorld)) >= .5 && !(farRinged && farAway < farInner + ${groundLap.toFixed(1)} && farBuilt(farWorld))) discard;` : ''}`).replace('#include <map_fragment>', `#include <map_fragment>
+      // 원 밖에서도 조각이 선 자리의 물은 가까운 물이 덮는다. 두 물의 가장자리가 어긋난 틈은 이 땅이 메운다. 조각이 선 자리는 한강의 그림을 읽지 않는다.
+      ${han ? `bool farStands = farRinged && farAway < farInner + ${groundLap.toFixed(1)} && farBuilt(farWorld);
+      if (!farStands && hanDepth(hanUv(farWorld)) >= .5) discard;` : ''}`).replace('#include <map_fragment>', `#include <map_fragment>
       float farWet = smoothstep(${wetBlue[0]}, ${wetBlue[1]}, (diffuseColor.b - diffuseColor.r) / (diffuseColor.r + diffuseColor.g + diffuseColor.b + 1e-4));
       // What is left of a mixed pixel is its land, without the dark paint of the water.
       if (farWet > 0.) diffuseColor.rgb = max(diffuseColor.rgb - farWet * vec3(${new THREE.Color(paintedWater).toArray().map(v => v.toFixed(5)).join(', ')}), 0.) / max(1. - farWet, .15);

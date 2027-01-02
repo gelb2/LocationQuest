@@ -1,5 +1,5 @@
 // 정본: [벽과 땅을 넘겨주는 원](../../../design/RENDERING-STRATEGY-CANON.md#벽과-땅을-넘겨주는-원)
-// 원 밖의 먼 땅에 지은 조각의 길을 덧칠한다. 먼 땅의 그림은 한 화소가 18.75~37.5m 라 길의 윤곽이 없다.
+// 원 밖의 먼 땅에 지은 조각의 길, 주차장, 물을 덧칠한다. 먼 땅의 그림은 한 화소가 18.75~37.5m 라 윤곽이 없다.
 // 선 조각마다 길 그림 한 층을 배열 텍스처에 담는다. 도형과 드로우콜, 셰이더의 텍스처 읽기 수는 그대로다.
 import * as THREE from 'three';
 import laneColors from './lane-colors.json' with { type: 'json' };
@@ -8,12 +8,15 @@ import { roadTexels } from './plan-roads.js';
 const across = 5, cellCount = across * across;
 
 /** 가까운 길이 멀리서 내는 색을 먼 땅의 색으로 옮긴 값. 차도는 street-surface.js 의 넓은 길, 보도는 줄눈을 뺀 보도블록이다.
+ * 주차장(lot)은 terrain-shader.js 의 아스팔트 바닥(아스팔트 × 2.6 × 1.1), 녹지 위의 보행로(trail)는 숲길의 다진 흙이다.
  * terrain-shader.js 가 곱하는 2.18 과 밝기의 끝 .40, 건물 사이에서 하늘이 가려 어두워지는 몫 .8 을 곱하고, 뒤에서 먼 땅에 곱하는 .62 × 결의 평균(.5715)으로 나눴다. */
-export const farRoadColours = { carriage: [.217, .223, .235], walk: [.599, .553, .497], cycle: [2.7, 1.12, .92] };
+export const farRoadColours = { carriage: [.217, .223, .235], walk: [.599, .553, .497], cycle: [2.7, 1.12, .92], lot: [.546, .561, .592], trail: [.640, .551, .409] };
 /** 칠의 색은 흰 차선의 색이고, 노랑과 파랑 선도 멀리서는 같은 색이다. 보도처럼 하늘이 가리는 몫 .8 을 곱하고 .5715 로 나눴다(세션 판단, 화면에서 맞춘다). */
 export const farPaintColour = new THREE.Color(laneColors.laneWhite).toArray().map(value => value * .8 / .5715);
 /** 경계석은 보도보다 한 단계 밝고 반만 덮는다. */
 export const farKerb = { tone: 1.2, share: .5 };
+// 물가의 풀색. build_far_ground.py 의 --dry-only 가 땅에 잘못 칠한 물에 주는 색(토지 피복 30)이다.
+export const farBankColour = new THREE.Color('#7f9150').toArray();
 const glsl = values => `vec3(${values.map(value => value.toFixed(4)).join(', ')})`;
 
 /** 조각의 길을 읽는 글. far-shaders.js 의 `builtAt` 뒤에 붙인다. 빈칸과 5 × 5 밖은 텍스처를 읽지 않는다. */
@@ -21,39 +24,48 @@ export const roadsAt = `
   uniform mediump sampler2DArray farRoads;
   uniform int farRoadCells;
   uniform int farRoadLayer[${cellCount}];
-  // 차도, 보도, 자전거길이 덮은 몫과 칠이 덮은 몫의 두 배. 기울기는 가지 밖에서 구해 넘긴다.
+  // plan-roads.js 의 packRoads 가 담은 값. 사본이 없는 칸은 -1 이다. 기울기는 가지 밖에서 구해 넘긴다.
   vec4 farWays(vec2 at, vec2 stepAcross, vec2 stepDown) {
     vec2 place = (at - farCellCorner) / farCellSize;
     ivec2 cell = ivec2(floor(place));
-    if (any(lessThan(cell, ivec2(0))) || any(greaterThan(cell, ivec2(${across - 1})))) return vec4(0.);
+    if (any(lessThan(cell, ivec2(0))) || any(greaterThan(cell, ivec2(${across - 1})))) return vec4(-1.);
     int index = cell.y * ${across} + cell.x;
-    if (((farRoadCells >> index) & 1) == 0) return vec4(0.);
+    if (((farRoadCells >> index) & 1) == 0) return vec4(-1.);
     return textureGrad(farRoads, vec3(place - vec2(cell), float(farRoadLayer[index])), stepAcross, stepDown);
   }`;
 
-/** 읽은 그림(`road`)을 차도·보도·자전거길의 몫, 경계석의 몫, 칠의 몫으로 나누는 글. `farStride` 는 화소 하나가 건너뛰는 텍셀의 수다.
+/** 읽은 그림(`road`)을 차도·보도·자전거길의 몫, 주차장의 몫, 경계석의 몫, 칠의 몫으로 나누는 글. `farStride` 는 화소 하나가 건너뛰는 텍셀의 수다.
  * 눕은 화소일수록 경계를 넓혀 옅어지지 않게 하고, 경계석은 한 텍셀이 8화소보다 좁아지면 지운다. */
 export const splitRoads = `
       float farRun = clamp(farStride * .125, 0., 1.);
-      vec3 farWay = smoothstep(vec3(mix(.28, .1, farRun)), vec3(mix(.72, .7, farRun)), road.rgb) * farBare;
+      vec3 farWay = smoothstep(vec3(mix(.28, .1, farRun)), vec3(mix(.72, .7, farRun)), vec3(road.rg, max(road.b - road.r, 0.))) * farBare;
+      float farLot = smoothstep(.5, .8, min(road.r, road.b)) * farBare;
       float farKerbing = smoothstep(.28, .42, road.r) * (1. - smoothstep(.5, .64, road.r)) * smoothstep(.15, .35, road.g) * (1. - farRun) * farBare;
-      float farPainting = farWay.r * road.a * .8;`;
+      float farPainting = farWay.r * (1. - farLot) * road.a * smoothstep(.5, .9, road.r) * .8;`;
 
-/** 맨 땅의 색 `diffuseColor` 에 길을 덧칠하는 글. 물색을 뺀 뒤, 먼 땅의 결을 곱하기 전에 붙인다.
- * 녹지와 물은 그대로 둔다. 화소 하나가 먼 땅 그림의 한 화소(18.75~37.5m)만큼 커지면 옅어진다. */
+/** 맨 땅의 색 `diffuseColor` 에 덧칠할 것을 읽는 글. 물색을 뺀 뒤, 먼 땅의 결을 곱하기 전에 붙인다.
+ * 사본이 있는 칸은 흐린 그림의 물 대신 측량 외곽선의 물(`farWet`)을 쓰고, 그림만 물색인 땅은 물가의 풀색으로 덮는다.
+ * 길과 주차장은 녹지 위에도 칠한다. 화소 하나가 먼 땅 그림의 한 화소(18.75~37.5m)만큼 커지면 옅어진다. */
 export const paintRoads = `
       vec2 farAcross = dFdx(farWorld), farDown = dFdy(farWorld);
       float farMetres = max(length(farAcross), length(farDown));
       float farStride = farMetres * float(textureSize(farRoads, 0).x) / farCellSize;
-      float farBare = (1. - farWet) * (1. - smoothstep(.12, .25, (diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / (diffuseColor.g + 1e-4))) * (1. - smoothstep(18.75, 37.5, farMetres));
-      vec4 road = vec4(0.);
-      if (farRinged && farRegion > -.5 && farRoadCells != 0 && farBare > 0.) road = farWays(farWorld, farAcross / farCellSize, farDown / farCellSize);
+      float farSeen = 1. - smoothstep(18.75, 37.5, farMetres);
+      vec4 road = vec4(-1.);
+      if (farRinged && farRegion > -.5 && farRoadCells != 0 && farSeen > 0.) road = farWays(farWorld, farAcross / farCellSize, farDown / farCellSize);
+      if (road.a >= 0.) {
+        diffuseColor.rgb = mix(diffuseColor.rgb, ${glsl(farBankColour)}, smoothstep(.35, .85, farWet) * farSeen);
+        farWet = mix(farWet, smoothstep(.35, .65, road.a - road.r), farSeen);
+      } else road = vec4(0.);
+      float farGreen = smoothstep(.12, .25, (diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) / (diffuseColor.g + 1e-4));
+      float farBare = (1. - farWet) * farSeen;
       ${splitRoads}`;
-/** 읽은 길을 칠한다. 가까운 땅과 같이 자전거길, 보도, 차도의 차례이고 그 위에 경계석과 칠이 선다. */
+/** 읽은 것을 칠한다. 가까운 땅과 같이 자전거길, 보도, 차도의 차례이고 그 위에 주차장, 경계석, 칠이 선다. */
 export const layRoads = `
       diffuseColor.rgb = mix(diffuseColor.rgb, ${glsl(farRoadColours.carriage)} * ${glsl(farRoadColours.cycle)}, farWay.b * (1. - farWay.r));
-      diffuseColor.rgb = mix(diffuseColor.rgb, ${glsl(farRoadColours.walk)}, farWay.g);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(${glsl(farRoadColours.walk)}, ${glsl(farRoadColours.trail)}, farGreen), farWay.g);
       diffuseColor.rgb = mix(diffuseColor.rgb, ${glsl(farRoadColours.carriage)}, farWay.r);
+      diffuseColor.rgb = mix(diffuseColor.rgb, ${glsl(farRoadColours.lot)}, farLot);
       diffuseColor.rgb = mix(diffuseColor.rgb, ${glsl(farRoadColours.walk.map(value => value * farKerb.tone))}, farKerbing * ${farKerb.share.toFixed(2)});
       diffuseColor.rgb = mix(diffuseColor.rgb, ${glsl(farPaintColour)}, farPainting);`;
 
