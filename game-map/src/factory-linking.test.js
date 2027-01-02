@@ -22,6 +22,10 @@ test('이름이 같은 건물에는 잇고 다른 건물과 안에 든 시설은
   assert.equal(ok('높은 병원', house([], '의료시설', 4), { floors: 16 }).ok, false);
   assert.ok(alike('서울양남초등학교', '양남초등학교') && !alike('묵동초등학교', '목동초등학교'));
 });
+test('길과 번호가 붙은 시장 출입구는 건물에 잇지 않고, 지하철 출입구는 잇는다', () => {
+  for (const name of ['가로수길', '샤로수길', '남대문시장 1번 출입구']) assert.equal(judge(item(name), house([['v', name]], '제1종근린생활시설'), undefined, kindOf).why, '건물이 아니다', name);
+  assert.equal(judge(item('태릉입구역 1번 출입구'), house([['v', '태릉입구역 1번 출입구']], '운수시설', 1), 'station', () => 'station').why, '출입구');
+});
 test('해체를 마친 구역의 블록은 조각 안으로 잘리고 안팎이 갈린다', () => {
   assert.deepEqual(clipTo([[-20, -5], [20, -5], [20, 5], [-20, 5]], 10).at(0), clipTo([[-20, -5], [20, -5], [20, 5], [-20, 5]], 10).at(-1));
   assert.ok(clipTo([[-20, -5], [20, -5], [20, 5], [-20, 5]], 10).every(([x, z]) => Math.abs(x) <= 10 && Math.abs(z) <= 10));

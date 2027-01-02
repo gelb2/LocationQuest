@@ -11,7 +11,9 @@ const generic = /^(무명.*|근린생활시설.*|.*(신축공사|공사현장).*
 /** 한 이름으로 여러 동을 거느리는 기관. 대장은 동마다 기관 이름만 적는다. */
 const campus = /대학교?$|대학교|예술종합학교|의료원|병원|과학기술원|연구원/u, ofCampus = /(관|동|대학|대학원|본부|센터|연구소|도서관|극장|회관|마루|홀|원|병원|학교)$/u;
 /** 건물이 아닌 명소. */
-const ground = /(바위|거리|골목|[Ss]treet|나무|나무 ?군|분수|놀이터|운동장|테니스장|공원|조망점|전망대|은행나무)$/u, flats = /단독주택|공동주택/u;
+const ground = /(바위|거리|골목|로수길|[Ss]treet|나무|나무 ?군|분수|놀이터|운동장|테니스장|공원|조망점|전망대|은행나무)$/u, flats = /단독주택|공동주택/u;
+/** 번호가 붙은 출입구는 건물이 아니다. 지하철 출입구는 아래에서 따로 잇는다. */
+const numberedGate = /\d+번 ?출입구$/u;
 /** 이름 자체가 건물의 이름인 것. */
 const block = /(빌딩|타워|프라자|플라자|오피스텔|캐슬|사옥|쇼핑센터|상가|주상복합|타운|몰)$/u;
 const level = name => /([초중고])등학교|(초|중|고)$/u.exec(bare(name))?.[0]?.[0] ?? (/중학교/u.test(bare(name)) ? '중' : undefined);
@@ -48,7 +50,7 @@ export function judge(item, x, type, kindOf) {
   const like = name => campus.test(bare(name)) && plain(name).length < plain(item.name).length && plain(item.name).startsWith(plain(name)) ? 0 : Math.max(...parts.map(part => alike(part, name)));
   const { own, seen } = namesOf(x), vague = generic.test(bare(item.name)), same = vague ? 0 : Math.max(0, ...seen.map(like)), adopted = !vague && [x.facts?.name?.use, x.building.name].some(name => (name ?? '').split(',').some(part => alike(item.name, part) === 3)), ownSame = vague ? 0 : adopted ? 3 : Math.max(0, ...own.map(like));
   const fits = !type || !use || uses[type]?.test(use) !== false, far = off ?? (same ? 0 : Infinity), answer = (ok, why, more) => ({ ok, why, off: far === Infinity ? null : Math.round(far), ...more });
-  if (ground.test(bare(item.name))) return answer(false, '건물이 아니다');
+  if (ground.test(bare(item.name)) || type !== 'station' && numberedGate.test(bare(item.name))) return answer(false, '건물이 아니다');
   // 지하철역은 땅 위에 출입구만 있다.
   if (type === 'station' && same && far < 160 && (x.building.floors ?? 1) < 4 && seen.some(name => /출입구/u.test(name))) return answer(true, '출입구');
   // 명단이 층수를 알면 크게 다른 건물과는 잇지 않는다. 이름이 같으면 명단의 층수가 옛것일 때가 많아, 이름을 나눠 가진 단층 부속 건물만 거른다.

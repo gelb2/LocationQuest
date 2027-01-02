@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { dedupeRing } from '../../../src/mapped/building-settings.js';
 import { faces } from '../../../src/world-real/jongno/facade-kit.js';
+import { facingOf, seedOf, shown, skinOf } from './shared-model.mjs';
 import { judge, namesOf } from './linking.mjs';
 import { checkModels } from '../looks/proof.mjs';
 import { writeModels } from './write-models.mjs';
@@ -55,18 +56,11 @@ export function candidates(item, all, taken, seen = {}) {
   }
   return out.sort((a, b) => b.score - a.score);
 }
-const presets = new Map(read(join(here, '../../../src/world-real/factory/presets.json')).presets?.map(p => [p.id, p]) ?? read(join(here, '../../../src/world-real/factory/presets.json')).map(p => [p.id, p]));
 // 생김새(looks): 손으로 사진을 보고 적은 landmarks/looks.json 위에, 사진 단계가 구역마다 적은 F/looks/<구역>.looks.json이 덮고, 호출한 쪽이 넘긴 값(opts.looks)이 다시 덮는다. 벽은 skin으로, 나머지는 look으로 넘긴다.
 const looks0 = existsSync(join(here, 'looks.json')) ? read(join(here, 'looks.json')) : {};
 const looksFor = (_zone, extra) => ({ ...looks0, ...extra });
 const lookOf = (looks, key) => { const l = looks[key]; return l && { glass: l.glass, window: l.window, base: l.base, bands: l.bands, sign: l.sign, feature: l.feature }; };
 const wallOf = (looks, key, skin) => { const l = looks[key]; return l ? { ...skin, finish: l.finish ?? skin?.finish ?? 'stucco', wall: l.wall ?? skin?.wall ?? '#d3d0c6', trim: l.trim ?? skin?.trim, frame: l.frame ?? skin?.frame, window: l.window?.kind ?? skin?.window } : skin; };
-// 실제 사진에서 본 외벽. 자동 설정보다 먼저다.
-const seenWalls = read(join(here, 'seen.json'));
-const skinOf = (shape, name) => { if (seenWalls[name]) { const { from, ...skin } = seenWalls[name]; return skin; } return presetOf(shape); };
-const presetOf = shape => { const p = presets.get(shape?.facade?.preset); return p && { finish: p.finish, wall: p.wall, trim: p.trim, frame: p.frame, window: p.window }; };
-const shown = name => name.replace(/\s*\(.*\)\s*/u, '').replace(/^무명.*|^(기타 )?(청사|도서관|시설|공공청사|체육시설|연구시설|학교시설|주민센터|파출소|학교|문화시설|사회복지시설|공공청사시설|청소년수련시설)( 기타)?$/u, '').replace(/(운동장|어린이놀이터|재활용품집하장)$/u, '').replace(/^지방자치단체.*/u, '').slice(0, 16);
-
 export function instances(zone, opts = {}) {
   const looks = looksFor(zone, opts.looks);
   const mine = inZone(zone), raw = read(join(F, 'landmarks/list.json')), list = (Array.isArray(raw) ? raw : raw.landmarks ?? raw.items ?? Object.values(raw)).filter(i => mine(i) && ['building', 'gate'].includes(i.kind)), index = zoneStructures(zone, candidateTiles()), book = new Map();
@@ -83,12 +77,12 @@ export function instances(zone, opts = {}) {
     if (taken.has(found.key)) { lost.push({ id: item.id, name: item.name, why: '다른 명소의 수작업 모형에 이 명소 번호가 없다', host: found.key }); continue; }
     if (made.has(found.key)) { made.get(found.key).landmarks.push(item.id); shared.push([item.name, made.get(found.key).name, item.id]); continue; }
     owner.add(found.key); const { building } = found;
-    const exit = nameType(item.name) === 'station' && (/출입구/u.test(building.name ?? '') || (building.floors ?? 1) === 1 && found.area < 130), type = exit ? 'exit' : nameType(item.name) === 'station' && found.score > 30 ? 'station' : typeOf(item.name, found.facts), edges = faces(building.ring), door = edges[found.shape?.entrance?.wall], front = door && door.length >= 4 ? door : edges.reduce((best, e) => e.length > best.length ? e : best);
-    const facing = Math.round((Math.atan2(front.nx, -front.nz) * 180 / Math.PI + 360) % 360), under = nameType(item.name) === 'station' && !['station', 'exit'].includes(type);
+    const exit = nameType(item.name) === 'station' && (/출입구/u.test(building.name ?? '') || (building.floors ?? 1) === 1 && found.area < 130), type = exit ? 'exit' : nameType(item.name) === 'station' && found.score > 30 ? 'station' : typeOf(item.name, found.facts), edges = faces(building.ring);
+    const facing = facingOf(building.ring, found.shape?.entrance?.wall), under = nameType(item.name) === 'station' && !['station', 'exit'].includes(type);
     // 거의 같은 변이 여덟 개 넘게 둘러선 낮은 큰 방은 둥근 강당이다.
     const long = edges.filter(e => e.length > 3), around = long.reduce((n, e) => n + e.length, 0), round = (building.floors ?? 1) <= 3 && long.length >= 8 && 4 * Math.PI * found.area / around ** 2 > .9 && long.every(e => e.length < around * .2) && !building.holes?.length;
     const kind = round && !['hanok', 'temple'].includes(type) ? 'round' : type === 'apartment' && found.area > 2350 && (building.floors ?? 1) >= 24 || type === 'retail' && (building.floors ?? 1) >= 24 ? 'complex' : type;
-    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use, why: found.link.why, off: found.link.off }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: looks[found.key]?.roof ?? roofs[found.key], name: under || signless(type, item.name, building.use) ? '' : shown(item.name), ...(signless(type, item.name, building.use) ? { hall: true } : {}), facing, skin: wallOf(looks, found.key, skinOf(found.shape, item.name)), look: lookOf(looks, found.key), ...(looks[found.key]?.floors ? { floors: looks[found.key].floors } : {}), ...(looks[found.key]?.extra ? { extra: looks[found.key].extra } : {}), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
+    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use, why: found.link.why, off: found.link.off }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: looks[found.key]?.roof ?? roofs[found.key], name: under || signless(type, item.name, building.use) ? '' : shown(item.name), ...(signless(type, item.name, building.use) ? { hall: true } : {}), facing, skin: wallOf(looks, found.key, skinOf(found.shape?.facade?.preset, item.name)), look: lookOf(looks, found.key), ...(looks[found.key]?.floors ? { floors: looks[found.key].floors } : {}), ...(looks[found.key]?.extra ? { extra: looks[found.key].extra } : {}), seed: seedOf(found.key) } }] } });
   }
   return { made, lost, shared, links, total: list.length, all, list, index };
 }

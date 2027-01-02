@@ -1,7 +1,7 @@
 """전용 모형 하나가 대신하는 건물들의 윤곽을 하나로 합쳐 목록(models/links/<묶음>.json)의 outline에 적는다.
 
 전투의 충돌과 체력, 바닥 그림이 대표 건물의 윤곽을 쓴다. 윤곽은 건물 가운데 점에서 잰 동·남 cm이다(설정의 facts.outline).
-떨어진 채 CLOSE_M 안에 있는 건물은 사이를 메워 잇고, 더 떨어진 작은 건물은 대표 건물의 윤곽을 바꾸지 않고 지도에서만 뺀다.
+떨어진 채 CLOSE_M(목록의 close) 안에 있는 건물은 사이를 메워 잇고, 더 떨어진 작은 건물은 대표 건물의 윤곽을 바꾸지 않고 지도에서만 뺀다.
 목록에 foot이 적힌 줄의 윤곽은 모형의 발자국이라 바꾸지 않는다.
 
 cd game-map && node tools/factory/run/absorb-rings.mjs faith | uv run --offline --no-project --with shapely python tools/factory/run/absorb.py
@@ -17,10 +17,10 @@ CLOSE_M = 1.5
 LINKS = Path(__file__).resolve().parent.parent / "models" / "links"
 
 
-def joined(rings):
+def joined(rings, close=CLOSE_M):
     """첫 윤곽을 품은 합친 윤곽."""
     parts = [Polygon(ring).buffer(0) for ring in rings]
-    body = unary_union(parts).buffer(CLOSE_M, join_style=2).buffer(-CLOSE_M, join_style=2)
+    body = unary_union(parts).buffer(close, join_style=2).buffer(-close, join_style=2)
     pieces = list(getattr(body, "geoms", [body]))
     main = max(pieces, key=lambda piece: piece.intersection(parts[0]).area)
     return Polygon(main.exterior).simplify(.05), [round(part.intersection(main).area / part.area, 2) for part in parts]
@@ -35,7 +35,7 @@ def centimetres(shape, point):
 def main():
     made = {}
     for row in json.load(sys.stdin):
-        shape, inside = joined(row["rings"])
+        shape, inside = joined(row["rings"], row.get("close") or CLOSE_M)
         made[(row["batch"], row["key"])] = centimetres(shape, row["point"])
         print(row["batch"], row["key"], f"{shape.area:.1f}㎡", "덮은 비율", inside, file=sys.stderr)
     for batch in {batch for batch, _ in made}:

@@ -100,24 +100,45 @@ Building numbers and placement are in the [map list](../../../game-map/tools/fac
 
 11 storeys, 59.27 m. The 11-storey hotel received approval in 2022. It replaces the four-storey outline. The register and national survey identify the 42.2 m Nonhyeon-ro frontage and the wing across the court. Along the six bays facing the street, white aluminium fins and screen panels change position at each level. The architect describes 5.5 m duplexes. The visible external joints are roughly 5 m apart when matched to the registered height of 59.27 m. Seven brick arches cross the pool. A passage connects the pool wing to the hotel. A separate one-storey building stands about 1 m away in the court. The stone piers in the daylight view across Nonhyeon-ro have a median RGB of 227, 230, 236. White aluminium fins stand in front of the glass balustrades. The two white bands above the entrance light up at night. No photograph of the part of the left wall behind the next building, the far end and top of the rear elevation, and the alley entrance to the annex.
 
+### [Hilton Garden Inn Seoul Gangnam](../../../game-map/tools/factory/models/json/hilton-garden-gangnam.json)
+
+18 storeys, 79.97 m. Register 10231100290335 and national survey B0010000000RQSDWU. A rooftop block rises behind the pool on the Gangnam-daero side and the last rear bay narrows. No photographs of the west rear, the wall against the neighbour on the right or parts of the driveway interior. The side-by-side photograph verdict is still open.
+
+### [Mercure Ambassador Seoul Dongdaemun](../../../game-map/tools/factory/models/json/mercure-dongdaemun.json)
+
+20 storeys, 70 m. Register 10031100239326 and national survey B0010000000RQ7X0X. The guest wing along Dongho-ro turns into the alley at its south end. No photographs of the rear elevation or the section of the alley wing hidden from Dongho-ro. The side-by-side photograph verdict is still open.
+
+### [Shilla Stay Samsung](../../../game-map/tools/factory/models/json/shilla-stay-samsung.json)
+
+19 storeys, 74.6 m. Register 10241100288663 and national survey B0010000000RI7D8D. The two walls facing Yeongdong-daero are stepped and the rear wall is saw-toothed. No photographs of the east rear, the hidden parts of the first two south levels or the inside of the passage. The side-by-side photograph verdict is still open.
+
+### [Shilla Stay Seocho](../../../game-map/tools/factory/models/json/shilla-stay-seocho.json)
+
+25 storeys, 94.95 m. Register 10231100255714 and VWorld 11650000353110. The short wall faces Hyoryeong-ro and both sides widen slightly towards the rear of the plot. No photographs of part of the lower right wall, the Gangnam-daero 49-gil rear, the Hyoryeong-ro 77-gil side or details in the roof shadow. The side-by-side photograph verdict is still open.
+
+### [Orakai Cheonggyesan Hotel](../../../game-map/tools/factory/models/json/orakai-cheonggyesan.json)
+
+5 storeys, 24.27 m. Register 10231100267176 and national survey B0010000000RS2D1B. The map height of 15.45 m is corrected to 24.27 m. Only the smaller of the two courts has a blue glass skylight. No photographs of the long elevation on Cheonggyesan-ro, the short end opposite the sign or the inner walls facing the courts. The side-by-side photograph verdict is still open.
+
+### [Hotel Skypark Kingstown Dongdaemun](../../../game-map/tools/factory/models/json/skypark-kingstown.json)
+
+23 storeys, 99.6 m. Register 1003110997. One model builds the main tower, the north-east wing and the south plaza. The collision outline closes gaps of up to 6 m to include the wing 5.3 m away; the south plaza (11140000116310) is a yard and stays out of the outline. No photographs of the north end of the west side, the foot of the north elevation or parts of the lower east side. The side-by-side photograph verdict is still open.
+
+### [voco Seoul Gangnam](../../../game-map/tools/factory/models/json/voco-gangnam.json)
+
+15 storeys, 74.995 m. Register 10241100306483 and national survey B0010000000RISRHL. Dosan-daero and the back street are at different levels, and the narrow rear part is a mechanical parking tower. No photographs of the left end of the front, most of the side walls or the back street. The side-by-side photograph verdict is still open.
+
 ## Drafts outside the map
 
-The following 35 files preserve work in progress. Neither the model registry nor the map loads them. Floor counts and heights are the values used in the drafts. For sites with several towers, the table lists the tallest one. Sources include the Seoul building register (OA-22424), the national digital map and VWorld aerial views. The source IDs refer to the register or the digital map.
+The following 28 files preserve work in progress. Neither the model registry nor the map loads them. Floor counts and heights are the values used in the drafts. For sites with several towers, the table lists the tallest one. Sources include the Seoul building register (OA-22424), the national digital map and VWorld aerial views. The source IDs refer to the register or the digital map.
 
-### Eight drafts with facades
+### One draft with facades
 
-The last column identifies surfaces without photo evidence.
+Hotel in 9 is not linked because the outline found on the map (11680000086440, 91 m²) is smaller than the model (370 m²). The last column identifies surfaces without photo evidence.
 
 | File | Floors | Height (m) | Source ID | No photographs of |
 |---|---|---|---|---|
-| [voco Seoul Gangnam](../../../game-map/src/world-real/factory/models/sights/voco-gangnam.js) | 15 | 74.995 | 10241100306483 | the left end of the front, most of the side walls and the back street |
 | [Hotel in 9 Gangnam](../../../game-map/src/world-real/factory/models/sights/hotel-in-nine.js) | 19 | 77.6 | 10241100278343 | the back, the party wall on the right and the hidden lower part of the left wall |
-| [Shilla Stay Samsung](../../../game-map/src/world-real/factory/models/sights/shilla-stay-samsung.js) | 19 | 74.6 | 10241100288663 | the east rear, the hidden parts of the first two south levels and the inside of the passage |
-| [Hilton Garden Inn Seoul Gangnam](../../../game-map/src/world-real/factory/models/sights/hilton-garden-gangnam.js) | 18 | 79.97 | 10231100290335 | the west rear, the wall against the neighbour on the right and parts of the driveway interior |
-| [Shilla Stay Seocho](../../../game-map/src/world-real/factory/models/sights/shilla-stay-seocho.js) | 25 | 94.95 | 10231100255714 | part of the lower right wall, the Gangnam-daero 49-gil rear, the Hyoryeong-ro 77-gil side and details in the roof shadow |
-| [Orakai Cheonggyesan Hotel](../../../game-map/src/world-real/factory/models/sights/orakai-cheonggyesan.js) | 5 | 24.27 | 10231100267176 | the long elevation on Cheonggyesan-ro, the short end opposite the sign and the inner walls facing the two courts |
-| [Mercure Ambassador Seoul Dongdaemun](../../../game-map/src/world-real/factory/models/sights/mercure-dongdaemun.js) | 20 | 70 | 10031100239326 | the rear elevation and the section of the alley wing hidden from Dongho-ro |
-| [Hotel Skypark Kingstown Dongdaemun and Hyundai City Outlets](../../../game-map/src/world-real/factory/models/sights/skypark-kingstown.js) | 23 | 99.6 | 1003110997 | the north end of the west side, the foot of the north elevation and parts of the lower east side |
 
 ### Twenty-seven drafts of footprints and roofs
 

@@ -75,7 +75,8 @@ export function streets(data, flat, out, tile) {
   check('bike', [...bikePaths, ...open.filter(r => !r.block && r.role === 'cycleway')]);
   check('road', roadSurfaces.filter(r => r.role !== 'sidewalk'));
   check('walk', [...roadSurfaces.filter(r => r.role === 'sidewalk'), ...open.filter(r => r.block)]);
-  check('stripe', crosswalks);
+  // 2D와 3D 모두 칠하지 않은 횡단보도(unpainted)는 그리지 않는다.
+  check('stripe', crosswalks.filter(row => !row.unpainted));
   check('hump', humps);
   check('deck', bridges);
   const paths = world.middles(box), middle = roads.flatMap(r => r.middles ?? []);
