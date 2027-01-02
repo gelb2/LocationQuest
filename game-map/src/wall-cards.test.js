@@ -9,6 +9,7 @@ import windows from './world-real/factory/windows.json' with { type: 'json' };
 import { openingOf } from './world-real/factory/window-geometry.js';
 import { cardBytes, cardSize, finishShade, shadeScale, wallCards } from './world-real/wall-cards.js';
 import { farParts, farPlain, farRoof, farSkin, farTile } from './world-real/wall-far.js';
+import { glassMaterial } from './world-real/factory/material-library.js';
 
 const at = new URL('../public/assets/facades/', import.meta.url), { finishes } = JSON.parse(await readFile(new URL('finishes.json', at)));
 
@@ -66,6 +67,23 @@ test('임포스터는 그림을 많아야 한 장 읽고, 버리는 명령과 �
   }
   const { fragmentShader } = written(farTile, 2);
   assert.ok(fragmentShader.includes('#include <map_fragment>'));
+});
+
+test('먼 벽의 창 불빛은 두 단계 모두 화소가 지나는 칸 수로 평균을 낸다', () => {
+  for (const stage of [1, 2]) {
+    const skin = written(farSkin({}, library), stage).fragmentShader, plain = written(farPlain(unread), stage).fragmentShader;
+    assert.match(skin, /merged\(cells\)/);
+    assert.match(skin, /merged\(vec2\(cells\.x \/ 3\., cells\.y\)\)/);
+    assert.match(skin, /sheetLit\(lampAt, /);
+    assert.match(plain, /merged\(foot \/ vec2\(25\., 42\.\)\)/);
+    for (const shader of [skin, plain]) assert.match(shader, /roomLit\(tenant, blur\)/);
+  }
+});
+
+test('창 유리는 polygonOffset 으로 같은 깊이의 벽보다 앞에 선다', () => {
+  const glass = glassMaterial();
+  assert.deepEqual([glass.polygonOffset, glass.polygonOffsetFactor, glass.polygonOffsetUnits], [true, -1, -1]);
+  glass.dispose();
 });
 
 test('저녁 창은 가까운 벽과 같은 번호로 켜진다', async () => {

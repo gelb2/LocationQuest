@@ -8,7 +8,7 @@ import { readRoads } from './battle/navigation-data.js';
 import { cityGraph, roadOrigin, routeLegs } from './battle/navigation-graph.js';
 import { defaultOrigin, operationStops, presetsFromStart, stopToRoad } from './battle/operation-plan.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { flightTiles, makeFlyover, openingStops, overheadCamera, sceneTiles } from './world-real/flyover.js';
+import { cutAhead, flightTiles, makeFlyover, openingStops, overheadCamera, sceneTiles, standing } from './world-real/flyover.js';
 import { launchTiles } from './world-real/launch-files.js';
 import { mapFrames } from './world-real/map/frames.js';
 import { quarters } from './world-real/map/hover-views.js';
@@ -76,6 +76,40 @@ test('그리지 않은 동안은 세지 않아 멈춘 자리에서 잇고, 그�
   assert.ok(Math.abs(tour.step(150_016) - before - pace * .016) < 1e-3);
   from = 40;
   assert.ok(Math.abs(tour.step(300_000) - 40.5 * each) < 1e-9);
+});
+
+/** 24비트 깊이 버퍼에서 `depth` m 앞의 깊이 한 칸의 두께(m). */
+const depthStep = ({ near, far }, depth) => depth * depth * (far - near) / (far * near) / 2 ** 24;
+
+test('한 바퀴 나는 동안 near 는 30~40m라 화면에서 가장 먼 땅의 깊이 한 칸이 5mm보다 얇고, 건물 꼭대기는 잘리지 않는다', () => {
+  const frame = tileFrame(seoul, 'yongsan'), ray = new Vector3(), ahead = new Vector3();
+  for (const [width, height] of [[1920, 1080], [844, 390], [2560, 1080]]) {
+    const flight = makeFlyover(frame), { camera, path } = flight;
+    flight.resize(width, height);
+    for (let seconds = 0; seconds <= path.length / pace; seconds += 2) {
+      flight.at(seconds);
+      assert.ok(camera.near >= 30 && camera.near <= 40 && camera.far === 9500, `${width}×${height} ${seconds}초: near ${camera.near}`);
+      camera.getWorldDirection(ahead);
+      for (const right of [-1, 0, 1]) for (const up of [-1, 1]) {
+        ray.set(right, up, .5).unproject(camera).sub(camera.position).normalize();
+        const along = ray.dot(ahead), ground = -camera.position.y / ray.y * along, roof = (standing - camera.position.y) / ray.y * along;
+        assert.ok(depthStep(camera, ground) < .005, `${width}×${height} ${seconds}초: ${ground.toFixed(0)}m 에서 ${(depthStep(camera, ground) * 1000).toFixed(1)}mm`);
+        assert.ok(roof > camera.near, `${width}×${height} ${seconds}초: 지붕이 ${roof.toFixed(0)}m, near ${camera.near}`);
+      }
+    }
+  }
+  // 예전의 near 2m 로는 첫 자리의 850m 앞에서 한 칸이 유리판의 간격(20mm)보다 두꺼웠다.
+  assert.ok(depthStep({ near: 2, far: 24000 }, 850) > .02 && depthStep({ near: 2, far: 9500 }, 850) > .02);
+  assert.equal(cutAhead(100), 2);
+  assert.equal(cutAhead(2000), 40);
+  const overhead = overheadCamera();
+  overhead.pose({ ...quarters[0], reach: 900 }, .5, { x: 0, y: 12, z: 0 });
+  assert.equal(overhead.camera.near, 40);
+  overhead.pose({ ...quarters[0], reach: 200 }, .5, { x: 0, y: 12, z: 0 });
+  assert.equal(overhead.camera.near, 2, '200m 구도는 전과 같다');
+  const expected = overhead.camera.clone();
+  expected.updateProjectionMatrix();
+  assert.deepEqual(overhead.camera.projectionMatrix.elements, expected.projectionMatrix.elements, '투영은 near 를 따라간다');
 });
 
 test('첫 자리는 시작 그림을 찍은 자세다', () => {
@@ -198,7 +232,7 @@ test('전투 문서를 닫은 뒤 홈은 비행을 자기 지도에 연다', () 
 test('첫 비행의 한 장과 돌아온 화면의 한 장은 벡터나 배열을 새로 만들지 않는다', () => {
   const read = name => readFileSync(new URL('./world-real/' + name, import.meta.url), 'utf8');
   const body = (source, head) => { const from = source.indexOf(head); assert.ok(from >= 0, head); return source.slice(from, source.indexOf('\n' + source.slice(source.lastIndexOf('\n', from) + 1).match(/^ */)[0] + '}', from)); };
-  const each = [[read('scene-tour.js'), '    step(now) {'], [read('scene-tour.js'), '  function settle() {'], [read('scene-tour.js'), '    sample(at, out) {'], [read('scene-tour.js'), 'export function overlook('], [read('flyover.js'), '    look(pose) {'],
+  const each = [[read('scene-tour.js'), '    step(now) {'], [read('scene-tour.js'), '  function settle() {'], [read('scene-tour.js'), '    sample(at, out) {'], [read('scene-tour.js'), 'export function overlook('], [read('flyover.js'), '    look(pose) {'], [read('flyover.js'), 'function fitCut('], [read('flyover.js'), '  function settle() {'],
     [read('map/hover.js'), '    draw(now) {'], [read('map/flight.js'), '  function advance(now) {'], [read('map/flight.js'), '  function draw(now) {'], [read('tile-world.js'), '    hover(camera, target, seconds) {'], [read('tile-world.js'), '  function overlook(']];
   for (const [source, head] of each) assert.doesNotMatch(body(source, head), /\bnew \w|\.clone\(|\.map\(|\.filter\(|\[\.\.\.|Array\.from|=> \{/, head);
 });

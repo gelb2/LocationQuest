@@ -18,6 +18,12 @@ const list = (type, values) => `${type}[${values.length}](${values.join(', ')})`
 const number = id => windows.findIndex(kind => kind.id === id), metres = `vec2(${f(facadeGrid.width, 1)}, ${f(facadeGrid.height, 1)})`;
 const noise = 'float paneNoise(vec2 cell) { return fract(sin(dot(cell, vec2(41.3, 289.1))) * 24634.63); }';
 
+/** 한 칸이 화면 세 화소보다 작아지면 창마다의 불빛을 평균으로 푼다. 먼 상자(far-box-paint.js)와 같은 처리다. `cells` 는 화소 하나가 지나는 칸 수이고, .329 와 .273 은 먼 벽의 식을 2,000,000칸에서 더한 평균이다. */
+export const nightShare = `
+  float merged(vec2 cells) { return smoothstep(.3, .8, max(cells.x, cells.y)); }
+  float roomLit(float tenant, float blur) { return mix(step(.52, fract(tenant * 7.3)) * (.35 + .75 * fract(tenant * 29.)), .329, blur); }
+  float sheetLit(float lampAt, float tint, float blur) { return mix(step(.60, lampAt) * tint, .273, blur); }`;
+
 /** 하늘빛과 유리에 비치는 하늘을 꼭짓점에서 읽는다. 벽은 평평해 한 면의 하늘빛이 어디서나 같다. */
 const skyVertex = (lod, glass, polish) => `
   vSky = vec4(0.); ${glass ? 'vMirror = vec3(0.);' : ''}
@@ -146,7 +152,7 @@ const curtains = lod => `
   ${lod ? 'cover = mix(cover, shaped, deep);' : ''}
 `;
 
-const night = 'emissive * vec3(1., .72, .42) * glassShare * step(.52, fract(tenant * 7.3)) * (.35 + .75 * fract(tenant * 29.)) * (.72 + .28 * inPane.y)';
+const night = 'emissive * vec3(1., .72, .42) * glassShare * roomLit(tenant, blur) * (.72 + .28 * inPane.y)';
 
 /** 창틀 깊이가 가리는 유리의 몫과 그 옆면의 밝기. 비스듬히 볼수록 넓다. `depth` 는 깊이(m), `open` 은 유리의 폭과 높이(m)다. */
 const reveal = `
@@ -194,7 +200,8 @@ const skinDeclared = (lod, layers) => `precision highp sampler2DArray;
     ${lod ? `uniform sampler2DArray finishColor; uniform vec3 finishMean[${layers}];` : ''}
     const vec4 windowOpening[${windows.length}] = ${list('vec4', openings.map(({ corner, span }) => `vec4(${[...corner, ...span].map(v => f(v, 2)).join(', ')})`))};
     vec4 unpacked(uint ink) { vec4 out4 = vec4(uvec4(ink, ink >> 8u, ink >> 16u, ink >> 24u) & 255u) / 255.; out4.rgb *= out4.rgb; return out4; }
-    ${noise}`;
+    ${noise}
+    ${nightShare}`;
 const skinPaint = lod => `
   vec2 wallAt = vMapUv * ${metres}, uvBay = vec2(vMapUv.x / vKey.x, max(vMapUv.y, .003)), pixel = vec2(fract(uvBay.x), 1. - fract(uvBay.y)) * ${f(size, 1)};
   float metre = max(length(dFdx(wallAt)), length(dFdy(wallAt))), far = smoothstep(.04, .12, metre), calm = smoothstep(.34, 1., metre), bright = .86 + .002 * vKey.z;
@@ -247,10 +254,16 @@ const skinPaint = lod => `
   float glassShare = paper ? 0. : glass * (1. - covered);
   vec3 glassTint = mix(vec3(.10, .115, .11), vec3(.09, .105, .125), fract(tenant * 61.)) * (1.25 - .7 * cover * (1. - .7 * far)), sparkle = .045 * (vec3(fract(tenant * 13.), fract(tenant * 31.), .5) - .5);
   skyShare = (.66 + .34 * smoothstep(-.5, 9., wallAt.y)) * mix(1., float(vInk.w >> 17u & 127u) / 127., .9 * (1. - card.a)) * (1. - .35 * covered * glass);
+  // 불빛이 옮겨 가는 몫은 화소 하나가 지나는 칸 수로 정한다. 유리벽의 방은 가로 세 칸이다.
+  vec2 cells = fwidth(uvBay * vec2(${f(columns, 1)}, ${f(rows, 1)}));
   if (sheet) {
+    float blur = merged(vec2(cells.x / 3., cells.y));
     float lampAt = paneNoise(vec2(floor((floor(uvBay.x) * ${f(columns, 1)} + spot.x) / 3.), floor(uvBay.y) * ${f(-rows, 1)} + spot.y) + vKey.yz);
-    totalEmissiveRadiance = emissive * vec3(.62, .57, .48) * glassShare * step(.60, lampAt) * (.60 + .28 * shade) * (1. - .72 * cover * (1. - .7 * far));
-  } else totalEmissiveRadiance = ${night};
+    totalEmissiveRadiance = emissive * vec3(.62, .57, .48) * glassShare * sheetLit(lampAt, (.60 + .28 * shade) * (1. - .72 * cover * (1. - .7 * far)), blur);
+  } else {
+    float blur = merged(cells);
+    totalEmissiveRadiance = ${night};
+  }
   if (paper) totalEmissiveRadiance += glass * vec3(.30, .25, .15);
 `;
 
@@ -297,12 +310,13 @@ const plainPaint = lod => `
   float glassShare = glass * (1. - covered);
   vec3 glassTint = mix(vec3(.10, .115, .11), vec3(.09, .105, .125), fract(tenant * 61.)) * (1.25 - .7 * cover), sparkle = .045 * (vec3(fract(tenant * 13.), fract(tenant * 31.), .5) - .5);
   skyShare = .52 + .48 * smoothstep(-.5, 9., wallAt.y);
+  float blur = merged(foot / vec2(25., 42.));
   totalEmissiveRadiance = ${night};
 `;
 /** 설정이 없는 외벽 12종의 멀어진 단계. 창까지 그려 둔 벽 그림을 한 번 읽고, 창의 자리는 셈으로 안다. */
 export const farPlain = detail => (shader, stage) => writeFar(shader, {
   head: 'attribute vec3 rim; varying float vAge;\n', place: 'vSky.w = rim.y; vAge = .80 + .34 * rim.z;',
-  declared: `varying float vAge; ${stage === 1 ? 'uniform sampler2D wallDetail;' : ''}\n${noise}\n${shareOf}`, paint: plainPaint(stage === 1), glass: glassLight, uniforms: stage === 1 && { wallDetail: { value: detail } },
+  declared: `varying float vAge; ${stage === 1 ? 'uniform sampler2D wallDetail;' : ''}\n${noise}\n${nightShare}\n${shareOf}`, paint: plainPaint(stage === 1), glass: glassLight, uniforms: stage === 1 && { wallDetail: { value: detail } },
 });
 
 /** 칠한 평지붕의 멀어진 단계. 넓은 얼룩만 읽는다. LOD 는 가는 얼룩과 이음매를 지워 간다. */
