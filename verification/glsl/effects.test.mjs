@@ -146,6 +146,37 @@ test('비스듬한 연기 줄기는 네모의 모서리만 화면에 걸치면 �
   try { assert.ok(art.smoke.intersectsFrustum(frustum)); assert.equal(art.smoke.geometry.instanceCount, 8); } finally { view.rehearse(false); }
 });
 
+test('건물에 막힌 살보 줄기는 불꽃과 연기가 막힌 자리에서 끝난다', () => {
+  const art = made.salvo(), programs = [art.mesh, art.smoke].map(mesh => programOf(mesh.material));
+  art.place(0, 150, 222, 0, new T.Vector3(0, 2, 0));
+  art.show(true);
+  const camera = lens(T, [60, 120, 420], [60, 100, 0], 90);
+  view.look(camera, 663);
+  const points = (mesh, program, age) => {
+    art.age.value = age;
+    mesh.intersectsFrustum(every);
+    return mesh.geometry.instanceCount ? worldOf(mesh, camera, program) : [];
+  };
+  const west = list => Math.min(...list.map(point => point.x));
+  // 끝까지 가는 줄기는 불꽃과 연기가 길의 절반(x=75)을 넘는다.
+  assert.ok(west(points(art.mesh, programs[0], .8)) < 50);
+  assert.ok(west(points(art.smoke, programs[1], .9)) < 50);
+  art.stop(0, .5);
+  // 자리를 받지 않은 불꽃 줄도 보내지므로, 시작점이 x=150 인 첫 줄기만 센다.
+  const sent = age => {
+    art.age.value = age;
+    art.mesh.intersectsFrustum(every);
+    const births = art.mesh.geometry.getAttribute('origin');
+    return Array.from({ length: art.mesh.geometry.instanceCount }, (_, row) => births.getX(row)).filter(x => x === 150).length;
+  };
+  assert.equal(sent(.3), 1);
+  assert.equal(sent(.6), 0);
+  for (const age of [.6, .9, 1.4]) {
+    const smoke = points(art.smoke, programs[1], age);
+    assert.ok(smoke.length > 0 && west(smoke) > 65, `${age}초 ${west(smoke)}`);
+  }
+});
+
 test('한 총구에서 난 불길은 줄마다 주인이 다르고, 건카메라의 같은 줄은 주인이 같다', () => {
   field.flame(0, 1, 0, up, 6, 2, 2, tone); field.flame(0, 1, 0, up, 6, 2, 2, tone); field.flame(0, 1, 0, up, 6.1, 2, 2, tone);
   made.look(lens(T, [0, 10, 60], [0, 5, 0]), 663);

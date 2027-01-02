@@ -16,12 +16,21 @@ const reach = long * .51;
 /** 단계마다 한자리에 모으는 폭(m). 둘째 단계의 앞 문턱(541화소)에서 2화소, 셋째 단계의 앞 문턱(181화소)에서 1.6화소다. */
 const grains = [0, .04, .1];
 /** 활처럼 솟는 높이(m). */
-export const arch = 9;
+export const arch = 30;
+/** 줄기 `i` 의 길에서 `u` 자리를 `out` 에 적는다. 셰이더의 bandPosition 과 같은 식이다. `origin` 과 `tip` 은 줄기 두 끝의 배열이다. */
+export function pathAt(out, origin, tip, i, u) {
+  const at = i * 4;
+  out.x = origin[at] + (tip[at] - origin[at]) * u;
+  out.y = origin[at + 1] + (tip[at + 1] - origin[at + 1]) * u + arch * 4 * u * (1 - u);
+  out.z = origin[at + 2] + (tip[at + 2] - origin[at + 2]) * u;
+  return out;
+}
 /** 그림판에 곱하는 밝기. 미사일은 제 식으로 빛을 셈한다(salvo-art.js). 정오의 해 9, 하늘빛 1.1, 환경 1.6에서 그림판의 식이 내는 밝기를 그 식의 밝기에 맞춘다. */
 const dim = .6;
 /** 빈 목록의 네모가 서는 먼 자리(m). 무한대로 두면 눈의 면과 나란한 축에서 0을 곱해 NaN 이 되고, 어느 면에도 걸리지 않아 지도 밖을 보아도 그린다. */
 const nowhere = 1e9;
 const flights = [];
+const spot = new T.Vector3();
 let tiers;
 
 /** 동체의 그림은 배 밑에서 한 바퀴를 돌아 만난다. 만나는 자리의 두 정점을 하나로 모으면 그림 전체가 배 밑의 한 줄에 눌리므로 다른 부품으로 적어 둔다. */
@@ -92,7 +101,8 @@ export function openMissiles({ picture, lifetime }) {
   /** `i` 번째 발의 자리를 `ball` 에, 자세를 `pose` 에 적는다. 셰이더의 bandPosition, tangentAt 과 같은 식이다. */
   function aim({ origin, tip }, i, u) {
     const at = i * 4, dx = tip[at] - origin[at], dy = tip[at + 1] - origin[at + 1], dz = tip[at + 2] - origin[at + 2], rise = dy + arch * (4 - 8 * u);
-    const x = ball[0] = origin[at] + dx * u, y = ball[1] = origin[at + 1] + dy * u + arch * 4 * u * (1 - u), z = ball[2] = origin[at + 2] + dz * u;
+    pathAt(spot, origin, tip, i, u);
+    const x = ball[0] = spot.x, y = ball[1] = spot.y, z = ball[2] = spot.z;
     const far = Math.hypot(dx, rise, dz) || 1, ax = dx / far, ay = rise / far, az = dz / far, flat = Math.hypot(ax, az) || 1, sx = az / flat, sz = -ax / flat;
     const ux = ay * sz, uy = az * sx - ax * sz, uz = -ay * sx, lean = .34 * Math.sin(origin[at + 3] * 23 + u * 3.4), c = Math.cos(lean), s = Math.sin(lean);
     pose.set(sx * c + ux * s, ux * c - sx * s, ax, x, uy * s, uy * c, ay, y, sz * c + uz * s, uz * c - sz * s, az, z, 0, 0, 0, 1);
@@ -118,12 +128,12 @@ export function openMissiles({ picture, lifetime }) {
       eye.setFromMatrixPosition(camera.matrixWorld);
       sight.take(camera);
       for (let f = 0; f < flights.length; f++) {
-        const flight = flights[f], { lists, stages, origin, age, travel, flame } = flight;
+        const flight = flights[f], { lists, stages, origin, tip, age, travel, flame } = flight;
         if (!flame.visible) { for (let k = 0; k < lists.length; k++) lists[k].mesh.visible = false; continue; }
         for (let k = 0; k < lists.length; k++) empty(lists[k]);
         for (let i = 0; i < stages.length; i++) {
           const u = (age.value - origin[i * 4 + 3]) / travel;
-          if (u >= 0 && u < 1) place(flight, i, u, cards, camera); else stages[i].renew();
+          if (u >= 0 && u < 1 + Math.min(0, tip[i * 4 + 3])) place(flight, i, u, cards, camera); else stages[i].renew();
         }
         for (let k = 0; k < lists.length; k++) settle(lists[k]);
       }
