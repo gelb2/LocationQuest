@@ -7,10 +7,11 @@
 
 ## 그래픽·3D 지도 수정
 
-- [ ] **메인화면 건물 창문 불빛 깜박임(Z-fighting) 수정**
+- [x] **메인화면 건물 창문 불빛 깜박임(Z-fighting) 수정**
   - 현상: 메인화면 서울시청·덕수궁 3D 쿼터뷰 비행 중 일부 건물의 불 켜진 창문 영역이 깜박거린다.
   - 원인 후보: ① 맞붙은 건물 외벽의 공면 겹침, ② `game-map/src/world-real/factory/material-library.js`의 창 유리(`glassMaterial`)에 `polygonOffset` 없음 + `game-map/src/world-real/flyover.js` 카메라 깊이 범위(`near: 2`, `far: 24000`), ③ 원거리 1픽셀 미만 밝은 창문의 앨리어싱.
   - 할 일: `glassMaterial` `polygonOffset` 및 미세 법선 오프셋 적용, 메인화면 `flyover.js` `near`/`far` 범위 축소, 겹친 외벽·원거리 창문 반짝임 완화 후 실기기 확인.
+  - 처리(2027-01-03): `flyover.js` 카메라 깊이 범위를 고도 연동 `near: 2~40m`·`far: 9500m`로 축소해 850m 거리 깊이 한 칸을 `21.5mm → 1.3mm`(커튼월 유리 간격 20mm 미만)로 개선하고, `wall-far.js` 원거리 창문 불빛에 `fwidth` 평균 감쇠를 적용했으며 `glassMaterial`에 `polygonOffset`을 추가했다(`design/RENDERING-STRATEGY-CANON.md`·`mode-entry.test.js`·`scene-tour.test.js`·`wall-cards.test.js`·`verification/glsl/night-windows.test.mjs` 반영, Opus 5.6 승인, `check:hotpaths`·`check:fsd`·`check:draw-rules`·`check:frustum`·`check:docs` 통과; 실기기 iPhone/Mac GPU 첫 화면 육안·벽 2.7ms 예산 확인은 다음 실기기 검증 시 확인).
 - [x] **붕괴 건물 잔존 메쉬 뼈대 및 돌연 소실 버그 수정**
   - 현상: 전투 중 붕괴된 건물이 메쉬 뼈대만 남아 있다가 사라지거나 갑자기 화면에서 사라진다.
   - 할 일: 건물 절단·잔해 전환과 `cut-batch`·`ruin` 수명 정리 경계를 추적해 뼈대 잔존과 갑작스러운 소실을 고친다.

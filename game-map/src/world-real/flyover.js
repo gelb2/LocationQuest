@@ -28,12 +28,27 @@ export function flightPose(scene, part, spot, eye, target) {
   eye.set(target.x - Math.sin(yaw) * back, target.y + scene.reach * Math.sin(pitch), target.z + Math.cos(yaw) * back);
 }
 
+/** 카메라 앞의 자르는 면(m). 160m 건물의 꼭대기까지 남은 높이의 10분의 1이다. near 가 멀수록 깊이 한 칸이 얇아져 벽에서 2cm 띄운 유리가 벽과 다투지 않는다. */
+export const cutAhead = height => Math.min(40, Math.max(2, (height - standing) * .1));
+
+/** 높이에 맞춰 near 를 옮긴다. 4% 넘게 바뀔 때만 옮기고 참을 준다. 투영은 부른 쪽이 다시 셈한다. */
+function fitCut(camera, target) {
+  const near = cutAhead(camera.position.y - target.y);
+  if (Math.abs(near - camera.near) <= camera.near * .04) return false;
+  camera.near = near;
+  return true;
+}
+
 /** 높은 데서 내려다보는 카메라. 그림은 탐색을 위에서 볼 때와 같다. */
 export function overheadCamera() {
-  const camera = new PerspectiveCamera(overheadFov, 16 / 9, 2, 24000), target = new Vector3();
+  const camera = new PerspectiveCamera(overheadFov, 16 / 9, 2, 9500), target = new Vector3();
   Object.assign(camera.userData, { seoulFlight: true, mapAerial: true });
   for (const layer of [detailLayer, skywardLayer]) camera.layers.enable(layer);
-  const settle = () => { camera.lookAt(target); camera.updateMatrixWorld(); };
+  function settle() {
+    camera.lookAt(target);
+    if (fitCut(camera, target)) camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  }
   return {
     camera, target,
     pose(scene, part, spot) { flightPose(scene, part, spot, camera.position, target); settle(); },
@@ -134,6 +149,7 @@ export function flightDescent(camera, target, end, focus) {
     target.lerpVectors(look, focus, eased);
     camera.fov = fov + (end.fov - fov) * eased;
     camera.lookAt(target);
+    fitCut(camera, target);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     return part === 1;

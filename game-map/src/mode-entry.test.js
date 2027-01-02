@@ -5,7 +5,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { battleStart } from './battle/entry.js';
 import { centerOf, mapModeAddress, readCenter } from './mapped/mode-address.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { descentMs, flightDescent, flightTiles, makeFlyover, openingTiles, landingArea } from './world-real/flyover.js';
+import { cutAhead, descentMs, flightDescent, flightTiles, makeFlyover, openingTiles, landingArea } from './world-real/flyover.js';
 import { hasMapEntry, homePage, mapEntry, standaloneEntry } from '../../src/shared/server/map-entry.mjs';
 import { pageEntry } from './shared/page-entry.js';
 
@@ -96,6 +96,11 @@ test('하강은 현재 비행 시점에서 시작해 같은 카메라로 도착�
   assert.equal(step(descentMs), true);
   assert.ok(camera.position.equals(end.position) && target.equals(focus));
   assert.equal(camera.fov, end.fov);
+  const near = cutAhead(end.position.y - focus.y);
+  assert.ok(Math.abs(camera.near - near) <= near * .04, `near ${camera.near}, 도착 높이의 값 ${near}`);
+  const expected = camera.clone();
+  expected.updateProjectionMatrix();
+  assert.deepEqual(camera.projectionMatrix.elements, expected.projectionMatrix.elements);
 });
 
 test('첫 화면이 구도를 다 훑는 동안 어느 화면 크기에서도 지평선과 도시 밖이 들지 않고, 드는 조각은 데스크톱의 칸에 출발지와 함께 다 선다', () => {

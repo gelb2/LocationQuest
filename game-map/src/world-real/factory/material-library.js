@@ -120,9 +120,9 @@ export function facadeMaterial(library) {
   return staged(material, 'landmark', farFinish(library));
 }
 
-/** 창 유리. 꼭짓점 색이 유리 뒤 방의 색(블라인드·커튼·어두운 방)이고 환경 반사가 겹친다. */
+/** 창 유리. 꼭짓점 색이 유리 뒤 방의 색(블라인드·커튼·어두운 방)이고 환경 반사가 겹친다. polygonOffset 은 벽과 같은 깊이의 유리를 앞으로 당긴다. */
 export function glassMaterial() {
-  return new THREE.MeshStandardMaterial({ name: 'Factory glass', vertexColors: true, roughness: .04, metalness: .32, envMapIntensity: 1.8 });
+  return new THREE.MeshStandardMaterial({ name: 'Factory glass', vertexColors: true, roughness: .04, metalness: .32, envMapIntensity: 1.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
 }
 
 export { SIZE };
