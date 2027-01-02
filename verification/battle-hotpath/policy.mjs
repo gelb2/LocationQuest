@@ -158,6 +158,7 @@ const collections = {
   'input/mode': 'listeners', arrivals: 'listeners', 'world/buildings': 'prepared',
 };
 const storage = {
+  'shared/storage': 'cityStorage/setItem cityStorage/removeItem',
   'battle/argos-run': 'argosRun argosRun/save',
   'battle/argos/journal': 'journal journal/flush',
   'battle/argos/saved': 'keepArgos/persist readArgos',

@@ -2,6 +2,8 @@
 import { battleStorage as records } from '../../game-map/src/shared/storage.js';
 import { appFiles } from './files.js';
 
+export { cityStorage } from '../../game-map/src/shared/storage.js';
+
 let local;
 try { local = globalThis.localStorage; } catch { /* 이 판에서는 기기 설정만 기억하지 못한다. */ }
 const native = location.protocol === 'tauri:' || location.hostname === 'tauri.localhost';

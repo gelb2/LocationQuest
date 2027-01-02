@@ -3,7 +3,7 @@
 import rules from './rules.json' with { type: 'json' };
 import { argosMemories } from '../copy/argos.js';
 
-export function memoryWalk(state, random, persist) {
+export function memoryWalk(state, random, persist, story = true) {
   const waiting = [];
   let distance = 0, last = state.recalled.at(-1);
   /** 아직 열지 않은 기억에서 하나를 고른다. 모두 열었으면 처음부터 돌고, 바로 앞의 것은 잇따라 내지 않는다. */
@@ -17,6 +17,7 @@ export function memoryWalk(state, random, persist) {
   }
   return {
     walk(metres) {
+      if (!story) return;
       distance += metres;
       if (distance < rules.randomPoolIntervalM) return;
       distance %= rules.randomPoolIntervalM;

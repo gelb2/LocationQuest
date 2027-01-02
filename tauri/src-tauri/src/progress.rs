@@ -6,7 +6,18 @@ use std::sync::Mutex;
 use tauri::http::{header, Method, Request, Response, StatusCode};
 
 /// 기록마다 `이름.json` 과 바로 앞의 정상 기록 `이름.previous` 를 둔다.
-const RECORDS: [&str; 6] = ["argos", "armory", "operation", "story", "journal", "gauge"];
+const RECORDS: [&str; 10] = [
+    "argos",
+    "armory",
+    "operation",
+    "story",
+    "journal",
+    "gauge",
+    "argos-gwangju",
+    "story-gwangju",
+    "journal-gwangju",
+    "gauge-gwangju",
+];
 
 pub struct Progress(Mutex<PathBuf>);
 
@@ -431,7 +442,16 @@ mod tests {
         assert_eq!(ask(Method::GET, "argos", b"").unwrap().status(), 204);
         assert_eq!(ask(Method::POST, "argos", first).unwrap().status(), 204);
         assert_eq!(ask(Method::GET, "armory", b"").unwrap().status(), 204);
-        for key in ["operation", "story", "journal", "gauge"] {
+        for key in [
+            "operation",
+            "story",
+            "journal",
+            "gauge",
+            "argos-gwangju",
+            "story-gwangju",
+            "journal-gwangju",
+            "gauge-gwangju",
+        ] {
             assert_eq!(ask(Method::GET, key, b"").unwrap().status(), 204);
         }
         assert_eq!(ask(Method::POST, "argos", b"[").unwrap().status(), 400);

@@ -168,7 +168,11 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
         }
       }
     };
-  } else if (address.length) start = () => set(address);
+  } else {
+    if (address.length) start = () => set(address);
+    checkpoint = () => ({ stops: packStops(nav.stops, nav.grid) });
+    resume = saved => nav.set(unpackStops(saved.stops, new Map(), nav.grid), false);
+  }
 
   const mini = smallMap(field, frame, contacts, argos?.final);
   const routes = { set, departing: stops => departing(withDestination(stops)), chosen: () => activePlan, returning: () => departure?.returning };

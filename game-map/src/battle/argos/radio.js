@@ -52,7 +52,7 @@ function radioPages(view, now, active) {
   return { show, type };
 }
 
-export function argosRadio({ ticker, state, persist, random, view, now, combat, log, replies }) {
+export function argosRadio({ ticker, state, persist, random, view, now, combat, log, replies, story = true }) {
   const global = [];
   let newsStart = 0, nextNews = 0, lastGlobal = -Infinity, activeRadio, held, interrupt, series, silenced = false;
   const { show, type } = radioPages(view, now, () => activeRadio);
@@ -64,6 +64,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
   }
   /** 말풍선이 따로 없는 방송은 방송 차례에 올린다. */
   function queueRadio(situation) {
+    if (!story) return;
     const item = chooseRadio(situation);
     if (item) global.push(item);
   }
@@ -132,6 +133,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
   }
   /** 시각이 된 뉴스가 있다. */
   function timely() {
+    if (!story) return false;
     const { timeline } = ticker;
     while (nextNews < timeline.length) {
       const item = timeline[nextNews];
@@ -143,6 +145,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
   }
   /** 진행률에 닿은 뉴스가 있다. 빠르게 여러 지점을 지나도 방송 사이의 간격을 두고 하나씩 낸다. */
   function progressed() {
+    if (!story) return false;
     const { progressTimeline } = ticker;
     while (state.nextProgressNews < progressTimeline.length && !awaits(progressTimeline[state.nextProgressNews])) state.nextProgressNews++;
     if (state.nextProgressNews >= progressTimeline.length) return false;

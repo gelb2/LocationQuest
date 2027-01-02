@@ -40,9 +40,10 @@
   - 현상: 같은 부포의 복수 슬롯 장착(예: 카쉬탄 2문) 사격 자체는 정상이나, `game-map/src/battle/gun-director.js`와 `game-map/src/battle/gun-camera/watch.js` 목록에 신규 부포 5종(`losat`, `mlrs`, `autocannon30`, `mortar120`, `flak20`)이 빠져 건카메라 중계가 0회다. 또한 `groundFire`가 무기 이름당 1칸만 써 같은 부포 2문이 동시에 쏠 때 중계 기록을 덮어쓴다.
   - 할 일: 신규 부포 5종을 `gun-director.js`·`gun-camera/watch.js`에 추가하고, 중계 키를 무기 종류가 아닌 슬롯·포탑 인스턴스 단위로 분리한다.
   - 처리(2027-01-02): `gun-director.js`에 5종 라벨·`airGuns`(`flak20`)를 추가하고, `watch.js`의 무기 ID별 `groundFire`/`tracking`을 포탑 인스턴스별 `mod.userData.filmed` 추적으로 분리했다(`secondary.js`·`assets.js`·`BATTLE-CANON.md`·`gun-camera/golden.txt`·`battle-gun-watch.test.js` 반영). PRD에는 건카메라 항목이 없어 고치지 않았다.
-- [ ] **[P0] 광주 전투 체크포인트·복구 단절 수정 및 서울 ARGOS 상태 오염 격리**
+- [x] **[P0] 광주 전투 체크포인트·복구 단절 수정 및 서울 ARGOS 상태 오염 격리**
   - 현상: `game-map/src/battle/navigation-hud.js`가 서울(`argos`)에서만 `checkpoint`를 만들어 광주 전투는 15초 저장·백그라운드 복구가 전면 무작동한다. 반면 `game-map/src/battle/index.js`가 광주에서도 서울 ARGOS 뉴스·기억을 재생하고 서울 `localStorage`(`lq:argos`)를 덮어쓴다.
   - 할 일: 광주 전투에도 체크포인트 저장·복구를 연결하고, 광주 전투에서 서울 ARGOS 뉴스·기억 재생과 `lq:argos` 기록을 분리한다.
+  - 처리(2027-01-02): `cityStorage`로 도시별 저장 키(`:gwangju` 및 Tauri 네이티브 파일 4종)를 분리하고, `navigation-hud.js`·`on-page/*`에 광주 체크포인트 저장·복구를 연결했으며, `argos/*`에서 서울 외 도시의 뉴스·단계 해설·이동 기억 재생을 차단했다(`battle-gwangju-recovery.test.js`·`edition.test.mjs`·`BATTLE-CANON.md` 반영).
 - [ ] **[P0] 무장고 3단계 순항미사일 3종(`tomahawk`, `locaas`, `harop`) 및 공통 비행 엔진 작성**
   - 현상: 전략 타격 `game-map/src/battle/salvo.js`만 들어 있고, `game-mode/src/weapons/catalog.js` 및 전투 코드에 순항미사일 공통 비행 엔진과 파생 3종(`tomahawk`, `locaas`, `harop`), 미디어룸 3단계 효과음 연동이 비어 있다.
   - 할 일: 공통 순항미사일 비행 엔진과 3종 파생 무기를 추가하고 무장고·효과음에 연결한다.

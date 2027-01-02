@@ -31,3 +31,21 @@ export function battleStorage(target) {
     get pending() { return dirty.size; },
   };
 }
+
+/** 서울은 쓰던 이름 그대로, 다른 도시는 이름 뒤에 도시를 붙여 적는다. */
+export function cityStorage(storage, city) {
+  if (!storage || city === 'seoul') return storage;
+  const names = new Map();
+  function own(key) {
+    let name = names.get(key);
+    if (!name) names.set(key, name = key + ':' + city);
+    return name;
+  }
+  return {
+    getItem: key => storage.getItem(own(key)),
+    setItem(key, value) { storage.setItem(own(key), value); },
+    removeItem(key) { storage.removeItem(own(key)); },
+    mark: storage.mark && ((key, serialize) => storage.mark(own(key), serialize)),
+    flush() { storage.flush?.(); },
+  };
+}

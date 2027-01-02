@@ -5,12 +5,12 @@ import { keepArgos, nonnegative } from './saved.js';
 // 주행거리는 이만큼 갈 때마다 저장에 올린다.
 const savedMetres = 100;
 
-export function createArgosState({ storage, reset, random = Math.random, view, reboot = () => {}, euljiroReady = () => {}, routePrinted = () => {} }, { ids, createStory }) {
+export function createArgosState({ storage, reset, random = Math.random, view, reboot = () => {}, euljiroReady = () => {}, routePrinted = () => {}, story = true }, { ids, createStory }) {
   const { state, persist } = keepArgos(storage, reset, ids);
   let time = 0, savedAt = state.driven;
   const now = () => time;
   const { ticker, memories, log, replies, combat, radio, unread, chapters, journey, recall, notice, launched } =
-    createStory({ state, persist, now, random, view, reboot, euljiroReady, routePrinted });
+    createStory({ state, persist, now, random, view, reboot, euljiroReady, routePrinted, story });
 
   const { place, loop, district, water, routeSelected } = journey, { canFinish, approachSillim } = chapters, { fieldLog, hostileUnit } = log;
   return {

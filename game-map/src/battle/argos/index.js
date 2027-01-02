@@ -12,6 +12,7 @@ import { createArgos } from './story.js';
 import { places, sillimCenter } from './tables.js';
 import { armory } from '../armory-state.js';
 import { earnScrap, SCRAP } from '../scrap.js';
+import { cityStorage } from '../../shared/storage.js';
 
 const prefix = 'lq:argos-';
 // 말풍선이 뜬 0.25초 뒤에 무전이 나오는 타격(2026-12-25 사용자 지시).
@@ -24,6 +25,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   const view = argosHud(sound.radio);
   let storage = field.records, last, elapsed = 0, travelled = field.stats.driven, raised = false;
   try { storage ??= window.localStorage; } catch {}
+  storage = cityStorage(storage, city.id);
   const reset = query.get('argos') === 'reset' && !window.history.state?.mapRecovery;
   const history = journal(storage, reset);
   view.record = (kind, text, was) => { if (history.append(kind, text, was) === 'news') { argos.unread.filed('news'); archive.unlock(); } };
@@ -35,7 +37,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   window.addEventListener('pagehide', checkpoint, { signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) checkpoint(); }, { signal });
   const argos = createArgos({
-    storage, reset, view, random,
+    storage, reset, view, random, story: city.id === 'seoul',
     reboot: count => emit('reboot', { count }),
     euljiroReady: () => emit('euljiro-ready', {}),
     routePrinted: token => emit('route-printed', { token }),

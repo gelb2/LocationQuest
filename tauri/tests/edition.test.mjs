@@ -9,6 +9,7 @@ import { checkAppBundles } from '../../game-map/tools/app-bundles.mjs';
 import { outputs, tainted } from '../../verification/cheat/cheat-free.mjs';
 import { standaloneBundle } from '../../verification/standalone-bundle.mjs';
 import { appEdition } from '../scripts/edition.mjs';
+import { cityStorage } from '../../game-map/src/shared/storage.js';
 import { integrityFile, recordModeIntegrity } from '../scripts/files.mjs';
 import { appFiles } from '../web/files.js';
 import { appTransport, visitTransport } from '../web/visits.js';
@@ -145,10 +146,12 @@ test('방문, 경로, 이야기, 기록, 게이지와 무장고를 서로 다른
   for (const key of ['lq-battle-argos', 'lq:argos-operation', 'lq:argos', 'lq:argos-journal', 'lq:breach', 'lq.armory']) {
     files.setItem(key, '{}');
   }
-  assert.deepEqual(sent, ['argos', 'operation', 'story', 'journal', 'gauge', 'armory']);
+  const gwangju = cityStorage(files, 'gwangju');
+  for (const key of ['lq-battle-argos', 'lq:argos', 'lq:argos-journal', 'lq:breach']) gwangju.setItem(key, '{}');
+  assert.deepEqual(sent, ['argos', 'operation', 'story', 'journal', 'gauge', 'armory', 'argos-gwangju', 'story-gwangju', 'journal-gwangju', 'gauge-gwangju']);
 });
 
-test('첫 준비에서 여섯 파일을 읽고, 실패한 읽기만 다음에 다시 시도한다', () => {
+test('첫 준비에서 열 파일을 읽고, 실패한 읽기만 다음에 다시 시도한다', () => {
   const read = [];
   const files = appFiles(undefined, (method, file) => {
     assert.equal(method, 'GET');
@@ -157,11 +160,11 @@ test('첫 준비에서 여섯 파일을 읽고, 실패한 읽기만 다음에 �
     return file === 'argos' ? '{"visits":23}' : null;
   });
   files.prepare();
-  assert.equal(read.length, 6);
+  assert.equal(read.length, 10);
   assert.equal(files.getItem('lq.armory'), null);
   assert.equal(files.getItem('lq-battle-argos'), '{"visits":23}');
   files.prepare();
-  assert.equal(read.length, 7);
+  assert.equal(read.length, 11);
   assert.equal(read.at(-1), 'argos');
 });
 
