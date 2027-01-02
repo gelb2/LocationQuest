@@ -1275,7 +1275,7 @@ export function resetBuildings() {
 
 export function resolveTankBuildingCollisions(dt, sinY, cosY, drive) {
   if (!refBuildings.visible) return;
-  const tankR = 6.2;
+  const tankR = 6.2, tankH = 8.9;
   field.ramPiers?.(dt, sinY, cosY, drive, tankR);
   const nearby = buildingsNear(tankRoot.position.x, tankRoot.position.z, 8);
   for (let i = 0; i < nearby.length; i++) {
@@ -1283,6 +1283,9 @@ export function resolveTankBuildingCollisions(dt, sinY, cosY, drive) {
     if (b.hitCooldown > 0) b.hitCooldown = Math.max(0, b.hitCooldown - dt);
     // 길 위에 뜬 역과 덮개(b.over) 밑으로는 지나간다.
     if (b.state !== 'intact' || b.isDeck || b.over) continue;
+    // 고가 위에서는 발밑의 건물을, 밑에서는 머리 위의 건물을 지나간다.
+    const { y } = tankRoot.position;
+    if (y >= b.baseY + b.h || y + tankH <= b.baseY) continue;
     const hw = b.w * 0.5, hd = b.d * 0.5;
     let cx = THREE.MathUtils.clamp(tankRoot.position.x, b.x - hw, b.x + hw);
     let cz = THREE.MathUtils.clamp(tankRoot.position.z, b.z - hd, b.z + hd);

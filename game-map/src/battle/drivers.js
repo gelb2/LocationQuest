@@ -65,8 +65,8 @@ export function wireDrivers() {
     for (const crew of crews.values()) if (crew.shift === shift) for (const c of crew.list) if (!c.gone) { c.away = hypot(c.x - tx, c.z - tz); if (c.away < 700) all.push(c); }
     active = all.filter(c => c.away < rules.far || c.state !== 'drive');
     const blocks = [{ x: tx, z: tz, r: 9, stand: rules.tankStand }];
-    for (const e of enemies) if (e.kind !== 'air' && e.root.parent && e.root.visible) blocks.push({ x: e.root.position.x, z: e.root.position.z, r: 5, stand: rules.enemyStand, body: 5.5, enemy: e.alive });
-    if (field.squad) for (const u of field.squad.units) if (u.live) blocks.push({ x: u.root.position.x, z: u.root.position.z, r: 5, stand: rules.enemyStand, body: 5.5, enemy: true });
+    for (const e of enemies) if (e.kind !== 'air' && e.root.parent && e.root.visible) blocks.push({ x: e.root.position.x, y: e.root.position.y, z: e.root.position.z, r: 5, stand: rules.enemyStand, body: 5.5, enemy: e.alive });
+    if (field.squad) for (const u of field.squad.units) if (u.live) blocks.push({ x: u.root.position.x, y: u.root.position.y, z: u.root.position.z, r: 5, stand: rules.enemyStand, body: 5.5, enemy: true });
     for (const w of wrecks.list) if (hypot(w.x - tx, w.z - tz) < 320) blocks.push({ x: w.x, z: w.z, r: 2.6, stand: 5, body: 2.8 });
     sight.watch(active, blocks);
     actions.begin(active, tankSpeed);
@@ -75,7 +75,7 @@ export function wireDrivers() {
       c.was = [c.x, c.y, c.z, c.yaw, c.pitch];
       const close = c.away < rules.far || c.state !== 'drive';
       if (close && c.state !== 'fall') {
-        if (c.away < 9 && field.under(c.x, c.z, 1.1)) { if (c.state === 'charge') wrecks.burst(c, true); else wrecks.crushed(c, true); continue; }
+        if (c.away < 9 && field.under(c.x, c.z, 1.1, c.y)) { if (c.state === 'charge') wrecks.burst(c, true); else wrecks.crushed(c, true); continue; }
         if (sight.trodden(c)) { wrecks.crushed(c, false); continue; }
         const blow = loud.find(s => s.scale >= .9 && hypot(s.x - c.x, s.z - c.z) < 5);
         if (blow) { wrecks.burst(c, false); continue; }

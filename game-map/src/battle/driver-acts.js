@@ -82,7 +82,7 @@ export function driverActs({ look, shut }, { choose, steerOn }, { detour, settle
       const straight = hypot(x - c.x, z - c.z) < 12 && !shut(c.x, c.z, x, z);
       if (straight) { c.risk = 0; if (c.gear > 0) c.turnTo = wrap(-atan2(gz - c.z, gx - c.x) - c.yaw); }
       steerOn(c, dt, rules.chargeSpeed);
-      if (field.under(c.x + headX(c) * 1.7, c.z + headZ(c) * 1.7, .5)) { burst(c, true); return; }
+      if (field.under(c.x + headX(c) * 1.7, c.z + headZ(c) * 1.7, .5, c.y)) { burst(c, true); return; }
       if (c.timer <= 0) { go(c, 'panic'); c.whimFor = 0; c.timer = between(c, rules.calm); c.fright = [x, z]; }
     },
     fall(c, dt) {

@@ -1,5 +1,6 @@
 // 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
 // 차가 보는 둘레: 가까운 차, 막아선 전차와 잔해, 끊긴 다리, 분리대와 담. 길 앞의 간격과 한 자리의 위험을 답한다.
+import { apartFloors } from '../../../game-mode/src/enemies/floors.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { headX, headZ } from './driver-car.js';
@@ -94,6 +95,6 @@ export function driverSight() {
     /** 이번 걸음에 달리는 차와 길을 막은 것을 적는다. */
     watch(cars, standing) { chart(cars); blocks = standing; },
     /** 적이나 호위전차에 밟혔는지. */
-    trodden: c => blocks.some(b => b.enemy && hypot(b.x - c.x, b.z - c.z) < 2.9),
+    trodden: c => blocks.some(b => b.enemy && hypot(b.x - c.x, b.z - c.z) < 2.9 && !apartFloors(b.y, c.y)),
   };
 }

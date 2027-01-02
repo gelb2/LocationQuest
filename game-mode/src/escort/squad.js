@@ -132,9 +132,9 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
     escortPort.spawnImpactExplosion(spot.set(p.x, p.y + .9, p.z), .92);
     escortPort.spawnWreckDebris(p, true);
   }
-  function around(p, { hit, reach }) {
+  function around(p, { hit, reach }, measure) {
     for (let i = 0; i < units.length; i++) {
-      const q = units[i].root.position, away = Math.hypot(q.x - p.x, q.z - p.z);
+      const q = units[i].root.position, flat = Math.hypot(q.x - p.x, q.z - p.z), away = measure ? measure(q.y, flat) : flat;
       if (units[i].live && away <= reach) damage(units[i], hit * (1 - away / 16));
     }
   }
@@ -191,8 +191,8 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
       return null;
     },
     struck(unit, kind) { damage(unit, escortRules.harm[kind] ?? escortRules.harm.enemyTracer); },
-    /** 전투기의 폭탄. */
-    bombed(p) { around(p, escortRules.bomb); },
+    /** 전투기의 폭탄. `measure(y, 수평 거리)` 는 터진 자리에서 기체까지의 거리고, 닿지 않으면 Infinity 다. */
+    bombed(p, measure) { around(p, escortRules.bomb, measure); },
     /** 떨어진 헬기나 전투기의 잔해. */
     crashed(p) { around(p, escortRules.crash); },
     /** 적이 노릴 차(battle/enemy-target.js 의 규칙). 가까운 쪽이고, 우리 전차면 undefined 다. */

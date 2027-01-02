@@ -160,7 +160,7 @@ export function prepareBattleEffects(sprites, apart = false) {
       emitPos: new THREE.Vector3(), emitVel: new THREE.Vector3(), offset: new THREE.Vector3(),
     }), oldest => releaseFlameAt(flameStreams.indexOf(oldest)));
     run.fires = new ReusePool(MAX_GROUND_FIRES, () => ({
-      [owner]: run, x: 0, y: 0, z: 0, life: 0, acc: 0, dmgAcc: 0, emitPos: new THREE.Vector3(), emitVel: new THREE.Vector3(),
+      [owner]: run, x: 0, y: 0, z: 0, floor: 0, life: 0, acc: 0, dmgAcc: 0, emitPos: new THREE.Vector3(), emitVel: new THREE.Vector3(),
     }), oldest => releaseFireAt(groundFires.indexOf(oldest)));
     run.impact = new ReusePool(1, () => ({ pos: new THREE.Vector3(), vel: new THREE.Vector3() }));
   } catch (error) {
@@ -249,9 +249,10 @@ export function releaseFlameAt(index) {
   fs[owner].streams.release(fs);
 }
 
-export function igniteGround(x, y, z) {
+/** 불꽃은 닿은 높이 `y` 에 피우고, 층은 그 밑의 바닥 `floor` 로 가린다. */
+export function igniteGround(x, y, z, floor = y) {
   const fire = session.fires.dequeue();
-  fire.x = x; fire.y = y; fire.z = z;
+  fire.x = x; fire.y = y; fire.z = z; fire.floor = floor;
   fire.life = 2.6 + Math.random() * 1.1;
   fire.acc = fire.dmgAcc = 0;
   groundFires.push(fire);

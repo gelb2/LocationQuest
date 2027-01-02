@@ -18,19 +18,19 @@ const empty = () => [];
 const zero = () => 0;
 const position = e => e.at;
 
-test('all 18 enemy rule modules load in Node without DOM, rendering or audio setup', async () => {
+test('all 19 enemy rule modules load in Node without DOM, rendering or audio setup', async () => {
   const map = [
     'waves', 'approach', 'detour', 'roads/attackers', 'roads/blocked', 'roads/drive',
     'roads/fly', 'roads/level', 'roads/retire', 'roads/spawns', 'roads/spots',
   ];
-  const game = ['combat', 'crush', 'gunfire', 'jet-path', 'jets', 'step', 'rule-ports'];
+  const game = ['combat', 'crush', 'floors', 'gunfire', 'jet-path', 'jets', 'step', 'rule-ports'];
   assert.equal(typeof document, 'undefined');
   assert.equal(typeof window, 'undefined');
   const modules = await Promise.all([
     ...map.map(name => import('./battle/' + name + '.js')),
     ...game.map(name => import('../../game-mode/src/enemies/' + name + '.js')),
   ]);
-  assert.equal(modules.length, 18);
+  assert.equal(modules.length, 19);
   assert.ok(modules.every(module => Object.keys(module).length > 0));
 });
 

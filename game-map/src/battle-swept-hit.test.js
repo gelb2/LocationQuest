@@ -6,6 +6,7 @@ import test from 'node:test';
 import * as T from 'three';
 import { boardField, standing } from './ads/boards.js';
 import { configureOrdnance, freeFallBombs, prepareOrdnance, updateFreeFallBombsAndMarkers } from '../../game-mode/src/enemies/jets.js';
+import { floorGap } from '../../game-mode/src/enemies/floors.js';
 import { bindEnemyRules } from '../../game-mode/src/enemies/rule-ports.js';
 
 globalThis.location = { search: '?battle' };
@@ -25,7 +26,7 @@ const { enemies } = await import(assets);
 const hull = data(`import { Group } from '${three}'; export const tankRoot = new Group();`), { tankRoot: tank } = await import(hull);
 const update = new Map([
   ['../compat/three.js', three], ['../scene.js', data('export const scene = null')], ['../tank/hull.js', hull],
-  ['../world/terrain.js', data(`import { land } from '${log}'; export const sampleTerrainHeight = (x, z) => land.at(x, z);`)],
+  ['../world/terrain.js', data(`import { land } from '${log}'; export const sampleTerrainHeight = (x, z, y) => land.at(x, z, y);`)],
   ['../audio/index.js', data('export const audio = { lib: {}, playBulletHit() {}, playArmorRicochet() {}, playWhiz() {} }')],
   ['../world/buildings.js', data(`import { hits, near } from '${log}'; export const concreteDebris = [], destructibleBuildings = [], fallingTiers = [], fracturedChunks = [], refBuildings = { visible: true }, buildingGap = () => Infinity, buildingsNear = () => near, damageBuilding = b => hits.push(b), spawnBuildingDebris = () => {}, spawnFloorDust = () => {}, overBuilding = ${overBuilding}, collapseBuilding = () => {}`)],
   ['./spawn.js', spawn], ['../enemies/wrecks.js', data('export const retireHull = () => {}')], ['../weapons/guns.js', data('export const fireSalvo = null, matchesTargetMode = () => true')],
@@ -281,7 +282,7 @@ function bombing(t, more) {
   blown.length = 0;
   t.after(bindEnemyRules({
     state: { playerPosition: () => ({ x: 1000, y: 0, z: 0 }), enemies: [] },
-    terrain: { heightAt: (x, z) => land.at(x, z), buildingsVisible: () => true, buildingsNear: () => near, overBuilding, buildingGap: () => Infinity, damageBuilding: b => hits.push(b) },
+    terrain: { heightAt: (x, z, y) => land.at(x, z, y), buildingsVisible: () => true, buildingsNear: () => near, overBuilding, buildingGap: () => Infinity, damageBuilding: b => hits.push(b) },
     flight: { bombPosition: fb => fb.pos, orient() {}, bombTrail() {}, explode: at => blown.push({ ...at }), shake() {}, playerImpact() {}, setBlame() {}, squadBombed() {} },
     ...more,
   }));
@@ -328,4 +329,80 @@ test('8초가 지난 폭탄은 닿은 것이 없어도 걸음 끝에서 터진�
   const at = drop([0, 50, 0], [0, 0, 200], 8);
   assert.deepEqual([at.x, at.z], [0, 10]);
   assert.deepEqual(hits, []);
+});
+
+/** 폭발이 다치게 한 것을 적는다. 적은 `[수평 거리, 높이]` 다. */
+function blast(t, foes, tankAt = [1000, 0]) {
+  const got = { damage: [], player: 0, squad: [] };
+  const units = foes.map(([x, y]) => ({ alive: true, kind: 'light', at: { x, y, z: 0 } }));
+  bombing(t, {
+    state: { playerPosition: () => ({ x: tankAt[0], y: tankAt[1], z: 0 }), enemies: units, position: e => e.at },
+    flight: { bombPosition: fb => fb.pos, orient() {}, bombTrail() {}, explode: at => blown.push({ ...at }), shake() {}, setBlame() {},
+      playerImpact: () => got.player++, damage: (en, amount) => got.damage.push([units.indexOf(en), amount]), squadBombed: (at, measure) => got.squad.push([0, 8, 12].filter(y => measure(y, 1) <= 14.5)) },
+  });
+  return got;
+}
+/** 반지름 12m, 윗면 `top`, 두께 1m 의 상판. */
+function viaduct(top) {
+  land.at = (x, z, y) => Math.abs(z) < 12 && (y === undefined || y > top - 2) ? top : 0;
+  return wall(0, { hw: 12, z0: -12, z1: 12, baseY: top - 1, h: 1, topAt: () => top, depth: 1 });
+}
+
+test('지붕에서 터진 폭탄은 땅의 전차와 적을 다치게 하지 않는다', t => {
+  const got = blast(t, [[9, 0]], [9, 0]);
+  wall(0, { z0: -5, z1: 5, h: 12 });
+  drop([0, 20, 0], [0, -400, 0]);
+  assert.deepEqual([got.damage, got.player, got.squad], [[], 0, [[12]]]);
+});
+
+test('낮은 벽과 땅에서 터진 폭탄의 피해', t => {
+  const got = blast(t, [[9, 0]], [9, 0]);
+  wall(5);
+  drop([0, 2, 0], [0, 0, 200]);
+  assert.deepEqual([got.damage, got.player, got.squad], [[[0, 85 * (1 - Math.hypot(9, blown[0].z) / 16)]], 1, [[0]]]);
+  near.length = got.damage.length = got.squad.length = 0;
+  drop([0, 5, 0], [0, -200, 0]);
+  assert.deepEqual([got.damage, got.player, got.squad], [[[0, 85 * (1 - 9 / 16)]], 2, [[0]]]);
+});
+
+test('상판 위에서 터진 폭탄은 상판 위만 다치게 한다', t => {
+  const got = blast(t, [[6, 0], [6, 8]], [6, 0]);
+  viaduct(8);
+  drop([0, 15, 0], [0, -400, 0]);
+  assert.deepEqual([got.damage.map(([i]) => i), got.player, got.squad], [[1], 0, [[8]]]);
+});
+
+test('상판 밑에서 터진 폭탄은 상판 밑만 다치게 한다', t => {
+  const got = blast(t, [[6, 0], [6, 8]], [6, 8]);
+  viaduct(8);
+  drop([0, 5, 0], [0, -200, 40]);
+  assert.deepEqual([got.damage.map(([i]) => i), got.player, got.squad], [[0], 0, [[0]]]);
+});
+
+test('높은 벽에서 터진 폭탄은 땅의 전차와 적에게 닿지 않는다', t => {
+  const got = blast(t, [[6, 0]], [6, 0]);
+  wall(5, { h: 60 });
+  for (const height of [29, 49]) drop([0, height, 0], [0, 0, 200]);
+  assert.deepEqual([got.damage, got.player, got.squad], [[], 0, [[], []]]);
+  // 9m 는 바닥 층 위로 솟은 만큼 멀어져 약하게 닿는다.
+  const at = drop([0, 9, 0], [0, 0, 200]);
+  close(at.y, 9, .5);
+  assert.deepEqual([got.damage, got.player], [[[0, 85 * (1 - Math.hypot(6, at.z, at.y - floorGap) / 16)]], 1]);
+});
+
+test('14m 떨어져 2.8m 높은 비탈의 적은 전처럼 다친다', t => {
+  const got = blast(t, [[14, 2.8], [1, 2.8]]);
+  drop([0, 5, 0], [0, -200, 0]);
+  assert.deepEqual(got.damage.map(([i]) => i), [0]);
+});
+
+test('높은 상판의 폭발은 한참 밑의 건물에 닿지 않는다', t => {
+  for (const [top, reached] of [[30, false], [8, true]]) {
+    bombing(t, { terrain: { heightAt: (x, z, y) => land.at(x, z, y), buildingsVisible: () => true, buildingsNear: () => near, overBuilding, buildingGap: () => 0, damageBuilding: b => hits.push(b) } });
+    viaduct(top);
+    const low = { state: 'intact', z0: 40, z1: 41, hw: 1, baseY: 0, h: 5 };
+    near.push(low);
+    drop([0, top + 15, 0], [0, -400, 0]);
+    assert.equal(hits.includes(low), reached, `${top}`);
+  }
 });

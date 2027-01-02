@@ -3,12 +3,15 @@
 import * as THREE from '../compat/three.js';
 import { enemies } from '../enemies/assets.js';
 import { damageEnemy, getEnemyAimPos } from '../enemies/combat.js';
+import { apartFloors, roofAt, withinHeight } from '../enemies/floors.js';
 import { FLAME, FLAME_FLIGHT, WEAPON_CATALOG } from '../weapons/catalog.js';
 import { buildingsNear, damageBuilding, overBuilding, refBuildings } from '../world/buildings.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { flameStreams, groundFires, igniteGround, releaseFireAt, releaseFlameAt, spawnSprite } from './spawn.js';
 
 const targetAt = new THREE.Vector3();
+/** 땅 높이를 물을 때 상판을 보는 여유(game-map/src/battle/deck-gap.js 의 `underDeck`)와, 상판 윗면에서 이만큼 안이면 위로 치는 값(m). */
+const deckReachM = 2, onTop = .25;
 
 /** 줄기는 중력에 휘고 어두운 연기 없이 타다가, 닿은 자리에 불을 남긴다. */
 export function stepFlames(dt) {
@@ -43,8 +46,10 @@ export function stepFlames(dt) {
       });
     }
 
+    // 이번 걸음을 시작한 높이. 이보다 `onTop` 넘게 위에 있는 상판은 바닥이 아니다.
+    const fromY = fs.pos.y - fs.vel.y * dt;
     // Hit enemies (rapid incendiary DoT)
-    let hitSomething = false;
+    let hitSomething = false, underside = false;
     for (let ei = 0; ei < enemies.length; ei++) {
       const en = enemies[ei];
       if (!en.alive) continue;
@@ -62,27 +67,30 @@ export function stepFlames(dt) {
       for (let bi = 0; bi < nearby.length; bi++) {
         const b = nearby[bi];
         if (b.state !== 'intact') continue;
-        if (overBuilding(b, fs.pos.x, fs.pos.z, 0.8) && fs.pos.y >= b.baseY - 1.0 && fs.pos.y <= b.baseY + b.h + 0.6) {
+        if (overBuilding(b, fs.pos.x, fs.pos.z, 0.8) && withinHeight(b, fs.pos.x, fs.pos.z, fs.pos.y, 1.0, 0.6)) {
           damageBuilding(b, FLAME.building, fs.pos, fs.offset.copy(fs.vel).setY(0));
           hitSomething = true;
+          underside = b.isDeck && fromY < roofAt(b, fs.pos.x, fs.pos.z) - onTop;
           break;
         }
       }
     }
     // Ground contact -> spawn lingering ground fire patch
-    const flameGroundY = sampleTerrainHeight(fs.pos.x, fs.pos.z);
+    // 상판 밑의 불은 상판을 땅으로 보지 않고, 위에서 온 불은 상판에 앉는다.
+    const flameGroundY = sampleTerrainHeight(fs.pos.x, fs.pos.z, fromY - deckReachM + onTop);
     if (hitSomething || fs.pos.y <= flameGroundY + 0.25) {
       const gx = fs.pos.x, gz = fs.pos.z;
-      const gy = Math.max(flameGroundY + 0.15, fs.pos.y <= flameGroundY + 0.25 ? flameGroundY + 0.15 : fs.pos.y);
+      // 상판 아랫면에 맞은 불은 밑의 땅에 남는다.
+      const gy = Math.max(flameGroundY + 0.15, underside || fs.pos.y <= flameGroundY + 0.25 ? flameGroundY + 0.15 : fs.pos.y);
       let merged = false;
       for (let gi = 0; gi < groundFires.length; gi++) {
         const gf = groundFires[gi];
-        if (Math.hypot(gf.x - gx, gf.z - gz) < 2.2) {
+        if (Math.hypot(gf.x - gx, gf.z - gz) < 2.2 && !apartFloors(gf.floor, flameGroundY)) {
           gf.life = Math.min(3.8, gf.life + 0.45);
           merged = true; break;
         }
       }
-      if (!merged) igniteGround(gx, gy, gz);
+      if (!merged) igniteGround(gx, gy, gz, flameGroundY);
       releaseFlameAt(i);
     }
   }
@@ -113,7 +121,7 @@ export function stepGroundFires(dt) {
       gf.dmgAcc = 0;
       for (let ei = 0; ei < enemies.length; ei++) {
         const en = enemies[ei];
-        if (!en.alive || en.kind === 'air') continue;
+        if (!en.alive || en.kind === 'air' || apartFloors(en.root.position.y, gf.floor)) continue;
         if (Math.hypot(en.root.position.x - gf.x, en.root.position.z - gf.z) <= en.radius + FLAME.ground.reachM) {
           damageEnemy(en, en.kind === 'light' ? FLAME.ground.light : FLAME.ground.other, gf.emitPos.set(gf.x, gf.y + 0.5, gf.z));
         }
