@@ -2,7 +2,6 @@
 // 순항미사일 발사대 셋의 발사. 쏜 관을 비우고 뒤 덮개를 튀긴다. 비행은 effects/cruise-flight.js 다.
 import { fireClock, firePort } from './fire-port.js';
 import * as THREE from '../compat/three.js';
-import { armCruise } from '../effects/cruise-flight.js';
 import { spawnProjectile, turretModes } from './guns.js';
 import { CRUISE } from './catalog.js';
 import { casing, place, smoke, spit } from './launch-parts.js';
@@ -29,7 +28,7 @@ function launch(mod, id, goal, target, index) {
   const angle = THREE.MathUtils.degToRad(tube.pitch);
   direction.copy(ahead).multiplyScalar(Math.cos(angle)).addScaledVector(lift, Math.sin(angle));
   const shot = spawnProjectile({ pos: muzzle, vel: velocity.copy(direction).multiplyScalar(CRUISE[id].climb), kind: id, targetMode: turretModes[data.slot?.id] });
-  armCruise(shot, goal, target, index);
+  firePort.armCruise(shot, goal, target, index);
   data.barrelGrps[index].visible = false;
   spit(muzzle, direction, 2.2, 0xffd9a0);
   rear.copy(muzzle).addScaledVector(direction, -2.4);

@@ -225,5 +225,5 @@ function flyCruise(pr, dt) {
   }
 }
 
-// 탄의 한 걸음(shot-flight.js)은 이 엔진을 다리로 부른다. 순항탄을 쏘는 쪽(weapons/cruise-fire.js)이 이 모듈을 올린다.
+// 탄의 한 걸음(shot-flight.js)은 이 엔진을 다리로 부른다. 이 모듈은 field/player-load.js 가 올리고 armCruise 를 발사 포트에 끼운다.
 publish('flyCruise', flyCruise);

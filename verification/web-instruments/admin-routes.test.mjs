@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import vm from 'node:vm'
+import * as shareCard from '../../src/shared/server/share-card.mjs'
 
 const root = new URL('../../', import.meta.url)
 const ts = createRequire(root)('typescript')
@@ -285,6 +286,7 @@ function forwarded(path) {
     '@/shared/server/host.mjs': { onCloudflare: false },
     '@/shared/server/map-entry.mjs': { mapEntry: () => false },
     '@/shared/server/map-store/request': {},
+    '@/shared/server/share-card.mjs': shareCard,
     '@/shared/server/web-session/origin': { webOrigin: () => origin },
     '@/shared/service': load('shared/service.ts'),
   })
