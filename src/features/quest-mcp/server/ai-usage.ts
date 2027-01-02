@@ -16,7 +16,16 @@ const chat = new AsyncLocalStorage<Chat>()
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu
 // Keys whose value can place a person are dropped wherever they sit. No participant tool takes one (each input schema is strict), but
 // a call is kept before the schema refuses it. Signed handles and keys are kept as a mark only.
-const placing = /^(?:lat|lng|lon|latitude|longitude|accuracy|accuracy_?m|coords?|coordinates|position|location)$/iu
+// Keys are read word by word, so openai/userLocation, user_lat and GPSLocation count; template or openai/locale do not.
+// long is an ordinary word too (longText), so it counts only as the last word of a key or joined to one of the prefixes.
+const placingPart = /location|position|coordinate|latitude|longitude|altitude|accuracy|gps|lng|latlon|lonlat|longlat|위도|경도|위치|좌표/u
+const prefix = '(?:user|my|current|start|end|device|client|home|origin|dest|destination|center|centre)'
+const placingWord = new RegExp(`^(?:${prefix}?(?:lat|lon|loc|geo|coord)s?|${prefix}longs?|geo.+)$`, 'u')
+const placing = (key: string) => {
+  const plain = key.normalize('NFKC'), split = plain.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2')
+  return /(?:^|[^\p{L}])longs?[^\p{L}]*$/iu.test(split)
+    || [plain, split].some(text => text.toLowerCase().split(/[^\p{L}]+/u).some(word => placingPart.test(word) || placingWord.test(word)))
+}
 const sealed = /^(?:plan|token|code|key|secret|password)$/iu
 // A photo or file sent as an argument (submit_photo) is kept as its length only.
 const bulky = /^(?:photo|image|file|data|content|bytes|base64|blob)$/iu
@@ -32,7 +41,7 @@ function argumentSummary(value: unknown): Record<string, unknown> {
     if (Array.isArray(item)) return depth > 2 ? `[${item.length}]` : item.slice(0, 20).map(entry => cut(entry, depth + 1))
     if (typeof item === 'object') {
       if (depth > 2) return '{…}'
-      return Object.fromEntries(Object.entries(item as Record<string, unknown>).filter(([key]) => !placing.test(key)).slice(0, 20)
+      return Object.fromEntries(Object.entries(item as Record<string, unknown>).filter(([key]) => !placing(key)).slice(0, 20)
         .map(([key, entry]) => [key.slice(0, 40), sealed.test(key) ? '(가림)'
           : bulky.test(key) && typeof entry === 'string' ? `(파일 ${entry.length.toLocaleString('ko-KR')}자)` : cut(entry, depth + 1)]))
     }

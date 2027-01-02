@@ -1,5 +1,6 @@
 // Run the operator pages on fixture data without a Next server, database or browser.
 import assert from 'node:assert/strict'
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { Buffer } from 'node:buffer'
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -501,4 +502,103 @@ test('AI 사용 기록은 사진 심사자 역할에 맞춰 링크를 보이고 
   const reviewer = links(await page(['super_admin', 'quest_reviewer'], false))
   assert.ok(reviewer.includes('/admin/members/' + account))
   assert.ok(reviewer.includes('/admin/submissions?from=ai'))
+})
+
+const shownText = node => Array.isArray(node) ? Array.from(node, shownText).join('')
+  : node?.props ? shownText(node.props.children) : ['string', 'number'].includes(typeof node) ? String(node) : ''
+const plain = value => JSON.parse(JSON.stringify(value))
+
+function aiRecorder() {
+  const writes = []
+  const usage = load('features/quest-mcp/server/ai-usage.ts', {
+    'node:async_hooks': { AsyncLocalStorage },
+    '@/shared/server/postgres': { db: () => ({ query: async (sql, values) => { writes.push({ sql, values }); return { rows: [] } } }) },
+  })
+  return { usage, writes, async kept(args) {
+    await usage.recordAiToolCall(account, 'find_places', args, { outcome: 'refused', code: 'INVALID_PARAMS' }, 'synthetic-app')
+    return JSON.parse(writes.at(-1).values[5])
+  } }
+}
+
+test('AI 도구 호출 기록은 위치를 가리키는 키를 표기와 깊이에 관계없이 버린다', async () => {
+  const { kept } = aiRecorder(), spot = { latitude: 37.123456, longitude: 127.654321, city: '합성시' }
+  const keys = ['openai/userLocation', 'userLocation', 'user_location', 'userlocation', 'USER-LOCATION', 'LoCaTiOn', 'locations', 'location',
+    'geo', 'geoPoint', 'geolocation', 'geohash', 'gps', 'GPS', 'GPSLocation', 'gpsAccuracy', 'lat', 'LAT', 'lng', 'lon', 'long', 'latitude', 'longitude',
+    'lat1', 'geo.lat', 'userLat', 'userlat', 'user_lng', 'startLat', 'latLng', 'latlng', 'LatLon', 'loc', 'userLoc', 'coord', 'coords', 'coordinates',
+    'userLong', 'user_long', 'userlong', 'startLong', 'originLong', 'to_long', 'longlat', 'destlat', 'centerlat',
+    'position', 'currentPosition', 'accuracy', 'accuracy_m', 'accuracyM', 'altitude', '위치', '현재위도', 'ＬＡＴ']
+  for (const key of keys) {
+    assert.deepEqual(await kept({ city: 'seoul', [key]: spot }), { city: 'seoul' }, key)
+    assert.deepEqual(await kept({ city: 'seoul', [key]: 37.123456 }), { city: 'seoul' }, key)
+    assert.deepEqual(await kept({ stops: [{ placeId: 'p', [key]: [37.123456, 127.654321] }], image: { mimeType: 'image/png', [key]: '37.123456' } }),
+      { stops: [{ placeId: 'p' }], image: { mimeType: 'image/png' } }, key)
+  }
+})
+
+test('AI 도구 호출 기록은 도구 인자와 위치가 아닌 키를 남기고 비밀값과 사진을 가린다', async () => {
+  const { kept } = aiRecorder()
+  const args = { courseId: account, maxMinutes: 60, areaCode: 'seoul-jongno', kind: '공원', city: 'seoul', name: '합성 코스', region: '서울', level: '쉬움',
+    untimed: true, theme: '역사', stops: [{ placeId: 'p', featureId: 'f' }], file: { download_url: 'https://lq.test/a', file_id: 'a' } }
+  assert.deepEqual(await kept(args), args)
+  const near = { 'openai/locale': 'ko', userLocale: 'ko', template: 'a', translate: true, platform: 'ios', latest: 1, latency: 2, longText: 'b', long_text: 'b', belong: 'b', along: 'b', colony: 'b', colon: 'c', place: 'd' }
+  assert.deepEqual(await kept(near), near)
+  assert.deepEqual(await kept({ plan: 'signed', image: { data: 'abcd', mimeType: 'image/png' } }),
+    { plan: '(가림)', image: { data: '(파일 4자)', mimeType: 'image/png' } })
+  const large = Object.fromEntries(Array.from({ length: 15 }, (_, index) => ['k' + index, '가'.repeat(200)]))
+  assert.deepEqual(await kept({ userLocation: 1, ...large }), { cut: true, keys: Object.keys(large) })
+})
+
+test('웹 채팅 카드의 인자에서도 위치 키를 버린다', async () => {
+  const { usage, writes } = aiRecorder()
+  await usage.keepChatTurn(currentPhoto, account, 'synthetic', '합성 질문', async () => ({ text: '합성 답',
+    cards: [{ tool: 'find_places', arguments: { city: 'seoul', 'openai/userLocation': { latitude: 37.123456 }, stops: [{ gps: 1, placeId: 'p' }] } }] }))
+  assert.deepEqual(JSON.parse(writes[0].values[6]), [{ tool: 'find_places', arguments: { city: 'seoul', stops: [{ placeId: 'p' }] } }])
+})
+
+const aiUsageContract = load('features/operator-ai-usage/contract.ts')
+const aiUsagePage = (operatorAuth, aiUsage) => load('app/admin/(dash)/ai-usage/page.tsx', {
+  '@/shared/server/auth': operatorAuth, '@/features/operator-ai-usage': aiUsageContract, '@/features/operator-ai-usage/web.server': { aiUsage },
+}).default
+
+test('AI 사용 기록은 확인된 최고관리자에게만 열리고 거절할 때 기록을 조회하지 않는다', async () => {
+  let reads = 0
+  const aiUsage = async () => { reads++; throw new Error('조회') }
+  const others = Object.keys(roleLabels.operatorRoleLabel).filter(role => role !== 'super_admin')
+  assert.ok(others.length > 0)
+  for (const [roles, operator] of [[['super_admin'], null], [['super_admin'], { ...verified, operatorVerified: false }], [[], verified],
+    ...others.map(role => [[role], verified]), [others, verified]]) {
+    await assert.rejects(aiUsagePage(auth(roles, operator), aiUsage)(parameters()), { message: '404' }, roles.join())
+  }
+  assert.equal(reads, 0)
+  await assert.rejects(aiUsagePage(auth(['super_admin']), aiUsage)(parameters()), { message: '조회' })
+  assert.equal(reads, 1)
+})
+
+test('AI 사용 기록은 기간과 회원을 검사해 조회하고 저장된 인자를 위치 없이 보인다', async () => {
+  const { kept } = aiRecorder(), at = new Date('2026-12-29T00:00:00Z'), queries = []
+  const args = await kept({ city: 'seoul', 'openai/userLocation': { latitude: 37.123456, longitude: 127.654321 }, stops: [{ gps: [37.123456], placeId: 'p' }] })
+  const call = { at, accountId: account, nickname: '합성 회원', via: 'mcp', tool: 'submit_photo', app: '합성 앱', arguments: args, outcome: 'refused', code: 'INVALID_PARAMS' }
+  const { aiUsage } = load('features/operator-ai-usage/web.server.ts', { '@/shared/server/postgres': { db: () => ({ query: async (sql, values) => {
+    queries.push({ sql, values: plain(values) })
+    if (sql.includes('"anonymousTurns"')) return { rows: [{ turns: 1, conversations: 1, calls: 1, members: 1, anonymousTurns: 0 }] }
+    if (sql.includes('FROM ai_chat_turns turn')) return { rows: [{ at, accountId: account, nickname: '합성 회원', engine: 'synthetic', question: '합성 질문', answer: '합성 답',
+      conversationId: currentPhoto, tools: [], cards: [{ tool: 'find_places', arguments: args }], guard: null }] }
+    return { rows: sql.includes('tool_call.arguments') ? [call] : [] }
+  } }) } })
+  const open = async search => {
+    queries.length = 0
+    return shownText(await aiUsagePage(auth(['super_admin']), aiUsage)(parameters({}, search)))
+  }
+  for (const [search, values] of [[{}, [30]], [{ days: '7' }, [7]], [{ days: '90' }, [90]], [{ days: '365' }, [30]], [{ member: "x' OR true" }, [30]],
+    [{ days: '7', member: account.toUpperCase() }, [7, account]]]) {
+    const shown = await open(search)
+    assert.equal(queries.length, values.length === 2 ? 6 : 5)
+    for (const query of queries) {
+      assert.deepEqual(query.values, values)
+      assert.equal(query.sql.includes('account_id = $2'), values.length === 2)
+    }
+    assert.ok(shown.includes('{"city":"seoul","stops":[{"placeId":"p"}]}'))
+    assert.ok(shown.includes('거절 INVALID_PARAMS'))
+    assert.doesNotMatch(shown, /37\.123456|127\.654321|userLocation|gps/u)
+  }
 })
