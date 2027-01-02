@@ -68,7 +68,7 @@ export function BuildingList({ zones, label, count, onPick }: { zones: { id: str
 
 function RowText({ row }: { row: LandmarkRow }) {
   return <><strong>{row.name}</strong>
-    <span>{row.zone} · {kindLabel[row.kind] ?? row.kind} · {landmarkStateLabel[row.state] ?? row.state}</span>
+    <span>{row.zoneName} · {kindLabel[row.kind] ?? row.kind} · {landmarkStateLabel[row.state] ?? row.state}</span>
     <small>{row.buildingKeys.length ? row.buildingKeys.join(', ') : '연결된 건물 없음'}{row.reason ? ' · ' + row.reason : ''}</small></>
 }
 

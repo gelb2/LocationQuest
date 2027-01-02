@@ -1,6 +1,11 @@
 // The answers of /api/admin/buildings (database rows, see web.server.ts) turned into what the screens show.
 
-const zoneNames = { jongno: '종로', namsan: '남산', jamsil: '잠실', hongdae: '홍대', dongdaemun: '동대문' }
+import regions from '../../../../game-map/geodata/cities/seoul/regions.json' with { type: 'json' }
+import landmarkZones from '../../../../game-map/geodata/cities/seoul/landmark-zones.json' with { type: 'json' }
+
+// 지도 구역의 이름이 먼저다. 명소 명단의 40구역 가운데 지도 구역에 없는 것은 명단의 이름을 쓴다.
+const zoneNames = new Map([...Object.entries(landmarkZones), ...regions.map(region => [region.id, region.title])])
+const zoneName = id => zoneNames.get(id) ?? id
 const faces = ['front', 'left', 'right', 'rear', 'roof', 'entrance', 'feature']
 const stateOf = rows => !rows.length ? '안 함' : rows.some(row => row.result === 'fail') ? '실패' : rows.some(row => row.result === 'waiting') ? '대기' : '통과'
 
@@ -32,7 +37,7 @@ export function adaptSummary(raw) {
       if (mine.length) cells['B' + n] = text(mine[0].summary)
       return stateOf(mine)
     })
-    return { id, name: zoneNames[id] ?? id, stages, baseline, cells }
+    return { id, name: zoneName(id), stages, baseline, cells }
   })
   const missing = Object.values(raw.missingStages ?? {}).reduce((sum, list) => sum + list.length, 0)
   const num = value => Number(value ?? 0)
@@ -50,7 +55,7 @@ export function adaptSummary(raw) {
     ],
     sources: (raw.sources ?? []).map(row => ({ id: row.source, name: row.source, layer: row.layer, rows: Number(row.rowsRead), inZone: Number(row.inZone), adopted: Number(row.adopted), fallbacks: Number(row.fallbacks) }))
       .sort((a, b) => (a.rows === 0 ? 0 : 1) - (b.rows === 0 ? 0 : 1) || b.rows - a.rows),
-    failing: rows.filter(row => row.result === 'fail').map(row => ({ zone: row.zone, zoneName: zoneNames[row.zone] ?? row.zone, stage: row.stage, check: row.checkId, ...text(row.summary) })),
+    failing: rows.filter(row => row.result === 'fail').map(row => ({ zone: row.zone, zoneName: zoneName(row.zone), stage: row.stage, check: row.checkId, ...text(row.summary) })),
     missingStages: raw.missingStages ?? {},
   }
 }
@@ -58,7 +63,7 @@ export function adaptSummary(raw) {
 export function adaptList(raw) {
   return {
     next: raw.next ?? null,
-    rows: (raw.items ?? []).map(row => ({ ...row, version: row.version ?? null })),
+    rows: (raw.items ?? []).map(row => ({ ...row, zoneName: zoneName(row.zone), version: row.version ?? null })),
     buildings: (raw.buildings ?? []).map(row => ({ key: row.key, name: row.name ?? null, address: row.address ?? null, tile: row.tile ?? null, version: row.version })),
   }
 }
@@ -111,7 +116,7 @@ export function adaptItem(raw) {
   const mode = use?.kind ?? (versions.length ? 'settings' : 'auto')
   const latitude = landmark?.latitude, longitude = landmark?.longitude
   return {
-    key: raw.key, landmarkId: landmark?.id ?? latest?.landmarkId ?? null, name: landmark?.name ?? null, zone: landmark?.zone ?? '', tile, identity, mode,
+    key: raw.key, landmarkId: landmark?.id ?? latest?.landmarkId ?? null, name: landmark?.name ?? null, zone: landmark?.zone ?? '', zoneName: landmark?.zone ? zoneName(landmark.zone) : '', tile, identity, mode,
     point: typeof latitude === 'number' && typeof longitude === 'number' ? [latitude, longitude] : null,
     version: latest?.version ?? 0, settings: clean(latest?.settings), auto: raw.auto ? clean(raw.auto) : null,
     versions: versions.map(row => ({ version: row.version, savedAt: String(row.createdAt ?? '').slice(0, 16).replace('T', ' '), by: row.actorName ?? row.origin, note: row.note ?? '' })),

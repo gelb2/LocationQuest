@@ -205,9 +205,10 @@
 - [ ] **[P1] 미연결 테스트 94개·CI 워크플로 정비 및 감시 크론 404 수정**
   - 현상: `cloudflare/*.test.mjs` 6개, `desktop/tauri/tests` 8개 등 94개 테스트가 `package.json`·CI에 미연결이고 PR/푸시 CI 워크플로가 없다. `verification/test-gate/gate.mjs`·`verification/test-gate/rules.mjs`에 `daeheung` 면제와 `not-run` 통과가 남았고, `.github/workflows/seoul-districts-watch.yml`은 공개 목록에 없는 `/seoul-events/status.json`(404)을 조회한다.
   - 할 일: 미연결 테스트를 실행 스크립트·CI에 묶고, `test-gate` 임시 면제와 감시 워크플로 404 호출을 고친다.
-- [ ] **[P1] CMS 점검표(`DELIVERY-CHECKLIST-CMS.md`) 13개 경로 보강 및 건물 관리 구역 한글명 동적 로드**
+- [x] **[P1] CMS 점검표(`DELIVERY-CHECKLIST-CMS.md`) 13개 경로 보강 및 건물 관리 구역 한글명 동적 로드**
   - 현상: 최근 추가된 CMS 13개 경로가 `DELIVERY-CHECKLIST-CMS.md`에 빠졌고, `src/features/manage-buildings/ui/api-adapt.mjs`가 서울 40개 구역 중 5개만 한글로 매핑해 35개 구역이 영문 슬러그로 보인다.
   - 할 일: 점검표에 누락 13개 경로를 채우고 `api-adapt.mjs`가 `regions.json`에서 전체 구역 한글명을 읽게 바꾼다.
+  - 처리(2027-01-02): 한·영 `DELIVERY-CHECKLIST-CMS.md`를 `src/app/admin`·`src/app/api/admin` 실경로 96개와 대조해 누락 45개(화면 14·API 28·축약 3)를 모두 채우고 폐기 TOTP 없음(누락 0·잔존 0)을 확인했다. `regions.json`만으로는 40개 명소 구역 중 10개만 일치하므로 `zones.py` 40개 한글명을 공용 `game-map/geodata/cities/seoul/landmark-zones.json`으로 분리해 `api-adapt.mjs`가 `regions.json`+`landmark-zones.json`에서 40개 구역 한글명을 동적 로드하도록 고쳤다(`api-adapt.test.mjs` 8/8·`tsc`·`check:fsd`·`check:docs` 통과).
 - [ ] **[P2] Android · Desktop(Tauri) 2앱 분할 및 배포 기본 골격 정비**
   - 현상: `android/app/build.gradle`이 `0.1.0`·예약 도메인·아이콘 부재·단일 패키지·`assetlinks.json` 미배치 상태이며, `desktop/tauri/src/mod.rs`는 `standalone_mode()`가 `None` 고정이라 2앱 분할이 되지 않았다.
   - 할 일: iOS 출시 안정화 이후 Android·Desktop도 `Seoul Atlas` / `Seoul Breach` 2앱 분할·서명·아이콘·버전 체계를 맞춘다.
