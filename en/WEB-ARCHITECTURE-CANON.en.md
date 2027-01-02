@@ -192,7 +192,7 @@ While the building editor (`editor=1`) redraws a building, the old tile stays in
 
 #### Battle Probe
 
-Cheats read the inside of the battle through [`battle/probe.js`](../game-map/src/battle/probe.js). The battle does not call this file, so a build without cheats does not contain it. Checks that knock down buildings, place enemies, or count the scene and renderer need the objects themselves. They use `window.__battle`, which exists only on debug addresses.
+Cheats read the inside of the battle through [`battle/probe.js`](../game-map/src/battle/probe.js). The battle does not call this file, so a build without cheats does not contain it. Checks that knock down buildings, place enemies, or count the scene and renderer need the objects themselves. They use `window.__battle`, which exists only on debug addresses of the cheat build. [`cheat/inspect.js`](../game-map/src/cheat/inspect.js) sets it, and the production build does not contain it.
 
 | Function | Returns |
 | --- | --- |

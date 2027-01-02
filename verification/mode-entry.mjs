@@ -93,9 +93,11 @@ export async function openPlace(page, origin, query, { press = click, open = pat
 /** 브라우저 안에서 돈다. 전투가 화면에 섰거나 여는 데 실패했으면 참이다. */
 export const battleUp = inspect => {
   if (document.querySelector('dialog.frame-stalled, #boot[data-error], #overlay[data-error]')) return true;
-  return document.body.hasAttribute('data-battle') && document.getElementById('boot')?.hidden !== false && !document.querySelector('.argos-operation[open], [data-entry][aria-busy=true]')
-    && ![...document.querySelectorAll('[data-loading]:not([hidden])')].some(screen => screen.checkVisibility({ visibilityProperty: true }))
-    && (!inspect || window.__battle?.game && window.__battle.field.clock > 0);
+  const up = document.body.hasAttribute('data-battle') && document.getElementById('boot')?.hidden !== false && !document.querySelector('.argos-operation[open], [data-entry][aria-busy=true]')
+    && ![...document.querySelectorAll('[data-loading]:not([hidden])')].some(screen => screen.checkVisibility({ visibilityProperty: true }));
+  // 손잡이는 전투가 서기 전에 걸린다. 화면에 선 뒤에도 없으면 기다려도 오지 않는다.
+  if (up && inspect && !window.__battle) throw new Error('전투 검사 손잡이(__battle)가 없습니다. 운영 빌드에는 없으므로 npm run build:cheat 의 빌드를 여십시오.');
+  return up && (!inspect || window.__battle.game && window.__battle.field.clock > 0);
 };
 
 /** 전투가 화면에 서고 단추의 일이 끝날 때까지 기다린다. `inspect` 면 전투의 시계가 흐르는지도 본다. 주소에 debug 가 있던 페이지에만 `__battle` 이 있다. */

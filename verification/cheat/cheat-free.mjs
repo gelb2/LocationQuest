@@ -5,8 +5,8 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homePage, standaloneEntry } from '../../src/shared/server/map-entry.mjs';
 
-/** 창구 이름, 저장 이름, 모듈마다 둔 표식(`lq-cheat:이름`), 앱이 넣는 조건, 판의 이름, 빌드 값, 화면 글. */
-export const marks = /__lqCheat|lq-cheat|lq(?:Parts|Stress|Device)|cheat-(?:panel|wall|body|open|row|keys|line|run|start)|__LQ_CHEAT__|치트/;
+/** 창구 이름, 전투 검사 손잡이(`__battle`), 저장 이름, 모듈마다 둔 표식(`lq-cheat:이름`), 앱이 넣는 조건, 판의 이름, 빌드 값, 화면 글. */
+export const marks = /__lqCheat|lq-cheat|lq(?:Parts|Stress|Device)|cheat-(?:panel|wall|body|open|row|keys|line|run|start)|__LQ_CHEAT__|__battle|치트/;
 const read = /\.(?:m?js|css|html|webmanifest)$/;
 
 /** 파일 이름이나 내용에 표식이 있는 파일. `files` 는 [이름, 내용] 이다. */
@@ -15,7 +15,7 @@ export const tainted = files => files.filter(([name, text]) => /cheat/i.test(nam
 const labMarks = /btn-lab|lab-units/;
 export const strayLab = files => files.filter(([name, text]) => !name.startsWith('game-mode/') && labMarks.test(text)).map(([name]) => name);
 /** 치트로 들어가는 하나뿐인 줄. 빌드 값이 거짓이면 줄과 폴더가 함께 빠진다. */
-export const door = "if (__LQ_CHEAT__) (await import('../cheat/index.js')).openCheat({ equip, battle, renderer, lifetime, navigation, unitShade: shadows });";
+export const door = "if (__LQ_CHEAT__) (await import('../cheat/index.js')).openCheat({ equip, battle, renderer, lifetime, navigation, unitShade: shadows, inspect });";
 // 이 주소를 방문 집계에서 빼는 한 줄만 허용한다. 같은 파일의 다른 표현과 뒤에 붙인 호출도 검사한다.
 const skipsVisit = (name, line) => name === 'game-map/src/visits.js' && line === "if (query.has('cheat')) return false;";
 /** 게임의 코드에서 치트를 가리키는 줄. 부르는 방법(import, 새 작업 스레드, 주소, 묶어 부르기)을 가리지 않고 글자로 찾으며 주석은 뺀다. `files` 는 [저장소에서의 자리, 내용] 이다. */

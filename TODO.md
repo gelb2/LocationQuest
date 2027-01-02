@@ -25,9 +25,13 @@
   - 현상: `game-map/src/battle/index.js`가 `game-mode/src/ui/lab.js`를 운영 빌드에 무조건 불러와, 전투 중 `L` → `E`/`K`(`game-mode/src/enemies/combat.js` `clearAllEnemies()`가 `damageEnemy(e, 9999)` 호출)로 영구 무장고 잔해와 전략 타격 게이지를 무한 획득할 수 있다. `lab.js`의 `requestAnimationFrame` 루프도 전투 종료 뒤 영구 잔존한다.
   - 할 일: `lab.js` 로딩을 치트 빌드 전용(`__LQ_CHEAT__`)으로 격리하고, `clearAllEnemies()`에서 잔해·게이지 적립을 빼며 종료 시 rAF를 취소한다.
   - 처리(2027-01-02): 지도 전투의 시험실은 치트 빌드에만 넣었고, 지운 적은 적립에서 뺐으며, 창을 닫거나 전투를 나가면 프레임 반복이 멈춘다. `/game-mode/` 페이지의 시험실은 남겼다(세션 판단: 그 페이지에는 잔해와 게이지가 없다). PRD에는 시험실 항목이 없어 고치지 않았다.
-- [ ] **[P0] 운영 빌드 `?debug` → `window.__battle` 노출 차단 및 검사 보강**
+- [x] **[P0] 운영 빌드 `?debug` → `window.__battle` 노출 차단 및 검사 보강**
   - 현상: `game-map/src/battle/index.js`가 `__LQ_CHEAT__` 가드 없이 `?debug`로 `window.__battle`(내부 객체 30+개·시간배속·카메라 조작)을 운영판에 열며, `verification/cheat/cheat-free.mjs` 정규식에 `__battle`이 빠져 검사가 0건 통과한다.
   - 할 일: `debug`/`window.__battle` 분기를 `__LQ_CHEAT__` 전용으로 옮기고 `cheat-free.mjs` 탐지 정규식에 `__battle`을 추가한다.
+  - 처리(2027-01-02): 손잡이는 치트 빌드의 `cheat/inspect.js` 에서만 걸고, 산출물 검사에 `__battle` 표식을 넣었다. `__battle` 을 읽는 node 조립과 도구는 치트 빌드를 쓴다. PRD에는 `__battle` 항목이 없어 고치지 않았다.
+- [ ] **[P1] 데스크톱 샌드박스 대본을 `__battle` 없이 다시 작성**
+  - 현상: `desktop/tauri/probe/common.js`, `sandbox.js` 가 `__battle` 을 읽는데 샌드박스 대본은 측정판에서만 돌고 측정판에는 `__battle` 이 없다. 치트판은 웹 저장소를 써서 `/__desktop/progress` 저장 검사를 대신하지 못한다.
+  - 할 일: 두 대본의 전투 판정을 화면과 저장 결과로 바꾼다.
 - [ ] **[P0] 고속 투사체·폭탄 단일 점 판정 터널링 수정**
   - 현상: `game-mode/src/effects/shot-hit.js`와 `game-mode/src/enemies/jets.js`가 이전 위치→새 위치 선분 대신 단일 점만 검사해, 120~200 m/s 신규 부포(`losat`, `cram`, `kashtan`, `flak20`, `autocannon30`)와 폭탄이 프레임 드랍 시 최대 10m를 건너뛰며 벽·유닛을 관통한다.
   - 할 일: `shot-hit.js`와 `jets.js`에 이전 위치→새 위치 선분(swept segment) 충돌 판정을 넣는다.

@@ -194,7 +194,7 @@ iOS의 Seoul Atlas와 Seoul Breach는 공용 웹 빌드에서 첫 화면과 자�
 
 #### 읽기 창구
 
-치트는 전투의 안쪽을 [`battle/probe.js`](game-map/src/battle/probe.js)로 읽는다. 전투는 이 파일을 부르지 않으므로 치트를 뺀 빌드에는 들어가지 않는다. 건물을 무너뜨리거나 적을 세우고 장면·렌더러를 세는 검사는 물체가 있어야 하므로 디버그 주소에서만 생기는 `window.__battle`을 쓴다.
+치트는 전투의 안쪽을 [`battle/probe.js`](game-map/src/battle/probe.js)로 읽는다. 전투는 이 파일을 부르지 않으므로 치트를 뺀 빌드에는 들어가지 않는다. 건물을 무너뜨리거나 적을 세우고 장면·렌더러를 세는 검사는 물체가 있어야 하므로 치트 빌드의 디버그 주소에서만 생기는 `window.__battle`을 쓴다. 이 손잡이는 [`cheat/inspect.js`](game-map/src/cheat/inspect.js)가 걸고 운영 빌드에는 없다.
 
 | 함수 | 돌려주는 것 |
 | --- | --- |

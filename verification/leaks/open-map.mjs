@@ -56,7 +56,7 @@ export async function openMap({ keep, region, fights = true, deployment = false,
   // 대역은 무엇을 물어도 참으로 답한다. 전투 시험장 표시가 있으면 웨이브가 나오지 않는다.
   document.body.hasAttribute = () => false;
   Object.defineProperty(globalThis, 'Worker', { value: PageWorker, configurable: true, writable: true });
-  globalThis.__LQ_CHEAT__ = false;
+  globalThis.__LQ_CHEAT__ = fights;
   serveFiles(() => order.touch());
   const sharp = createRequire(import.meta.url)('sharp');
   globalThis.createImageBitmap = async from => {

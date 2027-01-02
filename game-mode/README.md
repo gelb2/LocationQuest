@@ -258,7 +258,7 @@ node game-mode/tools/unit-factory/shades/own.mjs tank escort       # 내 전차,
 | `seed=2` | 탱크와 적이 뽑는 난수를 씨앗에서만 뽑아 같은 전투를 다시 낸다. 시험과 프레임 측정에 쓴다. 없으면 할 때마다 다르다 |
 | `nosmoke=1` | 연기와 불길을 만들지도 그리지도 않는다. 연기가 프레임에서 차지하는 몫을 견줄 때 쓴다. 피해, 무너짐, 파편, 소리는 그대로다 |
 | 시계 | 지도의 [타임랩스](../design/LIGHTING-EFFECTS-CANON.md#타임랩스)다. 돌리면 시각이 가고 위쪽 꼭지를 누르면 시간이 흐른다. 휴대전화와 터치 태블릿에서는 작은 시계를 눌러 펼친다. 작은 시계를 끌거나 편 시계의 꼭지를 끌면 옮겨지고, 기본 자리 가까이 놓으면 돌아간다. 스페이스는 주포 그대로다 |
-| `debug` | `window.__battle` 을 연다. `__battle.field.report()` 는 집계를 준다. `parts=1` 을 붙이면 합치지 않은 원본 부품으로 그려 화소를 대조한다 |
+| `debug` | 치트 빌드(`npm run build:cheat`)에서 `window.__battle` 을 연다. 운영 빌드에는 없다. `__battle.field.report()` 는 집계를 준다. `parts=1` 을 붙이면 합치지 않은 원본 부품으로 그려 화소를 대조한다 |
 
 ### 지도 전투 조작
 
@@ -351,6 +351,7 @@ node game-mode/tools/unit-factory/shades/own.mjs tank escort       # 내 전차,
 
 ```sh
 npm run -s build:map
+npm run build:cheat
 node game-map/tools/battle-flicker.mjs --out .local-data/battle-flicker/after --video
 ```
 

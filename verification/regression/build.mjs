@@ -33,7 +33,8 @@ export async function build(name) {
   const folder = join(dist, name);
   await mkdir(dist, { recursive: true });
   await mkdir(folder);
-  const env = { ...process.env, GOMAXPROCS: '2', RAYON_NUM_THREADS: '2' };
+  // 검사 대본이 `__battle` 을 읽으므로 치트 빌드로 굽는다. 운영 빌드로 구운 옛 기준은 다시 만든다.
+  const env = { ...process.env, GOMAXPROCS: '2', RAYON_NUM_THREADS: '2', LQ_CHEAT: '1' };
   const settings = { cwd: root, env, stdio: 'inherit' };
   try {
     execFileSync('npm', ['run', 'build', '--workspace', 'game-map', '--',

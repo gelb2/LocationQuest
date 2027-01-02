@@ -1,7 +1,8 @@
 // 정본: [새 그래픽을 넣는 조건](../design/RENDERING-STRATEGY-CANON.md#새-그래픽을-넣는-조건)
-// 구운 게임을 Chrome으로 열어 정한 자리에서 한 장에 그리는 삼각형과 드로우콜을 세고 운영판의 기록과 견준다. 하나라도 늘면 실패한다.
+// 치트 빌드를 Chrome으로 열어 정한 자리에서 한 장에 그리는 삼각형과 드로우콜을 세고 운영판의 기록과 견준다. 하나라도 늘면 실패한다.
 // 시간은 재지 않으므로 다른 일과 나란히 돌 수 있다. 시간은 check-map-frames.mjs 와 기기에서 잰다.
-// node verification/check-draw-budget.mjs                 public/ 에 구운 판을 verification/draw-budget/production.json 과 견준다
+// 장면은 `__battle` 로 만들므로 운영 빌드는 셀 수 없다. 먼저 npm run build:cheat 를 돌린다.
+// node verification/check-draw-budget.mjs                 .local-data/cheat-build 를 verification/draw-budget/production.json 과 견준다
 // node verification/check-draw-budget.mjs --dist=<폴더>    그 폴더에 구운 판을 견준다
 // node verification/check-draw-budget.mjs --save          줄어든 자리만 새 기준으로 적는다. 늘어난 값은 적히지 않는다
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,8 +17,8 @@ import { skipOpening } from './skip-opening.mjs';
 
 const root = new URL('..', import.meta.url).pathname, record = new URL('draw-budget/production.json', import.meta.url);
 const value = name => process.argv.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-const dist = value('dist') ?? join(root, 'public'), pictures = value('pictures'), found = {}, faults = [];
-if (!existsSync(join(dist, 'game-map/index.html'))) throw new Error(`구운 게임이 없습니다: ${dist}`);
+const dist = value('dist') ?? join(root, '.local-data/cheat-build'), pictures = value('pictures'), found = {}, faults = [];
+if (!existsSync(join(dist, 'game-map/index.html'))) throw new Error(`치트 빌드가 없습니다. npm run build:cheat 를 먼저 실행하세요: ${dist}`);
 if (pictures) mkdirSync(pictures, { recursive: true });
 
 const { origin, close } = await serveBuild([dist, join(root, 'public')]);

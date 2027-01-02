@@ -6,6 +6,7 @@
 // `모든 길` 은 첫 화면·3D·2D·전투 주소에서 투입까지 가고, 나왔다가 다시 투입하고, 동네를 옮긴다(late-requests.mjs journeys). 뒤에 길 이름을 적으면 그 길만 돈다. 주소 대신 빌드 폴더를 적는다. 검사가 운영과 같은 캐시 규칙으로 서버를 열고(kept-build.mjs), 막이 걷힌 뒤 지도 조각 말고 본문을 내려받은 파일이 있으면 실패한다. 임시 창은 받은 파일을 남기지 않아 길마다 새 프로필로 연다.
 // 작전 지도에서 네 언어를 차례로 바꿔도 새로 받으면 실패한다. `탐색` 은 구역이 적힌 3D 링크를 받아 첫 화면에서 둘러보기를 누른 서울 지도에서 시작한다. 이때 막이 걷힌 뒤 투입을 누르기 전에 둘레의 조각이나 먼 땅을 새로 받아도 실패한다. 출발지 조각은 보던 자리와 달라 세지 않는다.
 // `첫 화면에서 탐색` 은 첫 화면의 둘러보기로 들어간 뒤, `2D 주소` 는 2D 링크로 둘러보기를 열어 3D 단추를 누른 뒤 투입한다. `자동 출발` 은 작전 지도를 건드리지 않고 초읽기를 기다린다. 출발지를 다 지을 때까지 작전 화면에서 기다리므로 이때도 로딩 막이 뜨면 실패한다.
+// `무너진 채 다시 열기`만 `__battle` 을 읽으므로 치트 빌드(npm run build:cheat, npm run cheat)를 연다. 나머지 길은 손잡이 없이 화면의 HUD 로 판정해 운영 빌드에서 돈다. `timings` 의 `firstBattleDrawObservedMs`, `uncoveredBattleFrameObservedMs` 는 치트 빌드에서만 적힌다.
 // `timings` 는 마지막 문서의 시계로 투입마다 시각을 적는다. `나왔다 다시 투입` 에서는 전투에서 나온 요청과 다음 투입이 한 문서에 남는다. 못 본 값은 null 이다.
 // `tabIcons` 는 `모든 길`에서 막이 걷힌 뒤 받은 탭 아이콘을 서버 시각과 바이트로 적는다.
 import assert from 'node:assert/strict';
@@ -127,6 +128,13 @@ function watchLaunchTimings() {
   });
 }
 
+/** 페이지 안에서 돈다. 운영 빌드에서도 보이는 전투의 첫 화면: 오프닝, 전환 막, 로딩, 작전 화면이 걷히고 전투 HUD 가 보인다. */
+function battleShown() {
+  const shown = element => element?.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  return Boolean(document.body?.hasAttribute('data-battle') && !document.body.hasAttribute('data-boot')
+    && !document.querySelector('#argos-opening, #mode-fade:not([hidden]), .argos-operation[open]')
+    && ![...document.querySelectorAll('[data-loading]:not([hidden])')].some(shown) && shown(document.getElementById('battle-hud')));
+}
 const readLaunchTimings = screen => screen.evaluate(() => window.__lqLaunchTimings?.() ?? null).catch(() => null);
 /** 받은 파일이 다음 페이지까지 남는 새 프로필. */
 const openProfile = (folder, options) => engine === 'webkit' ? webkit.launchPersistentContext(folder, options)
@@ -210,8 +218,8 @@ try {
   } else if (route === '바로 열기') {
     await refuseAddress(page, origin + '/game-map/index.html?debug&seed=2&city=seoul&view=3d&battle=1');
     // 전투의 첫 장면이 움직이기 시작한 때를 화면 시계로 적는다.
-    await page.addInitScript(() => { const look = () => { if (document.body.hasAttribute('data-battle') && window.__battle?.field.clock > 0) window.startedAt = Math.round(performance.now()); else requestAnimationFrame(look); }; look(); });
-    await chooseBattle(page, { wait: { timeout: 120000 } });
+    await page.addInitScript(`(() => { const shown = ${battleShown}; const look = () => { if (shown()) window.startedAt = Math.round(performance.now()); else requestAnimationFrame(look); }; look(); })()`);
+    await chooseBattle(page, { inspect: false, wait: { timeout: 120000 } });
     report.started = await page.waitForFunction(() => window.startedAt).then(handle => handle.jsonValue());
     report.plans = await plans();
     assert.deepEqual(report.errors, []);
@@ -276,8 +284,12 @@ try {
     await page.locator('.argos-operation[open] button', { hasText: route }).click();
     await page.locator('.argos-operation[open] [data-go]:enabled').click();
   }
-  await page.waitForFunction(() => window.__battle?.field.clock > 1, null, { timeout: automatic ? 90000 : 60000 });
-  await battleReady(page);
+  const limit = { timeout: automatic ? 90000 : 60000 };
+  await battleReady(page, { inspect: false, wait: limit });
+  await page.waitForFunction(battleShown, null, limit);
+  // 전투가 선 뒤의 요청과 멈춤 화면까지 본다.
+  await page.waitForTimeout(1500);
+  await battleReady(page, { inspect: false });
   report.veils = await page.evaluate(() => window.veils);
   report.tiles = [...new Set(report.fetched.map(tileId).filter(Boolean))];
   await page.screenshot({ path: join(out, `${engine}-${shape}-${route}-${from}-전투.jpg`), type: 'jpeg', quality: 86 });

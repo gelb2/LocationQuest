@@ -1,5 +1,5 @@
 // 정본: [뒤로 내렸다 돌아올 때](../design/BATTLE-CANON.md#뒤로-내렸다-돌아올-때)
-// 투입 검사의 `무너진 채 다시 열기`. 전투에서 건물 셋을 무너뜨리고 화면을 내려 저장한 뒤 탭을 새로 연다. 전투의 주소로 열어도 첫 화면이 뜨고, 거기서 `아르고스 투입`을 누르면 전투와 잔해가 다시 서는지 본다.
+// 투입 검사의 `무너진 채 다시 열기`. 전투에서 건물 셋을 무너뜨리고 화면을 내려 저장한 뒤 탭을 새로 연다. 전투의 주소로 열어도 첫 화면이 뜨고, 거기서 `아르고스 투입`을 누르면 전투와 잔해가 다시 서는지 본다. `__battle` 을 읽으므로 치트 빌드를 연다.
 import assert from 'node:assert/strict';
 import { battleReady, chooseBattle, expectBuildings, openHome, refuseAddress, toppleBuildings } from './mode-entry.mjs';
 

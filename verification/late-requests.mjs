@@ -2,7 +2,7 @@
 // 투입 검사의 `모든 길`이 쓴다. 로딩 막이 걷힌 뒤 서버에서 내려받은 파일을 길과 단추마다 적는다. 브라우저에 둔 것을 읽은 요청은 서버가 본문을 보내지 않아 들지 않는다(kept-build.mjs).
 import assert from 'node:assert/strict';
 import { leaveBattle } from './leave-battle.mjs';
-import { battleReady, checkHomeAddress, chooseBattle, exploreReady, goHome, homeReady } from './mode-entry.mjs';
+import { checkHomeAddress, chooseBattle, exploreReady, goHome, homeReady } from './mode-entry.mjs';
 
 const tabIcon = path => path === '/icon.svg' || path === '/favicon.ico';
 
@@ -78,7 +78,8 @@ export const journeys = {
 /** 길 하나를 새 페이지에서 돈다. 막이 걷힌 뒤의 것은 돌려준 값의 `late` 로 읽는다. */
 export async function takeJourney(page, origin, name) {
   const watch = await watchRequests(page), rest = () => page.waitForTimeout(idle);
-  const launch = async () => { await chooseBattle(page); await battleReady(page); await rest(); };
+  // 운영 빌드를 여는 검사라 `__battle` 을 찾지 않는다.
+  const launch = async () => { await chooseBattle(page, { inspect: false }); await rest(); };
   const steps = {
     async load(query) {
       watch.stage('여는 로딩 뒤', true);

@@ -65,13 +65,14 @@ test('frustumCulled 검사: 끄는 코드는 차단하고 true 와 테스트 파
 test('치트 오염 검사: 정식 산출물·게임 코드 치트 유입만 차단하고 허용 경로는 통과한다', () => {
   const bad = checkCheat([
     { path: 'public/game-map/cheat-wall.js', text: 'console.log(1);' },
+    { path: 'public/game-map/assets/a.js', text: 'window.__battle=game' },
     { path: 'public/game-mode/app.js', text: 'window.__lqCheat = {};' },
     { path: 'tauri/web/boot.js', text: 'const label = "치트";' },
     { path: 'tauri/src-tauri/src/lib.rs', text: 'let flag = "__LQ_CHEAT__";' },
     { path: 'ios/host/mod.rs', text: '// __lqCheat hook' },
     { path: 'game-map/src/battle/sneak.js', text: "import('../cheat/index.js');" },
   ]);
-  assert.equal(bad.length, 6);
+  assert.equal(bad.length, 7);
   assert.ok(bad.every(item => item.check === 'cheat-free'));
 
   const ok = checkCheat([

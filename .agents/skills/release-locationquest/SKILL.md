@@ -28,6 +28,13 @@ for shape in phone desktop; do for from in "첫 화면" "탐색"; do
 done; done
 ```
 
+- 전투를 저장하고 잇는 코드를 고친 묶음이면 `무너진 채 다시 열기`를 치트 빌드에서 돈다. 이 길만 검사 손잡이 `__battle`을 읽고, 운영 빌드에는 그 손잡이가 없다. 위의 네 번과 아래 일곱 길은 운영 빌드에서 돈다.
+
+```sh
+npm run build:cheat && npm run cheat   # 다른 터미널에 둔다. http://127.0.0.1:4310
+node verification/check-launch-ready.mjs http://127.0.0.1:4310 <기록 폴더> chrome desktop "무너진 채 다시 열기"
+```
+
 - 로딩에서 받는 파일이나 지도를 여는 순서를 고친 묶음이면, 막이 걷힌 뒤 내려받는 파일이 없는지 두 크기에서 일곱 길을 돈다. 검사가 빌드 폴더를 운영과 같은 캐시 규칙으로 열고 서버가 보낸 바이트를 센다. 길 이름을 끝에 적으면 하나만 돈다.
 
 ```sh
