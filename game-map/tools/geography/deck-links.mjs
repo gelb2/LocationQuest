@@ -4,12 +4,13 @@
 //   node game-map/tools/geography/deck-links.mjs
 //
 // 읽는 것: 같은 폴더의 deck-links.json(verification/bridge-truth/links.py가 만든다). 쓰는 곳: game-map/src/world-real/bridges.json의 `links`.
+// foot-links.json(bridge-decks.mjs가 쓴다)은 보행 상판의 끝을 잇는 경사 이음이다.
 // `levels`가 있는 긴 이음(verification/bridge-truth/long-links.py)은 점마다 적힌 높이를 따르고 난간을 세운다. 교각은 pier-spots.mjs가 세운다.
 // bridge-decks.mjs도 같은 함수로 적으므로 다리 목록을 다시 만들어도 남는다.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const listed = () => JSON.parse(readFileSync(new URL('deck-links.json', import.meta.url)));
+const listed = () => ['deck-links.json', 'foot-links.json'].map(name => new URL(name, import.meta.url)).filter(url => existsSync(url)).flatMap(url => JSON.parse(readFileSync(url)));
 /** 이어지는 두 상판에 걸치도록 끝을 늘리는 길이(m)와, 그 자리를 상판 윗면보다 낮추는 값(m). */
 const LAP = 2, UNDER = .03;
 /** 짧은 이음은 노면 위에 걸치므로 난간을 세우면 다른 상판의 차로나 횡단보도를 가로막는다. 그래서 양쪽 가장자리를 다른 상판과 만나는 자리(1, mapped/viaducts.js sections)로 적는다.
@@ -19,7 +20,7 @@ const CLEAR = 10;
 /** 목록의 이음마다 고가와 같은 꼴의 상판 하나를 만들어, 가운데가 든 조각에 적는다. */
 export function linkStrips({ size, west, north }, list = listed()) {
   const tiles = {};
-  for (const { way, name, kind, width, lanes, oneway, y: [from, to], levels, open = [], path } of list) {
+  for (const { way, name, kind, foot, width, lanes, oneway, y: [from, to], levels, open = [], path } of list) {
     const beyond = (a, b) => { const long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [b[0] + (b[0] - a[0]) * LAP / long, b[1] + (b[1] - a[1]) * LAP / long]; };
     const along = path.reduce((at, p, i) => i ? [...at, at[i - 1] + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1])] : [0], []), run = along.at(-1);
     const rows = [[beyond(path[1], path[0]), from - UNDER], ...path.map((p, i) => [p, (levels?.[i] ?? from + (to - from) * along[i] / run) - (i === 0 || i === path.length - 1 ? UNDER : 0)]), [beyond(path.at(-2), path.at(-1)), to - UNDER]];
@@ -31,7 +32,7 @@ export function linkStrips({ size, west, north }, list = listed()) {
       const s = along[Math.max(0, Math.min(path.length - 1, i - 1))], edge = side => !levels || s <= CLEAR || s >= run - CLEAR || open.some(([at, a, b]) => at === side && s >= a && s <= b) ? 1 : 0;
       return [cm(x + ox - cx), cm(cy - n - on), cm(x - ox - cx), cm(cy - n + on), cm(y), edge('left') << 2 | edge('right')];
     });
-    (tiles[column + '_' + row] ??= []).push({ id: 'link/' + way, name, kind, lanes, oneway, from: 0, ends: [1, 1], p });
+    (tiles[column + '_' + row] ??= []).push({ id: 'link/' + way, name, kind, ...foot && { foot }, lanes, oneway, from: 0, ends: [1, 1], p });
   }
   return tiles;
 }

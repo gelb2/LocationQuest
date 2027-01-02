@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
-import { clearDecks, deckThickness, deckUndersides, drivingLines, openRails } from './mapped/bridge-details.js';
+import { clearDecks, deckThickness, deckUndersides, drivingLines, openRails, footwayRuns } from './mapped/bridge-details.js';
 import { bridgeGrade, withBridges } from './mapped/bridge-grade.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { plainPiers, supportSteps } from './world-real/bridge-supports.js';
@@ -152,4 +152,18 @@ test('한강을 건너는 1,222m 상판도 64m보다 긴 면이 없다. 그리�
   // 옆면의 아랫변은 모두 상판의 꼭짓점과 같은 자리다. 같은 묶음의 연석은 상판 높이에 있어 뺀다.
   const sides = group.children.find(mesh => mesh.material === mats.span && !mesh.isInstancedMesh).geometry.attributes.position.array;
   for (let i = 0; i < sides.length; i += 3) if (sides[i + 1] < item.deckY - .2) assert.ok(edges.has(spot(sides[i], sides[i + 2])));
+});
+
+test('비스듬히 붙는 램프가 덮는 자리에서는 난간과 보도가 함께 비고, 램프가 없으면 그대로다', () => {
+  const deck = { ring: [[0, 0], [100, 0], [100, 30], [0, 30], [0, 0]], holes: [], widthM: 30, deckY: 20 };
+  const side = { start: [0, 0], end: [100, 0], posts: [], normal: [0, 1] };
+  // 남쪽에서 10°로 붙어 z 5까지 들어오는 폭 8m 램프. 끝이 상판 난간을 따라 나란히 덮는다.
+  const ramp = y => drivingLines([], [{ p: [[-20, -8], [80, 5]].map(([x, z]) => [x * 100, (z - 4) * 100, x * 100, (z + 4) * 100, y * 100, 0]) }]);
+  const rails = openRails(deck, [side], ramp(20));
+  assert.ok(rails.reduce((sum, { start, end }) => sum + end[0] - start[0], 0) < 70, JSON.stringify(rails));
+  const walks = footwayRuns(deck, side, ramp(20), [0, 1], 2.8);
+  assert.ok(walks.some(({ cut }) => cut.some(Boolean)));
+  assert.ok(walks.reduce((sum, { start, end }) => sum + end[0] - start[0], 0) < 60, JSON.stringify(walks));
+  assert.deepEqual(footwayRuns(deck, side, ramp(14), [0, 1], 2.8), [{ start: [0, 0], end: [100, 0], cut: [false, false] }]);
+  assert.deepEqual(openRails(deck, [side], ramp(14)).map(({ start, end }) => [start[0], end[0]]), [[0, 100]]);
 });

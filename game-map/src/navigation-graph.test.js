@@ -97,11 +97,11 @@ test('서울 세 길의 모든 좌표와 거리, 반복 탐색에서 같은 작�
   assert.equal(net.links, roads.links);
   for (const array of [net.nodes, net.links, net.starts, net.targets, net.edges, net.spatialCells.starts, net.spatialCells.refs]) assert.ok(array instanceof Int32Array);
   assert.ok(net.lengths instanceof Float64Array);
-  // 기존 도로망 구현에서 세 경로의 좌표 전체와 실수 거리값을 기록한 값이다. 세 번째 길은 2027-01-02 고가 도형 수정으로 다시 적었다(0.38m 짧다).
+  // 기존 도로망 구현에서 세 경로의 좌표 전체와 실수 거리값을 기록한 값이다. 세 번째 길은 2027-01-02 고가 도형 수정(0.38m 짧아짐)과 합류부·램프 폭 수정(0.57m 길어짐)으로 다시 적었다.
   const golden = [
     [21028.504944012486, '9e4afa2841e75990756537117e59cc64c1bfae5a924e09d96dfcaa49ce7200f4'],
     [24078.98221246731, '61460eb20a083c359fe78ef69c07b4306135fc4cb647847e5c56b6972affdb9e'],
-    [77533.36752570338, '532ed9451b6e63edcf6195f58589a02f00284ac23a0a1d91304242b3bcf31f0a'],
+    [77533.93290799485, '64a1b1e7d3d864ef8bec3c0d94bcc771cc245faea374e98608023e231807364e'],
   ];
   const order = plans.map(({ stops }) => stops.slice(1).map(({ at, tier, radiusM }) => [...at, tier === 'CORE' ? 0 : radiusM]));
   const { search } = net;

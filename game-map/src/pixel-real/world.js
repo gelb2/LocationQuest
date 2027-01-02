@@ -1,6 +1,6 @@
 import { deckLanes } from '../mapped/deck-roads.js';
 import { boxOf } from '../mapped/area-index.js';
-import { bridgeRails } from '../mapped/bridge-details.js';
+import { bridgeRails, drivingLines, openRails } from '../mapped/bridge-details.js';
 import { kerbsideCars, parkingBays } from '../mapped/parking.js';
 import { groundSampler, hashId, isTower } from '../mapped/spatial.js';
 import { styleOf } from '../world-real/factory/exterior.js';
@@ -137,6 +137,9 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
   const buildings = shapes(town), marks = move(allShots.filter(({ kind }) => kind !== '버스정류장')), fences = move(street.fences.filter(row => !isRail(row)).map(row => ({ ...row })));
   let paintedLines;
   const planted = points(move(data.vegetation.trees));
+  // 3D와 같이 램프가 덮은 난간은 비우고, 이어지는 데가 없는 보행 상판의 끝은 난간으로 막는다.
+  const ramps = drivingLines([], data.viaducts?.strips ?? []);
+  const railsOf = bridge => [...openRails(bridge, bridgeRails(bridge, data.surface.water), ramps).map(({ start, end }) => [start, end]), ...bridge.caps ?? []].map(ends => ends.map(moved));
   let pictures = [], raised = () => [];
   return {
     /** Puts up the pictures of landmarks (solid-picture.js). The buildings in `ids`, the shots of the kinds in `kinds` and, with `fort`, the city wall are part of them: they keep their shadow and are not drawn again.
@@ -170,7 +173,7 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
       if (!small.has(metres)) small.set(metres, thinned(town, metres));
       return small.get(metres)(area);
     },
-    bridges: shapes(move(bridges.map(bridge => ({ ...bridge, waterY: level(...bridge.point), rails: bridgeRails(bridge, data.surface.water).map(({ start, end }) => [moved(start), moved(end)]) })))),
+    bridges: shapes(move(bridges.map(bridge => ({ ...bridge, waterY: level(...bridge.point), rails: railsOf(bridge) })))),
     /** Viaducts of roads and railways. A region's own scene has none. */
     decks: shapes(deckPieces(data.viaducts?.strips ?? [], moved)),
     middles: paths(move(roads.flatMap(road => road.middles ?? []))),

@@ -505,8 +505,37 @@ def carry(lines, rows, combine):
             break
 
 
+def level_joints(lines, base):
+    """두 갈래만 이어진 마디에서 두 끝의 반폭을 좁은 쪽에 맞춘다. 넓은 쪽은 TAPER에 1m씩 줄인다. base와 상판의 폭을 함께 줄인다."""
+    ends = collections.Counter(node for line in lines for node in (line.way["nodes"][0], line.way["nodes"][-1]))
+    joints = [(line, end, other, e) for line in lines for end, (other, e) in line.mates.items()
+              if ends[line.way["nodes"][-end]] == 2 and other.mates.get(e) == (line, end)]
+    cut = {line.key: np.zeros_like(base[line.key]) for line in lines}
+    for _ in range(20):
+        before = {k: v.copy() for k, v in cut.items()}
+        for line, end, other, e in joints:
+            mine, theirs = base[line.key][-end] - cut[line.key][-end], base[other.key][-e] - cut[other.key][-e]
+            if end == e:  # 같은 끝끼리 만나면 두 길의 방향이 반대라 좌우가 바뀐다
+                mine = mine[::-1]
+            cut[other.key][-e] += np.maximum(theirs - mine, 0)
+        for line in lines:
+            row, step = cut[line.key], (np.diff(line.along) / TAPER)[:, None]
+            for i in range(1, line.n):
+                row[i] = np.maximum(row[i], row[i - 1] - step[i - 1])
+            for i in range(line.n - 2, -1, -1):
+                row[i] = np.maximum(row[i], row[i + 1] - step[i])
+        if all(np.allclose(before[k], v, atol=1e-3) for k, v in cut.items()):
+            break
+    for line in lines:
+        base[line.key] = base[line.key] - cut[line.key]
+        # 옆 상판과 맞닿은 가장자리는 사이가 벌어지지 않게 둔다.
+        for side, half in enumerate((line.left, line.right)):
+            half -= np.where(line.merged[:, side] < 2, cut[line.key][:, side], 0)
+
+
 def taper(lines, base):
     """맞붙으며 바뀐 폭을 한 구간에서 끊지 않는다. 넓힌 양은 바깥으로, 좁힌 양은 겹친 쪽으로 TAPER에 1m씩 퍼뜨린다."""
+    level_joints(lines, base)
     half = {l.key: np.column_stack([l.left, l.right]) for l in lines}
     more = {k: np.maximum(half[k] - base[k], 0) for k in half}
     less = {k: np.maximum(base[k] - half[k], 0) for k in half}

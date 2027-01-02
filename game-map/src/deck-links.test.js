@@ -9,10 +9,13 @@ import { cityGraph, roadOrigin, routeLegs } from './battle/navigation-graph.js';
 import { epsg5186 } from './mapped/tile-index.js';
 import { deckLine, looseEnds, mergeOnDeck, sideForks, twinForks } from '../tools/deck-line.mjs';
 import { linkStrips } from '../tools/geography/deck-links.mjs';
+import { deckQuads, footEnds, footLink, linkClashes, trimRing } from '../tools/geography/deck-foot.mjs';
+import { footStats, linkStats } from '../tools/geography/viaduct-audit.mjs';
 import { areaIndex } from './mapped/area-index.js';
 import { withBridges } from './mapped/bridge-grade.js';
 import { tileLayers, tileScene } from './mapped/load-tiles.js';
 import { sections, withViaducts } from './mapped/viaducts.js';
+import { containsPoint } from './mapped/polygon-coverage.js';
 import { tileGrounds } from './world-real/tile-grounds.js';
 
 const base = new URL('../', import.meta.url), tiles = new URL('public/cities/seoul/tiles/', base);
@@ -257,4 +260,67 @@ test('양평교 서쪽의 두 접속교는 상판 끝에서 땅까지 이어 내
     for (const [i, y] of rows.entries()) assert.ok(!i || Math.abs(y - rows[i - 1]) < .2, `${i}m: ${rows[i - 1]} → ${y}`);
   }
   for (const [x, z] of [[-20418, 2214.5], [-20415, 2221], [-20394, 2225], [-20480, 2245]]) assert.deepEqual(levels([west + x, north - z]), [], `${x},${z}`);
+});
+
+test('길을 두른 외곽의 끝을 물리면 끝 변이 그만큼 안으로 들어온다', () => {
+  const ring = [[-1, 0], [-1, 20], [-1, 30], [1, 30], [1, 20], [1, 0], [-1, 0]];
+  const { ring: cut, path } = trimRing(ring, [0, 30], 12);
+  assert.ok(cut.every(([, z]) => z <= 18.01), JSON.stringify(cut));
+  assert.deepEqual(path.map(([x, z]) => [x, Math.round(z)]), [[0, 18], [0, 20], [0, 30]]);
+  assert.equal(trimRing(ring, [0, 100]), undefined);
+});
+
+/** 남북으로 곧은 10m 길의 이음과 그것을 가로지르는 폭 8m 고가. */
+const crossing = (level, road) => [
+  deckQuads({ p: [[-100, 0, 100, 0, level * 100, 0], [-100, 1000, 100, 1000, level * 100, 0]] }, p => p),
+  deckQuads({ p: [[-1000, 100, -1000, 900, road * 100, 0], [1000, 100, 1000, 900, road * 100, 0]] }, p => p),
+];
+
+test('이음 위의 고가는 4.3m, 밑의 고가는 5.32m를 띄워야 한다', () => {
+  for (const [road, clashes] of [[24.4, false], [24.2, true], [20, true], [14.8, true], [14.6, false]]) assert.equal(linkClashes(...crossing(20, road)), clashes, String(road));
+});
+
+test('고가에 닿는 이음은 놓지 않고, 연결 상판을 뺀 양쪽 끝은 곁에 고가가 있어도 막는다', () => {
+  const walk = (id, y, from, to) => ({ id, y, width: 2, ends: [[0, from], [0, to]], copies: [{ tile: 'a', ring: [[-1, from], [1, from], [1, to], [-1, to], [-1, from]], ends: [[0, from], [0, to]], out: p => p }] });
+  const decks = () => [walk('south', 20, 0, 40), walk('ground', 5, 40, 50), walk('north', 21, 50, 90)];
+  const options = { ground: () => 4, covered: (p, y, id) => y > 10 && p[1] > 20 && p[1] < 70, };
+  const joinedUp = footEnds(decks(), options), shut = footEnds(decks(), { ...options, blocked: () => true });
+  assert.equal(joinedUp.links.length, 1);
+  assert.deepEqual([shut.drop.map(d => d.id), shut.links, shut.trims], [['ground'], [], []]);
+  for (const id of ['south', 'north']) assert.ok(shut.caps.some(cap => cap.id === id && cap.edge.every(([, z]) => z === (id === 'south' ? 40 : 50))), id);
+});
+
+test('성수의 땅 위 연결 상판은 램프에 닿는 이음 대신 난간 둘로 끝난다', () => {
+  const row = settled['-8_2'];
+  assert.ok(row.drop.includes('osm/way/1029229030'));
+  assert.equal(row.links, undefined);
+  assert.deepEqual(Object.keys(row.caps).sort(), ['osm/way/1029229029', 'osm/way/667187544']);
+  assert.deepEqual(json('tools/geography/foot-links.json'), []);
+  // 막음 난간의 윗면(상판 + 1.14m)은 램프 바닥판 가장자리(윗면 - 0.62m) 밑에 있다.
+  const data = tileScene(index, '-8_2', Object.fromEntries(tileLayers.map(name => [name, read('-8_2', name)])));
+  withViaducts(data, json('src/world-real/viaducts/-8_2.json'));
+  withBridges(data, { ...row, roads: undefined });
+  const roads = data.viaducts.strips.flatMap(strip => deckQuads(strip, p => p));
+  for (const deck of data.mobility.bridges.filter(item => item.caps)) for (const [[ax, az], [bx, bz]] of deck.caps) for (const u of [0, .25, .5, .75, 1]) {
+    const x = ax + (bx - ax) * u, z = az + (bz - az) * u;
+    for (const { line: [[fx, fz], [tx, tz]], y } of roads.filter(quad => containsPoint(quad, [x, z]))) {
+      const at = ((x - fx) * (tx - fx) + (z - fz) * (tz - fz)) / ((tx - fx) ** 2 + (tz - fz) ** 2), surface = y[0] + (y[1] - y[0]) * Math.max(0, Math.min(1, at));
+      assert.ok(surface - .62 > deck.deckY + 1.14, `${deck.sourceId} ${surface}`);
+    }
+  }
+});
+
+test('보행 이음은 고가에 닿지 않고, 뜬 보행 끝은 모두 막혀 있다', () => {
+  assert.deepEqual(linkStats().clashing, []);
+  // 놓지 않은 성수 이음(결정 전의 경로와 높이)은 램프에 닿는 것으로 센다.
+  const rejected = footLink({ id: 'x/1029229030', width: 2.2, y: [20.02, 22.42], path: [[203151.63, 548887.87], [203155.83, 548896.94], [203146.59, 548902.15], [203147.91, 548912.07]].map(([x, n]) => [x - west, north - n]) }, index.grid);
+  const data = tileScene(index, '-8_2', Object.fromEntries(tileLayers.map(name => [name, read('-8_2', name)])));
+  withViaducts(data, json('src/world-real/viaducts/-8_2.json'));
+  withBridges(data, { ...settled['-8_2'], roads: undefined });
+  const [[id, [strip]]] = Object.entries(linkStrips(index.grid, [rejected]));
+  assert.equal(id, '-8_2');
+  assert.ok(linkClashes(deckQuads(strip, p => p), data.viaducts.strips.flatMap(road => deckQuads(road, p => p))));
+  const { loose, broken, capped } = footStats();
+  assert.deepEqual([loose, broken], [[], []]);
+  assert.ok(capped >= 80, String(capped));
 });

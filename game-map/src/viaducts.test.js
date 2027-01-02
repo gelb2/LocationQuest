@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Group } from 'three';
-import { pierStats, stripStats } from '../tools/geography/viaduct-audit.mjs';
+import { jointStats, mergeStats, pierStats, stripStats } from '../tools/geography/viaduct-audit.mjs';
 import { groundRoads, sections, undersides, withViaducts } from './mapped/viaducts.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { drain } from './world-real/steps.js';
@@ -129,4 +129,17 @@ test('도로 고가의 교각은 차로에 서지 않는다', () => {
   assert.ok(standing > 3800, String(standing));
   assert.ok(paved.length <= 58, String(paved.length));
   assert.ok(running.length <= 1, String(running));
+});
+
+test('방호벽은 상판의 차로를 막지 않고, 다리 난간은 램프 안에 남지 않는다', () => {
+  // 고치기 전에는 방호벽 2,017m, 난간 256m였다. 남은 표본 하나는 열린 자리 바로 옆이다.
+  const { parapet, rails } = mergeStats();
+  assert.ok(parapet <= .25, String(parapet));
+  assert.equal(rails, 0);
+});
+
+test('두 고가가 잇는 이음에서 폭이 0.5m 넘게 어긋나지 않는다. 셋째 갈래가 있는 마디 둘은 갈림길이다', () => {
+  const { joints, uneven } = jointStats();
+  assert.ok(joints > 250, String(joints));
+  assert.deepEqual(uneven.map(([a, b]) => [a, b].join(' ')), ['-21_13/428769860 -21_13/600777640', '-21_5/611992987 -21_5/ramp/172789467']);
 });
