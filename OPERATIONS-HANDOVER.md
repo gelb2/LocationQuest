@@ -100,7 +100,7 @@ vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web
 
 ## 배포와 되돌리기
 
-저장소 팀은 [보류 해제 명령](.agents/team/unhold.sh)으로 [릴리스 명령](.agents/team/release.sh)을 실행한다. 릴리스는 워커 빌드, 지도 R2 갱신, 필요한 Neon 변경, main 병합, Wrangler 배포 순서로 진행한다. DB 변경에 실패하면 main 병합 전에 멈춘다. GitHub Actions 워크플로는 자치구 소식의 게시와 관리를 맡는다. [조정자 배포 순서](.agents/team/COORDINATOR.md#배포-순서와-작업-폴더) · [개발·운영 배포 마감](INFRASTRUCTURE-MIGRATION-CANON.md#개발운영-배포-마감)
+저장소 팀은 [보류 해제 명령](.agents/team/unhold.sh)으로 [릴리스 명령](.agents/team/release.sh)을 실행한다. 릴리스는 워커 빌드, 지도 R2 갱신, 필요한 Neon 변경, main 병합, Wrangler 배포 순서로 진행한다. DB 변경에 실패하면 main 병합 전에 멈춘다. GitHub Actions 워크플로는 자치구 소식의 게시와 관리, 손으로 부르는 [코드 검사](verification/README.md#테스트-묶음과-수동-코드-검사)를 맡는다. [조정자 배포 순서](.agents/team/COORDINATOR.md#배포-순서와-작업-폴더) · [개발·운영 배포 마감](INFRASTRUCTURE-MIGRATION-CANON.md#개발운영-배포-마감)
 
 고객 팀이 새 판을 직접 낼 때는 [준비물](#준비물)을 갖춘 맥의 저장소 폴더에서 아래 순서로 한다. DB를 먼저 바꾸고 코드를 나중에 배포한다. 마이그레이션은 이전 코드와 함께 도는 순방향 변경만 넣으므로, 코드를 되돌려도 DB는 되돌리지 않는다.
 

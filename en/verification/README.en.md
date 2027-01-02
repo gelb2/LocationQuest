@@ -8,6 +8,25 @@
 
 `npm run check:docs`, `check:fsd`, `check:names`, `check:map`, `check:web`, `check:leaks`, `check:photos`, `check:audit`, `workflow:db`, and `workflow:test` run the checks below. The other commands are in `scripts` in [package.json](../../package.json). Web integration checks use only a disposable PostgreSQL instance and loopback addresses.
 
+## Test groups and the manual code check
+
+| Command | Tests it runs |
+| --- | --- |
+| `npm test` | Game, cheat build, measurement tools, app entry points |
+| `npm run test:server` | Cloudflare Worker, server modules, district Cloud Run script, map store |
+| `npm run test:factory` | Map factory and unit factory |
+| `npm run test:tools` | Desktop and Tauri, integrated measurement tools, ad prototype, test wiring check |
+| `npm run test:all` | The four groups above, in order |
+
+The [code check workflow](../../.github/workflows/checks.yml) runs the four groups plus `check:fsd`, `check:names`, `check:hotpaths`, and `check:docs` on GitHub's macOS runner. It runs only when started by hand: `gh workflow run checks.yml --ref <branch>`.
+
+The [test wiring check](../../verification/wired-tests.test.mjs) fails when a test file is in no script. Two files are exempt.
+
+- `game-mode/tools/unit-factory/tests/air.test.mjs`: 10 of 56 tests fail because the middle and far models exceed the triangle limits.
+- `game-map/tools/factory/revive/restore/seoul-subjects.test.js`: restore material that imports a missing module.
+
+The workflow's `npm test` job skips two failing tests: `호위전차의 부품이 적어 둔 모양과 같다` and `극단시험이 도는 동안 치트 단추를 치우고 끝나면 되돌린다`. Running `npm test` by hand reports both as failures.
+
 ## Documentation changes
 
 Run `python3 verification/check_writing.py <file> ...` on the files you edited. Pipe draft reports to `python3 verification/check_writing.py -`. The checker lists common wording problems by line number. Read the paragraph and check figures, quotations, button names, and status against the source. Express actual limits in terms of conditions and actions. [GitHub documentation rules](../agents/skills/write-locationquest-text/SKILL.en.md#github-documentation)

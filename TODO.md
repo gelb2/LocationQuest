@@ -203,9 +203,10 @@
 - [x] **[P0] `.git/config` 가짜 `hooksPath` 복구 · `check:fsd` 및 `test-git-workflow.py` 실패 수정 · 잔여 워크트리 정리**
   - 현상: ① `.git/config`에 존재하지 않는 `hooksPath`가 남아 새 워크트리에서 Git 훅이 무력화된다. ② `npm run check:fsd`가 `game-map/src/world-real/tile-world.js` `buildTileWorld` 1,288줄(상한 1,286줄) 초과로 실패해 뒤따르는 5개 검사를 중단시킨다. ③ `verification/test-git-workflow.py`의 `FILES_TO_COPY`에 `src/shared/server/map-entry.mjs`가 빠져 `workflow:test`가 실패한다. ④ `release/v1.0.73-light` 잔여 워크트리(`lq-light`)가 로컬에 남아 있다.
   - 할 일: `.git/config` 훅 경로와 잔여 워크트리를 정리하고 `tile-world.js` 줄 수·`test-git-workflow.py` 복사 목록을 고쳐 두 검사를 통과시킨다.
-- [ ] **[P1] 미연결 테스트 94개·CI 워크플로 정비 및 감시 크론 404 수정**
+- [x] **[P1] 미연결 테스트 94개·CI 워크플로 정비 및 감시 크론 404 수정**
   - 현상: `cloudflare/*.test.mjs` 6개, `desktop/tauri/tests` 8개 등 94개 테스트가 `package.json`·CI에 미연결이고 PR/푸시 CI 워크플로가 없다. `verification/test-gate/gate.mjs`·`verification/test-gate/rules.mjs`에 `daeheung` 면제와 `not-run` 통과가 남았고, `.github/workflows/seoul-districts-watch.yml`은 공개 목록에 없는 `/seoul-events/status.json`(404)을 조회한다.
   - 할 일: 미연결 테스트를 실행 스크립트·CI에 묶고, `test-gate` 임시 면제와 감시 워크플로 404 호출을 고친다.
+  - 처리(2027-01-02): 미연결 테스트(실측 98개)를 `package.json`의 `test:server`·`test:factory`·`test:tools`·`test:all` 및 `verification/wired-tests.test.mjs`로 묶고, 2026-12-29 사용자 지시(`PRD.md:166`)에 맞춰 수동 실행 전용 `.github/workflows/checks.yml`(`workflow_dispatch`, `cargo fetch` + `variant-host.test.mjs` `Cargo.lock` 복사 포함)을 추가했다. `verification/test-gate/`에서 `daeheung` 면제와 `ios-device` `not-run` 통과를 제거(`words.mjs` 불일치 9줄 노출)하고, `seoul-districts-watch.yml`이 404 `status.json` 대신 공개 `health.json`을 읽도록 고쳤다(`test:server` 256+2·`test:factory` 157·`test:tools` 207·`test-gate/districts` 96·`check:fsd`·`check:names`·`check:hotpaths`·`check:docs` 통과).
 - [x] **[P1] CMS 점검표(`DELIVERY-CHECKLIST-CMS.md`) 13개 경로 보강 및 건물 관리 구역 한글명 동적 로드**
   - 현상: 최근 추가된 CMS 13개 경로가 `DELIVERY-CHECKLIST-CMS.md`에 빠졌고, `src/features/manage-buildings/ui/api-adapt.mjs`가 서울 40개 구역 중 5개만 한글로 매핑해 35개 구역이 영문 슬러그로 보인다.
   - 할 일: 점검표에 누락 13개 경로를 채우고 `api-adapt.mjs`가 `regions.json`에서 전체 구역 한글명을 읽게 바꾼다.

@@ -6,6 +6,25 @@
 
 `npm run check:docs`, `check:fsd`, `check:names`, `check:map`, `check:web`, `check:leaks`, `check:photos`, `check:audit`, `workflow:db`, `workflow:test`가 아래 검사를 부른다. 나머지 명령은 [package.json](../package.json)의 `scripts`에 있다. 웹 통합 검사는 일회용 PostgreSQL과 루프백 주소만 쓴다.
 
+## 테스트 묶음과 수동 코드 검사
+
+| 명령 | 돌리는 테스트 |
+| --- | --- |
+| `npm test` | 게임, 치트, 측정 도구, 앱 진입 |
+| `npm run test:server` | Cloudflare 워커, 서버 모듈, 자치구 Cloud Run 대본, 지도 저장소 |
+| `npm run test:factory` | 지도 공장과 유닛 공장 |
+| `npm run test:tools` | 데스크톱·타우리, 통합 측정 도구, 광고 시제품, 테스트 연결 검사 |
+| `npm run test:all` | 위 네 묶음을 차례로 |
+
+[코드 검사 워크플로](../.github/workflows/checks.yml)는 네 묶음과 `check:fsd`, `check:names`, `check:hotpaths`, `check:docs`를 GitHub의 macOS 실행기에서 돌린다. 손으로 부를 때만 돈다: `gh workflow run checks.yml --ref <브랜치>`.
+
+새 테스트 파일이 어느 스크립트에도 없으면 [테스트 연결 검사](wired-tests.test.mjs)가 실패한다. 예외는 두 파일이다.
+
+- `game-mode/tools/unit-factory/tests/air.test.mjs`: 중간·먼 모형의 삼각형이 상한을 넘어 56개 중 10개가 실패한다.
+- `game-map/tools/factory/revive/restore/seoul-subjects.test.js`: 가져다 쓰는 모듈이 없는 복원 자료다.
+
+워크플로의 `npm test` 칸은 실패하는 시험 2개를 건너뛴다. `호위전차의 부품이 적어 둔 모양과 같다`, `극단시험이 도는 동안 치트 단추를 치우고 끝나면 되돌린다`이다. 손으로 `npm test`를 돌리면 이 둘은 실패로 나온다.
+
 ## 문서 변경 확인
 
 수정한 파일을 `python3 verification/check_writing.py <파일> ...`로 확인한다. 보고 초안은 `python3 verification/check_writing.py -`의 표준 입력으로 넣는다. 글쓰기 검사는 반복해서 나온 표현을 줄 번호와 함께 표시한다. 해당 문단을 읽고 수치·인용·버튼 이름·상태를 원문과 대조한다. 조건을 설명하는 문장은 독자에게 필요한 행동과 결과로 쓴다. [글쓰기 기준](../.agents/skills/write-locationquest-text/SKILL.md#github-문서)

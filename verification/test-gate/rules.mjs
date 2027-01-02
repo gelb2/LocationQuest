@@ -14,8 +14,6 @@ export const floorOf = on => ['ios-device', 'ios-sim', 'android'].includes(on) ?
 export const floorChecks = Object.fromEntries([['iphone', 'ios-sim'], ['iphone-river', 'ios-sim'], ['ipad', 'ios-sim'], ['galaxy', 'android'], ['desktop', 'tauri']].map(([id, on]) =>
   [`floor/${id}`, { kind: 'frame', on, ...on === 'ios-sim' && { scaled: true }, ...on === 'tauri' && { direct: true }, ...id === 'galaxy' && { unmeasured: true }, pass: { metric: '치트빌드 극단시험에서 가장 느린 구간의 초당 장수', unit: '장', op: '>=', value: floorOf(on), against: 'absolute' } }]));
 export const compare = { '<=': (a, b) => a <= b, '>=': (a, b) => a >= b, '==': (a, b) => a === b };
-/** 대흥동의 글과 경로는 다른 곳에서 맡는다(사용자 지시 2026-12-27). 통과, 실패, 배포를 멈추는 조건 어디에도 넣지 않는다. */
-export const elsewhere = id => /daeheung/.test(id);
 export const hex = v => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v), number = Number.isFinite;
 export const name = v => typeof v === 'string' && /^[a-z0-9-]{3,48}$/.test(v);
 export const text = v => typeof v === 'string' && v.trim().length > 3 && v.length <= 400 && !/[\w.+-]+@[\w-]+\.\w{2,}/.test(v);
@@ -69,6 +67,12 @@ export function judgePromise(no, at, change, checks) {
       && (pass.against === 'production' ? (gain < 0 ? pass.value <= Math.min(0, gain / 2) : pass.value >= Math.max(0, gain / 2)) : (gain < 0 ? pass.value <= (e.before + e.after) / 2 : pass.value >= (e.before + e.after) / 2)));
     if (!asks) no(`${at}/expect[${i}]`, `${e.before} → ${e.after}${e.unit}로 좋아진다고 적고 그만큼을 묻는 확인이 없음`);
   }
+}
+
+/** 배포를 막는 줄. 실패와 안 잰 확인은 막고, 재지 않기로 한 갤럭시만 지나간다. */
+export function judgeShip(no, row, check) {
+  if (row.verdict === 'fail') no('배포', `실패 ${row.check}`);
+  else if (row.verdict === 'not-run') { if (check?.unmeasured) console.log(`안 잼: ${row.check} (${row.why})`); else no('배포', `안 잰 확인 ${row.check}`); }
 }
 
 export const rowShape = { check: text, verdict: one(['pass', 'fail', 'not-run']), value: maybe(number), production: maybe(number), runs: list(number, 0), productionRuns: list(number, 0), evidence: list(text, 0), why: v => typeof v === 'string' && v.length <= 400 };
