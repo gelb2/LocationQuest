@@ -45,6 +45,8 @@ STEP = 12  # 높이를 푸는 간격(m)
 DEPTH = {"viaduct": 1.8, "bridge": .82}  # 거더 바닥까지의 두께(m)
 LOWEST = 3.0  # 가장 높은 곳이 지면에서 이만큼 뜨지 않는 다리는 고가가 아니라 둑에서 둑으로 건너는 다리다
 APPROACH = 130  # 길을 넘는 짧은 다리가 높이에 이르지 못하면 이어진 길을 이만큼까지 옹벽 램프로 쓴다(m)
+TAPER = 15  # 한쪽 가장자리는 길 15m에 1m까지만 넓어지거나 좁아진다
+ROUND = math.radians(40)  # 이 이상 꺾인 마디는 호로 둥글린다
 WEDGE = 14  # 비스듬한 상판 끝까지 고가를 늘리는 한도(m)
 REST, STEP_UP = 20, 1.2  # 상판이 다리 길보다 이만큼(m) 일찍 끝나고, 그 끝이 땅보다 이만큼(m) 높으면 나머지를 잇는다
 # 천호대교·한남대교·노량대교의 끝과 양평교 서쪽의 두 접속교(219812223, 1432508676). bridge-decks.mjs 가 상판에서 땅까지 진입로를 놓으므로 고가로 잇지 않는다.
@@ -285,17 +287,44 @@ def lanes_of(way):
     return (count if one or way["kind"].endswith("_link") else count * 2), one or way["kind"].endswith("_link"), "도로 종류"
 
 
+def rounded(points, nodes, half, shared):
+    """크게 꺾인 마디를 호로 바꾼다. 다른 길과 나누는 마디와 길의 끝은 그대로 둔다."""
+    out, ids = [points[0]], [nodes[0]]
+    for i in range(1, len(points) - 1):
+        a, b, c = (np.array(points[k], float) for k in (i - 1, i, i + 1))
+        back, ahead = a - b, c - b
+        near, far = math.hypot(*back), math.hypot(*ahead)
+        turn = math.pi - math.acos(float(np.clip(back @ ahead / max(near * far, 1e-9), -1, 1))) if near and far else 0
+        if turn < ROUND or nodes[i] in shared:
+            out.append(points[i])
+            ids.append(nodes[i])
+            continue
+        back, ahead = back / near, ahead / far
+        cut = min((half + 1.5) * math.tan(turn / 2), .45 * near, .45 * far)
+        radius = cut / math.tan(turn / 2)
+        if radius < .5:
+            out.append(points[i])
+            ids.append(nodes[i])
+            continue
+        bisect = (back + ahead) / math.hypot(*(back + ahead))
+        centre = b + bisect * cut / math.sin(turn / 2)
+        first, last = (math.atan2(*(b + side * cut - centre)[::-1]) for side in (back, ahead))
+        sweep = (last - first + math.pi) % (2 * math.pi) - math.pi
+        count = math.ceil(turn / math.radians(20))
+        for k in range(count + 1):
+            angle = first + sweep * k / count
+            out.append((float(centre[0] + radius * math.cos(angle)), float(centre[1] + radius * math.sin(angle))))
+            ids.append(None)
+    out.append(points[-1])
+    ids.append(nodes[-1])
+    return out, ids
+
+
 class Line:
     """세울 길 하나: 나눈 점, 방향, 좌우 폭, 높이."""
 
-    def __init__(self, way):
+    def __init__(self, way, shared=frozenset()):
         self.way, self.id = way, way["id"]
-        rows = resampled(way["p"])
-        self.p = np.array([p for p, _ in rows])
-        self.node = [None if i is None else way["nodes"][i] for _, i in rows]
-        self.n = len(rows)
-        self.along = np.r_[0, np.cumsum(np.hypot(*np.diff(self.p, axis=0).T))]
-        self.length = float(self.along[-1])
         self.layer = max(1, min(3, int(number(way["layer"]) or 1)))
         self.lanes, self.oneway, self.width_from = lanes_of(way)
         given = number(way["width"])
@@ -305,12 +334,20 @@ class Line:
             self.width, self.width_from = given, "OSM width"
         else:
             self.width = max(6.5, self.lanes * LANE + 2 * SHOULDER)
+        points, nodes = rounded(way["p"], way["nodes"], self.width / 2, shared)
+        rows = resampled(points)
+        self.p = np.array([p for p, _ in rows])
+        self.node = [None if i is None else nodes[i] for _, i in rows]
+        self.n = len(rows)
+        self.along = np.r_[0, np.cumsum(np.hypot(*np.diff(self.p, axis=0).T))]
+        self.length = float(self.along[-1])
         self.line = LineString(self.p)
         self.left = np.full(self.n, self.width / 2)
         self.right = self.left.copy()
         self.merged = np.zeros((self.n, 2), int)  # 0 바깥 가장자리, 1 갈라지고 모이는 곳이라 열린 가장자리, 2 맞붙은 가운데선과 그 방호벽, 3 맞붙은 가운데선(방호벽은 옆 상판이 세움)
         self.sunk = np.zeros(self.n)  # 넓은 상판과 겹친 곳은 그 아래로 5cm 내린다
         self.mate_width = np.zeros((self.n, 2))  # 맞붙은 상판의 폭: 교각 하나가 함께 받친다
+        self.mates = {}  # 끝(0, 1) → 같은 방향으로 이어지는 길과 그 끝
         self.tangent()
 
     def tangent(self, before=None, after=None):
@@ -320,14 +357,37 @@ class Line:
         if after is not None:
             p = np.vstack([p, after])
         d = np.diff(p, axis=0)
-        d /= np.maximum(np.hypot(*d.T), 1e-9)[:, None]
-        t = np.vstack([d[:1], d[:-1] + d[1:], d[-1:]])
+        long = np.hypot(*d.T)
+        d /= np.maximum(long, 1e-9)[:, None]
+        # 짧은 토막이 방향을 흔들지 못하게 앞뒤 구간의 길이(3m까지)로 가중한다.
+        weighed = d * np.minimum(long, 3)[:, None]
+        t = np.vstack([d[:1], weighed[:-1] + weighed[1:], d[-1:]])
         t /= np.maximum(np.hypot(*t.T), 1e-9)[:, None]
         # 꺾인 곳에서 폭이 줄지 않게 벌린다.
-        scale = np.r_[1, 1 / np.maximum(.6, np.sqrt(np.maximum(0, (1 + (d[:-1] * d[1:]).sum(1)) / 2))), 1]
+        scale = np.r_[1, np.minimum(1 / np.maximum(.8, np.sqrt(np.maximum(0, (1 + (d[:-1] * d[1:]).sum(1)) / 2))), 1 + 1.7 / self.width), 1]
         first, last = int(before is not None), len(t) - int(after is not None)
         self.t, self.miter = t[first:last], scale[first:last]
         self.out = np.column_stack([-self.t[:, 1], self.t[:, 0]])  # 왼쪽
+        self.unfold()
+
+    def unfold(self):
+        """급커브의 안쪽 가장자리가 뒤로 가면 상판이 꼬인다. 뒤로 가지 않을 때까지 안쪽 폭을 줄인다."""
+        d = np.diff(self.p, axis=0)
+        long = np.hypot(*d.T)
+        d /= np.maximum(long, 1e-9)[:, None]
+        for _ in range(50):
+            narrowed = False
+            for half, sign in ((self.left, 1), (self.right, -1)):
+                reach = self.out * (sign * self.miter)[:, None]
+                for i in np.flatnonzero(long > .05):
+                    # 두 단면의 폭이 다르면 큰 폭으로도 본다.
+                    most = max(half[i], half[i + 1])
+                    fold = max(-float((reach[i + 1] * half[i + 1] - reach[i] * half[i]) @ d[i]), -float((reach[i + 1] - reach[i]) @ d[i]) * most)
+                    if fold > .9 * long[i] + 1e-6:
+                        half[i:i + 2] *= .9 * long[i] / fold
+                        narrowed = True
+            if not narrowed:
+                break
 
     def extend(self, end, point, sunk):
         """끝에 점 하나를 폭과 방향 그대로 덧댄다. 옆은 열어 둔다."""
@@ -417,6 +477,64 @@ def join_sides(lines):
             for edge in open_ - set(beside):
                 line.merged[i, edge] = 1
     return pairs
+
+
+def carry(lines, rows, combine):
+    """점마다의 값(왼쪽, 오른쪽)을 길을 따라 1/TAPER씩 줄이거나 늘리며 앞뒤와 이어진 길로 퍼뜨린다."""
+    for _ in range(6):
+        changed = False
+        for line in lines:
+            row = rows[line.key]
+            before = row.copy()
+            step = (np.diff(line.along) / TAPER)[:, None]
+            for i in range(1, line.n):
+                row[i] = combine(row[i], row[i - 1], step[i - 1])
+            for i in range(line.n - 2, -1, -1):
+                row[i] = combine(row[i], row[i + 1], step[i])
+            changed |= not np.allclose(before, row, atol=1e-3)
+            for end, (other, e) in line.mates.items():
+                here = row[-end]
+                if end == e:  # 같은 끝끼리 만나면 두 길의 방향이 반대라 좌우가 바뀐다
+                    here = here[::-1]
+                there = rows[other.key][-e]
+                value = combine(there, here, 0)
+                if not np.allclose(value, there, atol=1e-3):
+                    rows[other.key][-e] = value
+                    changed = True
+        if not changed:
+            break
+
+
+def taper(lines, base):
+    """맞붙으며 바뀐 폭을 한 구간에서 끊지 않는다. 넓힌 양은 바깥으로, 좁힌 양은 겹친 쪽으로 TAPER에 1m씩 퍼뜨린다."""
+    half = {l.key: np.column_stack([l.left, l.right]) for l in lines}
+    more = {k: np.maximum(half[k] - base[k], 0) for k in half}
+    less = {k: np.maximum(base[k] - half[k], 0) for k in half}
+    for amount in (more, less):
+        carry(lines, amount, lambda own, near, step: np.maximum(own, near - step))
+    # 넓은 상판에서 넘어온 좁힘이 좁은 길을 없애지 않게, 퍼뜨린 좁힘은 원래 폭의 60%에서 멈춘다.
+    floor = {k: np.minimum(half[k], .6 * base[k]) for k in half}
+    half = {k: np.maximum(base[k] + more[k] - less[k], floor[k]) for k in half}
+    for _ in range(40):
+        pinch = {}
+        for line in lines:
+            line.left[:], line.right[:] = half[line.key].T
+            line.unfold()
+            # 꺾인 마디는 마이터만큼 넓게 그려진다. 그린 폭이 한 구간에서 2m 넘게 바뀌지 않게 넓은 쪽을 줄인다.
+            for i in range(line.n - 1):
+                wide = (line.left[i:i + 2] + line.right[i:i + 2]) * line.miter[i:i + 2]
+                if abs(wide[1] - wide[0]) > 1.9:
+                    k = i + int(wide[1] > wide[0])
+                    scale = (wide.min() + 1.9) / wide.max()
+                    line.left[k] *= scale
+                    line.right[k] *= scale
+            pinch[line.key] = half[line.key] - np.column_stack([line.left, line.right])
+        if all(v.max() < 1e-3 for v in pinch.values()):
+            break
+        # 접힘과 마이터 때문에 줄인 양만 앞뒤로 편다. 길마다 원래 폭이 다른 것은 줄이지 않는다.
+        needed = {k: half[k] - v for k, v in pinch.items()}
+        carry(lines, pinch, lambda own, near, step: np.maximum(own, near - step))
+        half = {k: np.maximum(half[k] - pinch[k], np.minimum(needed[k], floor[k])) for k in half}
 
 
 def clear_lanes(lines):
@@ -714,7 +832,7 @@ def components(lines):
     return list(out.values())
 
 
-def approaches(group, joining, used):
+def approaches(group, joining, used, shared):
     """찻길을 넘는 짧은 다리의 양 끝에 이어진 길을 옹벽 램프로 더한다. 다른 길이 만나는 곳에서 멈춘다. 그 길은 지면에도 그대로 남는다."""
     out, inside = [], {line.way["id"] for line in group} | used
     for line in group:
@@ -747,7 +865,7 @@ def approaches(group, joining, used):
                 long += step
                 if any(o is not w and (o["kind"] != "service" or w["kind"] == "service") for o in joining.get(n, [])):
                     break
-            ramp = Line({**w, "id": f"ramp/{w['id']}", "p": p, "nodes": ids, "layer": line.way["layer"], "lanes": w["lanes"] or line.way["lanes"], "width": str(line.width)})
+            ramp = Line({**w, "id": f"ramp/{w['id']}", "p": p, "nodes": ids, "layer": line.way["layer"], "lanes": w["lanes"] or line.way["lanes"], "width": str(line.width)}, shared)
             out.append(ramp)
             inside.add(w["id"])
     return out
@@ -886,7 +1004,9 @@ def make(tiles, wanted):
     for w in gaps:
         for node in w["nodes"]:
             roads_at[node].discard("road")
-    lines = [Line(w) for w in picked + gaps]
+    used = collections.Counter(n for w in ways for n in w["nodes"])
+    shared = frozenset(n for n, count in used.items() if count > 1)
+    lines = [Line(w, shared) for w in picked + gaps]
     groups = components(lines)
     built, strips, columns, skipped = [], [], [], []
     blocked_rows, street_rows = Few(), Few()
@@ -905,6 +1025,8 @@ def make(tiles, wanted):
         """나란한 상판을 맞대고 이어진 길의 높이를 함께 푼다."""
         for line in group:
             line.lost = 0
+            line.left[:] = line.right[:] = line.width / 2  # 앞 풀이에서 바꾼 폭을 남기지 않는다
+            line.tangent()
             measured = ngii_width(line, surfaces)
             if measured and .7 * line.width < sum(measured) < 1.7 * line.width:
                 line.left[:], line.right[:] = measured
@@ -917,18 +1039,22 @@ def make(tiles, wanted):
             by_end[line.way["nodes"][-1]].append((line, 1))
         # 끝이 이어진 길과 같은 방향으로 자른다.
         for line in group:
-            extra = {}
+            extra, line.mates = {}, {}
             for end in (0, 1):
                 node = line.way["nodes"][-end]
-                here = line.t[-end]
-                best = max(((abs(float(o.t[-e] @ here)), o, e) for o, e in by_end[node] if o is not line), key=lambda r: r[0], default=None)
+                here = line.t[-end] * (-1 if end else 1)  # 마디에서 길 안쪽으로
+                # 두 길의 안쪽 방향이 마주 서야 이어진 길이다. 같은 쪽으로 갈라지는 램프는 아니다.
+                best = max(((-float(o.t[-e] @ here) * (-1 if e else 1), o, e) for o, e in by_end[node] if o is not line), key=lambda r: r[0], default=None)
                 if best and best[0] > .7:
                     _, o, e = best
+                    line.mates[end] = (o, e)
                     extra[end] = o.p[1] if e == 0 else o.p[-2]
             line.extra = extra
         for line in group:
             line.tangent(line.extra.get(0), line.extra.get(1))
+        base = {line.key: np.column_stack([line.left, line.right]) for line in group}
         pairs = join_sides(group)
+        taper(group, base)
         heights = Heights(group, pairs, tiles, water, official, roads_at)
         return heights, heights.solve(*heights.known(spots, registers, names))
 
@@ -944,7 +1070,7 @@ def make(tiles, wanted):
         heights, h = solve(group)
         clear = h - heights.ground
         if clear.max() < LOWEST and any(over_road(l.line, l.layer) for l in group):
-            more = approaches(group, joining, ramped)
+            more = approaches(group, joining, ramped, shared)
             if more:
                 for ramp in more:
                     roads_at[ramp.way["nodes"][-1]].add("road")
@@ -1130,6 +1256,7 @@ def thinned(line):
     """곧은 구간의 점을 줄인다: 평면 6cm, 높이 5cm, 폭 5cm 안에서 빼도 되는 점."""
     a, b = line.edges()
     rows = np.column_stack([a, b, line.h])
+    wide = np.hypot(*(a - b).T)
     keep = {0, line.n - 1}
 
     def cut(i, j):
@@ -1140,6 +1267,8 @@ def thinned(line):
         changed = [k for k in range(i + 1, j) if (line.merged[k] != line.merged[k - 1]).any()]
         if changed:
             k = changed[0]
+        elif abs(wide[j] - wide[i]) > 1.7:
+            k = (i + j) // 2
         elif off.max() > .055 or line.along[j] - line.along[i] > 60:
             k = i + 1 + int(off.argmax()) if off.max() > .055 else (i + j) // 2
         else:
@@ -1149,6 +1278,22 @@ def thinned(line):
         cut(k, j)
     cut(0, line.n - 1)
     return sorted(keep)
+
+
+def twisted(rows):
+    """쓸 단면에서 꼬인 사각형, 뒤로 가는 가장자리, 2m 넘게 바뀌는 폭을 찾는다. 세는 법은 viaduct-audit.mjs와 같다."""
+    turn = lambda a, b, c: np.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+    cross = lambda a, b, c, d: turn(a, b, c) * turn(a, b, d) < 0 and turn(c, d, a) * turn(c, d, b) < 0
+    for i, (one, two) in enumerate(zip(rows, rows[1:]), 1):
+        l, r, m, s = (np.array(v, float) for v in (one[:2], one[2:4], two[:2], two[2:4]))
+        ahead = (m + s - l - r) / 2
+        long = math.hypot(*ahead) or 1
+        if cross(l, m, s, r) or cross(m, s, r, l):
+            yield i, "자기교차"
+        if min(float((m - l) @ ahead), float((s - r) @ ahead)) / long < -2:
+            yield i, "가장자리 후퇴"
+        if abs(math.dist(m, s) - math.dist(l, r)) >= 200:
+            yield i, f"폭 {abs(math.dist(m, s) - math.dist(l, r)) / 100:.2f}m 점프"
 
 
 def write(tiles, built, columns, overpasses, whole):
@@ -1228,6 +1373,9 @@ def write(tiles, built, columns, overpasses, whole):
             mx, my = tiles.middle(t)
             levels = [tiles.ground(*line.interpolate(k / 20, normalized=True).coords[0]) for k in range(21)]
             files[t]["footbridges"].append({"id": w["id"] if isinstance(w["id"], str) else f"osm/way/{w['id']}", "path": [[round(x - mx, 2), round(my - y, 2)] for x, y in line.coords], "deckY": round(max(g for g in levels if g is not None) + 5.5, 2)})
+    bad = [f"{t}/{strip['id']}#{i} {what}" for t, data in sorted(files.items()) for strip in data["strips"] for i, what in twisted(strip["p"])]
+    if bad:
+        raise SystemExit("꼬인 상판이 있어 쓰지 않는다:\n  " + "\n  ".join(bad))
     OUT.mkdir(parents=True, exist_ok=True)
     touched = set(files) | {p.stem for p in OUT.glob("*.json") if whole or p.stem in tiles.where}
     for t in sorted(touched):

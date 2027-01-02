@@ -1,4 +1,4 @@
-// 고가 교각의 높이와 자리. 올린 상판 밑의 교각은 상판까지 올리고, 차도나 아래층 상판을 뚫는 교각은 고가를 따라 8m까지 옮긴다.
+// 고가 교각의 높이와 자리. 올린 상판 밑의 교각은 상판까지 올리고, 차도나 아래층 상판을 뚫는 교각은 고가를 따라 16m까지 옮기고, 자리가 없으면 빼거나 차도 양옆에 두 기둥을 세운다.
 // 정본: design/TERRAIN-DATA-CANON.md#고가도로와-다리
 //
 //   node game-map/tools/geography/pier-spots.mjs          (bridge-decks.mjs를 돌린 다음에)
@@ -15,9 +15,10 @@ import { roadIsFootpath } from '../../src/mapped/road-roles.js';
 import { withTunnels } from '../../src/mapped/tunnel-mouths.js';
 import { deckDepth, sections, withRailDecks, withViaducts } from '../../src/mapped/viaducts.js';
 import { tileGrounds } from '../../src/world-real/tile-grounds.js';
+import { nearRoads } from './viaduct-audit.mjs';
 
 // `gate`는 상판 가운데에서 차도 밖 기둥까지의 한도다. `carriage`는 한 방향 차도의 반폭(3차로)이다. 지도의 차도 폭이 겹쳐 두 방향 사이가 덮인 큰길은 중심선에서 이만큼 떨어진 곳을 중앙 분리대로 본다.
-const reach = 16, apart = 16, span = 72, carriage = 5.5, gate = 22;
+const reach = 16, apart = 16, span = 72, carriage = 5.5, gate = 22, widest = 30;
 const away = (x, z, line) => line.slice(1).reduce((least, b, i) => {
   const a = line[i], u = b[0] - a[0], v = b[1] - a[1], long = u * u + v * v, t = long ? Math.max(0, Math.min(1, ((x - a[0]) * u + (z - a[1]) * v) / long)) : 0;
   return Math.min(least, Math.hypot(x - a[0] - u * t, z - a[1] - v * t));
@@ -36,9 +37,8 @@ const moves = side => {
 
 /** `made`는 손대기 전의 고가 자료, `rise`는 올린 값(고가 번호 → 단면마다 cm), `pierced(x, z, top)`은 아래층 상판을 뚫는 자리.
  * 고친 교각만 `{ 번호: [x, z, 윗면, 방향, 머리보가 비켜난 거리, 기둥 하나로 세움] }`(cm, 도, cm)로 낸다. 빼는 교각은 `{ 번호: 0 }`이다. */
-function pierSpots(data, made, rise, pierced) {
-  const lanes = areaIndex(data.mobility.roads.filter(road => !roadIsFootpath(road)));
-  const driven = data.mobility.roads.filter(road => !roadIsFootpath(road));
+function pierSpots(data, driven, made, rise, pierced, linked = false) {
+  const lanes = areaIndex(driven);
   /** 두 방향 차도의 가운데를 뺀 달리는 폭. */
   const running = (x, z) => driven.some(road => road.centerlines?.some(line => line.length > 1 && away(x, z, line) < Math.min(road.widthM / 2, carriage)));
   const pavement = areaIndex(data.street.roadSurfaces.filter(item => item.role !== 'sidewalk'));
@@ -63,16 +63,17 @@ function pierSpots(data, made, rise, pierced) {
   };
   const stands = made.piers.map(([x, z]) => [x / 100, z / 100]), out = {}, count = { raised: 0, moved: 0, removed: 0, gates: 0, left: 0 }, gated = new Map();
   const rows = [], blocked = [];
-  /** 차도 양옆에 세우는 두 기둥: [x, z, 윗면, 방향, 상판 가운데의 자리, 0, 두 기둥 사이의 반]. `x`, `z`는 두 기둥의 가운데다. */
-  const gates = (line, s0) => {
+  /** 차도 양옆에 세우는 두 기둥: [x, z, 윗면, 방향, 상판 가운데의 자리, 0, 두 기둥 사이의 반]. `x`, `z`는 두 기둥의 가운데다.
+   * `road`는 기둥이 피할 차도, `limit`는 상판 가운데에서 기둥까지의 한도다. */
+  const gates = (line, s0, road = lanes, limit = gate) => {
     for (const along of [0, 2, -2, 4, -4, 6, -6, 8, -8, 10, -10, 12, -12, 14, -14, 16, -16]) {
       const s = s0 + along;
       if (s <= 1 || s >= line.rows.at(-1).s - 1) continue;
       const to = at(line, s), height = to.y + to.lift - line.depth, clear = u => [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([du, dv]) => {
         const q = [to.mid[0] + to.across[0] * u + du, to.mid[1] + to.across[1] * u + dv];
-        return !lanes(...q) && !house(...q) && !water(...q) && !pierced(...q, height);
+        return !road(...q) && !house(...q) && !water(...q) && !pierced(...q, height);
       });
-      const foot = sign => { for (let u = 3; u <= gate; u += .5) if (clear(sign * u)) return sign * u; };
+      const foot = sign => { for (let u = 3; u <= limit; u += .5) if (clear(sign * u)) return sign * u; };
       const a = foot(-1), b = foot(1);
       if (a === undefined || b === undefined) continue;
       const mid = (a + b) / 2, angle = ((Math.atan2(to.across[1], to.across[0]) * 180 / Math.PI % 180) + 180) % 180, turned = Math.cos(angle * Math.PI / 180) * to.across[0] + Math.sin(angle * Math.PI / 180) * to.across[1];
@@ -110,6 +111,15 @@ function pierSpots(data, made, rise, pierced) {
       return { bad, spot, height, angle: turned, cap: -(single ? side + off : off) * (unit[0] * to.across[0] + unit[1] * to.across[1]), s, single };
     };
     let found = tried(own.s, 0, false);
+    /** 고른 자리를 적는다. */
+    const put = () => {
+      if (found.spot === p && Math.abs(found.height - top) < .3) return;
+      if (found.height - top >= .3 && !out[index]) count.raised++;
+      stands[index] = found.spot;
+      out[index] = [Math.round(found.spot[0] * 100), Math.round(found.spot[1] * 100), Math.round(found.height * 100), Math.round(found.angle * 10) / 10];
+      if (found.single) out[index].push(Math.round(found.cap * 100), 1);
+      else if (Math.abs(found.cap ?? 0) > .05) out[index].push(Math.round(found.cap * 100));
+    };
     if (found.bad) {
       // 두 기둥 자리가 없으면 상판 가운데 쪽의 기둥 하나로 세운다.
       const free = (paved, single, median) => {
@@ -122,17 +132,17 @@ function pierSpots(data, made, rise, pierced) {
         }
       };
       const two = feet.length > 1;
-      const next = free(true) ?? free(false) ?? (two ? free(true, true) ?? free(false, true) : undefined)
-        ?? free(false, false, true) ?? (two ? free(false, true, true) : undefined);
-      if (next) { found = next; count.moved++; rows[index].s = next.s; } else blocked.push(index);
-      gated.set(index, () => gates(own.line, own.s));
+      const clear = () => free(true) ?? free(false) ?? (two ? free(true, true) ?? free(false, true) : undefined);
+      // 두 방향 차도의 가운데(중앙 분리대)에 세우는 자리.
+      const median = () => free(false, false, true) ?? (two ? free(false, true, true) : undefined);
+      const settle = next => { if (!next) return false; found = next; count.moved++; rows[index].s = next.s; return true; };
+      // 도로 고가는 중앙 분리대보다 문형을 먼저 본다. 고가 선로의 차례는 옮기기, 중앙 분리대, 빼기, 문형이다.
+      if (!settle(clear() ?? (rail || linked ? median() : undefined))) {
+        blocked.push(index);
+        gated.set(index, { gates: (road, limit) => gates(own.line, own.s, road, limit), median: () => { if (!settle(median())) return false; put(); return true; } });
+      }
     }
-    if (found.spot === p && Math.abs(found.height - top) < .3) return;
-    if (found.height - top >= .3) count.raised++;
-    stands[index] = found.spot;
-    out[index] = [Math.round(found.spot[0] * 100), Math.round(found.spot[1] * 100), Math.round(found.height * 100), Math.round(found.angle * 10) / 10];
-    if (found.single) out[index].push(Math.round(found.cap * 100), 1);
-    else if (Math.abs(found.cap ?? 0) > .05) out[index].push(Math.round(found.cap * 100));
+    put();
   });
   // 자리를 찾지 못한 교각은 앞뒤 교각 사이가 `span` 안이면 뺀다. 고가의 끝을 받치는 것은 남긴다.
   for (const index of blocked) {
@@ -144,9 +154,16 @@ function pierSpots(data, made, rise, pierced) {
       if (other.s >= s) after = Math.min(after, other.s);
     });
     if (after - before <= span) { out[index] = 0; count.removed++; continue; }
-    // 고가 선로는 차도 양옆에 두 기둥을 세우고 머리보를 걸친다.
-    const gate = rail && gated.get(index)?.();
-    if (gate) { out[index] = gate; count.gates++; } else count.left++;
+    // 차도 양옆에 두 기둥을 세우고 머리보를 걸친다.
+    // 이음 상판에는 문형을 세우지 않는다. 문형은 가운데 자리가 차도 위라 이음의 교각 기록과 맞지 않는다.
+    if (linked) { count.left++; continue; }
+    const { gates: portal, median } = gated.get(index);
+    let found = portal();
+    if (!found && !rail) {
+      if (median()) continue;
+      found = portal(lanes, widest) ?? portal(running, widest);
+    }
+    if (found) { out[index] = found; stands[index] = [found[0] / 100, found[1] / 100]; count.gates++; } else count.left++;
   }
   return { piers: out, count };
 }
@@ -201,15 +218,19 @@ for (const tile of city.values()) {
   const [east, south] = tile.id.split('_').map(Number), [ox, oz] = tile.origin;
   const decks = [-1, 0, 1].flatMap(x => [-1, 0, 1].flatMap(z => city.get((east + x) + '_' + (south + z))?.decks ?? []));
   const pierced = (x, z, top) => { const p = [x + ox, z + oz]; return decks.some(deck => deck.y < top - 3 && p[0] >= deck.box[0] && p[0] <= deck.box[2] && p[1] >= deck.box[1] && p[1] <= deck.box[3] && containsPoint(deck, p) && deck.y > tile.ground(x, z) + 2); };
+  const driven = nearRoads(tile.id, size, id => city.get(id)?.data.mobility.roads);
   if (long.length) {
-    const first = long.flatMap(linkPiers), { piers, count } = pierSpots(tile.data, { strips: long, piers: first }, undefined, pierced);
+    // 이웃 조각에는 긴 이음이 싣는 길이 지상의 길로 남아 있다. 그 길은 상판 위의 길이라 교각이 피하지 않는다.
+    const carried = new Set(long.map(strip => strip.id.replace('link/', 'osm/way/'))), own = new Set(tile.data.mobility.roads);
+    const linked = driven.filter(road => own.has(road) || !carried.has(road.id.split(':')[0]));
+    const first = long.flatMap(linkPiers), { piers, count } = pierSpots(tile.data, linked, { strips: long, piers: first }, undefined, pierced, true);
     // 땅에 닿은 끝에서는 기둥이 설 틈이 없다.
     bridges[tile.id].linkPiers = first.flatMap((row, i) => { const fix = piers[i], [x, z, top, turn, cap = 0, single = 0] = fix || row; return fix === 0 || top / 100 - tile.ground(x / 100, z / 100) < 1.5 ? [] : [[x, z, top, turn, row[4], ...fix ? [cap, single] : []]]; });
     total.links += bridges[tile.id].linkPiers.length;
     for (const key in count) total[key] += count[key];
   }
   if (!viaducts) continue;
-  const spots = pierSpots(tile.data, viaducts, rail ? undefined : tile.rise, pierced);
+  const spots = pierSpots(tile.data, driven, viaducts, rail ? undefined : tile.rise, pierced);
   if (rail) writeFileSync(new URL(`rail-decks/${tile.id}.json`, real), JSON.stringify({ ...viaducts, piers: viaducts.piers.flatMap((row, i) => spots.piers[i] === 0 ? [] : [spots.piers[i] ? [...spots.piers[i].slice(0, 4), row[4], ...spots.piers[i].slice(4)] : row]) }));
   else if (Object.keys(spots.piers).length) (bridges[tile.id] ??= {}).piers = spots.piers;
   for (const key in spots.count) total[key] += spots.count[key];
