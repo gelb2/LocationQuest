@@ -58,18 +58,29 @@ export function wireBoards(world) {
       boards = given;
       bury();
     },
-    /** 이번 걸음에 포탄이 지난 판을 상하게 한다. 포탄이 판에서 터져야 하면 참. */
+    /**
+     * 이번 걸음에 포탄이 지난 판을 앞에서부터 상하게 한다. 포탄이 판에서 터져야 하면 그 판에 닿은 자리를
+     * `dt` 걸음의 비율로 돌려주고(건물보다 앞당겨 본 판은 1을 넘을 수 있다), 아니면 거짓이다.
+     */
     strike(shot, dt) {
       if (!boards) return false;
-      const p = shot.grp.position, { vel } = shot, reach = ahead / (vel.length() || 1);
-      const i = boards.hit(p.x + vel.x * (reach - dt), p.y + vel.y * (reach - dt), p.z + vel.z * (reach - dt), p.x + vel.x * reach, p.y + vel.y * reach, p.z + vel.z * reach);
-      if (i < 0) return false;
-      const { kind, size: [w, h], share } = boards.sites[i];
-      if (boards.damage(i, buildingDamageOf(shot), height)) {
-        burst(i, p.x, p.y, p.z);
-        if (kind !== 'shelter') field.argos?.board(share ? w / (share[1] - share[0]) : w, h);
+      const p = shot.grp.position, { vel } = shot, speed = vel.length() || 1, reach = ahead / speed;
+      let from = 0;
+      while (from < 1) {
+        const back = reach - dt * (1 - from);
+        const i = boards.hit(p.x + vel.x * back, p.y + vel.y * back, p.z + vel.z * back, p.x + vel.x * reach, p.y + vel.y * reach, p.z + vel.z * reach);
+        if (i < 0) return false;
+        from += (1 - from) * boards.hitT;
+        const contact = from + reach / dt, back0 = dt * (contact - 1);
+        const { kind, size: [w, h], share } = boards.sites[i];
+        if (boards.damage(i, buildingDamageOf(shot), height)) {
+          burst(i, p.x + vel.x * back0, p.y + vel.y * back0, p.z + vel.z * back0);
+          if (kind !== 'shelter') field.argos?.board(share ? w / (share[1] - share[0]) : w, h);
+        }
+        if (standsAlone.has(kind)) return contact;
+        from += 1e-3; // 지나가는 판 너머를 마저 본다.
       }
-      return standsAlone.has(kind);
+      return false;
     },
     collapse(b) { if (boards && b.item && !b.isDeck) boards.collapse(b.tile.id, b.item.id, height); },
     step(dt, camera) {

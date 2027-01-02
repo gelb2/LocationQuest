@@ -91,6 +91,8 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
     eye: { x: 0, z: 0, aheadX: 0, aheadZ: 1 },
     /** 카메라 둘레의 서 있거나 떨어지는 판을 `out`에 담고 수를 돌려준다. `ready[조각]`: 지도 조각이 섰는가. 다 담지 못하면 넘친 수를 `field.over`에 적는다. */
     over: 0,
+    /** 마지막 `hit` 이 찾은 판의 선분 위 자리(0~1). */
+    hitT: 0,
     around(x, z, ready, out) {
       let found = 0;
       field.over = 0;
@@ -124,6 +126,7 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
           first = t; best = i;
         }
       }
+      field.hitT = first;
       return best;
     },
     /** 피해를 준다. 이번에 부서졌으면 참. `height(x, z)`: 땅 높이. */
