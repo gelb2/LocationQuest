@@ -8,7 +8,7 @@
 
 Names are listed in the [palace model index](../../../game-map/src/world-real/factory/models/sights/index-palace.js). One model replaces one map building. Where two sources hold the same building, the [link file](../../../game-map/tools/factory/models/links/palace.json) lists the other number under `hide`. A hanok with its own model is not drawn again as an ordinary hanok.
 
-The [map list](../../../game-map/tools/factory/models/links/palace.json) contains approved models. Attached galleries and walls need photographic evidence of their own. The [pending list](../../../game-map/tools/factory/models/links/palace-next.json) holds models awaiting comparison or review.
+Following the publication task of 2 January 2027, all 56 models are in the [map list](../../../game-map/tools/factory/models/links/palace.json). `not compared` in the model table means the photograph verdict is still open. Attached galleries and walls need photographic evidence of their own. Keep newly made models in the [queue](../../../game-map/tools/factory/models/links/palace-next.json).
 
 ## Red ochre and green
 

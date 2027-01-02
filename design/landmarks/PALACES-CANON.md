@@ -8,7 +8,7 @@
 
 이름은 [궁궐 모형 목록](../../game-map/src/world-real/factory/models/sights/index-palace.js)에 있다. 모형 하나가 지도 건물 하나를 대신하고, 한 건물이 두 자료에 겹쳐 있으면 [잇는 자료](../../game-map/tools/factory/models/links/palace.json)의 `hide`에 함께 가릴 번호를 적는다. 전용 모형이 선 한옥은 일반 한옥 지붕과 기둥을 그리지 않는다.
 
-[지도에 이을 목록](../../game-map/tools/factory/models/links/palace.json)에는 사진과 견줘 합격한 모형만 넣는다. 행각과 담장도 사진에서 확인한 것만 이 목록에 넣는다. 사진 대조나 판정이 남은 모형은 [다음 목록](../../game-map/tools/factory/models/links/palace-next.json)에 둔다.
+2027-01-02 할 일 목록의 발행 지시에 따라 56채를 [지도 연결 목록](../../game-map/tools/factory/models/links/palace.json)에 모두 이었다. 모형 표의 `대조 전`은 사진 대조 판정이 남았다는 표시다. 새로 만드는 모형은 [대기 목록](../../game-map/tools/factory/models/links/palace-next.json)에 둔다.
 
 ## 석간주와 녹색
 

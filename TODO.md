@@ -77,9 +77,10 @@
 
 ## 서울·광주 3D 지도 정밀화 (명소 · 건물 · 도로/대교)
 
-- [ ] **[P0] 미발행 전용 명소 모형 72개 발행 (전용 모형 135 → 207개)**
+- [x] **[P0] 미발행 전용 명소 모형 72개 발행 (전용 모형 135 → 207개)**
   - 현상: `game-map/src/world-real/factory/models/sights`와 `game-map/tools/factory/models/links`(`palace-next.json`·`large-next.json`·`modern-next.json`·`hotel4-next.json`, `sky-l65-mall`)에 이미 제작된 전용 명소 모형 72개가 `game-map/public/cities/seoul/buildings/models`로 발행되지 않아 일반 상자로 나온다(경복궁 6채, 덕수궁 5채, 국립한글박물관, 국립서울현충원 문·탑, 대법원·대검찰청, 대한민국역사박물관, 서울역사박물관, 이화여대 ECC, 서울대 정문·미술관, 서대문형무소 정문, 낙원상가, 세운전자상가, 환기미술관, 원각사지십층석탑 등).
   - 할 일: 72개 모형을 타일·퍼블릭 번들로 빌드·발행하고 누락된 랜드마크 링크를 검증한다.
+  - 처리(2027-01-02): 대기 목록 72개(`palace-next`·`large-next`·`modern-next`·`hotel4-next`)와 `sky-l65-mall`(총 73개)을 연결·발행해 실측 전용 모형을 141 → 214개로 갱신했다(`current.json` 판 127, 24개 타일, 원경 상자·벽 칸 수·광고 자리 재생성). 762타일·5,097모형 무결성, 24타일 2D/3D 자료 대조(`errors: {}`), 테스트 711/711·`check:fsd`·`check:draw-rules`·`check:docs` 통과(실화면 2D/3D 대조 및 사진 대조 합불 판정은 후속 확인 대상).
 - [ ] **[P0] 고가·램프 자기교차 꼬임 53곳 · 2m+ 폭 점프 143건 · 차로 내 교각 242개 수정**
   - 현상: 발행된 고가 517개 전수 점검 결과 ① `game-map/tools/geography/viaducts.py`의 비가중 접선과 마이터 클램프로 29개 구간 53개 사각형이 나비넥타이처럼 자기교차 꼬임을 일으키고(`game-map/src/world-real/viaducts.js`는 상판만 뒤집어 난간·거더가 상판을 관통), ② `join_sides()` 스냅 오류로 한 구간에서 폭이 2m 이상 급변하는 곳이 143건(5m 초과 25건, 최대 9m), ③ 도로 안에 서 있는 교각이 242개다.
   - 할 일: `viaducts.py`의 법선·마이터 계산과 `join_sides()` 폭 보간을 고쳐 자기교차 0건·급격한 폭 점프를 없애고, 교각 배치가 도로 침범을 피하도록 조정한다.

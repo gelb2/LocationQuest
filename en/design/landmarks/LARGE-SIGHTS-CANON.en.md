@@ -4,9 +4,9 @@
 
 2026-12-27. We match outlines and photographs using the [assembly guide](../../../game-map/tools/factory/models/README.md). As seen from the front, x points right and z faces the viewer. Unless sourced separately, the dimensions are model estimates from photographs and map data.
 
-The [approved list](../../../game-map/tools/factory/models/links/large.json) and the [review list](../../../game-map/tools/factory/models/links/large-next.json) use each tile building once. Only approved models go on the map. `model` names the module and `settings.model.json` gives the file name. Separate buildings keep separate models. `hide` lists the other building keys covered by the same model. The merged footprint must cover more than 90% of each building of at least 20 m². The [overlap list](../../../game-map/tools/factory/run/overlapped.json) already excludes `osm/way/842076947` inside Gocheok Sky Dome. The repository stores no source photographs.
+The [map list](../../../game-map/tools/factory/models/links/large.json) and the [queue](../../../game-map/tools/factory/models/links/large-next.json) use each tile building once. Following the publication task of 2 January 2027, all 38 entries are on the map. `model` names the module and `settings.model.json` gives the file name. Separate buildings keep separate models. `hide` lists the other building keys covered by the same model. The merged footprint must cover more than 90% of each building of at least 20 m². The [overlap list](../../../game-map/tools/factory/run/overlapped.json) already excludes `osm/way/842076947` inside Gocheok Sky Dome. The repository stores no source photographs.
 
-The entries from the Hangaram Design Museum through Ggummaru are drafts. They keep their assembly names. Photo comparison and review remain open, so these entries stay off the approved map list.
+The 25 entries from the Hangaram Design Museum through Ggummaru are on the map with photo comparison and review still open. They keep their assembly names.
 
 Use the level 18 VWorld aerial photographs from the [roof colour survey](../../../game-map/tools/factory/README.md) to examine the roof. Overlay the ground footprint at 5 m intervals. The viewing angle can shift the rooftop relative to the base. Use the surveyed outline for placement and read roof proportions and layout from the image.
 
