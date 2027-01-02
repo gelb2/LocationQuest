@@ -238,8 +238,9 @@
 - [ ] **WebGPU 0단계 — 실기기 `tauri://localhost` 가용성 확인**
   - 근거: [WebGPU 추가·모듈화·폴백 심층진단](records/WEBGPU-MIGRATION-DIAGNOSIS-20270101.md) 기준 전면 이관(예상 122시간+)은 현재 보류.
   - 할 일: 실기기 iPhone Air·iPad의 `Seoul Breach Dev`에서 `isSecureContext`, `navigator.gpu`, `requestAdapter()`가 `true`인지 먼저 확인한다. `false`면 iOS 앱 WebGPU 논의는 종료하고, `true`일 때만 단일 장면 스파이크를 검토한다.
-- [ ] **WebGL2/WebGPU 공용 셰이더 안전성 정화 (선행 저비용 작업)**
+- [x] **WebGL2/WebGPU 공용 셰이더 안전성 정화 (선행 저비용 작업)**
   - 할 일: 10파일 18곳의 역방향 `smoothstep(a > b)` 정리, `game-map/src/world-real/water-shader.js`의 0-길이 거품 슬롯 가드, `game-map/src/battle/scene.js`의 `scene.fog` 객체 정리.
+  - 처리(2027-01-03): 저장소 전체 410개 `smoothstep` 전수 점검으로 실제 역방향 14파일 24곳을 모두 수학적으로 동치인 `1. - smoothstep(lo, hi, x)`(최대 오차 `4.4e-16`)로 정리하고 정적 검사(`verification/glsl/edges.test.mjs`)를 추가했다. `water-shader.js:237`의 0-길이 거품 슬롯 가드(`if (span == 0.) break;`)는 이미 존재함을 확인해 NaN 회귀 테스트를 추가했고, `battle/scene.js`의 `scene.fog`를 전투 선형 색을 유지하는 실제 `THREE.Fog`로 교체했다(`battle-scene-fog.test.js`·130/130 GLSL/안개/물 테스트·Opus 5.6 승인·`check:hotpaths`·`check:fsd`·`check:draw-rules`·`check:frustum`·`check:docs` 통과; PRD 변경 없음).
 
 ## 온라인·운영 확장 (v2 이후 선택)
 

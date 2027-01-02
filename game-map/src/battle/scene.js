@@ -48,7 +48,8 @@ export const batches = makeBatches(scene);
 scene.draw(sprites.mesh);
 scene.name = 'Battle';
 scene.background = new THREE.Color();
-scene.fog = { color: new THREE.Color() };
+// 이 무리는 Scene 이 아니라 그릴 때 읽히지 않는다. 원본의 조명 단추가 색을 적을 자리이며, 색은 전투의 선형 Color 를 쓴다.
+scene.fog = Object.assign(new THREE.Fog(), { color: new THREE.Color() });
 const adopted = new WeakSet();
 /** 원본이 만든 무리(잔해 등)도 같은 묶음에 넘긴다. */
 export function adopt(group) {

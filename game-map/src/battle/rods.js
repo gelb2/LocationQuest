@@ -157,7 +157,7 @@ void main() {
   float off = abs(at.x + wave * 1.1), slim = .35 + .65 * life;
   // 땅에 가까운 끝은 뾰족하게 모인다.
   float tip = smoothstep(0., 14., at.y + 3.);
-  float heart = smoothstep(1.7 * slim * tip, .7 * slim * tip, off), sheath = smoothstep(6.5 * slim, .9 * slim, off + fine * 2.6) * tip;
+  float heart = 1. - smoothstep(.7 * slim * tip, 1.7 * slim * tip, off), sheath = (1. - smoothstep(.9 * slim, 6.5 * slim, off + fine * 2.6)) * tip;
   // 겉은 푸른 플라즈마가 뒤를 덮어, 밝은 낮 하늘 앞에서도 흰 심의 테두리가 선다.
   float shell = sheath * sheath, shown = life * life * (1. - smoothstep(.55, 1., high));
   vec3 color = mix(vec3(.16, .42, 1.5) * shell, vec3(6., 6.2, 6.6), heart);

@@ -71,7 +71,7 @@ export function makeFlak({ clock, day, sun, cloud, rim }, { installFlak }) {
       }`,
     fragmentShader: `uniform sampler2D cloud; uniform float day; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float worn, heat, plain, glow;
       void main() {
-        if (heat > -.5) { float glow = smoothstep(1., .1, abs(spot.x)) * smoothstep(1., .0, abs(spot.y)) * heat; if (glow < .01) discard; gl_FragColor = vec4(vec3(3.4, 1.7, .5) * glow, 0.); return; }
+        if (heat > -.5) { float glow = (1. - smoothstep(.1, 1., abs(spot.x))) * (1. - smoothstep(.0, 1., abs(spot.y))) * heat; if (glow < .01) discard; gl_FragColor = vec4(vec3(3.4, 1.7, .5) * glow, 0.); return; }
         vec4 texel = texture2D(cloud, at);
         float a = smoothstep(worn * .55, worn * .55 + .62, texel.a) * color.a;
         if (a < .008) discard;
@@ -79,7 +79,7 @@ export function makeFlak({ clock, day, sun, cloud, rim }, { installFlak }) {
         if (plain > 0.) { vec3 face = vec3(texel.rg * 2. - 1., 0.); face.z = sqrt(max(.05, 1. - dot(face.xy, face.xy))); lit = mix(glow, smoothstep(-.4, .95, dot(normalize(face), ray)), min(1., plain)); }
         vec3 shade = mix(vec3(.4, .41, .45), vec3(1.7, 1.55, 1.35), lit) * mix(.4, 1.1, texel.b) * day;
         // 터진 순간의 불빛은 연기 안에서 비친다. 주름을 따라 밝기가 달라 둥근 공이나 고리로 보이지 않는다.
-        float core = flash * smoothstep(.62, .0, length(spot) + (.6 - texel.b) * .7);
+        float core = flash * (1. - smoothstep(.0, .62, length(spot) + (.6 - texel.b) * .7));
         gl_FragColor = vec4((color.rgb * shade + vec3(5.5, 2., .4) * core) * a, a);
       }`,
   }));

@@ -139,7 +139,7 @@ export function makeDust(pixels = billowPixels(sizes.cloud)) {
       }`,
     fragmentShader: `uniform sampler2D cloud; uniform float day; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float fire, worn, thin, plain, glow;
       void main() {
-        if (fire > .5) { float glow = smoothstep(1., .1, abs(spot.x)) * smoothstep(1. - .75 * abs(spot.x), .0, abs(spot.y)) * color.a; if (glow < .01) discard; gl_FragColor = vec4(color.rgb * glow, 0.); return; }
+        if (fire > .5) { float glow = (1. - smoothstep(.1, 1., abs(spot.x))) * (1. - smoothstep(.0, 1. - .75 * abs(spot.x), abs(spot.y))) * color.a; if (glow < .01) discard; gl_FragColor = vec4(color.rgb * glow, 0.); return; }
         vec4 texel = texture2D(cloud, at, thin);
         // 사라질 때는 얇은 가장자리부터 뜯긴다.
         float a = smoothstep(worn * .5, worn * .5 + .85, texel.a) * min(1., color.a);

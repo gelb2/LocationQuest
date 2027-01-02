@@ -215,12 +215,12 @@ function bedMaterial(detail) {
       float px = max(length(dFdx(bedAt)), length(dFdy(bedAt)));
       if (trackAt.x > -.5) {
         // Oil and brake dust between the rails, then the sleepers and the rails. Each gives way to its mean as it grows thinner than a pixel.
-        gravel *= mix(1., .70, smoothstep(1.35, .5, abs(trackAt.x - 2.)));
-        float sleeper = mix(smoothstep(.14, .10, abs(fract(trackAt.y / .6) - .5) * .6), .40, smoothstep(.10, .34, px)) * step(abs(trackAt.x - 2.), 1.25);
+        gravel *= mix(1., .70, 1. - smoothstep(.5, 1.35, abs(trackAt.x - 2.)));
+        float sleeper = mix(1. - smoothstep(.10, .14, abs(fract(trackAt.y / .6) - .5) * .6), .40, smoothstep(.10, .34, px)) * step(abs(trackAt.x - 2.), 1.25);
         gravel = mix(gravel, vec3(.115, .108, .098) * (.8 + .4 * grain.r), sleeper * .85);
         float off = abs(abs(trackAt.x - 2.) - .75), rail = clamp((.035 + px * .5 - off) / max(px, .004), 0., 1.) * min(1., .07 / max(px, .004) + .18);
         // 고가 위에는 레일을 세우지 않는다. 바퀴에 닳은 밝은 윗면까지 무늬로 보인다. 땅 위에서는 세운 레일이 이 자리를 덮는다.
-        gravel = mix(gravel, mix(vec3(.085, .048, .032), vec3(.5), smoothstep(.03, .02, off) * smoothstep(.05, .015, px)), rail);
+        gravel = mix(gravel, mix(vec3(.085, .048, .032), vec3(.5), (1. - smoothstep(.02, .03, off)) * (1. - smoothstep(.015, .05, px))), rail);
       }
       diffuseColor.rgb = gravel;`);
   };

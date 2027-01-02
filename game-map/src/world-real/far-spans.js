@@ -24,7 +24,7 @@ export const farBallast = detail => (shader, stage) => writeFar(shader, {
   float px = max(length(dFdx(bedAt)), length(dFdy(bedAt))), stone = ${stage === 1 ? 'texture2D(bedDetail, bedAt / 1.9).r' : '.4862'};
   vec3 gravel = mix(vec3(.085, .074, .064), vec3(.205, .19, .17), stone * .55 + .1187) * (.82 + .36 * texture2D(bedDetail, bedAt / 23.).g);
   if (trackAt.x > -.5) {
-    gravel *= mix(1., .70, smoothstep(1.35, .5, abs(trackAt.x - 2.)));
+    gravel *= mix(1., .70, 1. - smoothstep(.5, 1.35, abs(trackAt.x - 2.)));
     gravel = mix(gravel, vec3(.115, .108, .098) * .9945, .34 * step(abs(trackAt.x - 2.), 1.25));
     float off = abs(abs(trackAt.x - 2.) - .75), rail = clamp((.035 + px * .5 - off) / max(px, .004), 0., 1.) * min(1., .07 / max(px, .004) + .18);
     gravel = mix(gravel, vec3(.085, .048, .032), rail);

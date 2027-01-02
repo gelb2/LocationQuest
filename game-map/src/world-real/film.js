@@ -54,7 +54,7 @@ const airShader = `${ordered}
       float turn = (float(i) + grain) * 2.39996, wide = sqrt((float(i) + .5) / float(corners));
       vec3 to = worldAt(at + vec2(cos(turn), sin(turn)) * circle * wide) - hit;
       float near = dot(to, to);
-      taken += max(0., dot(to, normal) - .02 * span) / (near + .04 * span) * smoothstep(span * span * 4., span * span, near);
+      taken += max(0., dot(to, normal) - .02 * span) / (near + .04 * span) * (1. - smoothstep(span * span, span * span * 4., near));
     }
     float open = clamp(1. - taken * span * .75 / float(corners), 0., 1.);
 
