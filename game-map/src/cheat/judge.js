@@ -16,6 +16,10 @@ export const signs = {
   autocannon30: { shots: ['autocannon30'], sounds: ['Autocannon30Shot'] },
   mortar120: { shots: ['mortar120'], sounds: ['Mortar120Shot'] },
   flak20: { shots: ['flak20'], sounds: ['Flak20Shot'] },
+  tomahawk: { shots: ['tomahawk'], sounds: ['CruiseLaunch', 'CruiseImpact'] },
+  // LOCAAS 모체는 맞지 않고 갈라지므로 맞는 탄은 자탄이다.
+  locaas: { shots: ['locaasDart'], sounds: ['CruiseLaunch', 'LocaasSplit'] },
+  harop: { shots: ['harop'], sounds: ['HaropLaunch'] },
 };
 export const weaponIds = Object.keys(WEAPON_CATALOG);
 export const steps = { buy: '구매', mount: '장착', fire: '발사', shot: '탄', hit: '명중', damage: '피해', sound: '소리', reload: '재장전' };

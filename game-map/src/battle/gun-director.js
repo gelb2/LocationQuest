@@ -3,6 +3,7 @@ export const gunTags = {
   main: '', pod: 'POD // MISSILE', kashtan: 'AUX // KASHTAN CIWS',
   cram: 'AUX // C-RAM', hmg: 'AUX // HMG', agl: 'AUX // AGL', losat: 'AUX // LOSAT', mlrs: 'AUX // MLRS',
   autocannon30: 'AUX // 30MM CANNON', mortar120: 'AUX // 120MM MORTAR', flak20: 'AUX // 20MM FLAK',
+  tomahawk: 'AUX // TOMAHAWK', locaas: 'AUX // LOCAAS', harop: 'AUX // HAROP',
 };
 export const airGuns = new Set(['kashtan', 'cram', 'flak20']);
 

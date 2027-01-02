@@ -11,7 +11,7 @@ const instead = {
   '/effects/spawn.js': 'export const projectiles = gunStage.projectiles;',
   '/enemies/jet-art.js': 'export const bombParts = gunStage.bombParts;',
   '/enemies/jets.js': 'export const freeFallBombs = gunStage.bombs;',
-  '/enemies/assets.js': 'export const FCS_SPECS = { agl: { cd: .5 }, hmg: { cd: .1 }, losat: { cd: 6 }, mlrs: { cd: .85 }, autocannon30: { cd: .24 }, mortar120: { cd: 4.5 } };',
+  '/enemies/assets.js': 'export const FCS_SPECS = { agl: { cd: .5 }, hmg: { cd: .1 }, losat: { cd: 6 }, mlrs: { cd: .85 }, autocannon30: { cd: .24 }, mortar120: { cd: 4.5 }, tomahawk: { cd: 14 }, locaas: { cd: 13 }, harop: { cd: 16 } };',
   '/tank/modules.js': 'export const weaponModules = gunStage.modules;',
   '/weapons/guns.js': 'export const projectileShape = kind => gunStage.shape(kind);',
   '/battle/units.js': 'export const gunDetail = mesh => gunStage.details.get(mesh);',
@@ -178,7 +178,7 @@ export async function sessions() {
   });
   await play('새 부포', {}, t => {
     t.resized(); const far = t.unit('트럭', 'ground', 300, 0, 40), other = t.unit('버스', 'ground', -300, 0, 40), jet = t.unit('전투기', 'air', -5, 30, -70, 5);
-    for (const id of ['losat', 'mlrs', 'autocannon30', 'mortar120']) { modules.length = 0; t.skip(4); t.frames(`${id} 비움`, 2); const gun = t.turret(id, far); t.field.gunShot(gun, far); t.frames(id, 2); }
+    for (const id of ['losat', 'mlrs', 'autocannon30', 'mortar120', 'tomahawk', 'locaas', 'harop']) { modules.length = 0; t.skip(4); t.frames(`${id} 비움`, 2); const gun = t.turret(id, far); t.field.gunShot(gun, far); t.frames(id, 2); }
     modules.length = 0; t.skip(4); t.frames('비움', 2); t.turret('flak20', jet); t.frames('대공포', 2);
     modules.length = 0; t.skip(4); t.frames('비움 둘', 2); const a = t.turret('mlrs', far), b = t.turret('mlrs', other); t.field.gunShot(a, far); t.field.gunShot(b, other); t.frames('두 문이 같이 쏨', 2); t.skip(2.1); t.field.gunShot(b, other); t.frames('2초 뒤 둘째 문', 2);
   });

@@ -1547,6 +1547,163 @@
       "priority": 2,
       "maxVoices": 1,
       "loop": null
+    },
+    "CruiseLaunch": {
+      "name": "CruiseLaunch",
+      "files": [
+        {
+          "ogg": "sfx/CruiseLaunch_v1.ogg",
+          "m4a": "sfx/CruiseLaunch_v1.m4a"
+        },
+        {
+          "ogg": "sfx/CruiseLaunch_v2.ogg",
+          "m4a": "sfx/CruiseLaunch_v2.m4a"
+        },
+        {
+          "ogg": "sfx/CruiseLaunch_v3.ogg",
+          "m4a": "sfx/CruiseLaunch_v3.m4a"
+        },
+        {
+          "ogg": "sfx/CruiseLaunch_v4.ogg",
+          "m4a": "sfx/CruiseLaunch_v4.m4a"
+        }
+      ],
+      "gain": 0.38809,
+      "priority": 2,
+      "maxVoices": 2,
+      "loop": null
+    },
+    "HaropLaunch": {
+      "name": "HaropLaunch",
+      "files": [
+        {
+          "ogg": "sfx/HaropLaunch_v1.ogg",
+          "m4a": "sfx/HaropLaunch_v1.m4a"
+        },
+        {
+          "ogg": "sfx/HaropLaunch_v2.ogg",
+          "m4a": "sfx/HaropLaunch_v2.m4a"
+        },
+        {
+          "ogg": "sfx/HaropLaunch_v3.ogg",
+          "m4a": "sfx/HaropLaunch_v3.m4a"
+        },
+        {
+          "ogg": "sfx/HaropLaunch_v4.ogg",
+          "m4a": "sfx/HaropLaunch_v4.m4a"
+        }
+      ],
+      "gain": 0.30804,
+      "priority": 2,
+      "maxVoices": 3,
+      "loop": null
+    },
+    "CruiseImpact": {
+      "name": "CruiseImpact",
+      "files": [
+        {
+          "ogg": "sfx/CruiseImpact_v1.ogg",
+          "m4a": "sfx/CruiseImpact_v1.m4a"
+        },
+        {
+          "ogg": "sfx/CruiseImpact_v2.ogg",
+          "m4a": "sfx/CruiseImpact_v2.m4a"
+        },
+        {
+          "ogg": "sfx/CruiseImpact_v3.ogg",
+          "m4a": "sfx/CruiseImpact_v3.m4a"
+        },
+        {
+          "ogg": "sfx/CruiseImpact_v4.ogg",
+          "m4a": "sfx/CruiseImpact_v4.m4a"
+        }
+      ],
+      "gain": 0.4969,
+      "priority": 2,
+      "maxVoices": 2,
+      "loop": null
+    },
+    "LocaasSplit": {
+      "name": "LocaasSplit",
+      "files": [
+        {
+          "ogg": "sfx/LocaasSplit_v1.ogg",
+          "m4a": "sfx/LocaasSplit_v1.m4a"
+        },
+        {
+          "ogg": "sfx/LocaasSplit_v2.ogg",
+          "m4a": "sfx/LocaasSplit_v2.m4a"
+        },
+        {
+          "ogg": "sfx/LocaasSplit_v3.ogg",
+          "m4a": "sfx/LocaasSplit_v3.m4a"
+        },
+        {
+          "ogg": "sfx/LocaasSplit_v4.ogg",
+          "m4a": "sfx/LocaasSplit_v4.m4a"
+        }
+      ],
+      "gain": 0.25676,
+      "priority": 2,
+      "maxVoices": 2,
+      "loop": null
+    },
+    "CruiseDive": {
+      "name": "CruiseDive",
+      "files": [
+        {
+          "ogg": "sfx/CruiseDive_v1.ogg",
+          "m4a": "sfx/CruiseDive_v1.m4a"
+        },
+        {
+          "ogg": "sfx/CruiseDive_v2.ogg",
+          "m4a": "sfx/CruiseDive_v2.m4a"
+        },
+        {
+          "ogg": "sfx/CruiseDive_v3.ogg",
+          "m4a": "sfx/CruiseDive_v3.m4a"
+        },
+        {
+          "ogg": "sfx/CruiseDive_v4.ogg",
+          "m4a": "sfx/CruiseDive_v4.m4a"
+        }
+      ],
+      "gain": 0.17185,
+      "priority": 2,
+      "maxVoices": 3,
+      "loop": null
+    },
+    "CruiseFly_loop": {
+      "name": "CruiseFly_loop",
+      "files": [
+        {
+          "ogg": "sfx/CruiseFly_loop.ogg",
+          "m4a": "sfx/CruiseFly_loop.m4a"
+        }
+      ],
+      "gain": 0.24945,
+      "priority": 3,
+      "maxVoices": 2,
+      "loop": {
+        "start": 0,
+        "end": 4
+      }
+    },
+    "HaropLoiter_loop": {
+      "name": "HaropLoiter_loop",
+      "files": [
+        {
+          "ogg": "sfx/HaropLoiter_loop.ogg",
+          "m4a": "sfx/HaropLoiter_loop.m4a"
+        }
+      ],
+      "gain": 0.08732,
+      "priority": 3,
+      "maxVoices": 3,
+      "loop": {
+        "start": 0,
+        "end": 4
+      }
     }
   }
 }

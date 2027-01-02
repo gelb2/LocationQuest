@@ -20,11 +20,12 @@ const guns = {
   'C-RAM': { reload: .058, call: ['playCramFire'] }, '카쉬탄': { reload: .11, call: ['playKashtanFire'], missile: 2.4 },
   '화염방사기': { reload: .052, call: ['playFlameBurst'] }, 'LOSAT': { reload: 6, call: ['playNamed', 'LosatShot'], also: ['playNamed', 'EndcapDrop'] },
   '6연장 로켓': { reload: .85, call: ['playMlrsShot'], ripple: 6 }, '30mm 쌍열 기관포': { reload: .24, call: ['playNamed', 'Autocannon30Shot'] },
+  '토마호크': { reload: 14, call: ['playNamed', 'CruiseLaunch'], also: ['playNamed', 'EndcapDrop'] }, 'LOCAAS': { reload: 13, call: ['playNamed', 'CruiseLaunch'], also: ['playNamed', 'LocaasSplit'] }, 'HAROP': { reload: 16, call: ['playNamed', 'HaropLaunch'], also: ['playNamed', 'EndcapDrop'] },
   '120mm 박격포': { reload: 4.5, call: ['playNamed', 'Mortar120Shot'] }, '20mm 대공포': { reload: .075, call: ['playNamed', 'Flak20Shot'] },
 };
 const five = ['중기관총', '유탄발사기', 'C-RAM', '카쉬탄', '화염방사기'], later = ['LOSAT', '6연장 로켓', '30mm 쌍열 기관포', '120mm 박격포', '20mm 대공포'];
 /** 내 주포와 내 무기의 소리. 적의 소리보다 나중에 빠져야 한다. */
-const OWN = ['CannonBlast', 'MissileLaunch', 'HmgShot', 'AGLShot', 'FlameBurst', 'LosatShot', 'MlrsShot', 'Autocannon30Shot', 'Mortar120Shot', 'Flak20Shot',
+const OWN = ['CannonBlast', 'MissileLaunch', 'HmgShot', 'AGLShot', 'FlameBurst', 'LosatShot', 'MlrsShot', 'Autocannon30Shot', 'Mortar120Shot', 'Flak20Shot', 'CruiseLaunch', 'HaropLaunch',
   'CramFire_start', 'CramFire_loop', 'CramFire_end', 'KashtanFire_start', 'KashtanFire_loop', 'KashtanFire_end'];
 
 /** 한 무기가 `seconds` 동안 내는 호출을 [초, 함수, 인자…]로 적는다. */

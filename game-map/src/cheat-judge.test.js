@@ -12,7 +12,7 @@ import { waveQueue } from './battle/course-waves.js';
 
 test('무기 목록의 모든 무기에 탄과 소리의 판정이 있고 게임에 있는 이름만 쓴다', () => {
   assert.deepEqual(Object.keys(signs).sort(), Object.keys(WEAPON_CATALOG).sort());
-  assert.equal(weaponIds.length, 12);
+  assert.equal(weaponIds.length, 15);
   assert.deepEqual(signs.mlrs.sounds, ['MlrsShot']);
   const { sounds } = new Polyphony();
   for (const [id, { shots, sounds: names }] of Object.entries(signs)) {

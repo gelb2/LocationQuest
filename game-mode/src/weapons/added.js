@@ -4,37 +4,19 @@ import { publish } from '../tank/state-port.js';
 import { fireClock, firePort } from './fire-port.js';
 import * as THREE from '../compat/three.js';
 import { spawnProjectile, turretModes } from './guns.js';
-import { LOB, WEAPON_CATALOG } from './catalog.js';
+import { CRUISE, LOB, WEAPON_CATALOG } from './catalog.js';
+import { fireCruise } from './cruise-fire.js';
+import { casing, place, smoke, spit, spread } from './launch-parts.js';
 import { lobSeconds } from './added-shots.js';
 
-const muzzle = new THREE.Vector3(), velocity = new THREE.Vector3(), aim = new THREE.Vector3(), eject = new THREE.Vector3(), push = new THREE.Vector3(), flash = new THREE.Vector3();
-const ahead = new THREE.Vector3(), side = new THREE.Vector3(), lift = new THREE.Vector3(), spot = new THREE.Vector3(), drift = new THREE.Vector3();
+const muzzle = new THREE.Vector3(), velocity = new THREE.Vector3(), aim = new THREE.Vector3(), eject = new THREE.Vector3(), flash = new THREE.Vector3();
+const ahead = new THREE.Vector3(), side = new THREE.Vector3(), lift = new THREE.Vector3();
 // 포탑 좌표의 총구(오른쪽, 위, 앞). 기준점은 head 의 0.55m 위다.
 const LOSAT_CELLS = [[-.165, .535, 1.39], [.165, .535, 1.39], [-.165, .205, 1.39], [.165, .205, 1.39]];
 const AC30_BARRELS = [[-.25, .25, 2.5], [.25, .25, 2.5]];
 const FLAK_BARRELS = [[-.14, 1.23, 2.45], [.14, 1.23, 2.45], [-.14, .99, 2.45], [.14, .99, 2.45]];
 const MORTAR = [0, 1.48, 1.1];
 const MLRS_CELLS = [[-.31, 1.32, 1.08], [0, 1.32, 1.08], [.31, 1.32, 1.08], [-.31, 1.08, 1.08], [0, 1.08, 1.08], [.31, 1.08, 1.08]];
-
-const place = (out, origin, right, up, fwd, [x, y, z]) => out.copy(origin).addScaledVector(right, x).addScaledVector(up, y).addScaledVector(fwd, z);
-const spread = amount => (Math.random() - .5) * amount;
-
-/** 총구 불꽃. 지도 전투는 포신 방향의 불길로, 시험실은 입자로 그린다. */
-function spit(at, fwd, size, color) {
-  if (fireClock.ready) firePort.spit(at, fwd, size);
-  else firePort.spawnSprite({ pos: at, vel: flash.copy(fwd).multiplyScalar(5), color, size0: size * .7, size1: size * 1.5, life: .12, additive: true, opacity: .9 });
-}
-function casing(origin, right, up, fwd, [x, y, z], radius, length, mat, back, rise, out) {
-  place(eject, origin, right, up, fwd, [x, y, z]);
-  push.copy(fwd).multiplyScalar(-back - Math.random() * 1.4).addScaledVector(up, rise + Math.random() * 1.4).addScaledVector(right, out + spread(1));
-  firePort.spawnShellCasing({ pos: eject, vel: push, radius, length, mat });
-}
-function smoke(at, fwd, count, speed, size, color, rocket = false) {
-  for (let k = 0; k < count; k++) {
-    firePort.spawnSprite({ pos: spot.copy(at), vel: drift.copy(fwd).multiplyScalar(speed * (.6 + Math.random() * .6)).add(lift.set(spread(2.4), .8 + Math.random(), spread(2.4))),
-      color, size0: size * .3, size1: size, life: .7 + Math.random() * .4, drag: .9, grav: .7, opacity: .46, useCloud: true, rotVel: spread(1.6), rocket });
-  }
-}
 
 /** 곡사 한 발: `from` 에서 `seconds` 뒤에 `to` 에 닿는 첫 속도. */
 function lobVelocity(from, to, seconds, gravity) {
@@ -73,9 +55,13 @@ function launchRocket(mod, x, y, z, index) {
   firePort.audio.playMlrsShot();
 }
 
-export function fireAdded(mod, id, origin, fwd, right, up, aimDir, dist, target) {
+export function fireAdded(mod, id, origin, fwd, right, up, aimDir, dist, target, enemy) {
   const data = mod.userData, weapon = WEAPON_CATALOG[id], shot = data.shotParity = (data.shotParity || 0) + 1;
   const goal = target ? aim.copy(target) : aim.copy(origin).addScaledVector(aimDir, dist);
+  if (CRUISE[id]) {
+    fireCruise(mod, id, goal, enemy);
+    return;
+  }
   if (id === 'mlrs') {
     launchSalvo(mod, goal);
     return;

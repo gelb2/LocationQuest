@@ -9,6 +9,7 @@ import { LEADS } from './added-shots.js';
 import { KASHTAN_MISSILE, LOB, WEAPON_CATALOG } from './catalog.js';
 
 const aimPoint = new THREE.Vector3(), origin = new THREE.Vector3(), localTarget = new THREE.Vector3();
+const RELOAD_SHOWN_S = 3;
 /** 자리에 단 부포와 적을 겨눈 부포의 수. */
 const count = { engaging: 0, mounted: 0 };
 
@@ -17,6 +18,7 @@ export function stepSideGuns(dt, claimedCounts) {
   weaponModules.forEach(mod => {
     if (mod.userData.slot) count.mounted++;
     settleRecoil(mod, dt);
+    settleRounds(mod);
     const head = mod.userData.head;
     const line = mod.userData.fcsLine;
     if (!mod.userData.slot || mod === controls.draggedMod) {
@@ -55,6 +57,17 @@ function settleRecoil(mod, dt) {
         mod.userData.barrelGrps[bi].position.z = -mod.userData.recoils[bi] * 0.26;
       }
     }
+  }
+}
+
+/** 순항미사일 발사대: 쏜 관은 비고, 재장전의 마지막 3초에 탄이 밀려 나온다. `roundsM` 은 밀려 나오는 길이다. */
+function settleRounds(mod) {
+  const { roundsM, barrelGrps, fireCd = 0 } = mod.userData;
+  if (!roundsM || fireCd > RELOAD_SHOWN_S) return;
+  const back = -roundsM * Math.max(0, fireCd) / RELOAD_SHOWN_S;
+  for (let i = 0; i < barrelGrps.length; i++) {
+    barrelGrps[i].visible = true;
+    barrelGrps[i].position.z = back;
   }
 }
 

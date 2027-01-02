@@ -4,7 +4,7 @@ import { brassCasingMat, flameStreams, spawnShellCasing, spawnSprite, steelCasin
 import { getEnemyAimPos } from '../enemies/combat.js';
 import { late } from '../late.js';
 import { weaponModules } from '../tank/modules.js';
-import { FLAME_FLIGHT, KASHTAN_MISSILE, WEAPON_CATALOG } from '../weapons/catalog.js';
+import { CRUISE, FLAME_FLIGHT, KASHTAN_MISSILE, WEAPON_CATALOG } from '../weapons/catalog.js';
 import { spawnProjectile, turretModes } from '../weapons/guns.js';
 import { after, field } from './hook.js';
 
@@ -123,7 +123,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
       useCloud: true, rotVel: (Math.random() - 0.5) * 5.0
     });
     audio.playFlameBurst();
-  } else late.fireAdded?.(mod, id, origin, fwd, right, up, aimDir, dist, resolvedAim); // 잔해로 여는 부포(weapons/added.js)
+  } else late.fireAdded?.(mod, id, origin, fwd, right, up, aimDir, dist, resolvedAim, tgtObj); // 잔해로 여는 부포(weapons/added.js)
 }
 
 function firePendingSecondary(mod, x, y, z, missile, target) {
@@ -136,7 +136,7 @@ export function fireSecondaryWeapons() {
     if (mod.userData.stowed) continue; // 무장고에서 뺀 부포
     const aim = target?.alive ? getEnemyAimPos(target, _tmpTgtPos) : null;
     const flame = id === 'flamer', grenade = id === 'agl';
-    const slow = id === 'losat' || id === 'mortar120' || id === 'mlrs';
+    const slow = id === 'losat' || id === 'mortar120' || id === 'mlrs' || Boolean(CRUISE[id]);
     const count = flame ? 22 : grenade ? 3 : slow ? 1 : 6, gap = flame ? 56 : grenade ? 220 : 85;
     for (let k = 0; k < count; k++) {
       after(k * gap, firePendingSecondary, mod, aim, !flame && k === 2, aim ? target : null);

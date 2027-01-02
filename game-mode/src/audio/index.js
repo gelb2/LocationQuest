@@ -15,7 +15,7 @@ const ESCORT_GUN = .29, ESCORT_BLAST = .43;
 // 호위전차 네 대의 포성은 우리 주포의 열두 자리를 따르지 않고 동시에 세 개까지 난다.
 const ESCORT_GUN_VOICES = 3;
 // 잔해로 여는 부포의 발사음과 공중폭발음. 압축기를 거치면 파일의 크기를 올려도 커지지 않아, 호위전차의 포성처럼 이 값만 곱해 주포와 같은 길로 낸다(2026-12-25 사용자 신고: 새 무기의 소리가 안 나거나 매우 작다). 250Hz 위에서 원래 부포만 하고 주포보다 3dB 이상 작은 값이다(npm run check:blast).
-const ADDED = { LosatShot: .74, Mortar120Shot: .7, MlrsShot: .57, AirburstMlrs: .8, Autocannon30Shot: .53, Flak20Shot: .56, FlakBurst: .52 };
+const ADDED = { LosatShot: .74, Mortar120Shot: .7, MlrsShot: .57, AirburstMlrs: .8, Autocannon30Shot: .53, Flak20Shot: .56, FlakBurst: .52, CruiseLaunch: .42, HaropLaunch: .9, CruiseImpact: .33, LocaasSplit: .62 };
 // 자리를 넘기는 총소리는 호위전차의 것이다. 우리 총과 따로 세고, 자리가 모자라면 우리 총보다 먼저 줄인다.
 const escortGun = (name, at) => at && { at, as: 'Escort' + name, priority: 5 };
 
@@ -326,6 +326,18 @@ class GameAudio extends HeavyTankAudio {
       }
     } else if (this._passes.delete(pass)) cancelQuiet(pass);
   }
+  /** 순항탄 한 발의 비행 반복음. 탄이 사라지거나 비행 단계가 바뀌어 부르지 않으면 0.25초 안에 멎는다. */
+  playCruiseHum(hum, name, at) {
+    if (!this._canPlay || this._forceSynth) return;
+    hum.loop ??= this.lib.loop(name, { fadeIn: .15 });
+    if (!hum.loop) return;
+    hum.loop.place(at);
+    hum.lastAudio = performance.now();
+    if (!this._passes.has(hum)) {
+      this._passes.add(hum);
+      watchQuiet(hum, 250, () => { hum.loop?.stop(); hum.loop = null; this._passes.delete(hum); });
+    }
+  }
   /** 같은 미사일 소리를 쓰되 여섯 발의 잔향은 부포 자리에서만 겹친다. */
   playMlrsShot(at) {
     if (!this._file('MissileLaunch', { at, as: 'MlrsShot', voices: 6, priority: 1, gain: .27, bus: this.mainGun })) super.playMissileLaunch('MlrsShot');
@@ -477,6 +489,9 @@ export const AUDITION = {
   BreachLaunch: a => a.playBreachLaunch(), RodDescent: a => a.playRodDescent(), RodImpact: a => a.playRodImpact(), JetStrafe: a => a.playJetStrafe(), AS03Exit: a => a.playAS03Exit(),
   SalvoRush: a => a.playNamed('SalvoRush'), SalvoBurst: a => a.playNamed('SalvoBurst'),
   JetFlyby: a => a.playJetFlyby(), BombWhistle: a => a.playBombWhistle(),
+  CruiseLaunch: a => a.playNamed('CruiseLaunch'), HaropLaunch: a => a.playNamed('HaropLaunch'), CruiseDive: a => a.playNamed('CruiseDive'),
+  CruiseImpact: a => a.playNamed('CruiseImpact'), LocaasSplit: a => a.playNamed('LocaasSplit'),
+  CruiseFly_loop: a => a.lib.play('CruiseFly_loop'), HaropLoiter_loop: a => a.lib.play('HaropLoiter_loop'),
 };
 
 export const audio = new GameAudio();

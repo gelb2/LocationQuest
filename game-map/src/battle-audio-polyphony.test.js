@@ -98,7 +98,7 @@ test('효과음 전체를 재생하고 반복음을 포함해 같은 소리의 �
   const expected = Object.keys(sounds).filter(name => name !== 'LoFiBGM');
   assert.ok(expected.includes('SalvoRush') && expected.includes('SalvoBurst'));
   assert.ok(expected.includes('AS03Exit'));
-  assert.equal(expected.length, 59);
+  assert.equal(expected.length, 66);
   assert.equal(read().skippedCooldown, expected.length);
   assert.equal(read().played, 2 * expected.length);
   assert.equal(read().active, 0);
@@ -132,7 +132,8 @@ test('감쇠·예약·합성·반복을 모두 포함한다. 54개가 차면 순
   assert.ok(report.skippedLimit > 0);
   assert.equal(report.groups.drive.active, 3);
   assert.equal(report.groups.main.peak, 5);
-  assert.equal(report.groups.blast.peak, 5);
+  // 순항탄의 급강하음이 전체 54자리를 함께 써서 폭발 가족은 넷까지 찬다.
+  assert.equal(report.groups.blast.peak, 4);
   for (const g of Object.values(report.groups)) assert.ok(g.peak <= g.limit);
   ctx.finish();
   assert.equal(read().active, 0);

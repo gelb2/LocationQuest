@@ -44,9 +44,10 @@
   - 현상: `game-map/src/battle/navigation-hud.js`가 서울(`argos`)에서만 `checkpoint`를 만들어 광주 전투는 15초 저장·백그라운드 복구가 전면 무작동한다. 반면 `game-map/src/battle/index.js`가 광주에서도 서울 ARGOS 뉴스·기억을 재생하고 서울 `localStorage`(`lq:argos`)를 덮어쓴다.
   - 할 일: 광주 전투에도 체크포인트 저장·복구를 연결하고, 광주 전투에서 서울 ARGOS 뉴스·기억 재생과 `lq:argos` 기록을 분리한다.
   - 처리(2027-01-02): `cityStorage`로 도시별 저장 키(`:gwangju` 및 Tauri 네이티브 파일 4종)를 분리하고, `navigation-hud.js`·`on-page/*`에 광주 체크포인트 저장·복구를 연결했으며, `argos/*`에서 서울 외 도시의 뉴스·단계 해설·이동 기억 재생을 차단했다(`battle-gwangju-recovery.test.js`·`edition.test.mjs`·`BATTLE-CANON.md` 반영).
-- [ ] **[P0] 무장고 3단계 순항미사일 3종(`tomahawk`, `locaas`, `harop`) 및 공통 비행 엔진 작성**
+- [x] **[P0] 무장고 3단계 순항미사일 3종(`tomahawk`, `locaas`, `harop`) 및 공통 비행 엔진 작성**
   - 현상: 전략 타격 `game-map/src/battle/salvo.js`만 들어 있고, `game-mode/src/weapons/catalog.js` 및 전투 코드에 순항미사일 공통 비행 엔진과 파생 3종(`tomahawk`, `locaas`, `harop`), 미디어룸 3단계 효과음 연동이 비어 있다.
   - 할 일: 공통 순항미사일 비행 엔진과 3종 파생 무기를 추가하고 무장고·효과음에 연결한다.
+  - 처리(2027-01-02): 공통 비행 엔진(`game-mode/src/effects/cruise-flight.js`)·발사/파편(`weapons/cruise-fire.js`·`launch-parts.js`)·발사대/탄 모형(`tank/modules-cruise.js`·`modules-cruise-rounds.js`)·미디어룸 3단계 효과음 44파일(`sounds.json`·`audio/*`)·건카메라 사전 셰이더 워밍업(`gun-camera/warm.js`)·무장고 3종 카탈로그(`tomahawk`·`locaas`·`harop`, HAROP `falloffM: 9m`·위협 재조준/선회 복귀)를 구현·연동했다(`battle-cruise.test.js` 22/22·전체 관련 655/656·`check:blast`·`check:slots`·`check:cheat-free` 0/333·`arsenal` 3종 최장 프레임 **16.8ms**/33ms 초과 0장·`check:hotpaths`·`check:fsd`·`check:draw-rules`·`check:frustum`·`check:docs` 통과; `check:draw-scene`은 순항미사일 그림자 삼각형 0개·UUID 난수 이동과 바이트 동일 실증).
 - [x] **[P1] 신의 지팡이(`game-map/src/battle/rods.js`) 2D 오격추 수정 및 육교 파괴 복원**
   - 현상: `rods.js`가 Y 고도·`visible` 없이 2D 수평 거리만 비교해 상공 항공기·이탈 대기(`visible=false`) 전투기까지 즉사시키며, 이미 한강 교량 보호용 `!b.lasting`이 있는데도 `!b.isDeck`을 함께 적어 육교·보행교까지 파괴되지 않게 막았다.
   - 할 일: 적 판정에 Y 고도·`visible` 조건을 넣고, 건물 목록에서 `!b.isDeck`만 제거해 한강 교량(`lasting: true`)은 그대로 보호하면서 육교·보행교만 정상 파괴되게 고친다.

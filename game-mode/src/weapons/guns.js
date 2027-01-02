@@ -133,7 +133,7 @@ export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, ow
   // 호위전차의 부포는 플레이어와 같은 발사 함수를 쓴다. 쏜 차를 남기고, 유도는 양용으로 한다(escort/fire.js).
   if (fireClock.shooter) { owner = fireClock.shooter; targetMode = 'both'; }
   if (fireClock.ready) fireClock.onShot(kind, fromEnemy, owner);
-  activeShots.fire(kind, pos, vel, fromEnemy, owner, grav, maxLife, homingTarget, targetMode, fireClock.seeded);
+  return activeShots.fire(kind, pos, vel, fromEnemy, owner, grav, maxLife, homingTarget, targetMode, fireClock.seeded);
 }
 
 // WWII Battleship Main-Battery Style Multi-Stage Muzzle Blast Animation

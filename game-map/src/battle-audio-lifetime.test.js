@@ -226,6 +226,21 @@ test('같은 접근음과 연사음은 매번 예약하지 않고 마지막 요�
   assert.deepEqual(played, ['CramFire_start', 'CramFire_end']);
 });
 
+test('순항탄의 비행 반복음은 마지막 요청부터 250ms 뒤에 멎는다', async t => {
+  const { audio, tick, active, timers } = await setup(t);
+  const hum = { loop: null, lastAudio: 0, quiet: undefined };
+  audio.playCruiseHum(hum, 'CruiseFly_loop', { x: 0, y: 0, z: 0 });
+  tick(100);
+  audio.playCruiseHum(hum, 'CruiseFly_loop', { x: 0, y: 0, z: 0 });
+  assert.deepEqual(active().map(handle => handle.name), ['CruiseFly_loop']);
+  tick(249);
+  assert.equal(active().length, 1);
+  tick(1);
+  assert.equal(hum.loop, null);
+  assert.deepEqual(active(), []);
+  assert.equal(timers.size, 0);
+});
+
 test('숨기기 전 예약의 늦은 알림이 복귀 후 새 연사와 접근음을 끊지 않는다', async t => {
   const { audio, tick, timers, hidden, active, played } = await setup(t);
   const pass = {};

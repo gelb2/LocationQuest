@@ -141,9 +141,9 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
     return row;
   }
 
-  /** 앞 구간의 탄이 다 떨어지고 그 터짐이 걷힐 때까지 기다린다. 박격포탄은 8초까지 난다. */
+  /** 앞 구간의 탄이 다 떨어지고 그 터짐이 걷힐 때까지 기다린다. 순항탄은 26초까지 난다. */
   async function settle() {
-    await gate.until(() => !gate.flying(), 9);
+    await gate.until(() => !gate.flying(), 28);
     await gate.until(() => false, 1.4);
   }
   /** 무기가 좋아하는 두 종류를 사거리 안에 세운다. */

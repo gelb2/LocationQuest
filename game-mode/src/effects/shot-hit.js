@@ -7,7 +7,7 @@ import { damageEnemy, getEnemyAimPos } from '../enemies/combat.js';
 import { field } from '../field/hook.js';
 import { late } from '../late.js';
 import { tankRoot } from '../tank/hull.js';
-import { buildingDamageOf, HITS, LOB } from '../weapons/catalog.js';
+import { buildingDamageOf, CRUISE_PHASE, HITS, LOB } from '../weapons/catalog.js';
 import { buildingGap, buildingsNear, damageBuilding, overBuilding, refBuildings } from '../world/buildings.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { spawnImpactExplosion, spawnSprite } from './spawn.js';
@@ -21,7 +21,7 @@ const step = new THREE.Vector3(), probe = new THREE.Vector3(), stepEnd = new THR
 const STRIDE = 1.35, HALVINGS = 6;
 /** 전차나 적에 맞았을 때 터지는 자리. */
 let impactT = 1;
-const IMPACT_SCALE = { losat: .85, autocannon30: .3, mortar120: 1.25 };
+const IMPACT_SCALE = { losat: .85, autocannon30: .3, mortar120: 1.25, locaasDart: .7, harop: 1.05 };
 /** 이번 탄이 닿은 것. 탄마다 다시 채운다. */
 const hit = { hitPlayer: false, hitEscort: null, directHitEnemy: null, directHitBuilding: null, hitBoard: false, hitGround: false, proxAirburst: false };
 
@@ -32,9 +32,12 @@ const hit = { hitPlayer: false, hitEscort: null, directHitEnemy: null, directHit
 export function shotEnds(pr, dt) {
   hit.hitPlayer = hit.hitBoard = hit.hitGround = hit.proxAirburst = false;
   hit.hitEscort = hit.directHitEnemy = hit.directHitBuilding = null;
+  // 순항탄은 급강하 전에는 아무것에도 부딪히지 않는다.
+  if (pr.family && pr.phase !== CRUISE_PHASE.dive) return pr.age >= pr.maxLife;
   step.copy(pr.vel).multiplyScalar(dt); // flyShot 이 옮긴 만큼이다.
-  // 곡사탄은 올라가는 동안 건물을 넘는다.
-  const walls = refBuildings.visible && !(LOB[pr.kind] && pr.vel.y > 0);
+  // 곡사탄은 올라가는 동안 건물을 넘고, 산 표적을 문 순항탄은 건물과 광고판을 지난다.
+  const locked = Boolean(pr.family && pr.homingTarget?.alive);
+  const walls = refBuildings.visible && !locked && !(LOB[pr.kind] && pr.vel.y > 0);
   const unitT = pr.fromEnemy ? touchOurs(pr) : touchEnemy(pr);
   const solidT = firstSolid(pr, Math.min(1, unitT), walls);
   let t = 1;
@@ -56,7 +59,7 @@ export function shotEnds(pr, dt) {
   // 자리는 매번 걸음 끝에서 한 번에 구한다. 두 번에 나눠 옮기면 반올림 값이 달라진다.
   stepEnd.copy(pr.grp.position);
   pr.grp.position.addScaledVector(step, end - 1);
-  const board = field.boards?.strike(pr, dt * end);
+  const board = locked ? null : field.boards?.strike(pr, dt * end);
   if (typeof board === 'number') { // 포탄이 막힌 판. 값은 넘긴 걸음에서 판에 닿은 자리라 다른 것보다 앞이다.
     t = Math.min(1, end * board);
     hit.hitPlayer = hit.hitGround = hit.proxAirburst = false;
@@ -246,17 +249,18 @@ function sparkArmour(pr) {
 
 /** 터진 자리 둘레의 적과 건물. */
 function splash(pr, lent) {
-  const { splashRadiusM: splashR, splash: splashDmg } = lent ?? HITS[pr.kind];
+  const { splashRadiusM: splashR, splash: splashDmg, falloffM, splashBuildingDamage, buildingFalloffM } = lent ?? HITS[pr.kind];
   enemies.forEach(en => {
     if (!en.alive || en === hit.directHitEnemy) return;
     getEnemyAimPos(en, targetAt);
-    if (hitPt.distanceTo(targetAt) <= splashR) damageEnemy(en, splashDmg, hitPt);
+    const d = hitPt.distanceTo(targetAt);
+    if (d <= splashR) damageEnemy(en, falloffM ? splashDmg * (1 - d / falloffM) : splashDmg, hitPt);
   });
   if (refBuildings.visible && HITS[pr.kind].splashBuildingDamage) {
     buildingsNear(hitPt.x, hitPt.z, splashR + 3.0).forEach(b => {
       if (b.state !== 'intact' || b === hit.directHitBuilding) return;
       const d2 = buildingGap(b, hitPt.x, hitPt.z);
-      if (d2 <= splashR + 3.0) damageBuilding(b, (lent ?? HITS[pr.kind]).splashBuildingDamage, hitPt, bDir);
+      if (d2 <= splashR + 3.0) damageBuilding(b, buildingFalloffM ? splashBuildingDamage * (1 - d2 / buildingFalloffM) : splashBuildingDamage, hitPt, bDir);
     });
   }
 }
@@ -286,5 +290,11 @@ function burst(pr) {
     }
   }
   else if (pr.kind === 'missile') explode(0.55);
+  else if (pr.kind === 'tomahawk') {
+    // 전투기 500lb 폭탄과 같은 크기의 폭발이다(enemies/jets.js).
+    explode(1.42, true);
+    audio.playNamed('CruiseImpact', burstAt);
+    late.camShake = Math.max(late.camShake, .34);
+  }
   else if (!late.airburst?.(pr.kind, hitPt)) explode(IMPACT_SCALE[pr.kind]);
 }
