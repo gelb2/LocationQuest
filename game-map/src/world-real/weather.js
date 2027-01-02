@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { onSeason, seasonUniform } from './season.js';
+import { onSky, skyNow } from './sky-state.js';
 import { markMoving } from './static-cache.js';
 
 /**
  * What falls through the air around the eye: cherry petals in spring, leaves in autumn, snow in winter; nothing in summer.
+ * In rain it is streaks of rain, and snow in winter.
  * One draw of points in a box that moves with the eye; each point falls and drifts in the shader, and only the list of columns in view is written when it changes.
  * The counts of petals and leaves are those of the reference diorama's air (176, 86); the flakes, sizes and colours are display estimates.
  * Seen from above the box around the eye would be one clump in the middle of the picture, so there the points fall over the whole picture instead.
@@ -13,7 +15,12 @@ const kinds = [
   null,
   { count: 86, size: .14, fall: .9, drift: .9, color: '#c7712f' },
   { count: 1600, size: .085, fall: 1.1, drift: .35, color: '#eef2f7' },
+  // 비. `streak` 는 점에서 남기는 가는 줄의 폭(점 크기에 견준 몫)이다.
+  { count: 1600, size: .34, fall: 9, drift: .05, color: '#b7c6d6', streak: .07 },
 ];
+const rain = 4;
+/** 지금 공중에 내리는 것의 번호. 비가 오면 겨울에는 눈이, 다른 철에는 비가 내린다. */
+const falling = () => skyNow() === 'rain' && seasonUniform.value !== 3 ? rain : seasonUniform.value;
 const picture = new THREE.Vector2();
 const box = 60, most = Math.max(...kinds.filter(Boolean).map(kind => kind.count));
 /** The box is `grid` by `grid` columns on the ground, each `column` m wide. */
@@ -44,11 +51,11 @@ export function makeWeather() {
   geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(most), 1).setUsage(THREE.DynamicDrawUsage));
   // The points stay inside the box around the eye.
   geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), box / 2 * Math.sqrt(3) + 1);
-  const air = { eye: { value: new THREE.Vector3() }, seconds: { value: 0 }, fall: { value: 1 }, drift: { value: 1 }, near: { value: 0 }, sharp: { value: 1 }, wide: { value: 1 } };
+  const air = { eye: { value: new THREE.Vector3() }, seconds: { value: 0 }, fall: { value: 1 }, drift: { value: 1 }, streak: { value: 0 }, near: { value: 0 }, sharp: { value: 1 }, wide: { value: 1 } };
   const material = new THREE.PointsMaterial({ size: 1, sizeAttenuation: true, alphaTest: .5, fog: false });
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, air);
-    shader.vertexShader = 'uniform vec3 eye; uniform float seconds, fall, drift, near, sharp, wide;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+    shader.vertexShader = 'uniform vec3 eye; uniform float seconds, fall, drift, near, sharp, wide, streak; varying float thin;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
       // Each point keeps its place in a ${box} m box that wraps around the eye.
       vec3 drop = position * ${box}. + vec3(sin(seconds * .7 + position.y * 40.) * drift, -seconds * fall * (.7 + .6 * position.z), cos(seconds * .5 + position.x * 30.) * drift);
       vec3 transformed = eye + mod(drop - eye + ${box / 2}., ${box}.) - ${box / 2}.;`)
@@ -58,15 +65,17 @@ export function makeWeather() {
         float close = .25 + .75 * position.z * position.z;
         vec2 at = vec2(position.x + (sin(seconds * (.35 + .3 * position.y) + position.y * 40.) * .02 * drift + seconds * .008) / wide * close, position.y - seconds * fall * .055 * close);
         gl_Position = vec4(fract(at) * 2.1 - 1.05, -.98, 1.);
-        gl_PointSize = (1.4 + 2.8 * close) * sharp;
-      }`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if (length(gl_PointCoord - .5) > .5) discard;`);
+        gl_PointSize = (1.4 + 2.8 * close) * sharp * (streak > 0. ? 3. : 1.);
+      }
+      // 빗줄기는 화면에서 0.75px 아래로 가늘어지지 않는다.
+      thin = max(streak, .75 / max(gl_PointSize, 1.));`);
+    shader.fragmentShader = 'uniform float streak; varying float thin;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      if (streak > 0. ? abs(gl_PointCoord.x - .5) > thin * .5 : length(gl_PointCoord - .5) > .5) discard;`);
   };
   const points = new THREE.Points(geometry, material);
   points.name = 'Season air';
   const columns = kinds.map(kind => kind && columnsOf(seeds, kind.count)), index = geometry.index, space = new THREE.Box3(), sideways = new Float64Array(4), deep = new Float64Array(4);
-  let shown, high = false;
+  let shown, worn, high = false;
   /** Sends only the points of the columns inside the picture. Seen from above every point is in it. */
   points.intersectsFrustum = frustum => {
     if (!shown) return false;
@@ -91,20 +100,22 @@ export function makeWeather() {
   markMoving(points);
   // The camera of this very drawing decides, whatever the last update said.
   points.onBeforeRender = (renderer, scene, camera) => { air.near.value = camera.isPerspectiveCamera && !camera.userData.mapHigh ? 1 : 0; air.sharp.value = renderer.getPixelRatio(); renderer.getSize(picture); air.wide.value = Math.max(.4, picture.x / Math.max(1, picture.y)); material.uniformsNeedUpdate = true; };
-  const dress = season => {
-    const kind = kinds[season];
+  const dress = () => {
+    worn = falling();
+    const kind = kinds[worn];
     points.visible = Boolean(kind);
     // Nothing to draw in summer, even where another part of the map turns hidden objects back on.
-    shown = columns[season];
+    shown = columns[worn];
     geometry.setDrawRange(0, 0);
     if (!kind) return;
     material.size = kind.size;
     material.color.set(kind.color);
     air.fall.value = kind.fall;
     air.drift.value = kind.drift;
+    air.streak.value = kind.streak ?? 0;
   };
-  dress(seasonUniform.value);
-  const stop = onSeason(dress);
+  dress();
+  const stops = [onSeason(dress), onSky(dress)];
   return {
     points,
     /** The eye in the coordinates of the points' parent, and whether the map is seen from above. */
@@ -112,10 +123,13 @@ export function makeWeather() {
       high = above;
       geometry.boundingSphere.center.copy(air.eye.value.copy(eye));
       air.seconds.value = seconds;
-      points.visible = Boolean(kinds[seasonUniform.value]);
+      // 전투에 들고 나면 날씨가 알림 없이 바뀐다.
+      if (falling() !== worn) dress();
+      // 움직임 줄이기(시각 0)에서는 멈춘 빗줄기를 걸지 않는다.
+      points.visible = Boolean(kinds[worn]) && (worn !== rain || seconds !== 0);
     },
     dispose() {
-      stop();
+      for (const stop of stops) stop();
       geometry.dispose();
       material.dispose();
     },

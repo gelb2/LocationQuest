@@ -1,11 +1,16 @@
 // 정본: [광원과 효과](../../design/LIGHTING-EFFECTS-CANON.md#해의-길)
-/** The sun over Seoul by the minute: where it stands on a day of the year at a minute of Korean standard time.
+/** The sun over the open city (Seoul unless `skyOver` says otherwise) by the minute: where it stands on a day of the year at a minute of Korean standard time.
  * Declination and equation of time are the NOAA (Spencer 1971) series; a minute of clock moves the sun about a quarter degree. */
 const radians = Math.PI / 180;
 export const seoul = { latitude: 37.551, longitude: 126.988 };
+/** 도시마다 해를 보는 자리. */
+export const skies = { seoul, gwangju: { latitude: 37.41, longitude: 127.26 } };
+let here = seoul;
+/** 여는 도시의 하늘을 고른다. 시계와 빛을 만들기 전에 부른다. 모르는 도시는 서울이다. */
+export function skyOver(city) { here = skies[city] ?? seoul; }
 
 /** `day` counts from 1 on 1 January; `minute` from midnight KST (0–1439). Degrees: azimuth clockwise from north, altitude above the horizon. */
-export function sunAt(day, minute, { latitude, longitude } = seoul) {
+export function sunAt(day, minute, { latitude, longitude } = here) {
   const g = 2 * Math.PI * (day - 1) / 365, lat = latitude * radians;
   const tilt = .006918 - .399912 * Math.cos(g) + .070257 * Math.sin(g) - .006758 * Math.cos(2 * g) + .000907 * Math.sin(2 * g) - .002697 * Math.cos(3 * g) + .00148 * Math.sin(3 * g);
   const lag = 229.18 * (.000075 + .001868 * Math.cos(g) - .032077 * Math.sin(g) - .014615 * Math.cos(2 * g) - .040849 * Math.sin(2 * g));

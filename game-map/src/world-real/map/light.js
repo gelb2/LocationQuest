@@ -3,6 +3,8 @@ import { balanceMapDusk, mix, regionLight, sunLight } from '../../lighting.js';
 import { dayTimeOf } from '../../sun-path.js';
 import { lightShot, sunReach } from '../director.js';
 import { landingLight } from '../landing-light.js';
+import { skyNow } from '../sky-state.js';
+import { weathered } from '../weather-light.js';
 
 /** `time` is a named light (`dawn`, `day`, `dusk`, `night`) whose sun turns to the camera, or a clock `{ day, minute }` whose sun stands where it stands over Seoul. */
 export const named = time => typeof time === 'object' ? dayTimeOf(time) : time;
@@ -41,8 +43,10 @@ export function mapLight({ renderer, world, ground, gate, seen }, start) {
     const { flying, session, cameras, places, boards } = seen, { camera, target } = flying ?? session ?? cameras;
     if (!moving) street = undefined;
     if (!moving && !flying && !session) world.keepClear(places.close && camera.isPerspectiveCamera ? camera.position : undefined, target);
-    const profile = profileOf(camera, target, moving);
-    if (!flying) balanceMapDusk(profile);
+    const own = profileOf(camera, target, moving);
+    if (!flying) balanceMapDusk(own);
+    // 날씨는 사본에 얹는다. 모드가 얹은 장면(전투)은 맑다.
+    const profile = weathered(own, session ? 'clear' : skyNow());
     profile.flowing = moving;
     if (!moving) { sunny = sunnyNext = profile.lit ?? 1; easedAt = performance.now(); }
     if (world.board) {

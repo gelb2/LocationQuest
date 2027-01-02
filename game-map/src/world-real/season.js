@@ -20,7 +20,7 @@ export function setSeason(name) {
   for (const fn of listeners) fn(index);
 }
 
-// The switch for checking the seasons by hand, until the map has a button for it.
+// The switch for checking the seasons by hand in the developer tools, besides the season buttons of the explore panel.
 if (globalThis.window) globalThis.window.lqSeason = setSeason;
 
 /** Fresh snow, linear. */

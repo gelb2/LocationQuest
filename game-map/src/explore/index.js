@@ -6,6 +6,7 @@ import { mountCourses } from './courses/index.js';
 import { mountEvents } from './events/index.js';
 import { placeName, say as said, written } from '../shared/copy/index.js';
 import { watchArea } from './places/area.js';
+import { watchWater } from './places/water.js';
 import { regionTitle } from './places/regions.js';
 import { stopList } from './places/stops.js';
 import { walkGuide } from './walk/guide.js';
@@ -186,6 +187,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     follow(rendered, signal) {
       watchArea({ areas: rendered.wide ? map.areasAround() : map.areas(), frame: map.frame, looking: rendered.looking, onJump: rendered.onJump, showing: () => map.view().renderer === rendered, outside: city.title + ' 밖', tell: titles.look, signal });
       events?.follow(signal, rendered);
+      watchWater({ wet: rendered.wet, looking: rendered.looking, showing: () => map.view().renderer === rendered, host, signal });
     },
   };
 }

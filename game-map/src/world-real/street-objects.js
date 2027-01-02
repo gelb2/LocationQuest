@@ -14,12 +14,13 @@ import { standRails } from './street-rail-panels.js';
 const post = { rough: .5, metal: .4 }, dark = '#6f7a78', red = '#d8352c', green = '#25b35c';
 const bar = (width, height, depth, x, y, z, hex = dark, finish = post) => painted(new THREE.BoxGeometry(width, height, depth).translate(x, y, z), hex, finish);
 const stem = (top, low, height, sides) => painted(new THREE.CylinderGeometry(top, low, height, sides).translate(0, height / 2, 0), dark, post);
-/** 신호등의 불 하나: 차가 보는 것과 사람이 보는 것. */
-const signalLight = (slot, hex, glow) => [bar(.38, .24, .24, 0, 5.7, 3.12 + slot * .38, hex, { rough: 1, glow }), bar(.34, .22, .2, 0, 3.1 - (slot ? .4 : 0), .22, hex, { rough: 1, glow })];
+/** 신호등의 불: 차가 보는 것과, `walk` 를 주면 사람이 보는 것. 켜지는 것은 신호의 시계가 정한다(detail-range/look.js). */
+const signalLight = (slot, hex, glow, walk) => [bar(.38, .24, .24, 0, 5.7, 3.12 + slot * .38, hex, { rough: 1, glow }), ...walk ? [bar(.34, .22, .2, 0, 3.1 - (slot ? .4 : 0), .22, hex, { rough: 1, glow: walk })] : []];
+const yellowLens = '#f0a428';
 
 /** 가로등은 기둥, 팔, 등이 한 도형이고 신호등은 기둥과 두 불이 한 도형이다. 색과 빛은 꼭짓점에 있어 드로우콜이 하나씩이다. */
 const lampModel = shaped(() => mergeGeometries([stem(.06, .11, 1, 7), bar(.07, .012, 1.9, 0, .985, .9), bar(.26, .014, .62, 0, .975, 1.75, '#e9e6d8', { rough: 1, glow: glows.lamp })]));
-const signalModel = shaped(() => mergeGeometries([stem(.09, .12, 6.2, 8), bar(.1, .1, 4.2, 0, 5.95, 2.1), bar(.34, .40, 1.3, 0, 5.7, 3.5), bar(.3, .86, .3, 0, 2.9, .22), ...signalLight(0, red, glows.red), ...signalLight(2, green, glows.green)]));
+const signalModel = shaped(() => mergeGeometries([stem(.09, .12, 6.2, 8), bar(.1, .1, 4.2, 0, 5.95, 2.1), bar(.34, .40, 1.3, 0, 5.7, 3.5), bar(.3, .86, .3, 0, 2.9, .22), ...signalLight(0, red, glows.red, glows.pedRed), ...signalLight(1, yellowLens, glows.amber), ...signalLight(2, green, glows.green, glows.pedGreen)]));
 
 // 먼 가로등과 신호등은 상자로 선다. 등의 키는 행렬의 세로 배율이라 상자도 키 1로 적는다.
 const lampFar = {
@@ -28,8 +29,8 @@ const lampFar = {
 };
 const signalFar = {
   lod: [box([.2, 6.2, .2], [0, 3.1, 0], dark, post), box([.1, .1, 4.2], [0, 5.95, 2.1], dark, post), box([.34, .4, 1.3], [0, 5.7, 3.5], dark, post), box([.3, .86, .3], [0, 2.9, .22], dark, post),
-    box([.38, .24, .24], [0, 5.7, 3.12], '#d8352c', { rough: 1, glow: glows.red }), box([.38, .24, .24], [0, 5.7, 3.88], '#25b35c', { rough: 1, glow: glows.green })],
-  impostor: [box([.2, 6.2, .2], [0, 3.1, 0], dark, post), box([.22, .22, 4.2], [0, 5.85, 2.1], dark, post), box([.38, .24, .24], [0, 5.7, 3.88], '#25b35c', { rough: 1, glow: glows.green })],
+    box([.38, .24, .24], [0, 5.7, 3.12], red, { rough: 1, glow: glows.red }), box([.38, .24, .24], [0, 5.7, 3.5], yellowLens, { rough: 1, glow: glows.amber }), box([.38, .24, .24], [0, 5.7, 3.88], green, { rough: 1, glow: glows.green })],
+  impostor: [box([.2, 6.2, .2], [0, 3.1, 0], dark, post), box([.22, .22, 4.2], [0, 5.85, 2.1], dark, post), box([.38, .24, .24], [0, 5.7, 3.88], green, { rough: 1, glow: glows.head })],
 };
 
 function place(group, name, geometry, material, rows, ground, far, height) {

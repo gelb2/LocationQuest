@@ -25,6 +25,8 @@ import { regionFor } from '../mapped/regions.js';
 import { regionFiles } from '../mapped/region-files.js';
 import { wholeWait } from '../mapped/whole-wait.js';
 import * as rule from '../world-real/camera/explore-zoom.js';
+import { skyOver } from '../sun-path.js';
+import { mountSkyKeys } from './places/sky-keys.js';
 import { courseLink, loadMapTools, openExplore, prepareMapAmbience } from './index.js';
 import { exploreNavigation } from './navigation.js';
 import { ownPlaces } from './places-on-map.js';
@@ -78,11 +80,13 @@ function citiesAround(city, files) {
 
 export async function openExplorePage(configuration, cover, ads) {
   const { board, city, recovery, over, fixed, region: first, inCity } = readAddress(configuration);
+  skyOver(city.id);
   const base = import.meta.env.BASE_URL + city.path, shelf = mapShelf(), files = regionFiles(base, shelf);
   const host = element('scene'), stage = document.querySelector('.stage'), trail = element('place-panel'), controls = document.querySelector('.tools');
   const status = element('walk-status'), stageNote = document.querySelector('.stage-note'), detail = element('close-view'), homeKey = element('go-home');
   const buttons = [...document.querySelectorAll('.modes button')], still = configuration.has('still');
   const chrome = !board && window.top === window && !still ? mountExploreChrome(stage, trail) : undefined;
+  const weatherKeys = chrome && mountSkyKeys(trail);
   if (chrome) sourceHistory();
   else for (const part of document.querySelectorAll('.bar, .stage-title, #place-panel, .modes button')) part.inert = true;
   const { clock: firstClock, named } = openingLight(configuration);
@@ -161,7 +165,7 @@ export async function openExplorePage(configuration, cover, ads) {
       openCity('?' + withClock(address, day.now));
     } });
 
-  const lifetime = pageLifetime(() => explore.dispose(), () => map.leave(), () => chrome?.dispose(), overlay.hide, day.close, () => cover?.close(),
+  const lifetime = pageLifetime(() => explore.dispose(), () => map.leave(), () => chrome?.dispose(), overlay.hide, day.close, () => cover?.close(), () => weatherKeys?.dispose(),
     () => shelf.clear?.(), closePackWorkers, closeAudioContexts, () => mapBuffers.clear());
   window.__lqResources = () => ({
     mode: map.mode ?? null, battle: false, shelf: shelf.stats?.() ?? null, map: map.renderer?.resourceCounts?.() ?? null,
@@ -183,6 +187,7 @@ export async function openExplorePage(configuration, cover, ads) {
     controls.hidden = false;
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.mode === view));
     detail.hidden = board && view === '3d';
+    weatherKeys?.show(view === '3d');
     day.show(view, false);
   }
   /** 새로 연 지도를 화면에 맞춘다. */

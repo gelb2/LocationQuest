@@ -1,5 +1,6 @@
 // 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
 // 민간 차량의 운전에 쓰는 값과 셈: 앞차와의 간격(IDM), 길 찾기(A*), 차마다 따로 뽑는 난수. 화면과 무관해 시험에서 그대로 부른다.
+import { idm as follow } from '../mapped/car-following.js';
 export const rules = {
   step: 1 / 30,
   // IDM: 멈춘 간격(m), 시간 간격(초), 가속, 편한 감속(m/s²). 속도 지수는 4다.
@@ -13,14 +14,11 @@ export const rules = {
   turn: .6, axle: 2.8, // 앞바퀴가 꺾이는 각(라디안)과 축 사이 거리
   near: 80, far: 250,
 };
-const { PI, hypot, max, min, sqrt } = Math;
+const { PI, hypot, max, min } = Math;
 export const wrap = a => { while (a > PI) a -= PI * 2; while (a < -PI) a += PI * 2; return a; };
 
 /** 앞차까지의 간격 `gap`, 앞차보다 빠른 만큼 `closing` 에서 낼 가속도. */
-export function idm(v, want, gap, closing) {
-  const { accel, brake } = rules, hold = rules.gap + max(0, v * rules.headway + v * closing / (2 * sqrt(accel * brake)));
-  return max(-9, accel * (1 - (v / want) ** 4 - (hold / max(.1, gap)) ** 2));
-}
+export const idm = (v, want, gap, closing) => follow(v, want, gap, closing, rules);
 export function randomOf(text, seed) {
   let h = 2166136261 ^ seed;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);

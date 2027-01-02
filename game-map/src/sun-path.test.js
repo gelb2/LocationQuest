@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sunLight } from './lighting.js';
+import { profiles, sunLight } from './lighting.js';
 import { dayTimes } from './mapped/day-time.js';
-import { clockFor, clockNow, dayTimeOf, readDay, readMinute, sceneDirection, sunAt } from './sun-path.js';
+import { clockFor, clockNow, dayTimeOf, readDay, readMinute, sceneDirection, skies, skyOver, sunAt } from './sun-path.js';
 
 const near = (value, expected, within, label) => assert.ok(Math.abs(value - expected) <= within, `${label}: ${value} not within ${within} of ${expected}`);
 
@@ -19,6 +19,19 @@ test('the sun over Seoul rises, stands and sets where the almanac puts it', () =
   near(sunAt(80, 8 * 60).azimuth, 105, 15, 'March morning bearing');
   near(sunAt(80, sunAt(80, 720).noon).azimuth, 180, 1, 'noon bearing');
   assert.ok(sunAt(80, 17 * 60).azimuth > 230);
+});
+
+test('광주를 열면 광주의 해를 따르고, 서울의 값은 그대로다', () => {
+  const before = sunAt(347, 720);
+  skyOver('gwangju');
+  const at = time => dayTimeOf(clockNow(new Date(time + ':00+09:00')));
+  assert.deepEqual(sunAt(347, 720), sunAt(347, 720, skies.gwangju));
+  assert.notDeepEqual(sunAt(347, 720), before);
+  assert.deepEqual(['2026-12-05T03:00', '2026-12-05T08:30', '2026-12-05T12:30', '2026-12-05T16:50', '2026-12-05T21:00'].map(at), ['night', 'dawn', 'day', 'dusk', 'night']);
+  assert.deepEqual(['2026-06-21T05:40', '2026-06-21T10:00', '2026-06-21T19:20', '2026-06-21T23:00'].map(at), ['dawn', 'day', 'dusk', 'night']);
+  assert.deepEqual(Object.keys(dayTimes), Object.keys(profiles.region));
+  skyOver('seoul');
+  assert.deepEqual(sunAt(347, 720), before);
 });
 
 test('one minute of the clock moves the sun about a quarter degree', () => {

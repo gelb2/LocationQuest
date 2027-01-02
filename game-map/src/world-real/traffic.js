@@ -8,6 +8,7 @@ import { carFar, carMaterial, carModel } from './car-model.js';
 import { streetBoxes } from './detail-range/boxes.js';
 import { instanceDither } from './lod.js';
 import { paints } from './parked-cars.js';
+import { trafficFlowSteps } from './traffic-flow.js';
 import { trafficView } from './traffic-view.js';
 import { wading, wayHeights } from '../mapped/road-height.js';
 
@@ -43,13 +44,6 @@ function busCars(data, lay, routes) {
   return cars;
 }
 
-/** 두 네모가 겹치는가. 자리와 앞을 보는 쪽(x, z), 길이와 폭의 절반이다. */
-function overlap(ax, az, aux, auz, al, aw, bx, bz, bux, buz, bl, bw) {
-  const dx = bx - ax, dz = bz - az, along = Math.abs(aux * bux + auz * buz), aside = Math.abs(aux * buz - auz * bux);
-  return Math.abs(dx * aux + dz * auz) < al + bl * along + bw * aside && Math.abs(dx * auz - dz * aux) < aw + bl * aside + bw * along
-    && Math.abs(dx * bux + dz * buz) < bl + al * along + aw * aside && Math.abs(dx * buz - dz * bux) < bw + al * aside + aw * along;
-}
-
 let sharedSoftMap, sharedBeamMap;
 const keepCanvas = (tex, clear) => { tex.onUpdate = () => {}; tex.addEventListener('dispose', clear); return tex; };
 export function trafficGlowTextures() {
@@ -76,7 +70,7 @@ export function trafficGlowTextures() {
 
 /** `battle` 은 전투가 있는 지도가 준다(battle/drivers.js). `meet` 는 차를 세울 때 한 번 알리고, `lost` 는 전투에서 잃은 차인지 답한다.
  * `buses` 는 넓은 길에 시내버스를 함께 세운다. 광고를 켠 서울 지도만 준다(SKY-ADS-CANON.md 시내버스).
- * `drive` 는 전투가 화면에 있는 동안에만 답한다. 그때는 차의 자리를 길 위의 시각 대신 운전하는 쪽에서 받는다.
+ * `drive` 는 전투가 화면에 있는 동안에만 답한다. 그때는 차의 자리를 길 위의 흐름(traffic-flow.js) 대신 운전하는 쪽에서 받는다.
  * `boxes` 는 지도 전체가 함께 쓰는 먼 차의 상자 묶음이다. 없으면 이 장면의 것을 만들어 스스로 보낸다. `offset` 은 조각의 자리, `mirrorY` 는 강 거울의 수면이다. */
 export function* trafficSteps(group, data, height, battle, buses, { boxes, offset = [0, 0], mirrorY } = {}) {
   const inWater = wading(data);
@@ -99,6 +93,7 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
   const firstBus = cars.length;
   if (buses) cars.push(...busCars(data, lay, routes));
   if (!cars.length) return { update() {}, hide() {}, light() {}, keepClear() {}, leave() {} };
+  const flow = yield* trafficFlowSteps({ routes, cars, signals: (data.street?.signals ?? []).filter(row => !row.role && row.toRoad) });
   yield;
   const kinds = ['sedan', 'suv', 'sedan', 'truck', ...battle ? ['van'] : []], kindOf = index => index < firstBus ? kinds[(cars[index].color + index) % kinds.length] : 'bus', material = carMaterial('Moving cars');
   battle?.meet({ routes, cars, kindOf });
@@ -147,7 +142,7 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
   const nights = new Set([lamps, tails, beam]);
   // The drivers turn their lamps on one after another while the street lamps come up (`lit`).
   let glow = 0;
-  const placed = cars.map(() => new THREE.Vector3()), model = new THREE.Object3D(), ahead = new THREE.Vector3();
+  const model = new THREE.Object3D(), ahead = new THREE.Vector3();
 
   function place(car, at, target) {
     const { marks, points } = car.route;
@@ -157,12 +152,6 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
     return target.lerpVectors(points[car.part - 1], points[car.part], (at - from) / (marks[car.part] - from || 1));
   }
 
-  const headings = new Float32Array(cars.length * 2);
-  /** 차 `index` 가 버스 `bus` 와 겹치는가. */
-  const meets = (index, bus) => {
-    const { x, y, z } = placed[index], other = placed[bus], half = cars[index].long ? busSize.half : 2.3, wide = cars[index].long ? busSize.wide : .95;
-    return Math.abs(x - other.x) < 12 && Math.abs(z - other.z) < 12 && Math.abs(y - other.y) < 3 && overlap(x, z, headings[index * 2], headings[index * 2 + 1], half, wide, other.x, other.z, headings[bus * 2], headings[bus * 2 + 1], busSize.half + .4, busSize.wide + .3);
-  };
   /** 버스는 앞뒤 바퀴를 길 위에 올린다. */
   function placeBus(car, at) {
     const { length } = car.route;
@@ -238,10 +227,9 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
         close();
         return;
       }
-      for (const spot of placed) spot.set(1e6, 0, 0);
-      // 큰 버스를 먼저 놓는다. 승용차는 버스와 겹치는 동안 가려져 보이지 않는다.
-      for (let order = 0; order < cars.length; order++) {
-        const index = (order + firstBus) % cars.length, car = cars[index], at = (car.start + seconds * car.speed) % car.route.length;
+      flow.step(seconds);
+      for (let index = 0; index < cars.length; index++) {
+        const car = cars[index], at = car.s;
         if (car.long) placeBus(car, at);
         else {
           place(car, Math.min(car.route.length, at + 1.6), ahead);
@@ -251,15 +239,7 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
         if (ahead.lengthSq() > .01) {
           model.rotation.set(0, -Math.atan2(ahead.z, ahead.x), Math.atan2(ahead.y, Math.hypot(ahead.x, ahead.z)), 'YZX');
         }
-        // Where two streets meet, the later car waits out of sight instead of overlapping.
-        let taken = !car.long && placed.some(other => Math.abs(other.x - model.position.x) < 6 && other.distanceToSquared(model.position) < 25);
-        placed[index].copy(model.position);
-        if (cars.length > firstBus) {
-          const run = Math.hypot(ahead.x, ahead.z) || 1;
-          headings[index * 2] = ahead.x / run; headings[index * 2 + 1] = ahead.z / run;
-          for (let bus = firstBus; !taken && bus < (car.long ? index : cars.length); bus++) taken = meets(index, bus);
-        }
-        model.scale.setScalar(taken || car.route.still || battle?.lost(index) ? 0 : 1);
+        model.scale.setScalar(car.off || car.route.still || battle?.lost(index) ? 0 : 1);
         settle(index);
       }
       close();

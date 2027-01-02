@@ -1,3 +1,4 @@
+import { axisOf, green as greenLight, signalAt } from '../mapped/signal-clock.js';
 import { dot, stain } from './grain.js';
 import { deckInk } from './ground.js';
 import { ink } from './inks.js';
@@ -33,7 +34,7 @@ function pole(sheet, x, z, height, color, tone = 7, baseY = sheet.ground(x, z)) 
 }
 
 export function drawPost(sheet, item) {
-  const { kind, point: [x, z], toRoad, heightM = 7, id, y } = item, { metres, dusk } = sheet;
+  const { kind, point: [x, z], toRoad, heightM = 7, y } = item, { metres, dusk } = sheet;
   if (metres > (kind === 'lamp' || kind === 'signal' ? 1 : .7)) return;
   if (kind === 'stop') {
     drawStop(sheet, item);
@@ -53,7 +54,8 @@ export function drawPost(sheet, item) {
     trace([[sx, sy], [tx, ty]], (col, row) => sheet.put(col, row, armY + 1, steel, 7));
     sheet.put(tx, ty, armY + 1, steel, 7);
     const len = Math.hypot(ex - ax, ey - ay) || 1, ux = (ex - ax) / len, uy = (ey - ay) / len;
-    const go = (id ? id.charCodeAt(id.length - 1) : 0) % 2;
+    // 멈춘 그림은 신호의 첫 순간을 그린다. 3D와 같은 축 규칙이다.
+    const go = signalAt(0, axisOf([dx, dz])) === greenLight;
     for (let step = 0; step < 3; step++) {
       const lx = Math.floor(ex - ux * step), ly = Math.floor(ey - uy * step) + 1, lit = step === (go ? 0 : 2);
       sheet.put(lx, ly, armY + (lit ? 1.2 : 1.1), lit ? (go ? green : red) : tire, lit ? 9 : 5);

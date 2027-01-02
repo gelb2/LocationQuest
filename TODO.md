@@ -208,9 +208,10 @@
   - 현상: 번들 내 `events` 60/208건과 `places` 약 275/1,129건이 `en`/`ja`/`de`에서 한국어로 남고, `game-map/src/explore/index.js`의 `'서울 밖'`이 `"Seoul Bak"`/`"ソウル パク"`로 오역된다. `explore.html`·`course-editor.js` 등 `game-map` 일부 화면과 Next.js 비관리자 페이지, `en/` 문서 32편 누락·30편 구버전도 남아 있다.
   - 할 일: `"Seoul Bak"` 오역과 누락된 행사·명소·UI 번역을 채우고 영·일·독 전환 화면과 `en/` 핵심 문서를 맞춘다.
   - 처리(2027-01-03): `"Seoul Bak"`/`"ソウル パク"` 오역을 제거하고 회귀 테스트를 추가했다. `pull-seoul-directory.mjs`·`seoul-directory.mjs`·`guide-words.json`·`name-words.json`을 통해 208개 행사·1,129개 명소 및 목록 전용 항목의 `en`/`ja`/`de` 5개 필드(행사명·장소·명소명·영업시간·휴무일) 한국어 누출 **0건** 달성 및 번들 게이트(30종 차단 검증)를 강화했다. Next.js 서비스 화면 다국어와 영문 핵심 문서 8편 신규·22편 동기화·링크 44건 정비를 완료했다(`tsc --noEmit`·208+415 테스트·Opus 5.6 2차 승인·`check:fsd`·`check:hotpaths`·`check:docs` 통과; `/privacy`·`/location-terms`·관리자 `course-editor.js`·비핵심 `en/` 문서와 최신 `BATTLE-CANON.en.md` 증분 반영은 별도 후속).
-- [ ] **[P1] 동적 서울 월드 보강 (신호등 · 차량 겹침 · 환경음/태양 고도 · 계절/날씨 UI)**
+- [x] **[P1] 동적 서울 월드 보강 (신호등 · 차량 겹침 · 환경음/태양 고도 · 계절/날씨 UI)**
   - 현상: ① `game-map/src/world-real/street-objects.js`가 신호등 적·녹색을 동시에 구워놓고 `game-map/src/world-real/traffic.js`가 신호를 무시하며 겹치면 `scale(0)`으로 증발한다. ② `game-map/src/sound/ambience-synth.js`·`game-map/src/mapped/day-time.js`가 경기 광주 좌표·구역에 고정돼 서울 한강변 물소리가 0이다. ③ 계절·날씨 UI 조작과 비·구름 효과가 없다.
   - 할 일: 신호등 상태 순환·차량 정지, 서울 위경도·한강 수변 환경음 분리, 계절·날씨 전환 UI를 단계적으로 붙인다.
+  - 처리(2027-01-03): ① 공용 60초 신호 시계(`signal-clock.js`, 2D/3D 일치)·황색 렌즈·공유 `signalOn` 유니폼을 추가하고, `traffic-flow.js`에 동방향 타노선 추종·교차/자체교차 전용 구간(1.5m 정지 여유)·적신호 정지·50초 교착 해소를 적용해 `scale(0)` 증발을 제거했다(서울 차량 존재 496타일·14,737대 대상 3개 시작시각 12분 전수 시뮬레이션 겹침 0·신호위반 0·2분 정체 0·적신호 정지선 오제거 0, `drivers.js` `car.off` 제외). ② 서울·경기 광주 도시별 태양 고도와 한강/개울 수변 환경음을 분리했다. ③ 3D 탐색 장소 판에 4개 국어 계절·날씨 UI 버튼과 흐림/비 조명·안개·구름·젖은 길·빗소리를 연동했다(`PRD.md`·설계 정본 4종·1,194+399 테스트·Opus 5.6 3차 승인·`check:hotpaths`·`check:fsd`·`check:draw-rules`·`check:frustum`·`check:docs` 통과; 실기기 비 프레임 비용·화면 육안은 별도 확인).
 - [ ] **[P2] Explore 기능·콘텐츠 확장 (서울 21개 미개설 자치구 코스 · 광주 Explore · 지하철/유람선/분수)**
   - 현상: 서울 걷기 코스가 4개 구(11코스)뿐이고 광주 Explore는 코스·행사·버스·광고판이 0건이며 검색·즐겨찾기·오디오 가이드가 없다. 지상철 전동차·한강 유람선·광화문 `12·23분수`(`game-map/src/world-real/jongno/plaza.js`) 물줄기도 0이다.
   - 할 일: 우선순위가 높은 자치구 코스·검색·광주 Explore 연동과 동적 교통·수변 연출을 순차적으로 더한다.
