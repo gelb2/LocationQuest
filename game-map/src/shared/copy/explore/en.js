@@ -48,6 +48,7 @@ export const ui = {
   '프레임 표본 수집 중': 'Collecting frame samples',
   '{SCOPE} · {FRAMES}프레임 · p95 {P95}ms · 드로콜 {CALLS} · 삼각형 {TRIANGLES} · 텍스처 {TEXTURES}': '{SCOPE} · {FRAMES} frames · p95 {P95} ms · draw calls {CALLS} · triangles {TRIANGLES} · textures {TEXTURES}',
   '이동 인물 따라가기': 'Follow the walker',
+  '남산 지도 조각 목록을 열지 못했습니다.': "Couldn't open the list of Namsan map tiles.",
 };
 export const names = {
   '남산': 'Namsan Mountain',
@@ -73,6 +74,7 @@ export const names = {
   '서울시': 'Seoul',
   '서울': 'Seoul',
   '서울시 밖': 'Outside Seoul',
+  '서울 밖': 'Outside Seoul',
   '경기 광주시 밖': 'Outside Gwangju',
   '청량리역': 'Cheongnyangni Station',
   '경동시장': 'Gyeongdong Market',

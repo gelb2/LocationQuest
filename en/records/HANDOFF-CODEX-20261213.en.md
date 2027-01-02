@@ -2,7 +2,7 @@
 
 [안내](../../CANONICAL.md#문서-등급) · [PRD](../../PRD.md) · English translation · [한국어 원문](../../records/HANDOFF-CODEX-20261213.md)
 
-[Record](../CANONICAL.en.md#document-tiers) · [LocationQuest PRD](../PRD.en.md) · [Region Procedure](../agents/skills/build-locationquest-region/SKILL.en.md) · [Codex Astra Audit](../../../docs/audits/locationquest-20261213/REPORT.md)
+[Record](../CANONICAL.en.md#document-tiers) · 2026-12-13 · [LocationQuest PRD](../PRD.en.md) · [Region Procedure](../agents/skills/build-locationquest-region/SKILL.en.md) · [Codex Astra Audit](../../../docs/audits/locationquest-20261213/REPORT.md)
 
 Baseline: develop `3087e8a9` at the time of the audit. Updated 2026-12-13 07:30 KST. Links are relative to the repository root `/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest`.
 

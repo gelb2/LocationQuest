@@ -496,7 +496,7 @@ This issue describes the flow before mode separation. [Current behavior](#mode-e
 
 - **Symptom:** Battle runs at 16fps on an iPad Air M2 and the resolution does not drop further.
 - **Cause:** The iPad started at 2388×1582 (3.78 million pixels) with 55ms frames, against 29ms at 1194×791. The controller counted only a 20% fall in late frames as progress, so a device where every frame is late stopped after one step. It also compared against a stale record after a recovery and gave up.
-- **Fix:** Keep lowering while average frame time falls by 5% or more ([`78a32e721`](https://github.com/gelb2/LocationQuest/commit/78a32e721)). Phones start at 900 thousand pixels and tablets at 1.44 million, and lower again when heat raises average time by over 20% ([`b88c92936`](https://github.com/gelb2/LocationQuest/commit/b88c92936), [canonical spec](../design/BATTLE-CANON.md#60프레임)).
+- **Fix:** Keep lowering while average frame time falls by 5% or more ([`78a32e721`](https://github.com/gelb2/LocationQuest/commit/78a32e721)). Phones start at 900 thousand pixels and tablets at 1.44 million, and lower again when heat raises average time by over 20% ([`b88c92936`](https://github.com/gelb2/LocationQuest/commit/b88c92936), [canonical spec](design/BATTLE-CANON.en.md#60-frames)).
 - **Now:** All resolution adjustment was removed on 2026-12-23 and replaced with [fixed values per device](design/RENDERING-STRATEGY-CANON.en.md#resolution).
 - **Check again:** `node --test game-map/src/draw-ratio.test.js`.
 
@@ -574,7 +574,7 @@ This issue describes the flow before mode separation. [Current behavior](#mode-e
 - **Symptom:** With the camera pulled back to 185m, enemies look tiny, yet enemies and wrecks close to the player's tank are still drawn with the most detailed model. In the stress test on an iPhone Air, the "low and far" view (185m) took 2,415 draw calls and 3.75 million triangles at 18.3 frames per second (2026-12-28).
 - **Cause:** [`roll`, which picks the unit LOD](../game-map/src/battle/units.js), estimates size on screen from the distance to the player's tank instead of the distance to the camera. The two are close while the camera sits right behind the tank and drift apart as it moves away. Escort tanks already use the camera distance.
 - **Fix:** Not fixed in the game as of 2026-12-28. A cheat switch, `units.eye`, puts the camera position in only while the level is picked, and is being measured ([`24ab80a60`](https://github.com/gelb2/LocationQuest/commit/24ab80a60), [PR #991](https://github.com/gelb2/LocationQuest/pull/991)). The saving in ms goes into the table of the [frame handover record](../records/FRAME-HANDOVER-20261228.md#토글로-잰-값).
-- **Guard:** The switch test runs the `roll` written in `units.js` as it is. It passes only if the simplest level appears from far away and the most detailed one at 9m. When this goes into the game, change the sentence in the [battle canon](../design/BATTLE-CANON.md) that estimates size from the distance to the tank.
+- **Guard:** The switch test runs the `roll` written in `units.js` as it is. It passes only if the simplest level appears from far away and the most detailed one at 9m. When this goes into the game, change the sentence in the [battle canon](design/BATTLE-CANON.en.md) that estimates size from the distance to the tank.
 - **Check again:** `node --test game-map/src/cheat-lod.test.js`
 
 ### City hanok drawn as one mesh, including off screen
@@ -1108,7 +1108,7 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 - **Wrong lead:** Floors stay hidden while they are being cut, and their walls were reclaimed first when the slots for cut pieces ran short. This was taken as the cause and fixed (148283396). The piece and triangle counts of every floor became complete, but the walls still vanished on screen.
 - **Cause:** Floors were hidden while pieces were attached to them. A cut piece turns itself on or off to match its floor each time the scene is walked (`cut.js`). A piece attached to a hidden floor turns off on the first walk. The battle's walk (`shown.js`) skips children that are off, so showing the floor later never turned the piece back on. Only the top floors, attached on the last frame and never hidden, stayed visible.
 - **Why the test missed it:** The added test counted only the triangles and bounding boxes of the attached pieces, and it updated each piece directly before counting, which turned the hidden ones back on. The drop of the longest frame from 17-19ms to 6-8ms was also measured while the walls were not visible.
-- **What was done:** Cutting over several frames was removed entirely (d24e283f9, e87a1cd76, 576d74eb9, b6d4355f0, 148283396). Since then a worker [cuts large buildings ahead of time](../design/BATTLE-CANON.md#큰-건물은-미리-잘라-둔다), and the page attaches all pieces to visible floors in one frame.
+- **What was done:** Cutting over several frames was removed entirely (d24e283f9, e87a1cd76, 576d74eb9, b6d4355f0, 148283396). Since then a worker [cuts large buildings ahead of time](design/BATTLE-CANON.en.md#large-buildings-are-cut-in-advance), and the page attaches all pieces to visible floors in one frame.
 - **Check again:** After changing how buildings are cut, destroy the Grand Peace Palace (37.598697, 127.052749), capture ten frames from the hit, and look at whether every floor still shows its walls. `node --test game-map/src/battle-cut-ahead.test.js` counts the triangles drawn on each floor after the same walk the game uses.
 
 ### Deck lanes have 3m gaps, and the lane test fails on the day another fix rebakes them
@@ -1162,7 +1162,7 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 - **Symptom:** At iPad size the 20mm quad anti-aircraft gun's name and the "both" label wrap onto two lines and the mount name leaves its cell. In German it wraps on phones too.
 - **Cause:** The list width was fixed at 224px.
 - **Why it was nearly missed:** The layout check opened only the first screen of the command menu, never the per-turret list, so it passed with zero findings in this state.
-- **Fix:** The list width follows the longest name and the text stays on one line. On phones the status text below is hidden while the menu is open ([`0deb224b3`](https://github.com/gelb2/LocationQuest/commit/0deb224b3), [canon](../design/BATTLE-CANON.md)).
+- **Fix:** The list width follows the longest name and the text stays on one line. On phones the status text below is hidden while the menu is open ([`0deb224b3`](https://github.com/gelb2/LocationQuest/commit/0deb224b3), [canon](design/BATTLE-CANON.en.md)).
 - **Before and after:** A list state with the longest-named weapons mounted was added to the layout check. The old layout fails on all four screens, and the fixed one passes at every size in four languages.
 - **Check again:** `node verification/check-battle-layout.mjs`. When a screen is added to a menu, add the opened screen to the check and confirm it fails on the old layout.
 
@@ -1303,7 +1303,7 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 
 ## Routing and terrain
 
-The rules are in the canonical specs for [elevated roads and bridges](design/TERRAIN-DATA-CANON.en.md) and [driving input](../design/BATTLE-CANON.md) (Korean). The headless checker `node verification/drive/run.mjs [result.json]` drives four operation routes and 156 destination pairs and tables places where 5 seconds did not gain 3m and routes over twice the straight distance.
+The rules are in the canonical specs for [elevated roads and bridges](design/TERRAIN-DATA-CANON.en.md) and [driving input](design/BATTLE-CANON.en.md) (Korean). The headless checker `node verification/drive/run.mjs [result.json]` drives four operation routes and 156 destination pairs and tables places where 5 seconds did not gain 3m and routes over twice the straight distance.
 
 ### The Daeheung-dong log never appears after Hongdae
 
@@ -1656,7 +1656,7 @@ This issue describes the flow before mode separation. [Current behavior](#mode-e
 
 - **Symptom:** Under automatic fire the missile pod fires one missile and waits for the refill even when it holds four.
 - **Cause:** The automatic firing interval of 2.8 seconds equalled the 2.78 seconds one missile takes to refill (0.36 per second).
-- **Fix:** When full it fires four at 0.5 second intervals and then holds until full again ([`a3096960b`](https://github.com/gelb2/LocationQuest/commit/a3096960b), [burst](../game-map/src/battle/pod-burst.js), [canon](../design/BATTLE-CANON.md)). From the first shot to full again takes 11.1 seconds. The refill rate and the average number fired are unchanged.
+- **Fix:** When full it fires four at 0.5 second intervals and then holds until full again ([`a3096960b`](https://github.com/gelb2/LocationQuest/commit/a3096960b), [burst](../game-map/src/battle/pod-burst.js), [canon](design/BATTLE-CANON.en.md)). From the first shot to full again takes 11.1 seconds. The refill rate and the average number fired are unchanged.
 - **Check again:** `node --test game-map/src/battle-helm.test.js`. In a 40 second simulated battle four bursts of four leave. It fails under the old rule.
 
 ### Tapping an event sends the list back near the top

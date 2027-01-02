@@ -1,24 +1,28 @@
 // 정본: [자치구 화면](../../WEB-ARCHITECTURE-CANON.md#자치구-화면)
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
+import { pull } from '../../scripts/pull-seoul-directory.mjs';
 import { districtPages, eventFile, seoulDirectory, seoulDirectoryData } from '../../scripts/seoul-directory.mjs';
 import { serveCheat } from '../../verification/cheat/serve.mjs';
-import { build } from '../../src/features/manage-sources/districts/pages.mjs';
+import { build, eventTongues } from '../../src/features/manage-sources/districts/pages.mjs';
+import { keyOf } from '../../src/features/manage-sources/districts/tongues.mjs';
 import { sourceLink } from '../../game-map/src/explore/events/list.js';
 
 function published(t) {
   const folder = mkdtempSync(join(tmpdir(), 'seoul-directory-'));
   t.after(() => rmSync(folder, { force: true, recursive: true }));
   const day = '2026-12-26', at = [37.57, 126.98], district = 'jongno';
-  const events = [{ id: 'a1', district, kind: 'festival', title: '<빛>축제', place: '광장', start: day, end: '2027-01-02', at, address: 'https://example.test/?a=1&b=2', links: { en: 'https://example.test/en/event', ja: 'https://example.test/ja/event' }, free: true }];
-  const places = [{ id: 'p1', district, kind: 'luggage', name: { ko: '서울역' }, address: {}, street: {}, hours: {}, closed: {}, way: {}, at }];
+  const events = [{ id: 'a1', district, kind: 'festival', title: '<빛>축제', names: { en: 'Light Festival', ja: '光の祭り' }, place: '광장', start: day, end: '2027-01-02', at, address: 'https://example.test/?a=1&b=2', links: { en: 'https://example.test/en/event', ja: 'https://example.test/ja/event' }, free: true }];
+  const places = [{ id: 'p1', district, kind: 'luggage', name: { ko: '서울역', en: 'Seoul Station' }, address: {}, street: {}, hours: {}, closed: {}, way: {}, at }];
   const online = { ...events[0], id: 'online', at: undefined, title: '온라인 <전시>', place: '온라인', names: { en: 'Online exhibition' }, start: '2027-02-02', end: '2027-02-02', hours: '10:00~11:00' };
   const cancelled = { ...online, id: 'cancelled', off: 'cancelled' };
   const listPlace = { ...places[0], id: 'p2', at: undefined, name: { ko: '보관소' }, hours: { ko: '10:00–11:00' } };
-  const pages = build({ events: [...events, online], off: [cancelled], places: [...places, listPlace], day, received: day, memory: {}, origin: 'https://example.test' });
+  const memory = Object.fromEntries([['광장', 'Plaza', '広場', 'Platz'], ['온라인', 'Online', 'オンライン', 'Online'], ['온라인 <전시>', 'Online <exhibition>', 'オンライン<展示>', 'Online-<Ausstellung>'], ['보관소', 'Storage', '保管所', 'Gepäckdepot']]
+    .map(([ko, en, ja, de]) => [keyOf(ko, eventTongues), { en, ja, de }]));
+  const pages = build({ events: [...events, online], off: [cancelled], places: [...places, listPlace], day, received: day, memory, origin: 'https://example.test' });
   const map = JSON.parse(pages.get('/' + eventFile));
   for (const entry of [...map.events, ...map.places]) delete entry.district;
   pages.set('/' + eventFile, JSON.stringify(map));
@@ -131,4 +135,45 @@ test('시험 서버에서 자치구 주소를 누르면 같은 판의 화면과 
   assert.equal((await read('/seoul-events/districts.js')).headers.get('Content-Type'), 'text/javascript');
   const pins = await (await read('/' + eventFile)).json();
   assert.deepEqual([pins.events[0].id, pins.places[0].id], ['a1', 'p1']);
+});
+
+test('외국어 글에 한국어가 하나라도 남은 자료는 설치판에 넣지 않는다', t => {
+  const folder = published(t), raw = JSON.parse(readFileSync(join(folder, eventFile), 'utf8'));
+  const leaks = [['events', 'title'], ['events', 'place'], ['places', 'name'], ['places', 'hours'], ['places', 'closed']];
+  for (const [list, key] of leaks) for (const lang of ['en', 'ja', 'de']) {
+    const data = structuredClone(raw);
+    data[list][0][key] = { ko: '옮기지 않은 글', en: 'x', ja: 'x', de: 'x', [lang]: '옮기지 않은 글' };
+    writeFileSync(join(folder, eventFile), JSON.stringify(data));
+    assert.throws(() => seoulDirectory(folder), new RegExp(`${lang} 1건`, 'u'), `${list}.${key} ${lang}`);
+  }
+});
+
+test('표에 있는 글은 받은 자료에 한국어로 남아 있어도 바꿔 담는다', t => {
+  const folder = published(t), raw = JSON.parse(readFileSync(join(folder, eventFile), 'utf8'));
+  raw.places[0].hours = { ko: '24시간', en: '24시간', ja: '24時間', de: '24시간' };
+  raw.places[0].closed = { ko: '연중무휴' };
+  writeFileSync(join(folder, eventFile), JSON.stringify(raw));
+  const page = join(folder, 'ko/seoul/jongno.html');
+  writeFileSync(page, readFileSync(page, 'utf8').replace('<dd>10:00–11:00</dd>', '<dd>24시간</dd>'));
+  const files = seoulDirectory(folder);
+  const [listOnly] = JSON.parse(files.get('seoul-events/reader-directory.json')).places;
+  assert.equal(listOnly.hours.de, 'Rund um die Uhr geöffnet');
+  const [{ hours, closed }] = JSON.parse(files.get(eventFile)).places;
+  assert.deepEqual(hours, { ko: '24시간', en: 'Open 24 hours', ja: '24時間', de: 'Rund um die Uhr geöffnet' });
+  assert.equal(closed.de, 'Ganzjährig geöffnet');
+});
+
+test('받기는 검사를 통과한 자료로만 바꾸고, 실패하면 앞 자료를 남긴다', async t => {
+  const source = published(t), folder = join(mkdtempSync(join(tmpdir(), 'seoul-pull-')), 'districts-public');
+  t.after(() => rmSync(dirname(folder), { force: true, recursive: true }));
+  const fetcher = async url => {
+    const path = new URL(url).pathname.slice(1);
+    return new Response(readFileSync(join(source, path === eventFile ? path : path + '.html')));
+  };
+  await pull(folder, { from: 'https://example.test', fetcher });
+  assert.equal(seoulDirectory(folder).size, 109);
+  const kept = readFileSync(join(folder, eventFile), 'utf8');
+  await assert.rejects(pull(folder, { from: 'https://example.test', fetcher: async () => new Response('', { status: 500 }) }), /HTTP 500/u);
+  assert.equal(readFileSync(join(folder, eventFile), 'utf8'), kept);
+  assert.deepEqual(readdirSync(dirname(folder)), ['districts-public']);
 });

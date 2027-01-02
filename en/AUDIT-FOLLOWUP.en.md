@@ -1265,3 +1265,46 @@ On 2026-12-13, I updated both screens to follow the [service screen design](desi
 ## Walking order for places on a personal course
 
 After the server granted the web role read access to `course_slots.position` on 2026-12-13 (PR #579), the [personal course query](../src/entities/quest/server/personal-places.ts) sorts places by slot position, and the personal course screen numbers each place in walking order. In Chrome at 390×844 and 1440×900 and in Chrome on an Android 16 emulator, the screen order matched the slot order in the DB (Songjeong District Small Park No. 3 → Songjeong Small Bridge No. 8 → … → Songjeong Bridge Bus Stop). The emulator test used the Songjeong-dong course appended to a record created through the AI connection.
+
+## Reading the Seoul region names on the first screen from the map list
+
+On 2026-12-13, graphics' Gangnam and Dongdaemun deployment failed the [service screen check](../verification/check_service_screens.py). The Seoul region names on the first screen had been written by hand in the [city map addresses](../src/shared/ui/city-maps.ts), so they no longer matched the map's region list. That file now reads `game-map/geodata/cities/seoul/regions.json` when the site is built. All region names are shown (Seoul is to grow to up to 40 regions). The [dependency check](../verification/check-fsd.mjs) treats reading JSON under `game-map/geodata` as data. The check looks for a line built by the same rule on the first screen. After merging with develop, which had added Hongdae, all five regions appeared on the first screen in 390×844 Chrome. It was merged into develop on 2026-12-20. Eight regions now appear on the first screen, including Cheongnyangni, which the hand-written line had left out, and the newly added Jamsil.
+
+## 2026-12-31 Large map and resource totals
+
+The range and route rules for opening the map and battle follow the existing [PRD](PRD.en.md). If the large map picture cannot be received during a battle, it can be requested again in the same window. When a worker exits, that worker's pool totals are removed, and reading the resource log does not change the last-used time of vertex arrays. The conditions for ending and recreating workers set in the Korean text are now reflected in English. [Large map](design/BATTLE-CANON.en.md#destination-and-waypoints) · [Resource log](design/BATTLE-CANON.en.md#cheat-verification-build) · [Worker lifetime](design/RENDERING-STRATEGY-CANON.en.md#memory-and-stutter)
+
+## 2027-01-02 Distant landmark silhouettes
+
+Where no tile is standing, 13 towers of 63 Building, Parc1, IFC, Trade Tower, Jongno Tower and Cheongnyangni SKY-L65 now stand as one mesh (1,064 triangles). The distant box of 63 Building covered the silhouette; I fixed this by taking the box out around its center. The rule is in [Seamless map](design/RENDERING-STRATEGY-CANON.en.md#seamless-map).
+
+- PRD: not changed. There is no new requirement or feature; only the shape of the distant 3D view changes.
+- 2D map: not changed. No building was added, removed or reshaped.
+- `check:draw-scene`: failed (exit code 1). Two lines of the phone battle are off: `그림자를 통째로 다시 그린 장 · 멀리: 드로우콜 68 (상한 65)` (frames that redrew the whole shadow · far: 68 draw calls, limit 65) and `벽과 지붕 · 메뉴를 연 중: 드로우콜 82 (상한 80)` (walls and roofs · with the menu open: 82 draw calls, limit 80). The code before the change had 0 such lines. I did not change the limits or the check's random numbers.
+  - `Far landmark towers` was drawn 0 times in the screen and shadow passes of the 30 sample frames. It casts no shadow, so it is not part of the frames that redraw shadows either.
+  - The cause is the order of random numbers. Replacing the two 63 Building meshes with one mesh reduced the `Math.random` calls made while building the distant landmarks from 7,856 to 7,840, 16 fewer (4 three.js UUIDs). The check runs the battle with a fixed random seed, so the enemy models and debris change. With 16 extra calls added temporarily, the per-mesh draw calls of the 30 sample frames and the whole table match those before the change, with 0 lines off.
+  - The code before the change is also off, with `멀리` (far) at 68 and 69, when the seed is raised by 1 or 3.
+  - The `멀리` (far) line was not measured before the change because no frame in that section had redrawn the whole shadow; after the change 1 in 100 frames does.
+  - A temporary copy with this change on top of `origin/develop` (#1215) shows the same two lines. `origin/develop` without this change has 0.
+- The contribution table of the cheat build counts `Far landmark towers` as `먼 건물` (distant buildings).
+- Remaining to verify: the on-screen comparison and `check:draw-budget` launch Chrome, so I did not run them.
+- Remaining work: the duplicate records of SKY-L65 buildings B and D and the two Three IFC 284m records in the tile data.
+
+## 2027-01-02 Lanes, street trees and crosswalks at Seoul intersections
+
+Broken lanes, street trees on crosswalks and roadways, crosswalks over traffic islands, floating yellow lines and subway entrances overlapping crosswalks, seen on the Jongno and Gangnam review screens, are now reconciled when a tile is opened. The rules and the counts for all of Seoul are in [Reconciling street records from different years](design/TERRAIN-DATA-CANON.en.md#reconciling-street-records-from-different-years).
+
+- Cause: lanes and crosswalks (2021), street trees (2026) and the current OpenStreetMap roads were drawn without being matched to one another. Guide lines are recorded as `dashed`, the same as lanes.
+- PRD: I found no rule that applies, so I did not change it.
+- 2D map: it calls the same functions as 3D. I added a test that lanes, street trees, crosswalks and entrances are the same in two tiles.
+- The record of the tile build order (`verification/tile-world/recipe.txt`) gained one line for each new call.
+- Remaining to verify: the two review screens and the 2D screens at the same places need Chrome, so I did not capture them again.
+- Painted as is: where a whole crosswalk lies on the sidewalk (18719 and others), the sidewalk outline is an estimate, so the crosswalk is painted unchanged.
+
+## Fix for leftover skeletons and sudden disappearance of collapsing buildings
+
+2027-01-02. `chore/fix-ruin-skeleton-disappear-20270102`. I reviewed the PRD; the product requirements did not change, so I did not edit it. The rule is written in [Map Battle](design/BATTLE-CANON.en.md), and I corrected the slot counts in the [rendering strategy](design/RENDERING-STRATEGY-CANON.en.md).
+
+Of 1,652 battle and tile map Node tests, 1,651 passed. The 1 failure (`battle-escort-shape`, 2113092794 instead of the random number 854582179) fails with the same value on the code before the change. With the touch device slot values, I verified that collapsing 12, 6, 20 and 32 buildings at once drops no pieces from the floors still standing ([test](../game-map/src/battle-ruin-whole.test.js)), and that collapsing the 100 buildings of 12_16 in turn leaves no wall-less skeletons and no debris that disappears and comes back ([test](../game-map/src/battle-ruin-stress.test.js)).
+
+I raised the remaining wall slots from 144 to 288 on touch and from 384 to 448 on desktop. With 144 slots, 2 of the 100 nearby buildings within 150m did not receive all their debris; with 384 slots, 255 buildings (397 slots) within 150m of -13_-2 did not. The 144 added touch slots take about 0.7MB of vertex attributes, and draw calls are the same. The desktop-only model slots changed from four sets of 300 to sets of 4,200, keeping the total of 924 slots. On touch, large dedicated models that need more than 4,200 slots (8 sets) on their own, such as the Peace Palace, the National Assembly Building, KBS Hall and Hanwha, turn straight into debris without their floors being pressed down. I did not check the screen or frame rate in a browser or on a physical device.

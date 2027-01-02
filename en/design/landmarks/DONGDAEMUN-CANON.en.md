@@ -4,7 +4,7 @@
 
 [Canonical spec](../../CANONICAL.en.md#document-tiers) · [PRD LQ-05](../../PRD.en.md#first-trial-scope) · [Asset production](../ASSET-BUILD-CANON.en.md#real-building-exterior-to-do-list) · [Source and rendering values](../TERRAIN-DATA-CANON.en.md#source-values-and-rendering-values) · [Three.js production and review](../../THREEJS-ART-PRODUCTION-CANON.en.md) · [Namsan summit components](NAMSAN-SUMMIT-CANON.en.md)
 
-2026-12-13. This spec lists the dimensions, colors, and materials of named buildings in the Dongdaemun and Heunginjimun region (id `dongdaemun`). The model code uses only the values in these tables. Update the tables first when changing a value. [DDP](../../../game-map/src/world-real/ddp.js) · [Markets and fashion buildings](../../../game-map/src/world-real/dongdaemun-landmarks.js) · [Heunginjimun](../../../game-map/src/world-real/hanok.js)
+2026-12-13. The building models in the Dongdaemun and Heunginjimun region (`dongdaemun`) use the following dimensions, colors, and materials. To change a value, edit these tables first. [DDP](../../../game-map/src/world-real/ddp.js) · [Markets and fashion buildings](../../../game-map/src/world-real/dongdaemun-landmarks.js) · [Heunginjimun](../../../game-map/src/world-real/hanok.js)
 
 ## Sources
 

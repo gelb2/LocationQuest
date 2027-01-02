@@ -2,7 +2,7 @@
 
 [안내](../../CANONICAL.md#문서-등급) · [PRD](../../PRD.md) · English translation · [한국어 원문](../../research/RENDERING-LIGHT-AND-FX-20261203.md)
 
-[Record](../CANONICAL.en.md#document-tiers) · [LocationQuest PRD](../PRD.en.md)
+[Record](../CANONICAL.en.md#document-tiers) · 2026-12-03 · [LocationQuest PRD](../PRD.en.md)
 
 2026-12-03 · [Gyeongancheon Stream Lighting and Effects Canonical Spec](../design/LIGHTING-EFFECTS-CANON.en.md)
 

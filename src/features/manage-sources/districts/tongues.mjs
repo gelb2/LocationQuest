@@ -70,7 +70,8 @@ export function wrong(source, said, tongue) {
   if (/[\uAC00-\uD7A3\u3131-\u318E]/u.test(said)) return '한글이 남음';
   if (tongue !== 'ja' && /[\u3040-\u30FF\u4E00-\u9FFF]/u.test(said) && !/[\u4E00-\u9FFF]/u.test(source)) return '다른 글자가 섞임';
   if (recount(source, said)) return '숫자가 다름';
-  if (/시장(?:\s*\([^)]*\))?$/u.test(source)) {
+  // `전시장`은 시장이 아니다.
+  if (/(?<!전)시장(?:\s*\([^)]*\))?$/u.test(source)) {
     if (!marketShape[tongue].test(said)) return '시장 이름의 꼴이 다름';
     if (tongue !== 'ja' && !startsLike(source, said)) return '시장 이름의 소리가 다름';
   }

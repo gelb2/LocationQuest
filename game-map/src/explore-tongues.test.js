@@ -12,6 +12,7 @@ import * as moreJa from './shared/copy/explore/ja.js';
 import * as moreDe from './shared/copy/explore/de.js';
 import { fill, placeName, speak } from './shared/copy/index.js';
 import { dayTimes } from './mapped/day-time.js';
+import cities from '../geodata/cities.json' with { type: 'json' };
 import courses from './explore/courses/courses.json' with { type: 'json' };
 
 const more = { en: moreEn, ja: moreJa, de: moreDe }, base = { en, ja, de };
@@ -71,6 +72,23 @@ test('코스와 구역과 장소 이름은 세 언어에서 한글 없이 읽고
       await speak(tongue);
       assert.deepEqual(titles.filter(title => hangul.test(placeName(title))), [], tongue);
       assert.deepEqual([...new Set(titles)].filter(title => meaning.test(title) && !known(tongue, title)), [], tongue);
+    }
+  } finally { await speak('ko'); }
+});
+
+test('도시를 벗어났다는 글은 옛 이름까지 세 언어에 있고 소리로 옮겨 적지 않는다', async () => {
+  const outside = [...Object.values(cities.cities).map(city => city.title + ' 밖'), '서울 밖'];
+  assert.ok(outside.includes('서울시 밖'));
+  assert.deepEqual(missing([...outside, '남산 지도 조각 목록을 열지 못했습니다.']), []);
+  try {
+    for (const tongue of Object.keys(more)) {
+      await speak(tongue);
+      for (const text of outside) {
+        const said = placeName(text);
+        assert.doesNotMatch(said, hangul, tongue + ' ' + text);
+        assert.doesNotMatch(said, /Seoul Bak|ソウル ?パク/u, tongue + ' ' + text);
+      }
+      assert.equal(placeName('서울 밖'), placeName('서울시 밖'), tongue);
     }
   } finally { await speak('ko'); }
 });

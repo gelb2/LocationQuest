@@ -76,7 +76,7 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
     button.type = 'button'; button.setAttribute('aria-pressed', String(on)); icon.setAttribute('aria-hidden', 'true');
     button.append(icon, written(document.createElement('span'), label => {
       const lines = entry.start ? [[spanText(entry, language()), entry.hours, feeText(entry.fee, say)], [inTongue(entry.place)]]
-        : [[inTongue(entry.hours)], [inTongue(entry.closed) && (/연중\s*무휴/u.test(entry.closed.ko) ? inTongue(entry.closed) : say('쉬는 날: {DAYS}', { DAYS: inTongue(entry.closed) }))]];
+        : [[inTongue(entry.hours)], [inTongue(entry.closed) && (/연중\s*무(?:휴|$)/u.test(entry.closed.ko) ? inTongue(entry.closed) : say('쉬는 날: {DAYS}', { DAYS: inTongue(entry.closed) }))]];
       label.replaceChildren(nameOf(entry), ...lines.map(line => line.filter(Boolean).join(' · ')).filter(Boolean).map(line => Object.assign(document.createElement('small'), { textContent: line })));
     }));
     button.addEventListener('click', () => open(entry, at));

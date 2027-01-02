@@ -13,7 +13,7 @@ import { gather } from './gather.mjs';
 import { list as riverPage, hangangOf, hangangRows } from './hangang.mjs';
 import { heritage, heritageOf, list as heritageList } from './heritage.mjs';
 import { centresOf } from './nearby.mjs';
-import { build, eventTongues, placeTongues } from './pages.mjs';
+import { build, eventTongues, foreign, placeTongues } from './pages.mjs';
 import { rowsOf, sourcesOf } from './posts.mjs';
 import { differs, upload } from './publish.mjs';
 import { located, readEvents, readPlaces, saveEvents, savePlaces } from './records.mjs';
@@ -37,13 +37,15 @@ const standards = [['15017323', 120, '전국 박물관미술관 정보 표준데
 const nap = ms => new Promise(done => setTimeout(done, ms)), minute = 60_000;
 
 /** 안내 글 가운데 옮길 것. 주소와 글자가 없는 칸은 빼고, 화면에 싣지 않을 긴 글도 뺀다. */
-export const placeTexts = places => places.flatMap(place => [place.hours, place.closed, place.way].map(field => field.de ? undefined : field.en)).filter(text => text && text.length < 400 && /[A-Za-z]{3}/u.test(text));
+export const placeTexts = places => places.flatMap(place => [place.hours, place.closed, place.way].map(field => field.de ? undefined : foreign(field.en))).filter(text => text && text.length < 400 && /[A-Za-z]{3}/u.test(text));
+/** 영어 안내가 없거나 영어 칸에 한글이 섞인 칸의 한국어. 여기에서 세 언어로 옮긴다. */
+export const koreanTexts = places => places.flatMap(place => [place.hours, place.closed, place.way].map(field => foreign(field.en) ? undefined : field.ko)).filter(text => text && text.length < 400 && !foreign(text));
 
 /** 하루치 번역. 공식 영어·일본어 이름이 있는 행사는 독일어만 옮긴다. 행사, 외국어 이름이 없는 장소, 안내 글 차례로 한도까지 옮긴다. 한도에 닿거나 부르지 못하면 기억에 넣지 않아, 화면은 원문을 보이고 다음 날 다시 옮긴다. */
 export async function translateDay({ events, places, memory, most = mostTexts, tell, askApp, fetcher, sleep, apiKey, model, aiCalls, day, maxDailyCalls, maxDailyTokens }) {
   const total = { calls: 0, texts: 0, input: 0, output: 0, asked: 0, failed: 0, left: 0, bad: {} };
   const official = events.filter(event => event.names?.en), named = event => event.names?.en && event.names.ja;
-  for (const [texts, wanted] of [[[...events.flatMap(event => [!named(event) && event.title, event.place]), ...places.map(({ name }) => !name.en && name.ko)].filter(Boolean), eventTongues], [[...official.map(event => event.names.en), ...placeTexts(places)], placeTongues]]) {
+  for (const [texts, wanted] of [[[...events.flatMap(event => [!named(event) && event.title, event.place]), ...places.map(({ name }) => !name.en && name.ko), ...koreanTexts(places)].filter(Boolean), eventTongues], [[...official.map(event => event.names.en), ...placeTexts(places)], placeTongues]]) {
     const remainingCalls = !aiCalls && maxDailyCalls !== undefined ? Math.max(0, maxDailyCalls - total.calls) : maxDailyCalls;
     const remainingTokens = !aiCalls && maxDailyTokens !== undefined ? Math.max(0, maxDailyTokens - total.input - total.output) : maxDailyTokens;
     const done = await translate(texts, wanted, memory, { most: most - total.asked, tell, askApp, fetcher, sleep, apiKey, model, aiCalls, day, maxDailyCalls: remainingCalls, maxDailyTokens: remainingTokens });

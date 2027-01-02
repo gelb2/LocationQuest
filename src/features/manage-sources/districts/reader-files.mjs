@@ -1,6 +1,7 @@
 // 정본: [자치구 화면](../../../../WEB-ARCHITECTURE-CANON.md#자치구-화면)
 // 앱이 읽는 자치구 색인과 원문 주소 목록을 공개 구 화면에서 만든다. 하루 발행과 앱 묶기가 함께 쓴다.
 // Cloud Run 이미지는 이 폴더만 담는다.
+import { mendMap } from './mend.mjs';
 import { amounts, districtIds, say, tongues } from './words.mjs';
 
 const entities = { amp: '&', quot: '"', '#39': "'", lt: '<', gt: '>' };
@@ -73,9 +74,9 @@ export function readerFiles(map, pageOf) {
     origin ??= html.match(/<link rel="canonical" href="(https:\/\/[^/"]+)\//u)?.[1];
   }
   return new Map([
-    ['seoul-events/reader-directory.json', JSON.stringify({
+    ['seoul-events/reader-directory.json', mendMap(JSON.stringify({
       origin, districts: Object.fromEntries(districtsById), events: [...listEvents.values()], places: [...listPlaces.values()],
-    })],
+    })).map],
     ['seoul-events/reader-index.json', JSON.stringify({ origin, records })],
   ]);
 }

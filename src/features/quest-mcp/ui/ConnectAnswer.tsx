@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { requestProblem, serverError } from '@/shared/ui/request-problem'
 import { within } from '@/shared/ui/within'
 import { scopeNames, signupFirst } from './scopes'
+import { Say, useSay } from '@/shared/ui/Say'
 
 /** Permissions the participant may leave out. Reading is what every connection does. */
 const optional = ['quest:join', 'course:personal', 'quest:play']
@@ -12,6 +13,7 @@ const optional = ['quest:join', 'course:personal', 'quest:play']
  * at the address it registered. [연결 화면과 내 기록](../../../../USER-LLM-CANON.md#연결-화면과-내-기록)
  */
 export function ConnectAnswer({ query, scopes }: { query: string; scopes: string[] }) {
+  const say = useSay()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [kept, setKept] = useState(scopes.filter(scope => optional.includes(scope)))
@@ -40,14 +42,14 @@ export function ConnectAnswer({ query, scopes }: { query: string; scopes: string
 
   return <div className="connect-answer">
     <fieldset className="connect-scopes">
-      <legend>허락하는 일</legend>
+      <legend><Say text="허락하는 일" /></legend>
       <ul>{scopes.map(scope => <li key={scope}><label>{optional.includes(scope)
         ? <input type="checkbox" checked={kept.includes(scope)} disabled={busy}
           onChange={event => setKept(event.target.checked ? [...kept, scope] : kept.filter(one => one !== scope))} />
-        : <input type="checkbox" checked disabled readOnly />}{scopeNames[scope] ?? scope}</label></li>)}</ul>
+        : <input type="checkbox" checked disabled readOnly />}<Say text={scopeNames[scope] ?? scope} /></label></li>)}</ul>
     </fieldset>
-    <button type="button" className="wide" disabled={busy} onClick={() => answer(true)}>연결하기</button>
-    <button type="button" className="secondary wide" disabled={busy} onClick={() => answer(false)}>거절</button>
-    {message && <p role="status">{message}</p>}
+    <button type="button" className="wide" disabled={busy} onClick={() => answer(true)}><Say text="연결하기" /></button>
+    <button type="button" className="secondary wide" disabled={busy} onClick={() => answer(false)}><Say text="거절" /></button>
+    {message && <p role="status">{say(message)}</p>}
   </div>
 }

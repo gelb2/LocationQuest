@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import type { PlaceTarget } from '../contract'
 import { placeMessage, placeRequest } from './place-request'
+import { Say, useSay } from '@/shared/ui/Say'
 
 function useAction(done?: string) {
   const router = useRouter()
@@ -50,15 +51,16 @@ export function PlaceAvailabilityForm({ placeId, paused }: { placeId: string; pa
 
 export function ClosePlaceForm({ target, publish, next }: { target: PlaceTarget; publish: boolean; next: string }) {
   const { busy, message, run } = useAction(next)
-  return <details open={!publish}><summary>{publish ? '폐점 처리' : '장소나 찍을 것이 없습니다'}</summary>
+  const say = useSay()
+  return <details open={!publish}><summary><Say text={publish ? '폐점 처리' : '장소나 찍을 것이 없습니다'} /></summary>
     <form className="review-form operator-form" onSubmit={event => {
       const reason = reasonOf(event)
       run('/api/place-submissions', 'POST', { operation: 'close', ...target, ...(publish ? { publishReason: reason } : {}) },
         publish ? '폐점 처리했습니다.' : '제보를 접수했습니다.')
     }}>
       {publish && <label>폐점 확인 내용<textarea name="reason" required maxLength={500} rows={2} /></label>}
-      <button type="submit" disabled={busy}>{publish ? '폐점 처리' : '없어진 장소로 제보'}</button>
-      {message && <p role="status">{message}</p>}
+      <button type="submit" disabled={busy}><Say text={publish ? '폐점 처리' : '없어진 장소로 제보'} /></button>
+      {message && <p role="status">{say(message)}</p>}
     </form>
   </details>
 }

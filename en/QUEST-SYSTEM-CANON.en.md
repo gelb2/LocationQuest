@@ -6,7 +6,7 @@
 
 Courses paused in the operations CMS are excluded from new issuance candidates and the valid mission count. Existing participants can still see their previous quest issuances and receipts. [Operational course versions](OPERATOR-SECURITY-CANON.en.md#quest-management-and-versions)
 
-**This is feasible. The first trial release consists of a mobile web app, a server, vetted places in one region, and photo review.** The server manages quest issuance, duplicate prevention, deadlines, photo submissions, and rewards. Issuing quests and accepting photos require neither an external LLM nor a user API key. The server approves photos submitted in the game if they meet the [automatic approval criteria](#capture-radius-and-metadata) (15m from the capture point, 30m location accuracy, and other criteria). An operator reviews the remaining photos using the photos and their submission records.
+**The first test version opens one district's reviewed places on the mobile web and a server, and judges submitted photos.** The server manages quest issuance, duplicate prevention, deadlines, photo submissions, and rewards. Issuing quests and accepting photos require neither an external LLM nor a user API key. The server approves photos submitted in the game if they meet the [automatic approval criteria](#capture-radius-and-metadata) (15m from the capture point, 30m location accuracy, and other criteria). An operator reviews the remaining photos using the photos and their submission records.
 
 See the [Timed Quest and Photo Verification Implementation Canonical Spec](TIMED-QUEST-EVIDENCE-CANON.en.md) for implementation details on deadlines, submissions, and state transitions.
 

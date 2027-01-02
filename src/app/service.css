@@ -153,3 +153,8 @@ body:has(.s-site) { background: #0e1416; }
   white-space: nowrap; color: var(--s-ink); background: rgba(14, 20, 22, 0.88); border-color: var(--s-edge); }
 .s-site .streets { border-color: var(--s-line); }
 .s-site .picker p { color: var(--s-dim); }
+
+/* Language keys in the footer: four words, the chosen one underlined. */
+.s-tongues { display: flex; flex-wrap: wrap; gap: 0 16px; margin-inline-start: auto; }
+.s-site .s-tongues button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--s-dim); font-size: 0.875rem; font-weight: 400; }
+.s-site .s-tongues button[aria-pressed='true'] { color: var(--s-ink); text-decoration: underline; text-decoration-color: var(--s-mark, #fac84d); text-decoration-thickness: 2px; text-underline-offset: 6px; }

@@ -1,6 +1,7 @@
 // 정본: [자치구 화면](../../../../WEB-ARCHITECTURE-CANON.md#자치구-화면)
 // 자치구 25곳과 첫 화면을 네 언어 HTML로 만든다. 스크립트가 없어도 모든 글과 링크가 보인다.
 import { createHash } from 'node:crypto';
+import { foreign, handWords } from './mend.mjs';
 import { nearTo } from './nearby.mjs';
 import { publicPlaceLinks } from './place-links.mjs';
 import { readerFiles } from './reader-files.mjs';
@@ -67,18 +68,26 @@ function shell({ origin, tongue, district, title, about, received, body, structu
 }
 
 /** 고른 언어의 글과 한국어 원문. 옮긴 글이 없으면 원문만 보인다. */
-const worded = (text, tongue, memory) => tongue === 'ko' || !text ? text : memory[keyOf(text, eventTongues)]?.[tongue] ?? text;
+const worded = (text, tongue, memory) => tongue === 'ko' || !text ? text : handWords[text]?.[tongue] ?? memory[keyOf(text, eventTongues)]?.[tongue] ?? text;
 /** 행사 이름. 주최 쪽이 정한 외국어 이름이 있으면 그것을 쓰고, 독일어는 공식 영어 이름에서 옮긴다. */
 const titleIn = (event, tongue, memory) => event.names?.[tongue] ?? (event.names?.en && tongue === 'de' ? memory[keyOf(event.names.en, placeTongues)]?.de ?? event.names.en : worded(event.title, tongue, memory));
 const linkIn = (event, tongue) => event.links?.[tongue] ?? (tongue === 'ko' ? undefined : event.links?.en) ?? event.address;
-/** 관광 자료의 칸. 독일어는 영어에서 옮긴 것이고, 없으면 싣지 않는다. */
+export { foreign };
+
+/** 관광 자료의 칸. 원천에 없는 언어는 손으로 옮긴 글을 먼저 쓴다. 독일어는 영어에서 옮기고, 영어 안내가 없으면 한국어에서 옮긴 것을 쓴다. */
 export function fieldOf(field, tongue, memory) {
-  if (tongue !== 'de' || field.de) return field[tongue];
-  return field.en && (memory[keyOf(field.en, placeTongues)]?.de ?? (/[A-Za-z]{3}/u.test(field.en) ? undefined : field.en));
+  if (tongue === 'ko') return field.ko;
+  const said = foreign(field[tongue]);
+  if (said) return said;
+  const listed = handWords[field.ko]?.[tongue];
+  if (listed) return listed;
+  const english = foreign(field.en);
+  const fromEnglish = tongue === 'de' && english ? memory[keyOf(english, placeTongues)]?.de ?? (/[A-Za-z]{3}/u.test(english) ? undefined : english) : undefined;
+  return fromEnglish ?? (field.ko ? memory[keyOf(field.ko, eventTongues)]?.[tongue] : undefined);
 }
 
 /** 장소의 이름. 원천에 외국어 이름이 없으면 옮긴 것을, 아직 옮기지 못했으면 한국어를 쓴다. */
-const nameIn = (place, tongue, memory) => place.name[tongue] ?? place.name.en ?? worded(place.name.ko, tongue, memory);
+const nameIn = (place, tongue, memory) => tongue === 'ko' ? place.name.ko : foreign(place.name[tongue]) ?? handWords[place.name.ko]?.[tongue] ?? foreign(place.name.en) ?? worded(place.name.ko, tongue, memory);
 const siteOf = (place, tongue) => place.address[tongue] ?? place.address.en;
 
 const mapLink = (district, event) => {
@@ -159,7 +168,7 @@ export function build({ events, off = [], yearly = [], centres = {}, places: sto
   const four = said => Object.fromEntries(tongues.map(tongue => [tongue, said(tongue)]));
   // 안내 글은 그 언어가 없으면 영어를, 영어도 없으면 한국어를 넣는다. 화면에 싣지 않는 긴 글은 지도에도 넣지 않는다.
   const guide = field => {
-    const said = four(tongue => [fieldOf(field, tongue, memory), field.en, field.ko].find(text => text && text.length < 400));
+    const said = four(tongue => [fieldOf(field, tongue, memory), foreign(field.en), field.ko].find(text => text && text.length < 400));
     return Object.values(said).every(Boolean) ? said : undefined;
   };
   const placeLinks = place => {

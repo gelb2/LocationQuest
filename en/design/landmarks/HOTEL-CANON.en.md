@@ -2,7 +2,7 @@
 
 [안내](../../../CANONICAL.md#문서-등급) · [PRD](../../../PRD.md) · English translation · [한국어 원문](../../../design/landmarks/HOTEL-CANON.md)
 
-2026-12-27. Dimensions, colours and sources for the dedicated models of Seoul's five-star hotels. The list is the 35 five-star hotels in Seoul shown on the [hotel rating register](https://www.hotelrating.or.kr/hotel) on 2026-12-27.
+Dedicated models are built for Seoul's 35 five-star hotels. The list was checked on 2026-12-27. The dimensions and colours of each model are checked against the sources for that building. [Hotel rating register](https://www.hotelrating.or.kr/hotel)
 
 ## Parts
 
