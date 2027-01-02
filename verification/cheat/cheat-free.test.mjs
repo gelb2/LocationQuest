@@ -35,6 +35,10 @@ test('운영 빌드에는 치트가 한 줄도 없고 치트 빌드에는 있다
     const files = outputs(plain.out);
     assert.ok(files.length > 50 && files.some(([, text]) => text.includes('lq:breach')), '전투가 든 산출물이 아님');
     assert.deepEqual(tainted(files), []);
+    // 손잡이의 이름만 지워서는 모자란다. 검사용으로 모은 객체가 통째로 빠져야 한다.
+    assert.deepEqual(files.filter(([, text]) => text.includes('argosTest')).map(([name]) => name), [], '운영 빌드에 전투 검사 객체가 있음');
+    const inside = outputs(cheat.out);
+    for (const word of ['__battle', 'argosTest']) assert.ok(inside.some(([, text]) => text.includes(word)), '치트 빌드에 ' + word + ' 가 없음');
     assert.deepEqual(strayLab(files), [], '운영 빌드에 시험실이 있음');
     assert.ok(strayLab(outputs(cheat.out)).length, '치트 빌드에 시험실이 없음');
     const names = tainted(outputs(cheat.out));
@@ -82,7 +86,7 @@ test('기여도 분해의 모듈마다 제 이름의 표식이 있고, 표식 �
     // 묶는 도구는 따옴표와 이름을 바꾼다. 글자 하나만 남아도 걸린다.
     assert.deepEqual(tainted([['assets/index-1.js', `let a=1;a.add("lq-cheat:${name.split('/')[1].slice(0, -3)}")`], ['assets/other.js', 'let b=2']]), ['assets/index-1.js'], name);
   }
-  for (const text of ['globalThis.lqParts', 'lqPartsTell', 'lqDevice', '.cheat-row{}']) assert.deepEqual(tainted([['a.js', text]]), ['a.js'], text);
+  for (const text of ['globalThis.lqParts', 'lqPartsTell', 'lqDevice', '.cheat-row{}', 'window.__battle={}']) assert.deepEqual(tainted([['a.js', text]]), ['a.js'], text);
 });
 test('방문 통계의 제외 조건은 허용하고 같은 자리에서 치트를 부르면 검출한다', () => {
   const visits = 'game-map/src/visits.js', skip = "if (query.has('cheat')) return false;";
@@ -128,7 +132,7 @@ test('mode CLI requires home and the selected entry, and rejects marked pages, c
     assert.equal(result.status, 0, result.stderr);
     assert.equal(check().status, 1);
     assert.match(check('--mode=' + other).stderr, new RegExp(other + '\\.html'));
-    for (const [path, text] of [[join(scripts, 'late.js'), 'window.__lqCheat = true;'], [join(folder, 'game-map', 'cheat-wall.js'), ''], [home, '<title>치트</title>']]) {
+    for (const [path, text] of [[join(scripts, 'late.js'), 'window.__lqCheat = true;'], [join(scripts, 'late.js'), 'window.__battle = game;'], [join(folder, 'game-map', 'cheat-wall.js'), ''], [home, '<title>치트</title>']]) {
       writeFileSync(path, text);
       assert.equal(check('--mode=' + mode).status, 1);
       rmSync(path);

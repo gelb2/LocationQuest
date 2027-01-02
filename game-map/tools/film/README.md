@@ -6,8 +6,10 @@
 
 ## 만들기
 
+지도는 치트 빌드로 굽는다. 촬영이 읽는 `__battle` 이 운영 빌드에 없다.
+
 ```sh
-npm run build --workspace game-map -- --base /game-map/ --outDir ../.local-data/film/build2/game-map --emptyOutDir
+LQ_CHEAT=1 npm run build --workspace game-map -- --base /game-map/ --outDir ../.local-data/film/build2/game-map --emptyOutDir
 npx vite build game-mode --base /game-mode/ --outDir ../.local-data/film/build2/game-mode --emptyOutDir
 node game-map/tools/film/shoot.mjs --build .local-data/film/build2 --out .local-data/film/shots 01 02 03   # 장면을 그린다
 node game-map/tools/film/titles.mjs .local-data/film/shots .local-data/film/titles                          # 글

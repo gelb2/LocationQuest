@@ -7,7 +7,7 @@ import { leaveBattle } from './leave-battle.mjs';
 import { chooseBattle, daylight, homePage, inspectChosenBattle, openHome, turnClock } from './mode-entry.mjs';
 
 const [origin, output] = process.argv.slice(2);
-assert.ok(origin, '빌드한 public/을 연 주소를 입력하세요.');
+assert.ok(origin, 'npm run cheat 가 연 치트 빌드의 주소를 입력하세요.');
 if (output) await mkdir(output, { recursive: true });
 const browser = await launchBrowser({ gpu: true, headless: false, args: ['--use-angle=metal', '--mute-audio'] });
 try {

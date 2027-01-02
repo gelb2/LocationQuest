@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { any, openPage, stands } from './open.mjs';
 
-// 빌드가 채우는 값이다(vite.config.js). 치트는 켜지 않는다.
+// 빌드가 채우는 값이다(vite.config.js). 주소에 debug 를 준 투입만 치트 빌드로 열어 검사 손잡이를 건다.
 globalThis.__LQ_CHEAT__ = false;
 const file = path => JSON.parse(readFileSync(new URL('../../game-map/' + path, import.meta.url)));
 export const operation = { origin: { id: 'jongno', name: '종로', at: [0, 0] }, yaw: 0, plan: 'short', names: ['신림동'], stops: [{ id: 'sillim_dong', name: '신림동', at: [400, 900] }], metres: 1200, fresh: true };
@@ -12,6 +12,7 @@ export const operation = { origin: { id: 'jongno', name: '종로', at: [0, 0] },
 /** `search` 는 주소에 더할 값, `start` 는 이어 할 자리, `signal` 은 투입을 그만두는 신호다. */
 export async function openedBattle({ search = '', start, flight = true, signal, world: own } = {}) {
   const { make } = openPage('/game-map/battle.html?battle=1&city=seoul&seed=7' + search), src = '../../game-map/src/';
+  globalThis.__LQ_CHEAT__ = new URLSearchParams(location.search).has('debug');
   await import(src + 'shared/copy/language.fixture.js');
   const [{ openBattle }, { tileFrame }, { cityFor }] = await Promise.all(['battle/index.js', 'mapped/tile-index.js', 'mapped/city.js'].map(path => import(src + path)));
   const index = file('public/cities/seoul/tiles/index.json'), city = cityFor(new URLSearchParams('city=seoul')), wall = () => new THREE.MeshStandardMaterial();

@@ -1,5 +1,5 @@
 // 정본: [명령 메뉴](../design/BATTLE-CANON.md#명령-메뉴) · 안내: [지도 전투 조작](../game-mode/README.md#지도-전투-조작)
-// npm run -s build:map 뒤 public/을 열어 둔 주소를 인수로 넣는다.
+// `__battle` 을 읽으므로 치트 빌드가 필요하다. npm run build:cheat 뒤 npm run cheat 가 연 주소를 인수로 넣는다.
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { launchBrowser } from './browser.mjs';
@@ -130,7 +130,7 @@ export async function checkCommand(page, origin) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  assert.ok(process.argv[2], '빌드한 public/을 연 주소를 입력하세요.');
+  assert.ok(process.argv[2], 'npm run cheat 가 연 치트 빌드의 주소를 입력하세요.');
   const browser = await launchBrowser({ gpu: true, headless: false, args: ['--use-angle=metal', '--mute-audio'] });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

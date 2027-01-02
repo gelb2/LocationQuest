@@ -131,7 +131,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Fix:** without the extension, draw right away instead of waiting ([`4189f6cc7`](https://github.com/gelb2/LocationQuest/commit/4189f6cc7), [unit preparation](../game-map/src/battle/unit-warm.js)). Before the flight starts, tiles may use up to 10ms per frame ([`ba1a774a3`](https://github.com/gelb2/LocationQuest/commit/ba1a774a3)).
 - **Before and after (Galaxy, battery at 41 to 42°C):** copy preparation 17.1s → 4.2s, first loading 45 to 49s → 36 to 42s.
 - **Tried without effect:** linking shaders in groups of 48 and drawing after a GPU fence (`fenceSync`) took 29.5 and 43.8s against 32.6 and 41.9s without it, so it was left out.
-- **Check again:** open with `?debug&spawnTrace=1` and read `copyDraw` in `__battle.field.spawnTrace.report().modelSteps`.
+- **Check again:** open the cheat build with `?debug&spawnTrace=1` and read `copyDraw` in `__battle.field.spawnTrace.report().modelSteps`.
 
 ### Tab memory passes 2GB a few minutes into battle
 
@@ -1448,7 +1448,7 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 - **Fix:** After 45 seconds of game time without an answer the worker is reopened ([`6e6c12140`](https://github.com/gelb2/LocationQuest/commit/6e6c12140), [roads and enemies](../game-map/src/battle/roads/nets.js)).
 - **Before and after:** in a simulation that drops the answer, second-lap ground spawns went from 540 to 1,935 and the longest stretch without one from 3,094 to 118 seconds.
 - **Why it was missed:** the lap check counted ground and air together, so losing one side passed. They are now counted separately.
-- **Check again:** `node --test game-map/src/battle-ground-spawn.test.js`. On a device, `__battle.field.stats.roadRestarts` of 1 or more means the answer was lost.
+- **Check again:** `node --test game-map/src/battle-ground-spawn.test.js`. On a device running the cheat build, `__battle.field.stats.roadRestarts` of 1 or more means the answer was lost.
 
 ### The flamethrower fires at the end of its range without damage
 
@@ -2042,7 +2042,7 @@ Measurement errors that overturned conclusions.
 - **Cause:** On phones, the battle uploads geometry arrays to the GPU and releases them from the page. When anything reads `array`, the array is read back from the GPU and made again. The measuring code read `array` to count sizes. An array brought back is released again after about 12 seconds, and the two values were taken 7 and 2 seconds after the previous sample.
 - **How it was isolated:** Chrome allocation samples showed where the arrays were made. Of 327MB of arrays at the start of the battle, about 186MB came from the read-back, and every caller was the measuring code. This is an estimate from one sampled run. There is no comparison with a run that did not bring arrays back, and the size in WebKit was not measured.
 - **Fix:** The measuring code skips released arrays (`attribute.resting`) and counts only those on the page. It is a temporary script outside the repository, so there is no commit, and no product code changed. The function with the same rule is [`onPage`](../game-map/src/gpu-arrays.js). The two Euljiro 3-ga values were discarded.
-- **Check again:** read `reads` from `window.__battle.world.arrays()` before and after measuring, and see that the measuring code added 0.
+- **Check again:** read `reads` from `window.__battle.world.arrays()` in the cheat build before and after measuring, and see that the measuring code added 0.
 
 ### WebKit's memory category names are taken at face value
 
@@ -2127,7 +2127,7 @@ Measurement errors that overturned conclusions.
 - **Symptom:** Frame times for Euljiro and Cheonggyecheon were measured separately, yet draw calls and triangle counts are almost equal.
 - **Cause:** A battle starts at the nearest starting point, not at the coordinates in the address. Both addresses picked the Samil-daero point in Jung-gu, so one scene was measured twice.
 - **Fix:** The Cheonggyecheon values were dropped from the stream comparison. Before measuring, read the tank position and confirm that the two addresses differ.
-- **Check again:** Open both battles and compare `window.__battle.tankRoot.position`.
+- **Check again:** Open both battles in the cheat build and compare `window.__battle.tankRoot.position`.
 
 ### GPU readback shows 50ms in a browser without a frame rate cap
 

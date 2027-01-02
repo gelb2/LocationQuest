@@ -129,7 +129,7 @@
 - **고친 것:** 확장이 없으면 기다리지 않고 바로 그린다([`4189f6cc7`](https://github.com/gelb2/LocationQuest/commit/4189f6cc7), [유닛 준비](game-map/src/battle/unit-warm.js)). 비행 전에는 조각도 한 장에 10ms까지 만든다([`ba1a774a3`](https://github.com/gelb2/LocationQuest/commit/ba1a774a3)).
 - **전후(갤럭시, 배터리 41~42도):** 사본 준비 17.1초 → 4.2초, 첫 로딩 45~49초 → 36~42초.
 - **효과가 없던 것:** 셰이더를 48개씩 엮어 두고 GPU 완료 표시(`fenceSync`)를 기다린 뒤 그리게 했으나 29.5·43.8초로, 넣기 전의 32.6·41.9초와 차이가 없어 넣지 않았다.
-- **다시 확인:** `?debug&spawnTrace=1`로 열고 `__battle.field.spawnTrace.report().modelSteps`에서 `copyDraw`를 본다.
+- **다시 확인:** 치트 빌드를 `?debug&spawnTrace=1`로 열고 `__battle.field.spawnTrace.report().modelSteps`에서 `copyDraw`를 본다.
 
 ### 전투 몇 분 뒤 탭 메모리가 2GB를 넘는다
 
@@ -1446,7 +1446,7 @@
 - **고친 것:** 게임 시각 45초 동안 답이 없으면 작업 스레드를 새로 연다([`6e6c12140`](https://github.com/gelb2/LocationQuest/commit/6e6c12140), [도로와 적](game-map/src/battle/roads/nets.js)).
 - **전후:** 답을 끊은 모의에서 두 바퀴째 지상 적 등장 540 → 1,935기, 지상 적이 없던 가장 긴 시간 3,094 → 118초.
 - **놓친 까닭:** 회차 검사가 지상과 공중을 합쳐 세어 한쪽만 끊긴 것을 통과시켰다. 지금은 따로 센다.
-- **다시 확인:** `node --test game-map/src/battle-ground-spawn.test.js`. 실기기에서는 `__battle.field.stats.roadRestarts`가 1 이상이면 답이 끊겼던 것이다.
+- **다시 확인:** `node --test game-map/src/battle-ground-spawn.test.js`. 실기기의 치트판에서는 `__battle.field.stats.roadRestarts`가 1 이상이면 답이 끊겼던 것이다.
 
 ### 화염방사기가 사거리 끝에서 불을 뿜는데 피해가 없다
 
@@ -2040,7 +2040,7 @@
 - **원인:** 휴대폰 전투는 도형의 배열을 GPU에 올린 뒤 페이지에서 비우고, 누가 `array`를 읽으면 GPU에서 되읽어 다시 만든다. 측정 코드가 배열 크기를 세려고 `array`를 읽었다. 되살아난 배열은 약 12초 뒤에 다시 비워지는데, 두 값은 앞 표본 뒤 7초와 2초에 쟀다.
 - **가른 방법:** 배열을 만든 자리를 Chrome의 할당 표본에서 찾았다. 전투를 시작할 때의 배열 327MB 가운데 약 186MB가 되읽는 자리에서 나왔고, 부른 곳은 모두 측정 코드였다. 한 번 잰 표본의 어림값이다. 되살리지 않은 판과 견준 값은 없고 WebKit에서의 크기는 재지 않았다.
 - **고친 것:** 측정 코드가 비운 배열(`attribute.resting`)을 건너뛰고 페이지에 있는 배열만 센다. 저장소 밖의 임시 대본이라 커밋이 없고 제품 코드는 바꾸지 않았다. 같은 규칙의 함수는 [`onPage`](game-map/src/gpu-arrays.js)다. 을지로3가의 두 값은 버렸다.
-- **다시 확인:** 재기 전후에 `window.__battle.world.arrays()`의 `reads`를 읽어, 측정 코드가 늘린 것이 0인지 본다.
+- **다시 확인:** 치트 빌드에서 재기 전후에 `window.__battle.world.arrays()`의 `reads`를 읽어, 측정 코드가 늘린 것이 0인지 본다.
 
 ### WebKit 메모리의 갈래 이름을 그대로 믿는다
 
@@ -2125,7 +2125,7 @@
 - **증상:** 을지로와 청계천의 한 장 시간을 따로 쟀는데 두 값의 드로우콜과 삼각형 수가 거의 같다.
 - **원인:** 전투는 주소에 적은 좌표가 아니라 가장 가까운 출발점에서 시작한다. 두 좌표 모두 중구 삼일대로 출발점을 골랐으므로 같은 장면을 두 번 잰 것이다.
 - **고친 것:** 청계천 값은 하천 비교에서 뺐다. 재기 전에 전차 좌표를 읽어 두 주소가 다른 자리인지 확인한다.
-- **다시 확인:** 전투를 연 뒤 `window.__battle.tankRoot.position`을 두 주소에서 견준다.
+- **다시 확인:** 치트 빌드에서 전투를 연 뒤 `window.__battle.tankRoot.position`을 두 주소에서 견준다.
 
 ### 화면 주기 상한을 푼 브라우저에서 GPU 되읽기가 50ms로 나온다
 

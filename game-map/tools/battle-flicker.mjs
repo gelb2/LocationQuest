@@ -8,7 +8,8 @@ import { chromium } from 'playwright-core';
 import { needFps, showFps } from '../../verification/fps-meter.mjs';
 
 const { values } = parseArgs({ options: {
-  root: { type: 'string', default: 'public' }, out: { type: 'string' },
+  // 전투를 `__battle` 로 읽으므로 치트 빌드(npm run build:cheat)를 연다.
+  root: { type: 'string', default: '.local-data/cheat-build' }, out: { type: 'string' },
   seconds: { type: 'string', default: '60' }, seed: { type: 'string', default: '1221' },
   places: { type: 'string', default: 'sejong,gangnam,seongsu,jamsil,gwangju' },
   light: { type: 'string', default: 'day' }, timing: { type: 'boolean' }, ratio: { type: 'string' }, fresh: { type: 'boolean' },
@@ -24,7 +25,7 @@ const places = {
 if (!['day', 'dawn', 'dusk', 'night', 'default'].includes(values.light)) throw new Error('시험 시각 이름을 확인하세요.');
 const wanted = values.places.split(',');
 if (wanted.some(name => !places[name])) throw new Error('시험 장소 이름을 확인하세요.');
-const out = resolve(values.out), root = resolve(values.root);
+const out = resolve(values.out), root = resolve(values.root), shared = resolve('public');
 const mime = { '.js': 'text/javascript', '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png' };
 await mkdir(out, { recursive: true });
 const app = createServer(async (request, response) => {
@@ -33,10 +34,12 @@ const app = createServer(async (request, response) => {
     response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ service: true, places: [], spots: [] }));
     return;
   }
-  const path = resolve(root, '.' + url.pathname);
+  let path = resolve(root, '.' + url.pathname);
   if (!path.startsWith(root + sep)) return response.writeHead(404).end();
   try {
-    const file = await stat(path);
+    // 치트 빌드에는 지도만 있다. 없는 파일은 public/ 에서 읽는다.
+    let file = await stat(path).catch(() => null);
+    if (!file) { path = resolve(shared, '.' + url.pathname); file = await stat(path); }
     if (!file.isFile()) return response.writeHead(404).end();
     response.writeHead(200, { 'content-type': mime[extname(path)] ?? 'application/octet-stream', 'content-length': file.size });
     createReadStream(path).pipe(response);

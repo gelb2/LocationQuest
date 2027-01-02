@@ -1,5 +1,7 @@
 // 정본: [서비스 화면](../design/UI-CANON.md#서비스-화면)
-// node verification/check-entry-owner.mjs <로컬 Cloudflare 주소> <기록 폴더>
+// node verification/check-entry-owner.mjs <로컬 주소> <기록 폴더> [운영]
+// `debug` 로 연 회차는 `__battle` 을 읽으므로 치트 빌드(npm run build:cheat, npm run cheat)를 연다. 두 회차가 모두 돈다.
+// 운영 빌드에는 손잡이가 없으므로 끝에 `운영` 을 적어 `debug` 없는 회차만 돈다.
 import { strict as assert } from 'node:assert';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -8,8 +10,8 @@ import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 import { battleReady, checkHomeAddress, chooseBattle, homeReady, openHome } from './mode-entry.mjs';
 import { skipOpening } from './skip-opening.mjs';
 
-const [origin, folder] = process.argv.slice(2);
-assert.ok(folder && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname));
+const [origin, folder, build] = process.argv.slice(2);
+assert.ok(folder && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname) && [undefined, '운영'].includes(build));
 await mkdir(folder, { recursive: true });
 await takeSlot(console.log, { handleSignals: false });
 const browser = await chromium.launch({ channel: 'chrome', headless: true,
@@ -21,7 +23,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, async () => {
 
 const issues = [], states = [];
 try {
-  for (const debug of [false, true]) {
+  for (const debug of build === '운영' ? [false] : [false, true]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     await page.addInitScript(skipOpening);
     page.on('pageerror', error => issues.push(error.message));

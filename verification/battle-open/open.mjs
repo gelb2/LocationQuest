@@ -19,6 +19,7 @@ registerHooks({
     const from = context.parentURL ?? '', near = /\/game-(?:mode|map)\//.test(from);
     if (near && /\/scene\.js$/.test(id) && from.includes('/game-mode/src/')) return next(new URL('battle/scene.js', src).href, context);
     if (/\/compat\/three\.js$/.test(id) && from.includes('/game-mode/src/')) return next(new URL('render/three.js', src).href, context);
+    if (id === '../cheat/index.js' && from.endsWith('/battle/index.js')) return { shortCircuit: true, url: new URL('cheat.mjs', import.meta.url).href };
     if (near && /\.css$/.test(id)) return { shortCircuit: true, url: 'data:text/javascript,' };
     if (near && id.endsWith('?raw')) return { shortCircuit: true, url: new URL(id, from).href };
     return next(id, context);

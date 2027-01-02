@@ -22,6 +22,8 @@ const root = fileURLToPath(new URL('../../../', import.meta.url)), work = join(r
 if (engine === 'app' && existsSync(join(work, 'no-windows'))) { console.error('지금은 앱 창을 띄우지 않는다: .local-data/tauri/no-windows 가 지워진 뒤에 다시 한다.'); process.exit(75); }
 const sandbox = script === 'sandbox';
 if (sandbox && (engine !== 'app' || cheat)) throw new Error('샌드박스용 측정판을 사용하세요.');
+// 전투 대본은 `__battle` 을 읽는다. 측정판에는 없다. 샌드박스 대본은 치트판으로 바꿀 수 없어 다시 써야 한다(TODO.md).
+if (!cheat && script !== 'explore') throw new Error(sandbox ? 'sandbox 대본이 읽던 __battle 이 측정판에 없습니다. TODO.md 의 대본 수정 항목을 먼저 하세요.' : `${script} 대본은 __battle 이 있는 치트판에서만 돕니다. --cheat 를 붙이세요.`);
 const picture = sandbox ? sandboxPicture() : null;
 const size = value('size') ?? '1600x900', [width, height] = size.split('x').map(Number), limit = Math.min(290, Number(value('seconds') ?? 285)) * 1000;
 const out = resolve(folder, script + '-' + engine); mkdirSync(out, { recursive: true });

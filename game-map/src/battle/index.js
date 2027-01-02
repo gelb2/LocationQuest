@@ -357,7 +357,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => meter.dispose());
   const advance = createSessionStep({
     field, update, escort, squad, stepScenery: dt => field.boards.step(dt, camera), smoke, units, breach, trace, native, seeded,
-    rate: () => debug && inspector?.rate || 1,
+    rate: () => inspector?.rate || 1,
   });
   function step(now) {
     const dt = clock.step(now, held || paused || debriefHeld);
@@ -366,14 +366,14 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     const began = performance.now();
     advance(now, dt);
     rods.aim(camera, dt);
-    if (debug && inspector?.eye) { camera.position.set(...inspector.eye[0]); camera.lookAt(...inspector.eye[1]); camera.updateMatrixWorld(); }
+    if (inspector?.eye) { camera.position.set(...inspector.eye[0]); camera.lookAt(...inspector.eye[1]); camera.updateMatrixWorld(); }
     field.status();
     if (opened) navigation.draw(now);
     ford.draw(now);
     idle.manual(field.driven());
     showAmmo();
     const hudAt = debug ? performance.now() : 0;
-    argos.step(now, debug && inspector?.hudRate || 1);
+    argos.step(now, inspector?.hudRate || 1);
     if (debug) cost.argos = performance.now() - hudAt;
     // 포구 화염의 빛은 원본의 값이 톤을 입히기 전의 빛에 더해져 길과 벽이 하얗게 탄다. 원본과 나란히 찍어 맞춘 비율이다.
     for (const light of flashes) light.intensity *= .22;
@@ -515,11 +515,11 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   };
   const diagnostics = () => ({ mapBuffers: () => ({ page: mapBuffers.counts(), worker: workerPoolCounts() }), workers: workerCount, world, field });
   Object.defineProperty(battle, 'diagnostics', { value: diagnostics });
-  lifetime.defer(() => { if (inspector && window.__battle === inspector) delete window.__battle; inspector = undefined; });
+  lifetime.defer(() => { inspector = undefined; });
   lifetime.defer(() => battle.dispose());
-  if (debug) window.__battle = inspector = { ...diagnostics(), breach, salvo, escort, squad, drawn, records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
-    audioInventory: () => audio.polyphony.snapshot(), hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/jet-art.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/field/secondary.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, scene, renderer, hooks };
+  const inspect = game => inspector = { ...diagnostics(), breach, salvo, escort, squad, drawn, records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
+    audioInventory: () => audio.polyphony.snapshot(), hold(on) { held = on; }, game, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, scene, renderer, hooks };
   // 치트 빌드에만 남는 줄이다(vite.config.js 의 LQ_CHEAT). 운영 빌드에는 cheat 폴더가 들어가지 않는다.
-  if (__LQ_CHEAT__) (await import('../cheat/index.js')).openCheat({ equip, battle, renderer, lifetime, navigation, unitShade: shadows });
+  if (__LQ_CHEAT__) (await import('../cheat/index.js')).openCheat({ equip, battle, renderer, lifetime, navigation, unitShade: shadows, inspect });
   return battle;
 }
