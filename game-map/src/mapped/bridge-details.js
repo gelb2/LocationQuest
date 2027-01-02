@@ -7,6 +7,7 @@ import { sections } from './viaducts.js';
 export const railTop = 1.155;
 export const deckThickness = .82;
 const reach = 3, step = 1; // 고가 끝을 뻗는 길이와 상판과의 높이 차(m)
+const slab = .35, covered = .3; // 나란히 붙는 램프를 같은 바닥으로 보는 높이 차와, 난간을 덮은 것으로 보는 깊이(m)
 
 /** The level of the underside of the lowest bridge deck over a point, or undefined in the open. */
 export function deckUndersides(bridges) {
@@ -51,20 +52,26 @@ export const drivingLines = (roads, strips = []) => [...roads.filter(road => !ro
   return [{ rows }, { rows: [...rows].reverse() }];
 })];
 
+/** `start`에서 `u`로 `length`만큼 간 선이 두 단면 사이의 사각형에 든 구간. `cover`만큼 좌우 가장자리 안쪽만 본다. */
+function covering(a, b, start, [ux, uz], length, cover = 0) {
+  const ring = [a.l, a.r, b.r, b.l], turn = Math.sign((a.r[0] - a.l[0]) * (b.r[1] - a.l[1]) - (a.r[1] - a.l[1]) * (b.r[0] - a.l[0]));
+  let low = 0, high = length;
+  for (let i = 0; i < 4; i++) {
+    const [px, pz] = ring[i], ex = ring[(i + 1) % 4][0] - px, ez = ring[(i + 1) % 4][1] - pz;
+    const at = turn * (ex * (start[1] - pz) - ez * (start[0] - px)) - (i % 2 ? cover * Math.hypot(ex, ez) : 0), grow = turn * (ex * uz - ez * ux);
+    if (Math.abs(grow) < 1e-9) { if (at < 0) return []; } else if (grow > 0) low = Math.max(low, -at / grow); else high = Math.min(high, -at / grow);
+  }
+  return high - low > .05 ? [[low, high]] : [];
+}
+
 /** 난간에서 고가 끝이 차지하는 구간들. 상판과 높이가 같은 끝쪽 단면만 보고, 끝이 상판 밖이면 3m 안의 상판까지 뻗는다. 옆 난간과 나란히 스치는 단면은 난간을 열지 않는다. */
 function stripGaps(bridge, rows, start, [ux, uz], length, across) {
   const gaps = [], level = ({ y }) => Math.abs(y - bridge.deckY) <= step, [end, before] = rows;
+  const clip = (a, b, cover) => gaps.push(...covering(a, b, start, [ux, uz], length, cover));
+  const flush = ({ y }) => Math.abs(y - bridge.deckY) <= slab;
+  // 비스듬히 20° 안쪽으로 붙는 램프도 단면이 난간을 덮고 높이가 같으면 연다. 아래의 끝단 규칙은 상판에 끝이 닿는 고가만 본다.
+  if (!across) for (let i = 1; i < rows.length; i++) if (flush(rows[i - 1]) && flush(rows[i])) clip(rows[i - 1], rows[i], covered);
   if (!level(end)) return gaps;
-  const clip = (a, b) => {
-    const ring = [a.l, a.r, b.r, b.l], turn = Math.sign((a.r[0] - a.l[0]) * (b.r[1] - a.l[1]) - (a.r[1] - a.l[1]) * (b.r[0] - a.l[0]));
-    let low = 0, high = length;
-    for (let i = 0; i < 4; i++) {
-      const [px, pz] = ring[i], ex = ring[(i + 1) % 4][0] - px, ez = ring[(i + 1) % 4][1] - pz;
-      const at = turn * (ex * (start[1] - pz) - ez * (start[0] - px)), grow = turn * (ex * uz - ez * ux);
-      if (Math.abs(grow) < 1e-9) { if (at < 0) return; } else if (grow > 0) low = Math.max(low, -at / grow); else high = Math.min(high, -at / grow);
-    }
-    if (high - low > .05) gaps.push([low, high]);
-  };
   const from = pointAt(before.l, before.r, .5), to = pointAt(end.l, end.r, .5), long = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
   if (!containsPoint(bridge, to) && (across || Math.abs((to[0] - from[0]) * uz - (to[1] - from[1]) * ux) >= .35 * long)) {
     const far = ([x, z]) => [x + (to[0] - from[0]) / long * reach, z + (to[1] - from[1]) / long * reach];
@@ -132,6 +139,29 @@ export function openRails(bridge, runs, all) {
       return { ...run, start: at(low), end: at(high), posts: run.posts.filter(([x, z]) => { const along = (x - start[0]) * ux + (z - start[1]) * uz; return along >= low && along <= high; }) };
     });
   });
+}
+
+/** 난간 옆 보도(폭 `wide`)에서 같은 높이의 고가가 덮는 구간을 뺀 토막들. `cut`은 잘려서 생긴 끝이다(0 시작, 1 끝). */
+export function footwayRuns(bridge, { start, end }, lines, [nx, nz], wide) {
+  const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+  if (!length) return [];
+  const u = [(end[0] - start[0]) / length, (end[1] - start[1]) / length], gaps = [];
+  for (const { rows } of lines) {
+    if (!rows) continue;
+    for (let depth = 0; ; depth = Math.min(wide, depth + .7)) {
+      const from = [start[0] + nx * depth, start[1] + nz * depth];
+      for (let i = 1; i < rows.length; i++) if (Math.abs(rows[i - 1].y - bridge.deckY) <= step && Math.abs(rows[i].y - bridge.deckY) <= step) gaps.push(...covering(rows[i - 1], rows[i], from, u, length));
+      if (depth >= wide) break;
+    }
+  }
+  const left = [];
+  let from = 0;
+  for (const [low, high] of [...gaps.sort((a, b) => a[0] - b[0]), [length, length]]) {
+    if (low - from >= 1) left.push([from, low]);
+    from = Math.max(from, high);
+  }
+  const at = distance => [start[0] + u[0] * distance, start[1] + u[1] * distance];
+  return left.map(([low, high]) => ({ start: at(low), end: at(high), cut: [low > 0, high < length] }));
 }
 
 const boxesOf = new WeakMap();

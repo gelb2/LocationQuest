@@ -35,11 +35,45 @@ export const deckKey = deck => deck.sourceId ?? deck.id;
 /** 서울 조각의 다리를 미리 구운 목록대로 정리한다: 겹쳐 적혔거나 땅에 묻힌 상판을 빼고, 높이를 맞추고, 올린 다리에 이어진 고가를 함께 올리고, 차도에 선 교각을 옮기고, 진입로, 끊긴 상판 사이를 잇는 상판, 고가 끝에 이어진 길의 둑, 외곽이 기록된 접속교와 올리지 못한 다리 밑으로 낮춘 도로를 단다. 페이지와 작업 스레드가 터널 다음에 함께 부른다. */
 export const withBridges = (...args) => drain(bridgeDataSteps(...args));
 
-export function* bridgeDataSteps(data, { drop = [], level = {}, rise, ramps = [], banks = [], arms = [], dips = [], piers, links, linkPiers, roads } = {}) {
+/** 단면 목록에서 `open`(bridge-decks.mjs: `[쪽, 시작 cm, 끝 cm]`)의 구간을 열린 가장자리(1)로 바꾼다. 구간의 양 끝에는 보간한 단면을 넣어 형상은 그대로다. */
+export function openStrip(strip, ranges) {
+  const along = [0];
+  for (let i = 1; i < strip.p.length; i++) {
+    const [a, b] = [strip.p[i - 1], strip.p[i]];
+    along.push(along[i - 1] + Math.hypot(b[0] + b[2] - a[0] - a[2], b[1] + b[3] - a[1] - a[3]) / 2);
+  }
+  // 이미 있는 단면에서 5cm 안이면 그 단면을 쓴다.
+  const cuts = [...new Set(ranges.flatMap(([, from, to]) => [from, to]))].filter(s => along.every(at => Math.abs(at - s) > 5)).sort((a, b) => a - b);
+  const p = [], at = [];
+  strip.p.forEach((row, i) => {
+    if (i) for (const s of cuts) if (s > along[i - 1] && s < along[i]) {
+      const a = strip.p[i - 1], t = (s - along[i - 1]) / (along[i] - along[i - 1]), keep = shift => (a[5] >> shift & 3) && (row[5] >> shift & 3) ? a[5] >> shift & 3 : 0;
+      p.push([...a.slice(0, 5).map((value, k) => Math.round(value + (row[k] - value) * t)), keep(2) << 2 | keep(0)]);
+      at.push(s);
+    }
+    p.push([...row]);
+    at.push(along[i]);
+  });
+  for (const [side, from, to] of ranges) p.forEach((row, i) => {
+    const shift = side ? 0 : 2;
+    if (at[i] >= from - 5 && at[i] <= to + 5) row[5] = row[5] & ~(3 << shift) | 1 << shift;
+  });
+  return { ...strip, p };
+}
+
+export function* bridgeDataSteps(data, { drop = [], level = {}, rise, open, cut = {}, caps = {}, ramps = [], banks = [], arms = [], dips = [], piers, links, linkPiers, roads } = {}) {
   const settle = decks => decks.filter(deck => !drop.includes(deckKey(deck))).map(deck => level[deckKey(deck)] === undefined ? deck : { ...deck, deckY: level[deckKey(deck)] });
   data.mobility.bridges = settle(data.mobility.bridges);
+  // 보행 상판의 끝을 물린 외곽과 난간으로 막는 끝 변(cm). 좌표가 조각마다 다르므로 이 조각이 가진 상판에만 적용한다.
+  const pairs = flat => Array.from({ length: flat.length / 2 }, (_, i) => [flat[i * 2] / 100, flat[i * 2 + 1] / 100]);
+  if (Object.keys(cut).length || Object.keys(caps).length) data.mobility.bridges = data.mobility.bridges.map(deck => {
+    const ring = cut[deckKey(deck)], ends = caps[deckKey(deck)];
+    return ring || ends ? { ...deck, ...ring && { ring: pairs(ring) }, ...ends && { caps: ends.map(pairs) } } : deck;
+  });
   if (data.edge?.bridges) data.edge.bridges = settle(data.edge.bridges);
   if (rise) data.viaducts = { ...data.viaducts, strips: data.viaducts.strips.map((strip, index) => rise[index] ? { ...strip, p: strip.p.map((row, at) => row.with(4, row[4] + rise[index][at])) } : strip) };
+  // `rise`는 단면 수로 짝을 짓는다. 단면을 더하는 `open`은 그 뒤에 적용한다.
+  if (open && data.viaducts) data.viaducts = { ...data.viaducts, strips: data.viaducts.strips.map((strip, index) => open[index] ? openStrip(strip, open[index]) : strip) };
   if (piers && data.viaducts) data.viaducts = { ...data.viaducts, piers: data.viaducts.piers.flatMap((row, index) => { const fix = piers[index]; if (fix === 0) return []; if (!fix) return [row]; return [[...fix.slice(0, 4), row[4], ...fix.slice(4)]]; }) };
   // 끊긴 상판 사이를 잇는 상판은 고가 목록의 뒤에 붙인다. 앞의 차례 번호를 쓰는 기록은 그대로다.
   if (links) data.viaducts = { v: 1, hide: [], piers: [], footbridges: [], ...data.viaducts, strips: [...data.viaducts?.strips ?? [], ...links] };

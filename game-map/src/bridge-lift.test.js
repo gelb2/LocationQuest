@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { bridgeGrade, withBridges } from './mapped/bridge-grade.js';
 import { clearDecks, dipRoads, liftDecks, passing } from '../tools/geography/lift-decks.mjs';
+import { openEdges } from '../tools/geography/deck-open.mjs';
+import { sections } from './mapped/viaducts.js';
 
 const rect = (w, n, e, s) => [[w, n], [e, n], [e, s], [w, s], [w, n]];
 /** 남북으로 놓인 다리와 그 밑을 동서로 지나는 간선도로. */
@@ -157,4 +160,39 @@ test('옮긴 고가 교각은 문형의 두 기둥 간격까지 넘긴다', () =
   const data = { mobility: { bridges: [] }, viaducts: { strips: [], piers: [[0, 0, 900, 0, 1200], [100, 0, 900, 0, 1200], [200, 0, 900, 0, 1200]] } };
   withBridges(data, { piers: { 0: [10, 20, 950, 90, 30, 0, 1400], 1: 0 } });
   assert.deepEqual(data.viaducts.piers, [[10, 20, 950, 90, 1200, 30, 0, 1400], [200, 0, 900, 0, 1200]]);
+});
+
+const strip = y => ({ id: 'ramp', kind: 'viaduct', p: [[-400, 0, 400, 0, y, 0], [-400, 2000, 400, 2000, y + 100, 0]] });
+
+test('open은 rise 뒤에 적용하고, 구간 양 끝에 보간한 단면을 넣는다. 구간 밖의 방호벽은 남는다', () => {
+  const data = { mobility: { bridges: [], roads: [], bikePaths: [] }, street: { roadSurfaces: [] }, viaducts: { strips: [strip(1000)] } };
+  withBridges(data, { rise: { 0: [200, 200] }, open: { 0: [[0, 500, 1500]] } });
+  const rows = sections(data.viaducts.strips[0]);
+  assert.deepEqual(rows.map(row => row.l[1]), [0, 5, 15, 20]);
+  assert.deepEqual(rows.map(row => row.y), [12, 12.25, 12.75, 13]);
+  assert.deepEqual(rows.map(row => row.l[0]), [-4, -4, -4, -4]);
+  assert.deepEqual(rows.map(row => [row.left, row.right]), [[0, 0], [1, 0], [1, 0], [0, 0]]);
+  // 가장자리가 선 구간은 두 단면이 모두 열려 있지 않은 구간이다.
+  assert.deepEqual(rows.slice(1).map((b, i) => Boolean(rows[i].left && b.left)), [false, true, false]);
+});
+
+test('상판 안에서 높이가 0.35m 안으로 붙는 가장자리만 연다', () => {
+  const deck = y => [{ ring: [[-30, -10], [30, -10], [30, 40], [-30, 40], [-30, -10]], holes: [], y, box: [-30, -10, 30, 40] }];
+  assert.ok(openEdges(strip(1000), deck(10.5)).length === 2);
+  assert.deepEqual(openEdges(strip(1000), deck(12)), []);
+  assert.deepEqual(openEdges({ ...strip(1000), foot: true }, deck(10.5)), []);
+});
+
+test('성수대교 북단 램프의 두 토막은 열리고, 상판보다 0.35m 넘게 높은 곳의 방호벽은 남는다', () => {
+  const made = JSON.parse(readFileSync(new URL('./world-real/viaducts/-8_2.json', import.meta.url))), row = JSON.parse(readFileSync(new URL('./world-real/bridges.json', import.meta.url)))['-8_2'];
+  const data = { mobility: { bridges: [], roads: [], bikePaths: [] }, street: { roadSurfaces: [] }, viaducts: made };
+  withBridges(data, { rise: row.rise, open: row.open });
+  const left = (id, z) => {
+    const rows = sections(data.viaducts.strips.find(item => String(item.id) === id)), mid = item => (item.l[1] + item.r[1]) / 2;
+    const at = rows.slice(1).findIndex((b, i) => (mid(rows[i]) - z) * (mid(b) - z) <= 0);
+    return Boolean(rows[at].left && rows[at + 1].left);
+  };
+  assert.ok(left('1029057349', -210));
+  assert.ok(left('part/1091572952/0', -207));
+  assert.ok(!left('1029057349', -230));
 });

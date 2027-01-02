@@ -1,7 +1,7 @@
 import { drain } from './steps.js';
 import * as THREE from 'three';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
-import { besideDeck, bigDeck, deckRails, deckThickness, openRails, railTop } from '../mapped/bridge-details.js';
+import { besideDeck, bigDeck, deckRails, deckThickness, footwayRuns, openRails, railTop } from '../mapped/bridge-details.js';
 import { railContactSteps } from './bridge-contacts.js';
 import { beam, hanBridge, medianStrip, onFootway, towerAndCables } from './han-bridges.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
@@ -57,19 +57,25 @@ function steppingStones({ endpoints: [[ax, az], [bx, bz]], widthM }, waterY) {
   });
 }
 
-/** Raised footways along the rails of a road bridge. */
-function footway(batch, deck, { start, end, normal }, y, record) {
+/** Raised footways along the rails of a road bridge. A ramp at the deck's level takes its part away, and a cut end narrows over its own width. */
+function footway(batch, deck, { start, end, normal }, y, record, lines) {
   if (record && !onFootway(record, start, end)) return;
   const inside = [1, -1].find(sign => containsPoint(deck, [0, 1].map(axis => (start[axis] + end[axis]) / 2 + normal[axis] * sign * 2)));
   if (!inside || deck.widthM < 8) return;
   const wide = record?.footway.wide ?? Math.min(2.8, deck.widthM * .16);
   const at = ([x, z], depth, lift) => [x + normal[0] * inside * depth, y + lift, z + normal[1] * inside * depth];
-  const line = shortened([start, end]);
-  for (let i = 1; i < line.length; i++) {
-    const from = line[i - 1], to = line[i];
-    const [a, b, c, d] = [at(from, 0, .17), at(to, 0, .17), at(to, wide, .17), at(from, wide, .17)];
-    const [e, f] = [at(to, wide, 0), at(from, wide, 0)];
-    for (const triangle of [[a, b, c], [a, c, d], [d, c, e], [d, e, f]]) batch.triangle(...triangle);
+  for (const run of footwayRuns(deck, { start, end }, lines, [normal[0] * inside, normal[1] * inside], wide)) {
+    const length = Math.hypot(run.end[0] - run.start[0], run.end[1] - run.start[1]), point = s => [0, 1].map(axis => run.start[axis] + (run.end[axis] - run.start[axis]) * s / length);
+    const deep = s => Math.min(wide, run.cut[0] ? s : wide, run.cut[1] ? length - s : wide);
+    const turns = [run.cut[0] && wide, run.cut[1] && length - wide, run.cut[0] && run.cut[1] && length / 2].filter(s => s > 0 && s < length);
+    const stops = [...new Set([0, ...turns, length])].sort((a, b) => a - b);
+    const line = stops.slice(1).reduce((list, s, i) => [...list, ...shortened([point(stops[i]), point(s)]).slice(1).map(p => [p, Math.hypot(p[0] - run.start[0], p[1] - run.start[1])])], [[run.start, 0]]);
+    for (let i = 1; i < line.length; i++) {
+      const [[from, s0], [to, s1]] = [line[i - 1], line[i]];
+      const [a, b, c, d] = [at(from, 0, .17), at(to, 0, .17), at(to, deep(s1), .17), at(from, deep(s0), .17)];
+      const [e, f] = [at(to, deep(s1), 0), at(from, deep(s0), 0)];
+      for (const triangle of [[a, b, c], [a, c, d], [d, c, e], [d, e, f]]) batch.triangle(...triangle);
+    }
   }
 }
 
@@ -105,7 +111,7 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
     }
     for (const run of railRuns) {
       const { start, end, posts } = run, line = shortened([start, end]);
-      if (road) footway(footways, item, run, y, record);
+      if (road) footway(footways, item, run, y, record, lines);
       // A photographed bridge brings its own rails.
       if (own(item, run)) continue;
       for (let i = 1; i < line.length; i++) {
@@ -116,6 +122,11 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
         rails.push([at(from, .56), at(to, .56), .12, .09]);
       }
       for (const point of posts) rails.push([at(point, 0), at(point, 1.14), .15, .16]);
+    }
+    // 이어지는 데가 없이 끝나는 보행 상판은 끝을 난간으로 막는다.
+    for (const [from, to] of item.caps ?? []) {
+      rails.push([at(from, railTop - .055), at(to, railTop - .055), .18, .11], [at(from, .56), at(to, .56), .12, .09]);
+      for (const point of [from, [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2], to]) rails.push([at(point, 0), at(point, 1.14), .15, .16]);
     }
   }
   yield;

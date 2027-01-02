@@ -21,7 +21,9 @@ import { sections, withViaducts } from '../../src/mapped/viaducts.js';
 import { tileGrounds } from '../../src/world-real/tile-grounds.js';
 import { isLasting } from '../../src/battle/strip-shape.js';
 import { DROP, FORKS, LEVEL, PINS } from './deck-fixes.mjs';
-import { flatParts, withLinks } from './deck-links.mjs';
+import { deckQuads, footEnds, footLink, isFoot, linkClashes, touches } from './deck-foot.mjs';
+import { flatParts, linkStrips, withLinks } from './deck-links.mjs';
+import { openEdges } from './deck-open.mjs';
 import { clearDecks, dipRoads, liftDecks, pinStrips } from './lift-decks.mjs';
 
 const steep = .07, shortest = 24, longest = 150, least = .3, step = 3, tuck = 1.6;
@@ -161,6 +163,38 @@ for (const tile of city.values()) {
   for (const strip of tile.data.viaducts?.strips ?? []) addStrip(tile, strip);
   tile.roadAt = tileGrounds(tile.data).roadAt;
 }
+// 높이가 다 정해진 뒤에 상판과 나란히 붙는 고가의 방호벽을 연다. 굽는 때(viaducts.py)의 높이는 올리기 전 값이다.
+let opened = 0;
+for (const tile of city.values()) {
+  const decks = around(tile).flatMap(other => other.decks).filter(deck => deck.official);
+  (tile.data.viaducts?.strips ?? []).forEach((strip, index) => {
+    const ranges = openEdges(strip, decks, tile.out);
+    if (ranges.length) ((tile.own.open ??= {})[index] = ranges), opened += ranges.length;
+  });
+}
+// 보행 상판: 땅에 놓인 짧은 연결 상판은 경사 이음으로 바꾸고, 이을 곳이 없는 뜬 끝은 난간으로 막는다.
+const walks = new Map();
+for (const tile of city.values()) for (const deck of tile.data.mobility.bridges.filter(isFoot)) {
+  const id = deckKey(deck), ends = deck.endpoints, row = walks.get(id) ?? walks.set(id, { id, y: deck.deckY, name: deck.name, width: deck.widthM, ends: ends.map(tile.out), copies: [] }).get(id);
+  row.copies.push({ tile, ring: deck.ring, ends, out: tile.out });
+}
+const linked = Object.values(linkStrips(index.grid, JSON.parse(readFileSync(new URL('deck-links.json', import.meta.url))))).flat().length;
+const foot = footEnds([...walks.values()], {
+  ground: height,
+  covered: (p, y, id) => { const tile = at(p); return !!tile && touches(around(tile).flatMap(other => other.decks).filter(deck => deck.id !== id && (deck.official || deck.strip)), p, y); },
+  // 이음이 고가에 닿으면 만들지 않는다.
+  blocked: link => Object.entries(linkStrips(index.grid, [footLink(link, index.grid)])).some(([id, strips]) => {
+    const tile = city.get(id), roads = around(tile).flatMap(other => (other.data.viaducts?.strips ?? []).filter(strip => !strip.foot).flatMap(strip => deckQuads(strip, other.out)));
+    return strips.some(strip => linkClashes(deckQuads(strip, tile.out), roads));
+  }),
+});
+for (const deck of foot.drop) for (const tile of city.values()) if ([...tile.data.mobility.bridges, ...tile.data.edge?.bridges ?? []].some(item => deckKey(item) === deck.id) && !tile.own.drop.includes(deck.id)) tile.own.drop.push(deck.id);
+const cmFlat = points => points.flatMap(([x, z]) => [Math.round(x * 100), Math.round(z * 100)]);
+for (const { tile, id, ring } of foot.trims) (tile.own.cut ??= {})[id] = cmFlat(ring);
+for (const { tile, id, edge } of foot.caps) ((tile.own.caps ??= {})[id] ??= []).push(cmFlat(edge));
+const footLinks = foot.links.map(link => footLink(link, index.grid));
+writeFileSync(new URL('foot-links.json', import.meta.url), JSON.stringify(footLinks, null, 1) + '\n');
+console.log(`보행 상판: 땅의 연결 상판 ${foot.drop.length}개를 빼고 경사 이음 ${foot.links.length}개를 놓았다. 고가에 닿아 잇지 않은 곳 ${foot.drop.length - foot.links.length}, 난간으로 막은 뜬 끝 ${foot.caps.length}곳, 다른 이음 ${linked}개`);
 // 7m 넘게 위로 지나는 고가는 길을 막지 않는다.
 const over = (decks, p, but) => decks.some(other => other !== but && other.y - but.y < 7 && inBox(p, other.box) && containsPoint(other, p));
 
@@ -328,13 +362,14 @@ for (const { box: [west, north, east, south], row: [ring, ...paths] } of arms) {
   }
 }
 for (const [id, { own }] of city) {
-  const row = { ...own.drop.length && { drop: own.drop }, ...Object.keys(own.level).length && { level: own.level }, ...own.rise && { rise: own.rise }, ...own.ramps.length && { ramps: own.ramps }, ...own.banks.length && { banks: own.banks }, ...own.arms.length && { arms: own.arms }, ...own.dips.length && { dips: own.dips } };
+  const row = { ...own.drop.length && { drop: own.drop }, ...Object.keys(own.level).length && { level: own.level }, ...own.rise && { rise: own.rise }, ...own.open && { open: own.open }, ...own.cut && { cut: own.cut }, ...own.caps && { caps: own.caps }, ...own.ramps.length && { ramps: own.ramps }, ...own.banks.length && { banks: own.banks }, ...own.arms.length && { arms: own.arms }, ...own.dips.length && { dips: own.dips } };
   if (Object.keys(row).length) out[id] = row;
 }
 const path = new URL('../../src/world-real/bridges.json', import.meta.url), text = JSON.stringify(withLinks(out, index.grid)) + '\n';
 writeFileSync(path, text);
 console.log(`상판: 겹쳐 적힌 것 ${count.twice}, 고가 자리의 평판 ${count.flat}, 땅에 묻힌 것 ${count.buried}, 긴 이음이나 고가가 대신하는 것 ${count.replaced}을 빼고 ${count.level}개의 높이를 맞췄다.`);
 console.log(`큰 다리 ${lift.report.length}개와 고가 ${lift.raised}개를 올리고, 간선도로 ${dips.length}곳을 낮췄다.`, JSON.stringify(lift.report));
+console.log(`상판 차로를 막던 방호벽 ${opened}구간을 열었다.`);
 console.log(`고가 끝에 이어진 땅 위 길 ${met}곳을 올리고, 상판 높이를 따라 고가 ${pinned}개의 높이를 맞췄다.`);
 console.log(`진입로 ${ramps.length}개, 조각 ${Object.keys(out).length}개, ${Math.round(text.length / 1000)}kB. 다른 다리로 이어짐 ${left.deck}, 너무 짧음 ${left.short}, 상판이 다리 길보다 짧음 ${left.gap}(둑으로 이은 것 ${short}), 너무 높음 ${left.high.length}, 2.5m보다 낮음 ${left.low.length}`);
 if (process.argv.includes('--left')) console.log(JSON.stringify(left.high), JSON.stringify(left.low));

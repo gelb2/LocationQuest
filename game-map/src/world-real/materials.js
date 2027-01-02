@@ -91,7 +91,7 @@ const steel = { color: '#53645d', roughness: .52, metalness: .44 };
 const poured = concrete => material({ ...concrete, color: onConcrete('#a9aba6'), roughness: .7, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
 
 /** A bridge carries the same asphalt as the street before it. */
-function roadDeck(surface, detail, kind) {
+export function roadDeck(surface, detail, kind) {
   surface.userData.extraTextures = [detail];
   surface.onBeforeCompile = shader => {
     shader.uniforms.deckDetail = { value: detail };
@@ -99,6 +99,7 @@ function roadDeck(surface, detail, kind) {
       vec2 deckAt = vMapUv * 10.;
       diffuseColor.rgb = asphaltColor(deckDetail, deckAt, dFdx(deckAt), dFdy(deckAt), 0., 1. - smoothstep(.03, .22, max(length(dFdx(deckAt)), length(dFdy(deckAt))))) * vec3(1., .95, .90);`);
   };
+  surface.customProgramCacheKey = () => 'road-deck';
   return staged(surface, kind, farAsphalt(detail));
 }
 
@@ -129,7 +130,8 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   const tiles = new Map(), facades = [...districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail, tiles)), ...!finishes ? [] : Array(windows.length).fill(mergedSkinMaterial(finishes, detail))];
   const roof = snowOn(flatRoof(material({ color: '#ffffff', roughness: .88, vertexColors: true }), detail));
   const footway = kind => staged(material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide, ...deckPull }), kind, farStone);
-  const asphalt = kind => roadDeck(material({ ...concrete, roughness: .9, ...deckPull }), detail, kind);
+  // `map`은 상판의 자리(vMapUv)를 얻는 데만 쓴다. 아스팔트 글이 빠져도 콘크리트 사진은 나오지 않는다.
+  const asphalt = kind => roadDeck(material({ map: detail, color: '#4b4c4d', roughness: .9, ...deckPull }), detail, kind);
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
   const brookWall = staged(material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 }), 'fence', farConcrete);
   const fortress = walls ? stoneWall() : gardenWall;
